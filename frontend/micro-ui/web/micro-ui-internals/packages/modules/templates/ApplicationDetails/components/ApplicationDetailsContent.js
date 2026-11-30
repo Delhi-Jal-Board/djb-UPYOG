@@ -415,7 +415,13 @@ function ApplicationDetailsContent({
 
   const canVerifyDocuments = isEmployeeSide && !isJEState && !isEEState && !isZROFirstTime;
 
-  const isCheckboxDisabled = !isEmployeeSide || isZROState;
+  const isConnectionActivationState =
+    currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    String(currentWorkflowStatus || "").toUpperCase().includes("CONNECTION_ACTIVATION") ||
+    String(workflowDetails?.data?.actionState?.state || "").toUpperCase().includes("CONNECTION_ACTIVATION");
+
+  const isCheckboxDisabled = !isEmployeeSide || isZROState || isConnectionActivationState;
 
   const defaultChecked =
     currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||

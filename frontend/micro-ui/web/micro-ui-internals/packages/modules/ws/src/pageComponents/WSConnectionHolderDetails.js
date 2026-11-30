@@ -39,6 +39,17 @@ const createConnectionHolderDetails = () => ({
   isWatsappSameAsMobile: false,
 });
 
+const isAuthRep = (type, t) => {
+  if (!type) return false;
+  const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
+    Boolean
+  );
+  return candidates.some((cand) => {
+    const s = String(cand).toLowerCase();
+    return s.includes("authorized") || s.includes("representative");
+  });
+};
+
 const WSConnectionHolderDetails = ({ config, onSelect, userType, formData, setError, formState, clearErrors }) => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -445,8 +456,19 @@ const ConnectionDetails = (_props) => {
     else return false;
   };
   const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
+  const applicantType =
+    formData?.ConnectionDetails?.[0]?.applicantType ||
+    formData?.ConnectionDetails?.applicantType ||
+    formData?.additionalDetails?.applicantType;
+  const isAuthorizedRep = isAuthRep(applicantType, t);
+  const cardTitle = isAuthorizedRep
+    ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+      t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+      : "Applicant Details / Authorized Representative"
+    : t("WS_CONNECTION_HOLDER_DETAILS");
   return (
-    <CollapsibleCardPage title={t("WS_CONNECTION_HOLDER_DETAILS")} defaultOpen={true}>
+    <CollapsibleCardPage title={cardTitle} defaultOpen={true}>
       {/* <div className="field">
         <Controller
           control={control}

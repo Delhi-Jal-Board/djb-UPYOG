@@ -794,6 +794,104 @@ export const WSSearch = {
             wsDataDetails?.additionalDetails?.propertyLocationDetails?.zone ||
             t("NA"),
         },
+        ...(() => {
+          const getValidActual = (actualVal, baseVal) => {
+            if (!actualVal) return null;
+            const str = String(typeof actualVal === "object" ? actualVal?.name || actualVal?.code || "" : actualVal).trim();
+            const baseStr = String(typeof baseVal === "object" ? baseVal?.name || baseVal?.code || "" : baseVal).trim();
+            if (!str || str === "NA" || str === "null" || str === "undefined") return null;
+            if (baseStr && str.toUpperCase() === baseStr.toUpperCase()) return null;
+            return str;
+          };
+
+          const baseAsm =
+            propertyDataDetails?.address?.assembly?.name ||
+            propertyDataDetails?.address?.assembly?.code ||
+            propertyDataDetails?.address?.assembly ||
+            propertyDataDetails?.additionalDetails?.assembly?.name ||
+            propertyDataDetails?.additionalDetails?.assembly?.code ||
+            propertyDataDetails?.additionalDetails?.assembly ||
+            propertyDataDetails?.address?.additionalDetails?.assembly ||
+            wsDataDetails?.additionalDetails?.assembly ||
+            "";
+          const baseWrd =
+            propertyDataDetails?.address?.block?.name ||
+            propertyDataDetails?.address?.block?.code ||
+            propertyDataDetails?.address?.block ||
+            propertyDataDetails?.address?.ward?.name ||
+            propertyDataDetails?.address?.ward?.code ||
+            propertyDataDetails?.address?.ward ||
+            propertyDataDetails?.additionalDetails?.ward ||
+            propertyDataDetails?.additionalDetails?.block ||
+            wsDataDetails?.additionalDetails?.ward ||
+            "";
+          const baseZn =
+            propertyDataDetails?.address?.zone?.name ||
+            propertyDataDetails?.address?.zone?.code ||
+            propertyDataDetails?.address?.zone ||
+            propertyDataDetails?.additionalDetails?.zone ||
+            propertyDataDetails?.address?.additionalDetails?.zone ||
+            wsDataDetails?.additionalDetails?.zone ||
+            "";
+
+          const actualAsm = getValidActual(
+            propertyDataDetails?.address?.actualAssembly ||
+              propertyDataDetails?.additionalDetails?.actualAssembly ||
+              wsDataDetails?.property?.address?.actualAssembly ||
+              wsDataDetails?.additionalDetails?.actualAssembly,
+            baseAsm
+          );
+          const actualWrd = getValidActual(
+            propertyDataDetails?.address?.actualWard ||
+              propertyDataDetails?.additionalDetails?.actualWard ||
+              wsDataDetails?.property?.address?.actualWard ||
+              wsDataDetails?.additionalDetails?.actualWard,
+            baseWrd
+          );
+          const actualZn = getValidActual(
+            propertyDataDetails?.address?.actualZone ||
+              propertyDataDetails?.additionalDetails?.actualZone ||
+              wsDataDetails?.property?.address?.actualZone ||
+              wsDataDetails?.additionalDetails?.actualZone,
+            baseZn
+          );
+
+          const rows = [];
+          if (actualAsm) {
+            rows.push({
+              title:
+                t("COMMON_CURRENT_ASSEMBLY") &&
+                t("COMMON_CURRENT_ASSEMBLY") !== "Assembly" &&
+                t("COMMON_CURRENT_ASSEMBLY") !== "COMMON_CURRENT_ASSEMBLY"
+                  ? t("COMMON_CURRENT_ASSEMBLY")
+                  : "Actual Assembly",
+              value: t(actualAsm),
+            });
+          }
+          if (actualWrd) {
+            rows.push({
+              title:
+                t("COMMON_CURRENT_WARD") &&
+                t("COMMON_CURRENT_WARD") !== "Ward" &&
+                t("COMMON_CURRENT_WARD") !== "COMMON_CURRENT_WARD"
+                  ? t("COMMON_CURRENT_WARD")
+                  : "Actual Ward",
+              value: t(actualWrd),
+            });
+          }
+          if (actualZn) {
+            rows.push({
+              title:
+                t("COMMON_CURRENT_ZONE") &&
+                t("COMMON_CURRENT_ZONE") !== "Zone" &&
+                t("COMMON_CURRENT_ZONE") !== "COMMON_CURRENT_ZONE"
+                  ? t("COMMON_CURRENT_ZONE")
+                  : "Actual Zone",
+              value: t(actualZn),
+            });
+          }
+          return rows;
+        })(),
       ],
     };
 
@@ -913,10 +1011,14 @@ export const WSSearch = {
           propertyDataDetails?.propertyType ||
           ""
       ).toUpperCase().includes("RESIDENTIAL");
-    if (isPropResidential) {
+    const dwellingUnitsVal =
+      propertyDataDetails?.additionalDetails?.numberOfDwellingUnits ??
+      propertyDataDetails?.additionalDetails?.noOfDwellingUnits ??
+      propertyDataDetails?.additionalDetails?.NumberofDwellingUnits;
+    if (isPropResidential && dwellingUnitsVal !== undefined && dwellingUnitsVal !== null && dwellingUnitsVal !== "" && dwellingUnitsVal !== "NA" && dwellingUnitsVal !== "N/A") {
       propertyWaterConnectionUseDetails.values.push({
         title: "WS_NUMBER_OF_DWELLING_UNITS",
-        value: propertyDataDetails?.additionalDetails?.numberOfDwellingUnits || propertyDataDetails?.additionalDetails?.noOfDwellingUnits || propertyDataDetails?.additionalDetails?.NumberofDwellingUnits || t("NA"),
+        value: dwellingUnitsVal,
       });
     }
 
@@ -1051,8 +1153,27 @@ export const WSSearch = {
     );
     const uuid = wsDataDetails?.connectionHolders?.[0]?.uuid;
     const applicationNoForPrivacy = wsDataDetails?.applicationNo;
+    const appTypeRaw =
+      wsDataDetails?.additionalDetails?.applicantType?.code ||
+      wsDataDetails?.additionalDetails?.applicantType?.name ||
+      wsDataDetails?.additionalDetails?.applicantType?.i18nKey ||
+      wsDataDetails?.additionalDetails?.applicantType ||
+      wsDataDetails?.applicantType ||
+      "";
+    const isAuthRepApp =
+      String(appTypeRaw).toLowerCase().includes("authorized") ||
+      String(appTypeRaw).toLowerCase().includes("representative");
+    const connectionHolderTitle = isAuthRepApp
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+        : "Applicant Details / Authorized Representative"
+      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
+      ? t("WS_CONNECTION_HOLDER_DETAILS")
+      : "Applicant Details";
+
     const connectionHolderDetails = {
-      title: "WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER",
+      title: connectionHolderTitle,
       asSectionHeader: true,
       values:
         wsDataDetails?.connectionHolders?.length > 0
@@ -2342,8 +2463,7 @@ export const WSSearch = {
         connectionHolderDetails,
         propertyDetails,
         propertyWaterConnectionUseDetails,
-        divyangjanDetails,
-        djbEmployeeDetails,
+        ...(!isAuthRepApp ? [divyangjanDetails, djbEmployeeDetails] : []),
         rainWaterHarvestingDetails,
         sewerTreatmentPlantDetails,
         bankDetails,
@@ -3844,8 +3964,27 @@ export const WSSearch = {
       ],
     };
 
+    const appTypeRaw =
+      wsDataDetails?.additionalDetails?.applicantType?.code ||
+      wsDataDetails?.additionalDetails?.applicantType?.name ||
+      wsDataDetails?.additionalDetails?.applicantType?.i18nKey ||
+      wsDataDetails?.additionalDetails?.applicantType ||
+      wsDataDetails?.applicantType ||
+      "";
+    const isAuthRepApp =
+      String(appTypeRaw).toLowerCase().includes("authorized") ||
+      String(appTypeRaw).toLowerCase().includes("representative");
+    const connectionHolderTitle = isAuthRepApp
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+        : "Applicant Details / Authorized Representative"
+      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
+      ? t("WS_CONNECTION_HOLDER_DETAILS")
+      : "Applicant Details";
+
     const connectionHolderDetails = {
-      title: "WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER",
+      title: connectionHolderTitle,
       asSectionHeader: true,
       values:
         wsDataDetails?.connectionHolders != null && wsDataDetails?.connectionHolders.length > 0
@@ -4176,8 +4315,27 @@ export const WSSearch = {
       },
     };
 
+    const appTypeRaw =
+      wsDataDetails?.additionalDetails?.applicantType?.code ||
+      wsDataDetails?.additionalDetails?.applicantType?.name ||
+      wsDataDetails?.additionalDetails?.applicantType?.i18nKey ||
+      wsDataDetails?.additionalDetails?.applicantType ||
+      wsDataDetails?.applicantType ||
+      "";
+    const isAuthRepApp =
+      String(appTypeRaw).toLowerCase().includes("authorized") ||
+      String(appTypeRaw).toLowerCase().includes("representative");
+    const connectionHolderTitle = isAuthRepApp
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+        : "Applicant Details / Authorized Representative"
+      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
+      ? t("WS_CONNECTION_HOLDER_DETAILS")
+      : "Applicant Details";
+
     const connectionHolderDetails = {
-      title: "WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER",
+      title: connectionHolderTitle,
       asSectionHeader: true,
       values:
         wsDataDetails?.connectionHolders?.length > 0

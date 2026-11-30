@@ -91,6 +91,7 @@ const ApplicationDetails = (props) => {
         const piWithChecklist = workflowDetails?.data?.processInstances?.find(
           (pi) =>
             pi?.additionalDetails?.waterPipelineFacility !== undefined ||
+            pi?.additionalDetails?.sewerageFacility !== undefined ||
             pi?.additionalDetails?.infrastructureChargesApplicable !== undefined ||
             pi?.additionalDetails?.rainWaterHarvesting !== undefined ||
             pi?.additionalDetails?.bulkConnectionVerification !== undefined

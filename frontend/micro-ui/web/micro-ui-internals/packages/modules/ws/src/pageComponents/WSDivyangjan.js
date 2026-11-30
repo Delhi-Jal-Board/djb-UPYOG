@@ -3,8 +3,25 @@ import React, { useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+const isAuthRep = (type, t) => {
+  if (!type) return false;
+  const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
+    Boolean
+  );
+  return candidates.some((cand) => {
+    const s = String(cand).toLowerCase();
+    return s.includes("authorized") || s.includes("representative");
+  });
+};
+
 const WSDivyangjan = ({ config, onSelect, userType, formData }) => {
   const { t } = useTranslation();
+  const applicantType =
+    formData?.ConnectionDetails?.[0]?.applicantType ||
+    formData?.ConnectionDetails?.applicantType ||
+    formData?.additionalDetails?.applicantType;
+  const isAuthorizedRep = isAuthRep(applicantType, t);
+
   const { control, watch } = useForm({
     defaultValues: {
       isDivyangjan: !!(formData?.disability?.isDivyangjan || formData?.additionalDetails?.isDivyangjan),
@@ -23,12 +40,16 @@ const WSDivyangjan = ({ config, onSelect, userType, formData }) => {
   useEffect(() => {
     if (userType === "employee") {
       const currentVal = formData?.[config.key]?.isDivyangjan;
-      const newVal = !!formValue.isDivyangjan;
+      const newVal = isAuthorizedRep ? false : !!formValue.isDivyangjan;
       if (currentVal !== newVal) {
         onSelectRef.current(config.key, { isDivyangjan: newVal });
       }
     }
-  }, [config.key, formValue.isDivyangjan, userType, formData?.[config.key]?.isDivyangjan]);
+  }, [config.key, formValue.isDivyangjan, userType, formData?.[config.key]?.isDivyangjan, isAuthorizedRep]);
+
+  if (isAuthorizedRep) {
+    return null;
+  }
   const content = (
     <CollapsibleCardPage
       title={

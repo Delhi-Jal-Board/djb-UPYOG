@@ -58,25 +58,6 @@ const OLDApplication = () => {
 
   const isCitizen = Digit.UserService.getType()?.toUpperCase() === "CITIZEN";
 
-  const timelineConfig = [
-    { label: "WS_COMMON_PROPERTY_DETAILS" },
-    { label: "WS_COMMON_CONNECTION_DETAIL" },
-    { label: "WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER" },
-    { label: "Divyangjan Information" },
-    { label: "DJB Employee Information" },
-    { label: "Rain Water Harvesting Information" },
-    // { label: "Sewer Treatment Plant (STP) Information" },
-    { label: "PT_LOCATION_DETAILS" },
-    { label: "WS_PROPERTY_AND_WATER_CONNECTION_USE_DETAILS" },
-    { label: "WS_BANK_DETAILS" },
-    // ...(isCitizen ? [] : [{ label: "DJB Employee Information" }]),
-    { label: "WS_DOCUMENTS" },
-    { label: "WS_DECLARATION" },
-  ].map((step, index) => ({
-    route: `step-${index + 1}`,
-    timeLine: [{ actions: step.label, currentStep: index + 1 }],
-  }));
-
   // FIX 1: Properly assign tenantId fallback (was a no-op before)
   let tenantId = Digit.ULBService.getCurrentTenantId();
   if (!tenantId) {
@@ -95,6 +76,48 @@ const OLDApplication = () => {
   const [sessionFormData, setSessionFormData, clearSessionFormData] = Digit.Hooks.useSessionStorage("PT_CREATE_EMP_WS_NEW_FORM", {});
   const formDataRef = useRef(sessionFormData || {});
   const sessionSaveTimeoutRef = useRef(null);
+
+  const checkIsAuthRep = (type) => {
+    if (!type) return false;
+    const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey ? t(type.i18nKey) : ""].filter(
+      Boolean
+    );
+    return candidates.some((cand) => {
+      const s = String(cand).toLowerCase();
+      return s.includes("authorized") || s.includes("representative");
+    });
+  };
+
+  const [isAuthorizedRep, setIsAuthorizedRep] = useState(() =>
+    checkIsAuthRep(sessionFormData?.ConnectionDetails?.[0]?.applicantType || sessionFormData?.ConnectionDetails?.applicantType)
+  );
+
+  const timelineConfig = useMemo(() => {
+    const holderLabel = isAuthorizedRep
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+        : "Applicant Details / Authorized Representative"
+      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
+      ? t("WS_CONNECTION_HOLDER_DETAILS")
+      : "Applicant Details";
+
+    return [
+      { label: "WS_COMMON_PROPERTY_DETAILS" },
+      { label: "WS_COMMON_CONNECTION_DETAIL" },
+      { label: holderLabel },
+      ...(isAuthorizedRep ? [] : [{ label: "Divyangjan Information" }, { label: "DJB Employee Information" }]),
+      { label: "Rain Water Harvesting Information" },
+      { label: "PT_LOCATION_DETAILS" },
+      { label: "WS_PROPERTY_AND_WATER_CONNECTION_USE_DETAILS" },
+      { label: "WS_BANK_DETAILS" },
+      { label: "WS_DOCUMENTS" },
+      { label: "WS_DECLARATION" },
+    ].map((step, index) => ({
+      route: `step-${index + 1}`,
+      timeLine: [{ actions: step.label, currentStep: index + 1 }],
+    }));
+  }, [isAuthorizedRep, t]);
 
   const defaultValues = useMemo(() => {
     const fromStorage = Digit.SessionStorage.get("PT_CREATE_EMP_WS_NEW_FORM");
@@ -342,6 +365,13 @@ const OLDApplication = () => {
 
   const onFormValueChange = (setValue, formData, formState) => {
     formDataRef.current = { ...formDataRef.current, ...formData };
+
+    const authRepNow = checkIsAuthRep(
+      formDataRef.current?.ConnectionDetails?.[0]?.applicantType || formDataRef.current?.ConnectionDetails?.applicantType
+    );
+    if (authRepNow !== isAuthorizedRep) {
+      setIsAuthorizedRep(authRepNow);
+    }
 
     if (sessionSaveTimeoutRef.current) {
       clearTimeout(sessionSaveTimeoutRef.current);
