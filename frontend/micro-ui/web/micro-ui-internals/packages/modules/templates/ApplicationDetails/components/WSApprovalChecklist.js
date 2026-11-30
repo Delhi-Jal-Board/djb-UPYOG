@@ -102,6 +102,8 @@ export const hasJEVerifiedInWorkflow = (applicationData, workflowDetails) => {
   if (
     details.waterPipelineFacility !== undefined ||
     details.waterPipelineFacilityRemarks !== undefined ||
+    details.sewerageFacility !== undefined ||
+    details.sewerageFacilityRemarks !== undefined ||
     details.infrastructureChargesApplicable !== undefined ||
     details.rainWaterHarvesting !== undefined ||
     details.bulkConnectionVerification !== undefined
@@ -179,6 +181,7 @@ export const hasWSApprovalChecklistData = (applicationData, workflowDetails) => 
   const details = applicationData?.additionalDetails || {};
   const fields = [
     "waterPipelineFacility",
+    "sewerageFacility",
     "infrastructureChargesApplicable",
     "rainWaterHarvesting",
     "bulkConnectionVerification",
@@ -300,6 +303,7 @@ export const getRainWaterHarvestingDefault = (applicationData, workflowDetails) 
   const piWithChecklist = processInstances.find(
     (pi) =>
       pi?.additionalDetails?.waterPipelineFacility !== undefined ||
+      pi?.additionalDetails?.sewerageFacility !== undefined ||
       pi?.additionalDetails?.infrastructureChargesApplicable !== undefined ||
       pi?.additionalDetails?.rainWaterHarvesting !== undefined ||
       pi?.additionalDetails?.bulkConnectionVerification !== undefined
@@ -353,6 +357,11 @@ export const getWSApprovalChecklistFields = (applicationData) => {
       name: "waterPipelineFacility",
       label: "I hereby confirm the availability of a water pipeline facility at the premises.",
       isMandatory: true,
+    },
+    {
+      name: "sewerageFacility",
+      label: "I hereby confirm the availability of a sewerage facility at the premises.",
+      isMandatory: false,
     },
     {
       name: "infrastructureChargesApplicable",
@@ -492,6 +501,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
   const piWithChecklist = workflowDetails?.data?.processInstances?.find(
     (pi) =>
       pi?.additionalDetails?.waterPipelineFacility !== undefined ||
+      pi?.additionalDetails?.sewerageFacility !== undefined ||
       pi?.additionalDetails?.infrastructureChargesApplicable !== undefined ||
       pi?.additionalDetails?.rainWaterHarvesting !== undefined ||
       pi?.additionalDetails?.bulkConnectionVerification !== undefined

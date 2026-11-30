@@ -1418,16 +1418,27 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
           <React.Fragment>
             <div>
               {!disable && (
-                <Button
-                  label={t("MAP ACTUAL LOCATION") || "Map Actual Location"}
-                  onButtonClick={() => {
-                    setTempAssembly(actualAssembly);
-                    setTempZone(actualZone);
-                    setTempWard(actualWard);
-                    setShowModal(true);
-                  }}
-                  type="button"
-                />
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                  <Button
+                    label={t("MAP ACTUAL LOCATION") || "Map Actual Location"}
+                    onButtonClick={() => {
+                      setTempAssembly(actualAssembly);
+                      setTempZone(actualZone);
+                      setTempWard(actualWard);
+                      setShowModal(true);
+                    }}
+                    type="button"
+                  />
+                  <FieldLabelWithTooltip
+                    label=""
+                    style={{ margin: 0, width: "auto", gap: 0 }}
+                    infoText={
+                      t("WS_MAP_ACTUAL_LOCATION_INFO_MSG") && t("WS_MAP_ACTUAL_LOCATION_INFO_MSG") !== "WS_MAP_ACTUAL_LOCATION_INFO_MSG"
+                        ? t("WS_MAP_ACTUAL_LOCATION_INFO_MSG")
+                        : "Click to update actual Assembly, Ward, and Zone if they differ from the auto-filled location."
+                    }
+                  />
+                </div>
               )}
               {Boolean(
                 (actualAssembly || actualZone || actualWard) &&
@@ -1497,7 +1508,11 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
         >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
             <LabelFieldPair>
-              <CardLabel>{`${t("COMMON_CURRENT_ASSEMBLY")}`}</CardLabel>
+              <FieldLabelWithTooltip
+                label={t("COMMON_CURRENT_ASSEMBLY")}
+                infoText={t("WS_ASSEMBLY_INFO_MSG")}
+                placement="bottom"
+              />
               <Dropdown
                 className="form-field"
                 selected={
@@ -1519,7 +1534,11 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             </LabelFieldPair>
 
             <LabelFieldPair>
-              <CardLabel>{`${t("COMMON_CURRENT_ZONE")}`}</CardLabel>
+              <FieldLabelWithTooltip
+                label={t("COMMON_CURRENT_ZONE")}
+                infoText={t("WS_ZONE_INFO_MSG")}
+                placement="bottom"
+              />
               <Dropdown
                 className="form-field"
                 selected={zoneOptions.find((z) => z.code === tempZone) || (tempZone ? { code: tempZone, i18nKey: tempZone, name: tempZone } : null)}
@@ -1536,7 +1555,11 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             </LabelFieldPair>
 
             <LabelFieldPair>
-              <CardLabel>{`${t("COMMON_CURRENT_WARD")}`}</CardLabel>
+              <FieldLabelWithTooltip
+                label={t("COMMON_CURRENT_WARD")}
+                infoText={t("WS_WARD_INFO_MSG")}
+                placement="bottom"
+              />
               <Dropdown
                 className="form-field"
                 selected={wardOptions.find((w) => w.code === tempWard) || (tempWard ? { code: tempWard, i18nKey: tempWard, name: tempWard } : null)}

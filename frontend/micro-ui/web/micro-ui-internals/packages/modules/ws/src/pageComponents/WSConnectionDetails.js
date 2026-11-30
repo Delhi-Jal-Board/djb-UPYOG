@@ -732,10 +732,7 @@ const ConnectionDetails = (_props) => {
           ) {
             return;
           }
-          if (
-            !isAuthorizedRepresentative(formValue?.applicantType, t) &&
-            ["authorizedRepresentativeName", "authorizedRepresentativeDesignation", "authorizedRepresentativeMobileNumber"].includes(data)
-          ) {
+          if (["authorizedRepresentativeName", "authorizedRepresentativeDesignation", "authorizedRepresentativeMobileNumber"].includes(data)) {
             return;
           }
           if (!formValue[data] && isErrorsFound) {
@@ -761,10 +758,7 @@ const ConnectionDetails = (_props) => {
         ) {
           return;
         }
-        if (
-          !isAuthorizedRepresentative(connectionDetails[0]?.applicantType, t) &&
-          ["authorizedRepresentativeName", "authorizedRepresentativeDesignation", "authorizedRepresentativeMobileNumber"].includes(data)
-        ) {
+        if (["authorizedRepresentativeName", "authorizedRepresentativeDesignation", "authorizedRepresentativeMobileNumber"].includes(data)) {
           return;
         }
         if (!connectionDetails[0][data] && connectionDetails[0][data] != false && isClear) isClear = false;
@@ -1196,7 +1190,7 @@ const ConnectionDetails = (_props) => {
           </Modal>
         )}
       </CollapsibleCardPage>
-      {isAuthorizedRepresentative(formValue?.applicantType, t) && (
+      {false && isAuthorizedRepresentative(formValue?.applicantType, t) && (
         <CollapsibleCardPage title={t("WS_AUTHORIZED_REPRESENTATIVE_DETAILS")} defaultOpen={true}>
           <div className="formcomposer-section-grid">
             <LabelFieldPair>

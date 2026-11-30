@@ -1011,10 +1011,24 @@ const WSApplicationDetails = () => {
                   }
                   return null;
                 })()}
-                <Row
-                  label={t("WS_DIVYANGJAN_INFORMATION") && t("WS_DIVYANGJAN_INFORMATION") !== "WS_DIVYANGJAN_INFORMATION" ? t("WS_DIVYANGJAN_INFORMATION") : "Divyangjan Information"}
-                  text={`${connectionDetails?.isDivyangjan ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}`}
-                />
+                {(() => {
+                  const appTypeVal =
+                    connectionDetails?.applicantType?.code ||
+                    connectionDetails?.applicantType?.name ||
+                    connectionDetails?.applicantType?.i18nKey ||
+                    connectionDetails?.applicantType ||
+                    "";
+                  const isAuthRep =
+                    String(appTypeVal).toLowerCase().includes("authorized") ||
+                    String(appTypeVal).toLowerCase().includes("representative");
+                  if (isAuthRep) return null;
+                  return (
+                    <Row
+                      label={t("WS_DIVYANGJAN_INFORMATION") && t("WS_DIVYANGJAN_INFORMATION") !== "WS_DIVYANGJAN_INFORMATION" ? t("WS_DIVYANGJAN_INFORMATION") : "Divyangjan Information"}
+                      text={`${connectionDetails?.isDivyangjan ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}`}
+                    />
+                  );
+                })()}
                 {connectionDetails?.domesticType?.code === "ORGANIZATION" && (
                   <React.Fragment>
                     <Row
@@ -1033,7 +1047,28 @@ const WSApplicationDetails = () => {
 
               {data?.WaterConnection?.[0]?.connectionHolders?.length > 0 || data?.SewerageConnections?.[0]?.connectionHolders?.length > 0 ? (
                 <React.Fragment>
-                  <CardHeader styles={{ fontSize: "28px" }}>{t("WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER")}</CardHeader>
+                  <CardHeader styles={{ fontSize: "28px" }}>
+                    {(() => {
+                      const appTypeVal =
+                        connectionDetails?.applicantType?.code ||
+                        connectionDetails?.applicantType?.name ||
+                        connectionDetails?.applicantType?.i18nKey ||
+                        connectionDetails?.applicantType ||
+                        "";
+                      const isAuthRep =
+                        String(appTypeVal).toLowerCase().includes("authorized") ||
+                        String(appTypeVal).toLowerCase().includes("representative");
+                      if (isAuthRep) {
+                        return t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+                          t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+                          ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+                          : "Applicant Details / Authorized Representative";
+                      }
+                      return t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
+                        ? t("WS_CONNECTION_HOLDER_DETAILS")
+                        : "Applicant Details";
+                    })()}
+                  </CardHeader>
                   <StatusTable>
                     <Row
                       label={t("WS_OWN_DETAIL_MOBILE_NO_LABEL")}
@@ -1777,40 +1812,56 @@ const WSApplicationDetails = () => {
                 );
               })()}
 
-              <CardHeader styles={{ fontSize: "28px" }}>
-                {t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION"
-                  ? t("WS_DJB_EMPLOYEE_INFORMATION")
-                  : "DJB Employee Information"}
-              </CardHeader>
-              <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
-                <Row
-                  label={
-                    t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION"
-                      ? t("WS_DJB_EMPLOYEE_INFORMATION")
-                      : "DJB Employee Information"
-                  }
-                  text={`${djbEmployee?.isDjbEmployee ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}`}
-                />
-                {djbEmployee?.isDjbEmployee && (
+              {(() => {
+                const appTypeVal =
+                  connectionDetails?.applicantType?.code ||
+                  connectionDetails?.applicantType?.name ||
+                  connectionDetails?.applicantType?.i18nKey ||
+                  connectionDetails?.applicantType ||
+                  "";
+                const isAuthRep =
+                  String(appTypeVal).toLowerCase().includes("authorized") ||
+                  String(appTypeVal).toLowerCase().includes("representative");
+                if (isAuthRep) return null;
+                return (
                   <React.Fragment>
-                    <Row label={t("WS_EMPLOYEE_ID")} text={`${t(checkForNA(djbEmployee?.employeeId))}`} />
-                    <Row label={t("WS_EMPLOYEE_DESIGNATION")} text={`${t(checkForNA(djbEmployee?.designation))}`} />
-                    {!isDisconnectionExecuted && djbEmployee?.document && (
+                    <CardHeader styles={{ fontSize: "28px" }}>
+                      {t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION"
+                        ? t("WS_DJB_EMPLOYEE_INFORMATION")
+                        : "DJB Employee Information"}
+                    </CardHeader>
+                    <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
                       <Row
-                        label={t("WS_UPLOAD_EMPLOYEE_ID_DOC")}
-                        text={
-                          <span
-                            style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
-                            onClick={() => handleViewEmployeeDoc(djbEmployee?.document)}
-                          >
-                            <GenericFileIcon /> {t("CS_COMMON_VIEW")}
-                          </span>
+                        label={
+                          t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION"
+                            ? t("WS_DJB_EMPLOYEE_INFORMATION")
+                            : "DJB Employee Information"
                         }
+                        text={`${djbEmployee?.isDjbEmployee ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}`}
                       />
-                    )}
+                      {djbEmployee?.isDjbEmployee && (
+                        <React.Fragment>
+                          <Row label={t("WS_EMPLOYEE_ID")} text={`${t(checkForNA(djbEmployee?.employeeId))}`} />
+                          <Row label={t("WS_EMPLOYEE_DESIGNATION")} text={`${t(checkForNA(djbEmployee?.designation))}`} />
+                          {!isDisconnectionExecuted && djbEmployee?.document && (
+                            <Row
+                              label={t("WS_UPLOAD_EMPLOYEE_ID_DOC")}
+                              text={
+                                <span
+                                  style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
+                                  onClick={() => handleViewEmployeeDoc(djbEmployee?.document)}
+                                >
+                                  <GenericFileIcon /> {t("CS_COMMON_VIEW")}
+                                </span>
+                              }
+                            />
+                          )}
+                        </React.Fragment>
+                      )}
+                    </StatusTable>
                   </React.Fragment>
-                )}
-              </StatusTable>
+                );
+              })()}
 
               <CardHeader styles={{ fontSize: "28px" }}>
                 {t("WS_RAIN_WATER_HARVESTING_INFORMATION") && t("WS_RAIN_WATER_HARVESTING_INFORMATION") !== "WS_RAIN_WATER_HARVESTING_INFORMATION"

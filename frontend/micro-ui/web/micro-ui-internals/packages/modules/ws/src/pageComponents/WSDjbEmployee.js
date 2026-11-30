@@ -16,8 +16,24 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import Timeline from "../components/Timeline";
 
+const isAuthRep = (type, t) => {
+  if (!type) return false;
+  const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
+    Boolean
+  );
+  return candidates.some((cand) => {
+    const s = String(cand).toLowerCase();
+    return s.includes("authorized") || s.includes("representative");
+  });
+};
+
 const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formState, clearErrors }) => {
   const { t } = useTranslation();
+  const applicantType =
+    formData?.ConnectionDetails?.[0]?.applicantType ||
+    formData?.ConnectionDetails?.applicantType ||
+    formData?.additionalDetails?.applicantType;
+  const isAuthorizedRep = isAuthRep(applicantType, t);
 
   const getInitialValues = () => {
     const djb = formData?.djbEmployee;
@@ -156,12 +172,16 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
 
   useEffect(() => {
     const configKey = config?.key || "djbEmployee";
-    if (hasDjbErrors) {
-      if (setError) setError(configKey, { type: "required", message: "CORE_COMMON_REQUIRED_ERRMSG" });
-    } else {
+    if (isAuthorizedRep || !hasDjbErrors) {
       if (clearErrors) clearErrors(configKey);
+    } else {
+      if (setError) setError(configKey, { type: "required", message: "CORE_COMMON_REQUIRED_ERRMSG" });
     }
-  }, [hasDjbErrors, config?.key]);
+  }, [hasDjbErrors, config?.key, isAuthorizedRep]);
+
+  if (isAuthorizedRep) {
+    return null;
+  }
 
   const goNext = () => {
     onSelect(config.key, formValue);

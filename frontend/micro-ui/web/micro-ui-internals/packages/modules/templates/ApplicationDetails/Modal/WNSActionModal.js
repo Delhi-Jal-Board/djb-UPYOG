@@ -260,6 +260,14 @@ const ActionModal = ({
                 approvalChecklist?.waterPipelineFacilityRemarks !== undefined
                   ? approvalChecklist.waterPipelineFacilityRemarks
                   : applicationData?.additionalDetails?.waterPipelineFacilityRemarks || "",
+              sewerageFacility:
+                approvalChecklist?.sewerageFacility !== undefined
+                  ? approvalChecklist.sewerageFacility === true
+                  : applicationData?.additionalDetails?.sewerageFacility,
+              sewerageFacilityRemarks:
+                approvalChecklist?.sewerageFacilityRemarks !== undefined
+                  ? approvalChecklist.sewerageFacilityRemarks
+                  : applicationData?.additionalDetails?.sewerageFacilityRemarks || "",
               infrastructureChargesApplicable:
                 approvalChecklist?.infrastructureChargesApplicable !== undefined
                   ? approvalChecklist.infrastructureChargesApplicable === true

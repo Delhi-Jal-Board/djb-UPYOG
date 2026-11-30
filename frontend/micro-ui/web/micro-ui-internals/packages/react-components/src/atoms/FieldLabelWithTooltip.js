@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import CardLabel from "./CardLabel";
 import { InfoBannerIcon } from "./svgindex";
 
-const FieldLabelWithTooltip = ({ label, isMandatory = false, infoText, tooltipWidth = "220px", className = "", style = {} }) => {
+const FieldLabelWithTooltip = ({ label, isMandatory = false, infoText, tooltipWidth = "220px", placement = "top", className = "", style = {} }) => {
   const [showTooltip, setShowTooltip] = useState(false);
   return (
     <CardLabel className={className} style={{ display: "flex", alignItems: "center", gap: "6px", position: "relative", ...style }}>
@@ -30,6 +30,7 @@ const FieldLabelWithTooltip = ({ label, isMandatory = false, infoText, tooltipWi
               lineHeight: "1.4",
               whiteSpace: "normal",
               zIndex: 1000,
+              ...(placement === "bottom" ? { top: "135%", bottom: "auto" } : {}),
               ...(showTooltip ? { visibility: "visible", opacity: 1 } : {}),
             }}
           >

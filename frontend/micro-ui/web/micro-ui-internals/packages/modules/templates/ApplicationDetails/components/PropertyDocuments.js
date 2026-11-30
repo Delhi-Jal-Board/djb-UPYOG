@@ -75,7 +75,13 @@ function PropertyDocuments({
     applicationStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
     (!cameFromCitizenAction && isZROState && hasDAVerified);
 
-  const isCheckboxDisabled = window.location.href.includes("citizen") || isZROState;
+  const isConnectionActivationState =
+    applicationStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    String(applicationStatus || "").toUpperCase().includes("CONNECTION_ACTIVATION") ||
+    String(workflowDetails?.data?.actionState?.state || "").toUpperCase().includes("CONNECTION_ACTIVATION");
+
+  const isCheckboxDisabled = window.location.href.includes("citizen") || isZROState || isConnectionActivationState;
 
   useEffect(() => {
     if (parentHandlesVerification) return;

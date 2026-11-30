@@ -258,34 +258,6 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
                 checkForNA(connectionDetails?.applicantType?.i18nKey || connectionDetails?.applicantType?.code || connectionDetails?.applicantType)
               )}`}
             />
-            {(() => {
-              const appType = connectionDetails?.applicantType;
-              const val = typeof appType === "object" ? appType?.code || appType?.name || appType?.i18nKey || "" : String(appType || "");
-              const isAuthRep = String(val).toLowerCase().includes("authorized") || String(val).toLowerCase().includes("representative");
-              if (isAuthRep) {
-                return (
-                  <React.Fragment>
-                    <Row
-                      label={t("Authorized Representative Name")}
-                      text={`${checkForNA(connectionDetails?.authorizedRepresentativeName || data?.additionalDetails?.authorizedRepresentativeName)}`}
-                    />
-                    <Row
-                      label={t("Authorized Representative Designation")}
-                      text={`${checkForNA(
-                        connectionDetails?.authorizedRepresentativeDesignation || data?.additionalDetails?.authorizedRepresentativeDesignation
-                      )}`}
-                    />
-                    <Row
-                      label={t("CORE_COMMON_MOBILE_NUMBER")}
-                      text={`${checkForNA(
-                        connectionDetails?.authorizedRepresentativeMobileNumber || data?.additionalDetails?.authorizedRepresentativeMobileNumber
-                      )}`}
-                    />
-                  </React.Fragment>
-                );
-              }
-              return null;
-            })()}
             <Row
               label={t("WS_Billing_Address_Type")}
               text={`${t(
@@ -362,71 +334,93 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
             )} */}
           </StatusTable>
 
-          <CardSubHeader>{t("WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER")}</CardSubHeader>
-          <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
-            <Row label={t("WS_OWN_DETAIL_NAME")} text={`${t(checkForNA(holderDetails?.name))}`} actionButton={<ActionButton onClick={onEdit} />} />
-            <Row label={t("WS_OWN_DETAIL_MIDDLE_NAME")} text={`${t(checkForNA(holderDetails?.middleName))}`} />
-            <Row label={t("WS_OWN_DETAIL_LAST_NAME")} text={`${t(checkForNA(holderDetails?.lastName))}`} />
-            <Row
-              label={t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL")}
-              text={`${t(checkForNA(holderDetails?.gender?.i18nKey || holderDetails?.gender?.code || holderDetails?.gender))}`}
-            />
-            {/* <Row label={t("WS_OWN_DETAIL_GUARDIAN_LABEL")} text={`${t(checkForNA(holderDetails?.guardian))}`} /> */}
-            {/* <Row
-              label={t("WS_CONN_HOLDER_OWN_DETAIL_RELATION_LABEL")}
-              text={`${t(checkForNA(holderDetails?.relationship?.i18nKey || holderDetails?.relationship?.code || holderDetails?.relationship))}`}
-            /> */}
-            <Row label={t("CORE_COMMON_MOBILE_NUMBER")} text={`${t(checkForNA(holderDetails?.mobileNumber))}`} />
-            <Row label={t("CORE_COMMON_WHATSAPP_MOBILE_NUMBER")} text={`${t(checkForNA(holderDetails?.watsAppMobileNumber))}`} />
-            <Row label={t("WS_EMAIL_ID")} text={`${t(checkForNA(holderDetails?.emailId))}`} />
-          </StatusTable>
-
-          <CardSubHeader>{t("WS_DIVYANGJAN_INFORMATION") && t("WS_DIVYANGJAN_INFORMATION") !== "WS_DIVYANGJAN_INFORMATION" ? t("WS_DIVYANGJAN_INFORMATION") : "Divyangjan Information"}</CardSubHeader>
-          <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
-            <Row
-              label={t("WS_DIVYANGJAN_INFORMATION") && t("WS_DIVYANGJAN_INFORMATION") !== "WS_DIVYANGJAN_INFORMATION" ? t("WS_DIVYANGJAN_INFORMATION") : "Divyangjan Information"}
-              text={disability?.isDivyangjan ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}
-              actionButton={<ActionButton onClick={onEdit} />}
-            />
-          </StatusTable>
-
           {(() => {
-            const djbDoc =
-              djbEmployee?.document ||
-              (documents || []).find((d) => {
-                const dt = (d?.documentType || "").toUpperCase();
-                return dt.includes("DJB_EMPLOYEE") || dt.includes("EMPLOYEE_ID");
-              });
+            const appType = connectionDetails?.applicantType;
+            const val = typeof appType === "object" ? appType?.code || appType?.name || appType?.i18nKey || "" : String(appType || "");
+            const isAuthRep = String(val).toLowerCase().includes("authorized") || String(val).toLowerCase().includes("representative");
+            const holderHeader = isAuthRep
+              ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
+                t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
+                ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+                : "Applicant Details / Authorized Representative"
+              : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
+              ? t("WS_CONNECTION_HOLDER_DETAILS")
+              : "Applicant Details";
 
             return (
               <React.Fragment>
-                <CardSubHeader>{t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION" ? t("WS_DJB_EMPLOYEE_INFORMATION") : "DJB Employee Information"}</CardSubHeader>
+                <CardSubHeader>{holderHeader}</CardSubHeader>
                 <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
+                  <Row label={t("WS_OWN_DETAIL_NAME")} text={`${t(checkForNA(holderDetails?.name))}`} actionButton={<ActionButton onClick={onEdit} />} />
+                  <Row label={t("WS_OWN_DETAIL_MIDDLE_NAME")} text={`${t(checkForNA(holderDetails?.middleName))}`} />
+                  <Row label={t("WS_OWN_DETAIL_LAST_NAME")} text={`${t(checkForNA(holderDetails?.lastName))}`} />
                   <Row
-                    label={t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION" ? t("WS_DJB_EMPLOYEE_INFORMATION") : "DJB Employee Information"}
-                    text={`${djbEmployee?.isDjbEmployee ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}`}
-                    actionButton={<ActionButton onClick={onEdit} />}
+                    label={t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL")}
+                    text={`${t(checkForNA(holderDetails?.gender?.i18nKey || holderDetails?.gender?.code || holderDetails?.gender))}`}
                   />
-                  {(djbEmployee?.isDjbEmployee || djbEmployee?.employeeId || djbEmployee?.designation || djbDoc) && (
-                    <React.Fragment>
-                      <Row label={t("WS_EMPLOYEE_ID")} text={`${t(checkForNA(djbEmployee?.employeeId || djbDoc?.documentNumber || djbDoc?.documentUid))}`} />
-                      <Row label={t("WS_EMPLOYEE_DESIGNATION")} text={`${t(checkForNA(djbEmployee?.designation))}`} />
-                      {(djbDoc?.fileStoreId || djbDoc?.documentUid || (typeof djbDoc === "string" && djbDoc.trim()) || djbEmployee?.document) && (
-                        <Row
-                          label={t("WS_UPLOAD_EMPLOYEE_ID_DOC") || "Upload Employee ID Document*"}
-                          text={
-                            <span
-                              style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
-                              onClick={() => openFilePDF(djbDoc?.fileStoreId || djbDoc?.documentUid || (typeof djbDoc === "string" ? djbDoc : djbEmployee?.document))}
-                            >
-                              <GenericFileIcon /> {t("CS_COMMON_VIEW")}
-                            </span>
-                          }
-                        />
-                      )}
-                    </React.Fragment>
-                  )}
+                  {/* <Row label={t("WS_OWN_DETAIL_GUARDIAN_LABEL")} text={`${t(checkForNA(holderDetails?.guardian))}`} /> */}
+                  {/* <Row
+                    label={t("WS_CONN_HOLDER_OWN_DETAIL_RELATION_LABEL")}
+                    text={`${t(checkForNA(holderDetails?.relationship?.i18nKey || holderDetails?.relationship?.code || holderDetails?.relationship))}`}
+                  /> */}
+                  <Row label={t("CORE_COMMON_MOBILE_NUMBER")} text={`${t(checkForNA(holderDetails?.mobileNumber))}`} />
+                  <Row label={t("CORE_COMMON_WHATSAPP_MOBILE_NUMBER")} text={`${t(checkForNA(holderDetails?.watsAppMobileNumber))}`} />
+                  <Row label={t("WS_EMAIL_ID")} text={`${t(checkForNA(holderDetails?.emailId))}`} />
                 </StatusTable>
+
+                {!isAuthRep && (
+                  <React.Fragment>
+                    <CardSubHeader>{t("WS_DIVYANGJAN_INFORMATION") && t("WS_DIVYANGJAN_INFORMATION") !== "WS_DIVYANGJAN_INFORMATION" ? t("WS_DIVYANGJAN_INFORMATION") : "Divyangjan Information"}</CardSubHeader>
+                    <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
+                      <Row
+                        label={t("WS_DIVYANGJAN_INFORMATION") && t("WS_DIVYANGJAN_INFORMATION") !== "WS_DIVYANGJAN_INFORMATION" ? t("WS_DIVYANGJAN_INFORMATION") : "Divyangjan Information"}
+                        text={disability?.isDivyangjan ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}
+                        actionButton={<ActionButton onClick={onEdit} />}
+                      />
+                    </StatusTable>
+
+                    {(() => {
+                      const djbDoc =
+                        djbEmployee?.document ||
+                        (documents || []).find((d) => {
+                          const dt = (d?.documentType || "").toUpperCase();
+                          return dt.includes("DJB_EMPLOYEE") || dt.includes("EMPLOYEE_ID");
+                        });
+
+                      return (
+                        <React.Fragment>
+                          <CardSubHeader>{t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION" ? t("WS_DJB_EMPLOYEE_INFORMATION") : "DJB Employee Information"}</CardSubHeader>
+                          <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
+                            <Row
+                              label={t("WS_DJB_EMPLOYEE_INFORMATION") && t("WS_DJB_EMPLOYEE_INFORMATION") !== "WS_DJB_EMPLOYEE_INFORMATION" ? t("WS_DJB_EMPLOYEE_INFORMATION") : "DJB Employee Information"}
+                              text={`${djbEmployee?.isDjbEmployee ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO")}`}
+                              actionButton={<ActionButton onClick={onEdit} />}
+                            />
+                            {(djbEmployee?.isDjbEmployee || djbEmployee?.employeeId || djbEmployee?.designation || djbDoc) && (
+                              <React.Fragment>
+                                <Row label={t("WS_EMPLOYEE_ID")} text={`${t(checkForNA(djbEmployee?.employeeId || djbDoc?.documentNumber || djbDoc?.documentUid))}`} />
+                                <Row label={t("WS_EMPLOYEE_DESIGNATION")} text={`${t(checkForNA(djbEmployee?.designation))}`} />
+                                {(djbDoc?.fileStoreId || djbDoc?.documentUid || (typeof djbDoc === "string" && djbDoc.trim()) || djbEmployee?.document) && (
+                                  <Row
+                                    label={t("WS_UPLOAD_EMPLOYEE_ID_DOC") || "Upload Employee ID Document*"}
+                                    text={
+                                      <span
+                                        style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
+                                        onClick={() => openFilePDF(djbDoc?.fileStoreId || djbDoc?.documentUid || (typeof djbDoc === "string" ? djbDoc : djbEmployee?.document))}
+                                      >
+                                        <GenericFileIcon /> {t("CS_COMMON_VIEW")}
+                                      </span>
+                                    }
+                                  />
+                                )}
+                              </React.Fragment>
+                            )}
+                          </StatusTable>
+                        </React.Fragment>
+                      );
+                    })()}
+                  </React.Fragment>
+                )}
               </React.Fragment>
             );
           })()}
