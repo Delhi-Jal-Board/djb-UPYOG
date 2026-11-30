@@ -1,0 +1,256 @@
+curl --location --request POST 'https://dev-djberp.nitcon.in/egov-workflow-v2/egov-wf/businessservice/_update' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "RequestInfo": {
+        "apiId": "Rainmaker",
+        "ver": ".01",
+        "ts": null,
+        "action": "_update",
+        "did": "1",
+        "key": "",
+        "msgId": "20170310130900|en_IN",
+        "authToken": "{{Auth_Token}}"
+    },
+    "BusinessServices": [
+        {
+            "tenantId": "dl",
+            "uuid": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+            "businessService": "mutationWSConnection",
+            "business": "ws-services",
+            "businessServiceSla": 432000000,
+            "states": [
+                {
+                    "uuid": "3b8f2348-e9c9-4233-8c10-1ed9b4bf57b0",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": null,
+                    "state": null,
+                    "applicationStatus": null,
+                    "docUploadRequired": false,
+                    "isStartState": true,
+                    "isTerminateState": false,
+                    "isStateUpdatable": false,
+                    "actions": [
+                        {
+                            "uuid": "c7b6fd92-2ba3-431e-b21a-bae9e4f2bfdf",
+                            "tenantId": "dl",
+                            "currentState": "3b8f2348-e9c9-4233-8c10-1ed9b4bf57b0",
+                            "action": "INITIATE",
+                            "nextState": "9645561b-6999-4fa2-8ab9-374c97b4b889",
+                            "roles": [
+                                "CITIZEN"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "uuid": "9645561b-6999-4fa2-8ab9-374c97b4b889",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": null,
+                    "state": "INITIATED",
+                    "applicationStatus": "INITIATED",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": false,
+                    "isStateUpdatable": true,
+                    "actions": [
+                        {
+                            "uuid": "70890dc5-2036-46b1-9693-e75ac897de05",
+                            "tenantId": "dl",
+                            "currentState": "9645561b-6999-4fa2-8ab9-374c97b4b889",
+                            "action": "APPLY_MUTATION",
+                            "nextState": "d6eba901-dff6-4abd-85d8-24c148539c7b",
+                            "roles": [
+                                "CITIZEN",
+                                "WS_CEMP"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "uuid": "d6eba901-dff6-4abd-85d8-24c148539c7b",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": 43200000,
+                    "state": "PENDING_FOR_PAYMENT",
+                    "applicationStatus": "PENDING_FOR_PAYMENT",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": false,
+                    "isStateUpdatable": false,
+                    "actions": [
+                        {
+                            "uuid": "01f0e69c-dcfb-4687-925f-e7d7bf7068d1",
+                            "tenantId": "dl",
+                            "currentState": "d6eba901-dff6-4abd-85d8-24c148539c7b",
+                            "action": "PAY",
+                            "nextState": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+                            "roles": [
+                                "CITIZEN"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": 43200000,
+                    "state": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+                    "applicationStatus": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": false,
+                    "isStateUpdatable": true,
+                    "actions": [
+                        {
+                            "tenantId": "dl",
+                            "action": "FORWARD_TO_ZRO",
+                            "nextState": "4ebd1ac6-ef1f-4b6a-9baa-5d8bacdf9dc0",
+                            "roles": [
+                                "WS_DEALING_CLERK"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "uuid": "4ebd1ac6-ef1f-4b6a-9baa-5d8bacdf9dc0",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": 43200000,
+                    "state": "PENDING_APPROVAL_FOR_MUTATION",
+                    "applicationStatus": "PENDING_APPROVAL_FOR_MUTATION",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": false,
+                    "isStateUpdatable": true,
+                    "actions": [
+                        {
+                            "tenantId": "dl",
+                            "currentState": "4ebd1ac6-ef1f-4b6a-9baa-5d8bacdf9dc0",
+                            "action": "SEND_BACK_TO_DEALING_ASSISTENCE",
+                            "nextState": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+                            "roles": [
+                                "WS_ZRO"
+                            ],
+                            "active": true
+                        },
+                        {
+                            "uuid": "b418d29c-e521-432c-9116-b0329b8e21a1",
+                            "tenantId": "dl",
+                            "currentState": "4ebd1ac6-ef1f-4b6a-9baa-5d8bacdf9dc0",
+                            "action": "APPROVE_MUTATION",
+                            "nextState": "3609754c-07c5-43fc-9681-6a02da10c763",
+                            "roles": [
+                                "WS_ZRO"
+                            ],
+                            "active": true
+                        },
+                        {
+                            "uuid": "875a11c0-c855-464d-82c8-a7b9c83692e4",
+                            "tenantId": "dl",
+                            "currentState": "4ebd1ac6-ef1f-4b6a-9baa-5d8bacdf9dc0",
+                            "action": "SEND_BACK_TO_CITIZEN",
+                            "nextState": "fbe2dd58-a322-479b-832b-4933752149c9",
+                            "roles": [
+                                "WS_ZRO"
+                            ],
+                            "active": true
+                        },
+                        {
+                            "uuid": "36da76f6-dd90-43cd-810b-faef68e7a427",
+                            "tenantId": "dl",
+                            "currentState": "4ebd1ac6-ef1f-4b6a-9baa-5d8bacdf9dc0",
+                            "action": "REJECT",
+                            "nextState": "bce80917-fc0e-4514-ab91-a0cc041420e1",
+                            "roles": [
+                                "WS_ZRO"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "uuid": "fbe2dd58-a322-479b-832b-4933752149c9",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": null,
+                    "state": "PENDING_FOR_CITIZEN_ACTION",
+                    "applicationStatus": "PENDING_FOR_CITIZEN_ACTION",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": false,
+                    "isStateUpdatable": true,
+                    "actions": [
+                        {
+                            "uuid": "8b221019-c4e2-4577-93d8-9471e9f00305",
+                            "tenantId": "dl",
+                            "currentState": "fbe2dd58-a322-479b-832b-4933752149c9",
+                            "action": "RESUBMIT_APPLICATION",
+                            "nextState": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+                            "roles": [
+                                "CITIZEN"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "uuid": "3609754c-07c5-43fc-9681-6a02da10c763",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": null,
+                    "state": "PENDING_FOR_MUTATION_ACTIVATION",
+                    "applicationStatus": "PENDING_FOR_MUTATION_ACTIVATION",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": false,
+                    "isStateUpdatable": true,
+                    "actions": [
+                        {
+                            "uuid": "9ac7048b-f9dd-4861-bc72-3e276b609f41",
+                            "tenantId": "dl",
+                            "currentState": "3609754c-07c5-43fc-9681-6a02da10c763",
+                            "action": "ACTIVATE_MUTATION",
+                            "nextState": "3f92845c-7467-4e74-a939-3782d56face4",
+                            "roles": [
+                                "WS_ZRO"
+                            ],
+                            "active": true
+                        }
+                    ]
+                },
+                {
+                    "uuid": "3f92845c-7467-4e74-a939-3782d56face4",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": null,
+                    "state": "CONNECTION_ACTIVATED",
+                    "applicationStatus": "CONNECTION_ACTIVATED",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": true,
+                    "isStateUpdatable": false,
+                    "actions": null
+                },
+                {
+                    "uuid": "bce80917-fc0e-4514-ab91-a0cc041420e1",
+                    "tenantId": "dl",
+                    "businessServiceId": "5750a9ef-27e0-4c04-bdc7-05379e9914d5",
+                    "sla": null,
+                    "state": "REJECTED",
+                    "applicationStatus": "REJECTED",
+                    "docUploadRequired": false,
+                    "isStartState": false,
+                    "isTerminateState": true,
+                    "isStateUpdatable": false,
+                    "actions": null
+                }
+            ]
+        }
+    ]
+}'
