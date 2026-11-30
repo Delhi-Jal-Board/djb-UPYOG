@@ -66,7 +66,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "actions": [
                         {
                             "action": "PAY",
-                            "nextState": "PENDING_FOR_EE_APPROVAL",
+                            "nextState": "PENDING_FOR_JE_VERIFICATION",
                             "roles": [
                                 "CITIZEN"
                             ]
@@ -83,15 +83,15 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "isStateUpdatable": true,
                     "actions": [
                         {
-                            "action": "FORWARD_TO_JE",
-                            "nextState": "PENDING_FOR_JE_VERIFICATION",
+                            "action": "FORWARD_TO_DEALING_ASSISTENCE",
+                            "nextState": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
                             "roles": [
                                 "EE"
                             ]
                         },
                         {
-                            "action": "FORWARD_TO_ZRO",
-                            "nextState": "PENDING_FOR_ZRO_APPROVAL",
+                            "action": "SEND_BACK_TO_JE",
+                            "nextState": "PENDING_FOR_JE_VERIFICATION",
                             "roles": [
                                 "EE"
                             ]
@@ -126,7 +126,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "isStateUpdatable": true,
                     "actions": [
                         {
-                            "action": "FORWARD_TO_DEALING_ASSISTENCE",
+                            "action": "SEND_BACK_TO_DEALING_ASSISTENCE",
                             "nextState": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
                             "roles": [
                                 "WS_ZRO"
@@ -191,7 +191,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "actions": [
                         {
                             "action": "RESUBMIT_APPLICATION",
-                            "nextState": "PENDING_FOR_EE_APPROVAL",
+                            "nextState": "PENDING_FOR_JE_VERIFICATION",
                             "roles": [
                                 "CITIZEN"
                             ]
@@ -216,7 +216,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "actions": [
                         {
                             "action": "RESUBMIT_APPLICATION",
-                            "nextState": "PENDING_FOR_ZRO_APPROVAL",
+                            "nextState": "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
                             "roles": [
                                 "CITIZEN"
                             ]
@@ -241,7 +241,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "actions": [
                         {
                             "action": "PAY",
-                            "nextState": "PENDING_FOR_EE_APPROVAL",
+                            "nextState": "PENDING_FOR_JE_VERIFICATION",
                             "roles": [
                                 "CITIZEN"
                             ]
@@ -259,7 +259,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "actions": [
                         {
                             "action": "PAY",
-                            "nextState": "PENDING_FOR_EE_APPROVAL",
+                            "nextState": "PENDING_FOR_JE_VERIFICATION",
                             "roles": [
                                 "CITIZEN"
                             ]
@@ -277,7 +277,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "actions": [
                         {
                             "action": "ENTER_METER_DETAILS",
-                            "nextState": "PENDING_FOR_CONNECTION_ACTIVATION",
+                            "nextState": "PENDING_FOR_DEALING_ASSISTENCE_METER_VERIFICATION",
                             "roles": [
                                 "CITIZEN"
                             ]
@@ -294,7 +294,7 @@ curl --location --request POST 'https://dev.digit.org/egov-workflow-v2/egov-wf/b
                     "isStateUpdatable": true,
                     "actions": [
                         {
-                            "action": "FORWARD_TO_DEALING_ASSISTENCE",
+                            "action": "SEND_BACK_TO_DEALING_ASSISTENCE",
                             "nextState": "PENDING_FOR_DEALING_ASSISTENCE_METER_VERIFICATION",
                             "roles": [
                                 "WS_ZRO"
