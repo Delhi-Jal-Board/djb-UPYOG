@@ -7,6 +7,7 @@ import {
   UploadFile,
   TextInput,
   CollapsibleCardPage,
+  CardSubHeader,
   Modal,
   ViewsIcon,
 } from "@djb25/digit-ui-react-components";
@@ -15,7 +16,7 @@ import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-const WSDeclaration = ({ config, onSelect, userType, formData, setError, formState, clearErrors, tenantId }) => {
+const WSDeclaration = ({ config, onSelect, userType, formData, setError, formState, clearErrors, tenantId, isInsideCard = false }) => {
   const { t } = useTranslation();
   const initialFsId =
     formData?.declarationData?.signatureFileStoreId ||
@@ -201,9 +202,22 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
     }
   };
 
+  const renderDeclarationContainer = (children) =>
+    isInsideCard ? (
+      <div style={{ marginTop: "20px" }}>
+        <CardSubHeader>{t("WS_DECLARATION")}</CardSubHeader>
+        <div style={{ marginTop: "10px" }}>{children}</div>
+      </div>
+    ) : (
+      <CollapsibleCardPage title={t("WS_DECLARATION")} defaultOpen={true}>
+        {children}
+      </CollapsibleCardPage>
+    );
+
   return (
     <React.Fragment>
-      <CollapsibleCardPage title={t("WS_DECLARATION")} defaultOpen={true}>
+      {renderDeclarationContainer(
+        <React.Fragment>
         <div>
           {declarationPoints.map((point, index) => (
             <div key={index} style={{ display: "flex", alignItems: "flex-start", padding: "10px 0", borderBottom: "1px solid #eee" }}>
@@ -314,7 +328,8 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
           </div>
           */}
         </div>
-      </CollapsibleCardPage>
+        </React.Fragment>
+      )}
       {showDocModal && (
         <Modal
           open={showDocModal}
