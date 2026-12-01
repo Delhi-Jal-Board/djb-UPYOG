@@ -143,6 +143,7 @@ function ApplicationDetailsActionBar({
   };
 
   const hasDirectSendBack = actions?.some((e) => e.action === "SEND_BACK_TO_CITIZEN_DIRECT");
+  const hasRegularSendBack = actions?.some((e) => e.action === "SEND_BACK_TO_CITIZEN");
 
   const completelySatisfied =
     isMutationOrReconnection
@@ -155,13 +156,13 @@ function ApplicationDetailsActionBar({
       ? applicationDetails?.applicationData?.additionalDetails?.CompletelySatisfied
       : applicationData?.additionalDetails?.CompletelySatisfied;
 
-  if (isWSNewConn && completelySatisfied !== undefined) {
+  if (isWSNewConn && hasDirectSendBack && hasRegularSendBack && completelySatisfied !== undefined) {
     if (completelySatisfied === true) {
-      actions = actions?.filter((e) => !isJEAction(e) && e.action !== "SEND_BACK_TO_CITIZEN");
+      actions = actions?.filter((e) => e.action !== "SEND_BACK_TO_CITIZEN");
     } else if (completelySatisfied === false) {
-      actions = actions?.filter((e) => !isDAAction(e) && e.action !== "SEND_BACK_TO_CITIZEN_DIRECT");
+      actions = actions?.filter((e) => e.action !== "SEND_BACK_TO_CITIZEN_DIRECT");
     }
-  } else if (!isMutationOrReconnection && hasDirectSendBack && completelySatisfied !== undefined) {
+  } else if (!isWSNewConn && !isMutationOrReconnection && hasDirectSendBack && completelySatisfied !== undefined) {
     if (completelySatisfied === true) {
       actions = actions?.filter((e) => e.action !== "SEND_BACK_TO_CITIZEN");
     } else if (completelySatisfied === false) {
@@ -202,7 +203,7 @@ function ApplicationDetailsActionBar({
     } else if (isDAVerification || normState === "PENDING_FOR_ZRO_APPROVAL") {
       isSubmitDisabled = normState === "PENDING_FOR_ZRO_APPROVAL" ? false : !isDocsVerified;
     } else if (completelySatisfied === true) {
-      if (cameFromCitizenAction) {
+      if (cameFromCitizenAction && normState !== "PENDING_FOR_EE_APPROVAL") {
         isSubmitDisabled = !isDocsVerified;
       } else {
         isSubmitDisabled = false;

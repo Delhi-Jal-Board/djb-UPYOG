@@ -1985,8 +1985,10 @@ export const WSSearch = {
       });
       if (rwhDoc) {
         const cleanNum = getCleanDocNumber([
-          rwhDoc?.documentUid,
           rwhDoc?.documentNumber,
+          rwhDoc?.additionalDetails?.documentNumber,
+          rwhDoc?.documentUid,
+          rwhDoc?.additionalDetails?.documentUid,
           wsDataDetails?.additionalDetails?.rainWaterHarvestingDocumentNumber,
         ], rwhDoc);
         const subType = rwhDoc?.documentType
@@ -1996,9 +1998,11 @@ export const WSSearch = {
           title: "Rain Water Harvesting Certificate*",
           value: subType || "RAIN WATER HARVESTING CERTIFICATE",
         });
+        const rawRwhNum = cleanNum !== "NA" ? cleanNum : getCleanDocNumber([wsDataDetails?.additionalDetails?.rainWaterHarvestingDocumentNumber], rwhDoc);
         rwhValues.push({
           title: "Document Number",
-          value: cleanNum !== "NA" ? maskDocNumber(cleanNum) : maskDocNumber(wsDataDetails?.additionalDetails?.rainWaterHarvestingDocumentNumber || "NA"),
+          value: rawRwhNum !== "NA" ? maskDocNumber(rawRwhNum) : "NA",
+          ...(rawRwhNum !== "NA" ? { unmaskedValue: rawRwhNum, isMaskedToggle: true } : {}),
         });
         if (rwhDoc?.fileStoreId) {
           rwhValues.push({
@@ -2062,8 +2066,10 @@ export const WSSearch = {
       });
       if (stpDoc) {
         const cleanNum = getCleanDocNumber([
-          stpDoc?.documentUid,
           stpDoc?.documentNumber,
+          stpDoc?.additionalDetails?.documentNumber,
+          stpDoc?.documentUid,
+          stpDoc?.additionalDetails?.documentUid,
           wsDataDetails?.additionalDetails?.sewerTreatmentPlantDocumentNumber,
           wsDataDetails?.additionalDetails?.otherDocumentNumber,
         ], stpDoc);
@@ -2074,9 +2080,11 @@ export const WSSearch = {
           title: "Sewer Treatment Plant (STP) Certificate*",
           value: subType || "SEWER TREATMENT PLANT",
         });
+        const rawStpNum = cleanNum !== "NA" ? cleanNum : getCleanDocNumber([wsDataDetails?.additionalDetails?.sewerTreatmentPlantDocumentNumber], stpDoc);
         stpValues.push({
           title: "Document Number",
-          value: cleanNum !== "NA" ? maskDocNumber(cleanNum) : maskDocNumber(wsDataDetails?.additionalDetails?.sewerTreatmentPlantDocumentNumber || "NA"),
+          value: rawStpNum !== "NA" ? maskDocNumber(rawStpNum) : "NA",
+          ...(rawStpNum !== "NA" ? { unmaskedValue: rawStpNum, isMaskedToggle: true } : {}),
         });
         if (stpDoc?.fileStoreId) {
           stpValues.push({

@@ -56,6 +56,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
         servantQuarterArea: "",
         colonyName: "",
         is12ABCertificate: false,
+        questions: [],
       },
     },
   });
@@ -214,10 +215,81 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
     }
 
     return options.map((item) => ({
+      ...item,
       code: item.code,
       name: item.name || item.code,
     }));
   }, [ptServicesMastersData, watchPropertyCategory]);
+
+  const activeQuestions = useMemo(() => {
+    if (!watchPropertyType?.code) return [];
+    let qList = watchPropertyType?.questions;
+    if (!qList || !Array.isArray(qList)) {
+      const list = ptServicesMastersData?.PropertyTax?.PropertyType2?.length > 0
+        ? ptServicesMastersData.PropertyTax.PropertyType2
+        : ptServicesMastersData?.PropertyTax?.PropertyType || [];
+      const matched = list.find((item) => normalizeCode(item.code) === normalizeCode(watchPropertyType.code));
+      qList = matched?.questions;
+    }
+    if (!qList || !Array.isArray(qList)) return [];
+    return qList
+      .map((q) => {
+        if (typeof q === "object" && q !== null) {
+          const text = String(q?.question || q?.title || q?.name || q?.questionCode || q?.code || "").trim();
+          const code = String(q?.questionCode || q?.code || text).trim();
+          return text ? { question: text, questionCode: code } : null;
+        }
+        const text = String(q || "").trim();
+        return text ? { question: text, questionCode: text } : null;
+      })
+      .filter(Boolean);
+  }, [watchPropertyType, ptServicesMastersData]);
+
+  const [questionAnswers, setQuestionAnswers] = useState([]);
+  const prevActiveQuestions = React.useRef(null);
+  useEffect(() => {
+    if (!_.isEqual(prevActiveQuestions.current, activeQuestions)) {
+      prevActiveQuestions.current = _.cloneDeep(activeQuestions);
+      if (activeQuestions.length > 0) {
+        setQuestionAnswers((prev) =>
+          activeQuestions.map((qObj) => {
+            const found = prev?.find?.((item) => item.questionCode === qObj.questionCode || item.question === qObj.question);
+            return { questionCode: qObj.questionCode, question: qObj.question, answer: found ? found.answer : "" };
+          })
+        );
+      } else {
+        setQuestionAnswers([]);
+      }
+    }
+  }, [activeQuestions]);
+
+  useEffect(() => {
+    setValue("useDetails.questions", questionAnswers);
+  }, [questionAnswers, setValue]);
+
+  const handleQuestionAnswerChange = (index, qObj, val) => {
+    setQuestionAnswers((prev) => {
+      const updated = [...prev];
+      updated[index] = { questionCode: qObj.questionCode, question: qObj.question, answer: val };
+      return updated;
+    });
+  };
+
+  const formatQuestionLabel = (rawLabel) => {
+    const trimmed = String(rawLabel || "").trim();
+    if (!trimmed) return "";
+    const directTrans = t(trimmed);
+    if (directTrans && directTrans !== trimmed) return directTrans;
+    const snakeKey = `WS_${trimmed.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[\s-]+/g, "_").toUpperCase()}`;
+    const snakeTrans = t(snakeKey);
+    if (snakeTrans && snakeTrans !== snakeKey) return snakeTrans;
+    return trimmed
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  };
 
   useEffect(() => {
     if (watchPropertyCategory && watchPropertyType) {
@@ -365,7 +437,16 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
       return;
     }
 
-    const payload = WSCalculationPayload(formValue, tenantId);
+    const payload = WSCalculationPayload(
+      {
+        ...formValue,
+        useDetails: {
+          ...formValue?.useDetails,
+          questions: questionAnswers,
+        },
+      },
+      tenantId
+    );
 
     calculateCharges(payload, {
       onSuccess: (data) => {
@@ -841,40 +922,26 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
               {errors?.useDetails?.builtUpArea && <CardLabelError style={errorStyle}>{errors.useDetails.builtUpArea.message}</CardLabelError>}
             </div>
 
-            <div>
-              <LabelFieldPair>
-                <FieldLabelWithTooltip
-                  style={{ margin: 0 }}
-                  label={t("WS_FAR_AREA") || "Far Area"}
-                  isMandatory={false}
-                  infoText={t("WS_FAR_AREA_INFO_MSG")}
-                />
-                <div className="form-field">
-                  <TextInput
-                    t={t}
-                    inputRef={register({
-                      pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
-                      validate: (value) => {
-                        if (formValue?.useDetails?.builtUpArea && parseFloat(value) > parseFloat(formValue?.useDetails?.builtUpArea)) {
-                          return t("WS_FAR_AREA_IS_SMALLER_THAN_BUILT_UP_AREA");
-                        }
-                      },
-                    })}
-                    name="useDetails.farArea"
-                  />
-                </div>
-              </LabelFieldPair>
-              {errors?.useDetails?.farArea && <CardLabelError style={errorStyle}>{errors.useDetails.farArea.message}</CardLabelError>}
-              {formValue?.useDetails?.farArea &&
-                formValue?.useDetails?.builtUpArea &&
-                parseFloat(formValue?.useDetails?.farArea) > parseFloat(formValue?.useDetails?.builtUpArea) && (
-                  <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "5px" }}>
-                    {t("WS_FAR_AREA_IS_SMALLER_THAN_BUILT_UP_AREA")}
-                  </CardLabelError>
-                )}
-            </div>
+            {activeQuestions.map((qObj, qIdx) => {
+              const currentAns = questionAnswers[qIdx]?.answer ?? "";
+              const labelText = formatQuestionLabel(qObj.question);
+              return (
+                <LabelFieldPair key={`calc_question_${qObj.questionCode || qIdx}`}>
+                  <FieldLabelWithTooltip style={{ margin: 0 }} label={labelText} isMandatory={false} />
+                  <div className="form-field">
+                    <TextInput
+                      t={t}
+                      value={currentAns}
+                      onChange={(e) => handleQuestionAnswerChange(qIdx, qObj, e.target.value)}
+                      placeholder={labelText}
+                    />
+                  </div>
+                </LabelFieldPair>
+              );
+            })}
 
-            {isDwellingUnit ? (
+            {/* Hardcoded frontend questions and 12 AB Certificate commented out - using MDMS questions */}
+            {/* {isDwellingUnit ? (
               <LabelFieldPair>
                 <FieldLabelWithTooltip
                   style={{ margin: 0 }}
@@ -1002,7 +1069,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                   )}
                 />
               </div>
-            </LabelFieldPair>
+            </LabelFieldPair> */}
           </div>
         </CollapsibleCardPage>
         <div

@@ -3402,7 +3402,14 @@ export const WSCalculationPayload = (data, tenantId) => {
   if (useDetails?.NumberofDwellingUnits) payload.numberOfDwellingUnits = Number(useDetails.NumberofDwellingUnits);
   if (useDetails?.servantQuarterArea) payload.servantQuarterArea = Number(useDetails.servantQuarterArea);
   const questionsList = useDetails?.questions || useDetails?.questionAnswers || useDetails?.propertyQuestions;
-  if (questionsList) payload.questions = questionsList;
+  if (Array.isArray(questionsList) && questionsList.length > 0) {
+    payload.questions = questionsList
+      .filter((q) => q && (q.answer !== undefined && q.answer !== null && String(q.answer).trim() !== ""))
+      .map((q) => ({
+        questionCode: q.questionCode || q.question || "",
+        answer: String(q.answer).trim(),
+      }));
+  }
 
   return payload;
 };

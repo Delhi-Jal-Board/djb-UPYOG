@@ -69,11 +69,17 @@ const useWSInbox = ({ tenantId, filters, config = {} }) => {
       select: (data) => ({
         statuses: data?.statusMap || [],
         table: (data?.items || []).map((application) => {
+          const holder = application?.businessObject?.Data?.connectionHolders?.[0];
+          const fullHolderName = holder
+            ? [holder.name, holder.middleName, holder.lastName]
+                .filter((part) => part && String(part).trim() && String(part).trim() !== "NA")
+                .join(" ")
+            : "";
           return {
             applicationNo: application?.businessObject?.Data?.applicationNo,
             applicationType: application?.businessObject?.Data?.history?.[0]?.businessService || "NA",
             status: application?.businessObject?.Data?.history?.[0]?.state?.state,
-            owner: application?.businessObject?.Data?.connectionHolders?.[0]?.name || application?.businessObject?.Data?.additionalDetails?.ownerName || "NA",
+            owner: fullHolderName || application?.businessObject?.Data?.additionalDetails?.ownerName || "NA",
             sla: application?.businessObject?.serviceSLA, //Math.round(application?.businessObject?.Data?.history?.[0]?.businesssServiceSla / (24 * 60 * 60 * 1000)),
             connectionNo: application?.businessObject?.Data?.connectionNo || "NA",
           }

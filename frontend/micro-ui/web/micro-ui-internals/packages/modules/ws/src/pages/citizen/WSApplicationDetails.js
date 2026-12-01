@@ -43,6 +43,28 @@ const maskDocNumber = (val) => {
   return "*".repeat(str.length - 4) + str.slice(-4);
 };
 
+const isInvalidDocNum = (val, doc) => {
+  if (!val || typeof val !== "string") return true;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === "NA" || trimmed === "N/A") return true;
+  const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  if (uuidRegex.test(trimmed)) return true;
+  if (/^[0-9a-fA-F]{32}$/.test(trimmed)) return true;
+  if (doc?.fileStoreId && trimmed === String(doc.fileStoreId).trim()) return true;
+  if (doc?.id && trimmed === String(doc.id).trim()) return true;
+  if (doc?.documentId && trimmed === String(doc.documentId).trim()) return true;
+  return false;
+};
+
+const getCleanDocNumber = (candidates, doc) => {
+  for (const c of candidates) {
+    if (c && !isInvalidDocNum(String(c), doc)) {
+      return String(c).trim();
+    }
+  }
+  return "NA";
+};
+
 const WSApplicationDetails = () => {
   const { t } = useTranslation();
   const history = useHistory();
@@ -56,6 +78,7 @@ const WSApplicationDetails = () => {
   const [showDocModal, setShowDocModal] = useState(false);
   const [docFileUrl, setDocFileUrl] = useState(null);
   const [docFileType, setDocFileType] = useState("image");
+  const [unmaskedDocNums, setUnmaskedDocNums] = useState({});
 
   const handleViewEmployeeDoc = async (fileStoreId) => {
     if (!fileStoreId) return;
@@ -1917,11 +1940,49 @@ const WSApplicationDetails = () => {
                   const docSubType = rwhDoc?.documentType
                     ? rwhDoc.documentType.split(".").pop().replace(/_/g, " ").toUpperCase()
                     : "RAIN WATER HARVESTING CERTIFICATE";
-                  const docUid = rwhDoc?.documentUid || rwhDoc?.documentNumber || connectionDetails?.rainWaterHarvestingDocumentNumber || "NA";
+                  const docUid = getCleanDocNumber(
+                    [
+                      rwhDoc?.documentNumber,
+                      rwhDoc?.additionalDetails?.documentNumber,
+                      rwhDoc?.documentUid,
+                      rwhDoc?.additionalDetails?.documentUid,
+                      connectionDetails?.rainWaterHarvestingDocumentNumber,
+                    ],
+                    rwhDoc
+                  );
+                  const isRwhUnmasked = !!unmaskedDocNums["rwh"];
                   return (
                     <React.Fragment>
                       <Row label={t("Rain Water Harvesting Certificate*")} text={docSubType} />
-                      <Row label={t("Document Number")} text={maskDocNumber(docUid)} />
+                      <Row
+                        label={t("Document Number")}
+                        text={
+                          docUid !== "NA" ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                              <span>{isRwhUnmasked ? docUid : maskDocNumber(docUid)}</span>
+                              <span
+                                onClick={() => setUnmaskedDocNums((prev) => ({ ...prev, rwh: !prev.rwh }))}
+                                title={isRwhUnmasked ? "Hide" : "Show"}
+                                style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F" }}
+                              >
+                                {isRwhUnmasked ? (
+                                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                  </svg>
+                                ) : (
+                                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                  </svg>
+                                )}
+                              </span>
+                            </span>
+                          ) : (
+                            "NA"
+                          )
+                        }
+                      />
                       {rwhDoc?.fileStoreId && (
                         <Row
                           label={t("Upload Document*")}
@@ -2003,11 +2064,50 @@ const WSApplicationDetails = () => {
                   const docSubType = stpDoc?.documentType
                     ? stpDoc.documentType.split(".").pop().replace(/_/g, " ").toUpperCase()
                     : "SEWER TREATMENT PLANT";
-                  const docUid = stpDoc?.documentUid || stpDoc?.documentNumber || connectionDetails?.sewerTreatmentPlantDocumentNumber || "NA";
+                  const docUid = getCleanDocNumber(
+                    [
+                      stpDoc?.documentNumber,
+                      stpDoc?.additionalDetails?.documentNumber,
+                      stpDoc?.documentUid,
+                      stpDoc?.additionalDetails?.documentUid,
+                      connectionDetails?.sewerTreatmentPlantDocumentNumber,
+                      connectionDetails?.otherDocumentNumber,
+                    ],
+                    stpDoc
+                  );
+                  const isStpUnmasked = !!unmaskedDocNums["stp"];
                   return (
                     <React.Fragment>
                       <Row label={t("Sewer Treatment Plant (STP) Certificate*")} text={docSubType} />
-                      <Row label={t("Document Number")} text={maskDocNumber(docUid)} />
+                      <Row
+                        label={t("Document Number")}
+                        text={
+                          docUid !== "NA" ? (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                              <span>{isStpUnmasked ? docUid : maskDocNumber(docUid)}</span>
+                              <span
+                                onClick={() => setUnmaskedDocNums((prev) => ({ ...prev, stp: !prev.stp }))}
+                                title={isStpUnmasked ? "Hide" : "Show"}
+                                style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F" }}
+                              >
+                                {isStpUnmasked ? (
+                                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                  </svg>
+                                ) : (
+                                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                  </svg>
+                                )}
+                              </span>
+                            </span>
+                          ) : (
+                            "NA"
+                          )
+                        }
+                      />
                       {stpDoc?.fileStoreId && (
                         <Row
                           label={t("Upload Document*")}
