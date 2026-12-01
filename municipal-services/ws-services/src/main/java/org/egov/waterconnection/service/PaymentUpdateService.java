@@ -168,14 +168,17 @@ public class PaymentUpdateService {
 					if (isOtpVerified) {
 						log.info("Processing OTP-verified mutation auto-activation for application: {}", connection.getApplicationNo());
 
-						// Dynamically fetch roles required for APPROVE_MUTATION and ACTIVATE_MUTATION from workflow definition
+						// Dynamically fetch roles required for FORWARD_TO_ZRO, APPROVE_MUTATION and ACTIVATE_MUTATION from workflow definition
 						if (requestInfo.getUserInfo().getRoles() == null) {
 							requestInfo.getUserInfo().setRoles(new ArrayList<>());
 						}
 						Set<String> requiredRoles = getRolesForActions(property.getTenantId(), requestInfo,
-								config.getMutationWSBusinessServiceName(), WCConstants.APPROVE_MUTATION_CONST, WCConstants.ACTIVATE_MUTATION_CONST);
+								config.getMutationWSBusinessServiceName(),
+								WCConstants.FORWARD_TO_ZRO_CONST,
+								WCConstants.APPROVE_MUTATION_CONST,
+								WCConstants.ACTIVATE_MUTATION_CONST);
 						if (CollectionUtils.isEmpty(requiredRoles)) {
-							requiredRoles = Collections.singleton("WS_ZRO");
+							requiredRoles = new HashSet<>(Arrays.asList("WS_DEALING_CLERK", "WS_ZRO"));
 						}
 						for (String roleCode : requiredRoles) {
 							boolean hasRole = requestInfo.getUserInfo().getRoles().stream()
@@ -185,18 +188,22 @@ public class PaymentUpdateService {
 							}
 						}
 
+						// Step 0: FORWARD_TO_ZRO (PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION -> PENDING_APPROVAL_FOR_MUTATION)
+						if (WCConstants.PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION_STATUS_CODE
+								.equalsIgnoreCase(waterConnectionRequest.getWaterConnection().getApplicationStatus())) {
+							waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.FORWARD_TO_ZRO_CONST);
+							wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+							repo.updateWaterConnection(waterConnectionRequest, true);
+							waitForWorkflowPersistence();
+						}
+
 						// Step 1: APPROVE_MUTATION (PENDING_APPROVAL_FOR_MUTATION -> PENDING_FOR_MUTATION_ACTIVATION)
 						waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.APPROVE_MUTATION_CONST);
 						wfIntegrator.callWorkFlow(waterConnectionRequest, property);
 						repo.updateWaterConnection(waterConnectionRequest, true);
 
 						// Step 2: ACTIVATE_MUTATION (PENDING_FOR_MUTATION_ACTIVATION -> CONNECTION_ACTIVATED)
-						try {
-							Thread.sleep(10000);
-						} catch (InterruptedException e) {
-							log.error("Interrupted while waiting for workflow persistence", e);
-							Thread.currentThread().interrupt();
-						}
+						waitForWorkflowPersistence();
 						waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.ACTIVATE_MUTATION_CONST);
 						wfIntegrator.callWorkFlow(waterConnectionRequest, property);
 
@@ -211,9 +218,9 @@ public class PaymentUpdateService {
 						log.info("Mutation payment with OTP successful. Connection auto-activated to {} for application {}", 
 								WCConstants.STATUS_APPROVED, connection.getApplicationNo());
 					} else {
-						waterConnectionRequest.getWaterConnection().setApplicationStatus(WCConstants.PENDING_APPROVAL_FOR_MUTATION_STATUS_CODE);
+						waterConnectionRequest.getWaterConnection().setApplicationStatus(WCConstants.PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION_STATUS_CODE);
 						repo.updateWaterConnection(waterConnectionRequest, true);
-						log.info("Mutation payment without OTP successful. Moving to " + WCConstants.PENDING_APPROVAL_FOR_MUTATION_STATUS_CODE);
+						log.info("Mutation payment without OTP successful. Moving to " + WCConstants.PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION_STATUS_CODE);
 					}
 
 				} else if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice()) ||
@@ -850,6 +857,15 @@ public class PaymentUpdateService {
 	 * @param actions Target actions (e.g. APPROVE_MUTATION, ACTIVATE_MUTATION)
 	 * @return Set of role codes configured in workflow for the given actions
 	 */
+	private void waitForWorkflowPersistence() {
+		try {
+			Thread.sleep(10000);
+		} catch (InterruptedException e) {
+			log.error("Interrupted while waiting for workflow persistence", e);
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	private Set<String> getRolesForActions(String tenantId, RequestInfo requestInfo, String businessServiceName, String... actions) {
 		Set<String> roles = new HashSet<>();
 		try {
