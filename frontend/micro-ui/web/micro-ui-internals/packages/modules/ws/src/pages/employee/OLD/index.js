@@ -94,13 +94,8 @@ const OLDApplication = () => {
 
   const timelineConfig = useMemo(() => {
     const holderLabel = isAuthorizedRep
-      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-        : "Applicant Details / Authorized Representative"
-      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
-      ? t("WS_CONNECTION_HOLDER_DETAILS")
-      : "Applicant Details";
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+      : t("WS_CONNECTION_HOLDER_DETAILS");
 
     return [
       { label: "WS_COMMON_PROPERTY_DETAILS" },

@@ -339,13 +339,8 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
             const val = typeof appType === "object" ? appType?.code || appType?.name || appType?.i18nKey || "" : String(appType || "");
             const isAuthRep = String(val).toLowerCase().includes("authorized") || String(val).toLowerCase().includes("representative");
             const holderHeader = isAuthRep
-              ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-                t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-                ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-                : "Applicant Details / Authorized Representative"
-              : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
-              ? t("WS_CONNECTION_HOLDER_DETAILS")
-              : "Applicant Details";
+              ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+              : t("WS_CONNECTION_HOLDER_DETAILS");
 
             return (
               <React.Fragment>

@@ -462,10 +462,7 @@ const ConnectionDetails = (_props) => {
     formData?.additionalDetails?.applicantType;
   const isAuthorizedRep = isAuthRep(applicantType, t);
   const cardTitle = isAuthorizedRep
-    ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-      t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-      : "Applicant Details / Authorized Representative"
+    ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
     : t("WS_CONNECTION_HOLDER_DETAILS");
   return (
     <CollapsibleCardPage title={cardTitle} defaultOpen={true}>
