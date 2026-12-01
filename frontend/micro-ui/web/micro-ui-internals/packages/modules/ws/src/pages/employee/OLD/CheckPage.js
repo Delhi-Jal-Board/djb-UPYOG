@@ -227,7 +227,7 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
 
   return (
     <React.Fragment>
-      <Card className="overflow-y-scroll">
+      <Card className="overflow-y-scroll" style={{ height: "fit-content", minHeight: "100%", flex: 1, overflowY: "visible" }}>
         <CardHeader>{t("WS_COMMON_SUMMARY")}</CardHeader>
           <CardSubHeader>{t("WS_COMMON_CONNECTION_DETAIL")}</CardSubHeader>
           <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
@@ -899,6 +899,7 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
             onSelect={(key, val) => setDeclarationData(val)}
             formData={{ declarationData: declarationData }}
             userType="employee"
+            isInsideCard={true}
           />
       </Card>
 
