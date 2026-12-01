@@ -102,16 +102,14 @@ class WaterDemandCalculatorNorms2Test {
     }
 
     @Test
-    void b1NormUsesAreaBasedOccupancyWhenStrengthIsNotCollected() {
+    void b1NormUsesAreaBasedOccupancyWhenStrengthIsZero() {
         Map<String, Object> propertyDetails = details("B-1");
         propertyDetails.put("builtUpArea", new BigDecimal("800"));
-        // B-1 has a required strength question. A zero answer leaves the area
-        // formula as the larger occupancy basis in this test.
         propertyDetails.put("questions", Arrays.asList(
                 questionAnswer("totalStrengthIncludingStaffAndStudents", "0")));
-        WaterDemandResult result = calculate(property("DestituteHome", propertyDetails),
+        WaterDemandResult result = calculate(property("School", propertyDetails),
                 Arrays.asList(norm("B-1", "INSTITUTIONAL",
-                        "MAX(built_up_area / 4.0, total_strength_including_staff_and_students)",
+                        "MAX(built_up_area / 4.0, total_strength_including_students_and_staff_of_both_shifts)",
                         45, 15, 30, "POTABLE_ONLY_IF_OVER_12500")));
 
         assertEquals(new BigDecimal("200"), result.getCalculatedOccupancy());
@@ -121,9 +119,31 @@ class WaterDemandCalculatorNorms2Test {
     }
 
     @Test
-    void categoryB2UsesBuiltUpAreaDividedByFourPointFive() {
+    void destituteHomeMovedToC1CommercialUsesBuiltUpAreaDividedBySevenPointFive() {
+        Map<String, Object> propertyDetails = details("C-1");
+        propertyDetails.put("builtUpArea", new BigDecimal("750"));
+        propertyDetails.put("propertyCategory", "Commercial");
+        Map<String, Object> c1 = norm("C-1", "COMMERCIAL", "MAX(sanctioned_beds, built_up_area / 7.5)",
+                180, 135, 45, "POTABLE_ONLY_IF_OVER_12500");
+        c1.put("contingencyPercentage", new BigDecimal("10"));
+
+        WaterDemandResult result = calculate(property("DestituteHome", propertyDetails), Arrays.asList(c1));
+
+        // 750 / 7.5 = 100 beds; 100 * 180 = 18000 (> 12500 threshold) -> 100 * 135 * 1.1 = 14850.00
+        assertEquals(new BigDecimal("100"), result.getCalculatedOccupancy());
+        assertEquals(new BigDecimal("135"), result.getChosenLpcd());
+        assertTrue(result.getPotableThresholdApplied());
+        assertEquals(new BigDecimal("14850.00"), result.getTotalWaterDemand());
+    }
+
+    @Test
+    void categoryB2UsesBuiltUpAreaDividedByFourPointFiveWithCategorySelectionRule() {
         Map<String, Object> propertyDetails = details("B-2");
         propertyDetails.put("builtUpArea", new BigDecimal("90"));
+        propertyDetails.put("categoryType", "Non-Domestic");
+        propertyDetails.put("questions", Arrays.asList(
+                questionAnswer("PREMISES_HAS_RESIDENTIAL_UNITS", "NO")));
+        propertyDetails.put("categoryTypeSelectionRule", premisesResidentialRule());
         WaterDemandResult result = calculate(property("StationaryShop", propertyDetails),
                 Arrays.asList(norm("B-2", "COMMERCIAL", "built_up_area / 4.5",
                         45, 15, 30, "POTABLE_ONLY_IF_OVER_12500")));
@@ -186,7 +206,7 @@ class WaterDemandCalculatorNorms2Test {
         b2.put("ifcCalculationBasisByUseClass", basisByUse);
         // The deployed WaterDemandNorms2 B-2 master configures 10% contingency.
         b2.put("contingencyPercentage", new BigDecimal("10"));
-        WaterDemandResult result = calculate(property("AssemblyHall", propertyDetails), Arrays.asList(b2));
+        WaterDemandResult result = calculate(property("BanquetMarriageHall", propertyDetails), Arrays.asList(b2));
         assertEquals(new BigDecimal("89"), result.getCalculatedOccupancy());
         assertEquals(new BigDecimal("45"), result.getChosenLpcd());
         assertEquals(new BigDecimal("10"), result.getContingencyPercentage());
@@ -195,12 +215,32 @@ class WaterDemandCalculatorNorms2Test {
     }
 
     @Test
+    void b2PlaySchoolWithTotalStrengthQuestionResolvesAssemblyBasis() {
+        Map<String, Object> propertyDetails = details("B-2");
+        propertyDetails.put("builtUpArea", new BigDecimal("450"));
+        propertyDetails.put("demandNormSubType", "ASSEMBLY");
+        propertyDetails.put("questions", Arrays.asList(questionAnswer("totalStrength", "60")));
+        Map<String, Object> b2 = norm("B-2", "COMMERCIAL", "built_up_area / 4.5",
+                45, 15, 30, "CONDITIONAL_BY_USE_CLASS");
+        Map<String, Object> basisByUse = new LinkedHashMap<>();
+        basisByUse.put("MERCANTILE", "POTABLE_ONLY_IF_OVER_12500");
+        basisByUse.put("ASSEMBLY", "TOTAL_WATER_ALWAYS");
+        b2.put("ifcCalculationBasisByUseClass", basisByUse);
+        b2.put("contingencyPercentage", new BigDecimal("10"));
+
+        WaterDemandResult result = calculate(property("PlaySchool", propertyDetails), Arrays.asList(b2));
+        assertEquals(new BigDecimal("100"), result.getCalculatedOccupancy());
+        assertEquals(new BigDecimal("45"), result.getChosenLpcd());
+        assertEquals(new BigDecimal("4950.00"), result.getTotalWaterDemand());
+    }
+
+    @Test
     void categoryC2UsesSpecifiedBedsWhenAvailable() {
         Map<String, Object> propertyDetails = details("C-2");
         propertyDetails.put("questions", Arrays.asList(
                 questionAnswer("numberOfBeds", "50"), questionAnswer("numberOfRooms", "20")));
         propertyDetails.put("builtUpArea", new BigDecimal("1000"));
-        WaterDemandResult result = calculate(property("Hotel", propertyDetails),
+        WaterDemandResult result = calculate(property("Hotels3StarAndAbove", propertyDetails),
                 Arrays.asList(normWithFormula("C-2", "COMMERCIAL",
                         "IF(sanctioned_beds_is_specified, sanctioned_beds, MAX(total_rooms * 2, built_up_area / 12.5))",
                         320, 275, 45, "POTABLE_ONLY_IF_OVER_12500")));
@@ -216,7 +256,7 @@ class WaterDemandCalculatorNorms2Test {
         Map<String, Object> propertyDetails = details("C-2");
         propertyDetails.put("questions", Arrays.asList(questionAnswer("numberOfRooms", "40")));
         propertyDetails.put("builtUpArea", new BigDecimal("1250"));
-        WaterDemandResult result = calculate(property("Hotel", propertyDetails),
+        WaterDemandResult result = calculate(property("Hotels3StarAndAbove", propertyDetails),
                 Arrays.asList(normWithFormula("C-2", "COMMERCIAL",
                         "IF(sanctioned_beds_is_specified, sanctioned_beds, MAX(total_rooms * 2, built_up_area / 12.5))",
                         320, 275, 45, "POTABLE_ONLY_IF_OVER_12500")));
@@ -225,6 +265,23 @@ class WaterDemandCalculatorNorms2Test {
         assertEquals(new BigDecimal("100"), result.getCalculatedOccupancy());
         assertEquals(new BigDecimal("275"), result.getChosenLpcd());
         assertEquals(new BigDecimal("27500.00"), result.getTotalWaterDemand());
+        assertTrue(result.getPotableThresholdApplied());
+    }
+
+    @Test
+    void categoryC1HotelsBelow3StarUsesBuiltUpAreaNormWithRequiredRoomsQuestion() {
+        Map<String, Object> propertyDetails = details("C-1");
+        propertyDetails.put("questions", Arrays.asList(questionAnswer("numberOfRooms", "20")));
+        propertyDetails.put("builtUpArea", new BigDecimal("750"));
+        Map<String, Object> c1 = norm("C-1", "COMMERCIAL", "MAX(sanctioned_beds, built_up_area / 7.5)",
+                180, 135, 45, "POTABLE_ONLY_IF_OVER_12500");
+        c1.put("contingencyPercentage", new BigDecimal("10"));
+
+        WaterDemandResult result = calculate(property("HotelsBelow3Star", propertyDetails), Arrays.asList(c1));
+
+        assertEquals(new BigDecimal("100"), result.getCalculatedOccupancy());
+        assertEquals(new BigDecimal("135"), result.getChosenLpcd());
+        assertEquals(new BigDecimal("14850.00"), result.getTotalWaterDemand());
         assertTrue(result.getPotableThresholdApplied());
     }
 
@@ -445,7 +502,7 @@ class WaterDemandCalculatorNorms2Test {
         Map<String, Object> propertyDetails = details("D-1");
 
         IllegalStateException exception = assertThrows(IllegalStateException.class,
-                () -> calculate(property("AssemblyHall", propertyDetails), Arrays.asList(legacyAssemblyNorm)));
+                () -> calculate(property("BanquetMarriageHall", propertyDetails), Arrays.asList(legacyAssemblyNorm)));
 
         assertTrue(exception.getMessage().contains("Supported revised norms are A-1, B-1..B-4 and C-1..C-4"));
     }
@@ -508,6 +565,11 @@ class WaterDemandCalculatorNorms2Test {
             propertyTypeEntry.put("ifcOverride", selectedDetails.get("ifcOverride"));
             propertyTypeEntry.put("ifcOverrideReason", "Unit test zero IFC override.");
         }
+        if (selectedDetails.get("categoryTypeSelectionRule") != null) {
+            propertyTypeEntry.put("categoryTypeSelectionRule", selectedDetails.get("categoryTypeSelectionRule"));
+            propertyTypeEntry.put("categoryType", Arrays.asList("Domestic", "Non-Domestic"));
+            configuredQuestionCodes.clear();
+        }
         masterData.put("PropertyType2", Arrays.asList(propertyTypeEntry));
 
         List<Map<String, Object>> categories = new java.util.ArrayList<>();
@@ -517,6 +579,20 @@ class WaterDemandCalculatorNorms2Test {
         categories.add(category("Industrial", "INDUSTRIAL"));
         masterData.put("PropertyCategory", categories);
         return calculator.calculateAverageWaterDemand(property, masterData);
+    }
+
+    private Map<String, Object> premisesResidentialRule() {
+        Map<String, Object> rule = new LinkedHashMap<>();
+        rule.put("mode", "QUESTION_BASED");
+        rule.put("questionCode", "PREMISES_HAS_RESIDENTIAL_UNITS");
+        Map<String, Object> yes = new LinkedHashMap<>();
+        yes.put("answer", "YES");
+        yes.put("categoryType", "Domestic");
+        Map<String, Object> no = new LinkedHashMap<>();
+        no.put("answer", "NO");
+        no.put("categoryType", "Non-Domestic");
+        rule.put("rules", Arrays.asList(yes, no));
+        return rule;
     }
 
     private Map<String, Object> category(String name, String code) {
