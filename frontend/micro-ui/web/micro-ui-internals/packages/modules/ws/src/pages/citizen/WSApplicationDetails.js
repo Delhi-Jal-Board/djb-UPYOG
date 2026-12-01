@@ -1059,14 +1059,9 @@ const WSApplicationDetails = () => {
                         String(appTypeVal).toLowerCase().includes("authorized") ||
                         String(appTypeVal).toLowerCase().includes("representative");
                       if (isAuthRep) {
-                        return t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-                          t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-                          ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-                          : "Applicant Details / Authorized Representative";
+                        return t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE");
                       }
-                      return t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
-                        ? t("WS_CONNECTION_HOLDER_DETAILS")
-                        : "Applicant Details";
+                      return t("WS_CONNECTION_HOLDER_DETAILS");
                     })()}
                   </CardHeader>
                   <StatusTable>

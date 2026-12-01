@@ -1164,13 +1164,8 @@ export const WSSearch = {
       String(appTypeRaw).toLowerCase().includes("authorized") ||
       String(appTypeRaw).toLowerCase().includes("representative");
     const connectionHolderTitle = isAuthRepApp
-      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-        : "Applicant Details / Authorized Representative"
-      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
-      ? t("WS_CONNECTION_HOLDER_DETAILS")
-      : "Applicant Details";
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+      : t("WS_CONNECTION_HOLDER_DETAILS");
 
     const connectionHolderDetails = {
       title: connectionHolderTitle,
@@ -3975,13 +3970,8 @@ export const WSSearch = {
       String(appTypeRaw).toLowerCase().includes("authorized") ||
       String(appTypeRaw).toLowerCase().includes("representative");
     const connectionHolderTitle = isAuthRepApp
-      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-        : "Applicant Details / Authorized Representative"
-      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
-      ? t("WS_CONNECTION_HOLDER_DETAILS")
-      : "Applicant Details";
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+      : t("WS_CONNECTION_HOLDER_DETAILS");
 
     const connectionHolderDetails = {
       title: connectionHolderTitle,
@@ -4326,13 +4316,8 @@ export const WSSearch = {
       String(appTypeRaw).toLowerCase().includes("authorized") ||
       String(appTypeRaw).toLowerCase().includes("representative");
     const connectionHolderTitle = isAuthRepApp
-      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") &&
-        t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") !== "WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE"
-        ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-        : "Applicant Details / Authorized Representative"
-      : t("WS_CONNECTION_HOLDER_DETAILS") && t("WS_CONNECTION_HOLDER_DETAILS") !== "WS_CONNECTION_HOLDER_DETAILS"
-      ? t("WS_CONNECTION_HOLDER_DETAILS")
-      : "Applicant Details";
+      ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
+      : t("WS_CONNECTION_HOLDER_DETAILS");
 
     const connectionHolderDetails = {
       title: connectionHolderTitle,
