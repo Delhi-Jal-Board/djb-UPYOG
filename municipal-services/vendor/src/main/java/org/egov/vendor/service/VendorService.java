@@ -523,7 +523,15 @@ public class VendorService {
 				if (CollectionUtils.isEmpty(criteria.getIds())) {
 					criteria.setIds(vendorIds);
 				} else {
-					criteria.getIds().addAll(vendorIds);
+					try {
+						criteria.getIds().addAll(vendorIds);
+					} catch (UnsupportedOperationException immutableScope) {
+						// ids was fixed to a single vendor id by applyRoleBasedSearchRestrictions
+						// (vendor owner / supervisor): stay inside that scope instead of widening it
+						List<String> scopedIds = new ArrayList<>(criteria.getIds());
+						scopedIds.retainAll(vendorIds);
+						criteria.setIds(scopedIds);
+					}
 				}
 			}
 		}
@@ -541,7 +549,13 @@ public class VendorService {
 				if (CollectionUtils.isEmpty(criteria.getIds())) {
 					criteria.setIds(vendorIds);
 				} else {
-					criteria.getIds().addAll(vendorIds);
+					try {
+						criteria.getIds().addAll(vendorIds);
+					} catch (UnsupportedOperationException immutableScope) {
+						List<String> scopedIds = new ArrayList<>(criteria.getIds());
+						scopedIds.retainAll(vendorIds);
+						criteria.setIds(scopedIds);
+					}
 				}
 			}
 
