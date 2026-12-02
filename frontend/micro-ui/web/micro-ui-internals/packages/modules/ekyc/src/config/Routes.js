@@ -1,6 +1,4 @@
-import Dashboard from "../components/Dashboard";
 import Inbox from "../components/Inbox";
-import EKYCForm from "../pages/employee/EKYCForm";
 import Review from "../components/Review";
 import AssignEkyc from "../components/AssignEkyc";
 import AdminDashboard from "../components/AdminDashboard";
@@ -19,18 +17,11 @@ const breadcrumb = (userType, listLabel, listPath, detailLabel) => [
 // 👇 isi function ko employee ke liye bhi call karenge, citizen ke liye bhi
 export const getEkycRoutes = (userType) => [
   // ---- simple pages ----
-  { path: "/dashboard", component: Dashboard, layout: "normal", breadcrumb: "EKYC_DASHBOARD" },
   { path: "/inbox", component: Inbox, layout: "normal", breadcrumb: "EKYC_INBOX" },
   { path: "/review/:kno", component: Review, layout: "normal", breadcrumb: "EKYC_REVIEW" },
   { path: "/admin-dashboard", component: AdminDashboard, layout: "normal", breadcrumb: "EKYC_ADMIN_DASHBOARD" },
   // { path: "/work-order", component: WorkOrder, layout: "normal", breadcrumb: "EKYC_WORK_ORDER" },
   { path: "/work-order", component: WorkOrder, layout: "normal", breadcrumb: "EKYC_WORK_ORDER" },
-
-  // ---- EKYC form ke 4 steps ----
-  { path: "/consumer-details", component: EKYCForm, layout: "normal", breadcrumb: "EKYC_CONSUMER_DETAILS" },
-  { path: "/address-details", component: EKYCForm, layout: "normal", breadcrumb: "EKYC_ADDRESS_DETAILS" },
-  { path: "/property-info", component: EKYCForm, layout: "normal", breadcrumb: "EKYC_PROPERTY_INFO" },
-  { path: "/meter-details", component: EKYCForm, layout: "normal", breadcrumb: "EKYC_METER_DETAILS" },
 
   // ---- assign ----
   {
