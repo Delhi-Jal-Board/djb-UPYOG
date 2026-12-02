@@ -859,6 +859,17 @@ public class WaterServiceImpl implements WaterService {
 		calculationService.calculateFeeAndGenerateDemand(waterConnectionRequest, property);
 
 		wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+		if (WCConstants.APPROVE_MUTATION_CONST.equalsIgnoreCase(action)) {
+			// Auto-chain ACTIVATE_MUTATION after APPROVE_MUTATION so ZRO does not need a second manual activation step
+			try {
+				Thread.sleep(10000);
+			} catch (InterruptedException e) {
+				log.error("Interrupted while waiting for mutation workflow persistence", e);
+				Thread.currentThread().interrupt();
+			}
+			waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.ACTIVATE_MUTATION_CONST);
+			wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+		}
 		boolean isStateUpdatable = waterServiceUtil.getStatusForUpdate(businessService, previousApplicationStatus);
 
 		//check for edit and send edit notification
