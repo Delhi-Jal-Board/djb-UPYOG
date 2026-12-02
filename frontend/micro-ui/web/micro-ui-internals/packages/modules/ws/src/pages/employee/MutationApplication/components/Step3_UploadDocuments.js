@@ -20,9 +20,9 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
 
   const identityOptions = [
     { code: "AADHAAR", i18nKey: "Aadhaar Card" },
+    { code: "PAN", i18nKey: "PAN Card" },
     { code: "VOTER_ID", i18nKey: "Voter ID" },
-    // { code: "PAN", i18nKey: "PAN Card" },
-    { code: "OTHER", i18nKey: "Any other document configured by DJB" }
+    { code: "DRIVING_LICENSE", i18nKey: "Driving License" },
   ];
 
   const getReasonDocLabel = (reasonCode) => {
@@ -47,6 +47,8 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
       if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(trimmed.toUpperCase())) return "PAN must be in format ABCDE1234F";
     } else if (docType?.code === "VOTER_ID") {
       if (!/^[A-Z]{3}\d{7}$/.test(trimmed.toUpperCase())) return "Voter ID must be in format ABC1234567";
+    } else if (docType?.code === "DRIVING_LICENSE") {
+      if (!/^[A-Z]{2}\d{13}$/.test(trimmed.toUpperCase())) return "Driving License must be 15 characters (e.g. MH1420110012345)";
     } else {
       if (trimmed.length < 3) return "Document number must be at least 3 characters";
     }
@@ -298,7 +300,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
                     setIsDocumentUidLocked(false);
                   }
                   setIdentityProofType(val); 
-                  setFieldErrors(prev => ({ ...prev, identityType: null })); 
+                  setFieldErrors(prev => ({ ...prev, identityType: null, documentNumber: null })); 
                 }}
                 optionKey="i18nKey"
                 t={t}
@@ -315,17 +317,27 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
                 value={documentNumber} 
                 onChange={(e) => { 
                   if (!isDocumentUidLocked) {
-                    setDocumentNumber(e.target.value); 
-                    setFieldErrors(prev => ({ ...prev, documentNumber: null })); 
+                    const val = e.target.value;
+                    setDocumentNumber(val); 
+                    const err = validateDocumentNumber(val, identityProofType);
+                    setFieldErrors(prev => ({ ...prev, documentNumber: err })); 
                   }
                 }}
                 onBlur={() => {
-                  if (hasAttemptedSubmit) {
-                    const err = validateDocumentNumber(documentNumber, identityProofType);
-                    if (err) setFieldErrors(prev => ({ ...prev, documentNumber: err }));
-                  }
+                  const err = validateDocumentNumber(documentNumber, identityProofType);
+                  setFieldErrors(prev => ({ ...prev, documentNumber: err }));
                 }}
-                placeholder={identityProofType?.code === "AADHAAR" ? "Enter 12-digit Aadhaar number" : identityProofType?.code === "PAN" ? "Enter PAN (e.g. ABCDE1234F)" : "Enter Document Number"} 
+                placeholder={
+                  identityProofType?.code === "AADHAAR"
+                    ? "Enter 12-digit Aadhaar number"
+                    : identityProofType?.code === "PAN"
+                    ? "Enter PAN (e.g. ABCDE1234F)"
+                    : identityProofType?.code === "VOTER_ID"
+                    ? "Enter Voter ID (e.g. ABC1234567)"
+                    : identityProofType?.code === "DRIVING_LICENSE"
+                    ? "Enter Driving License (e.g. MH1420110012345)"
+                    : "Enter Document Number"
+                } 
                 disabled={isDocumentUidLocked}
                 style={{ 
                   marginBottom: "0", 
@@ -341,6 +353,12 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
               )}
               {identityProofType?.code === "PAN" && !fieldErrors.documentNumber && (
                 <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>Format: ABCDE1234F</span>
+              )}
+              {identityProofType?.code === "VOTER_ID" && !fieldErrors.documentNumber && (
+                <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>Format: ABC1234567</span>
+              )}
+              {identityProofType?.code === "DRIVING_LICENSE" && !fieldErrors.documentNumber && (
+                <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>Format: MH1420110012345</span>
               )}
             </div>
           </div>

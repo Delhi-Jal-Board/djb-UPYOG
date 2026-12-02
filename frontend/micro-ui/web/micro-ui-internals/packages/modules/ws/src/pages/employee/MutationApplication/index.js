@@ -12,6 +12,7 @@ import Step1_ExistingConnection from "./components/Step1_ExistingConnection";
 import Step2_NewConsumerDetails from "./components/Step2_NewConsumerDetails";
 import Step3_UploadDocuments from "./components/Step3_UploadDocuments";
 import Step4_Preview from "./components/Step4_Preview";
+import VerificationModeSelection from "./components/VerificationModeSelection";
 import Step5_Submission from "./components/Step5_Submission";
 import { VerticalTimeline } from "@djb25/digit-ui-react-components";
 
@@ -34,13 +35,16 @@ const MutationApplication = () => {
     ? 4
     : location.pathname.includes("/preview")
     ? 5
-    : location.pathname.includes("/submission")
+    : location.pathname.includes("/verification")
     ? 6
+    : location.pathname.includes("/submission")
+    ? 7
     : 1;
   const [formData, setFormData, clearFormData] = Digit.Hooks.useSessionStorage("MUTATION_APP_FORM_DATA", {});
   const [showToast, setShowToast] = useState(null);
   const [generatedAppNo, setGeneratedAppNo] = Digit.Hooks.useSessionStorage("MUTATION_APP_GENERATED_NO", null);
   const [submissionIsOtpVerified, setSubmissionIsOtpVerified] = Digit.Hooks.useSessionStorage("MUTATION_APP_IS_OTP_VERIFIED", false);
+  const [createdMutationApp, setCreatedMutationApp, clearCreatedMutationApp] = Digit.Hooks.useSessionStorage("MUTATION_CREATED_APP", null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedSteps, setCompletedSteps, clearCompletedSteps] = Digit.Hooks.useSessionStorage("MUTATION_APP_COMPLETED_STEPS", []);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -101,6 +105,7 @@ const MutationApplication = () => {
       if (typeof clearAuthMobileNumber === "function") clearAuthMobileNumber();
       if (typeof clearAuthServiceType === "function") clearAuthServiceType();
       if (typeof clearAuthActiveConnection === "function") clearAuthActiveConnection();
+      if (typeof clearCreatedMutationApp === "function") clearCreatedMutationApp();
       if (typeof setPersistedEditParams === "function") setPersistedEditParams({});
     }
   }, [location.pathname, path]);
@@ -338,6 +343,23 @@ const MutationApplication = () => {
           convertAppData.additionalDetails.relationshipWithExistingConsumer = relationCode;
           convertAppData.additionalDetails.isBloodRelation = relationCode !== "OTHER";
         }
+        const existingOwnerHolder =
+          applicationDetails?.applicationData?.connectionHolders?.find((h) => h?.isPrimaryOwner) ||
+          applicationDetails?.applicationData?.connectionHolders?.[0] ||
+          {};
+        const existingContact = existingOwnerHolder?.mobileNumber || applicationDetails?.applicationData?.mobileNumber || authMobileNumber || "";
+        if (existingContact) {
+          convertAppData.additionalDetails.ownerContactNumber = existingContact;
+        }
+        if (existingOwnerHolder?.name) {
+          convertAppData.additionalDetails.ownerName = existingOwnerHolder.name;
+        }
+        if (mutDetails.newOwnerEmailAddress) {
+          convertAppData.additionalDetails.newOwnerEmailAddress = mutDetails.newOwnerEmailAddress;
+        }
+        if (mutDetails.newOwnerMobileNumber) {
+          convertAppData.additionalDetails.newOwnerMobileNumber = mutDetails.newOwnerMobileNumber;
+        }
 
         if (mutDetails.saleDeedDocumentId) {
           convertAppData.additionalDetails.saleDeedDocumentId = mutDetails.saleDeedDocumentId;
@@ -422,60 +444,12 @@ const MutationApplication = () => {
           updatePayload.documents = finalDocs;
         }
 
-        if (Digit?.Customizations?.WS?.customiseUpdatePayloadOfWS) {
-          updatePayload = Digit.Customizations.WS.customiseUpdatePayloadOfWS(
-            applicationDetails?.applicationData || {},
-            updatePayload,
-            resolvedServiceType
-          );
-        }
-
-        if (params?.isOtpVerified) {
-          if (!updatePayload.additionalDetails) updatePayload.additionalDetails = {};
-          updatePayload.additionalDetails.isOtpVerified = true;
-        } else {
-          if (updatePayload?.additionalDetails && "isOtpVerified" in updatePayload.additionalDetails) {
-            delete updatePayload.additionalDetails.isOtpVerified;
-          }
-        }
-
-        const updateMutation = resolvedServiceType === "WATER" ? waterUpdateMutation : sewerageUpdateMutation;
-        let reqDetailsUpdate =
-          resolvedServiceType === "WATER"
-            ? { WaterConnection: updatePayload, reconnectRequest: false, disconnectRequest: false }
-            : { SewerageConnection: updatePayload, reconnectRequest: false, disconnectRequest: false };
-
-        updateMutation(reqDetailsUpdate, {
-          onError: (error) => {
-            setIsSubmitting(false);
-            setShowToast({ key: "error", message: error?.response?.data?.Errors?.[0]?.message || "Failed to update application" });
-          },
-          onSuccess: (updateData) => {
-            setIsSubmitting(false);
-            if (updateData instanceof Error || updateData?.isAxiosError || updateData?.response?.data?.Errors) {
-              const apiErrors = updateData?.response?.data?.Errors;
-              const errorMessage = apiErrors?.[0]?.message || updateData?.message || "Failed to update application";
-              setShowToast({ key: "error", message: errorMessage });
-              return;
-            }
-
-            if (updateData?.Errors && updateData.Errors.length > 0) {
-              setShowToast({ key: "error", message: updateData.Errors[0].message || "Failed to update application" });
-              return;
-            }
-
-            clearSessionFormData();
-            clearFormData();
-            clearCompletedSteps();
-            clearAuthKNumber();
-            clearAuthMobileNumber();
-            clearAuthServiceType();
-            clearAuthActiveConnection();
-            const newAppNo =
-              resolvedServiceType === "WATER" ? updateData?.WaterConnection?.[0]?.applicationNo : updateData?.SewerageConnections?.[0]?.applicationNo;
-            setGeneratedAppNo(newAppNo);
-            history.push(`${path}/submission`);
-          },
+        setIsSubmitting(false);
+        setCreatedMutationApp(updatePayload);
+        setCompletedSteps((prev) => [...new Set([...prev, 5])]);
+        history.push({
+          pathname: `${path}/verification`,
+          search: `?applicationNumber=${encodeURIComponent(editApplicationNumber)}&tenantId=${tenantId}&service=${resolvedServiceType}`,
         });
         return;
       }
@@ -507,79 +481,17 @@ const MutationApplication = () => {
             setIsSubmitting(false);
             setShowToast({ key: "error", message: data.Errors[0].message || "Failed to submit application" });
           } else {
-            // Create succeeded, now call update API to trigger workflow submission
-            const updateMutation = resolvedServiceType === "WATER" ? waterUpdateMutation : sewerageUpdateMutation;
+            // Create succeeded; save created connection and navigate to independent Verification Mode Selection screen
+            setIsSubmitting(false);
             const createdConnection = resolvedServiceType === "WATER" ? data?.WaterConnection?.[0] : data?.SewerageConnections?.[0];
-
-            let updatePayload = {
-              ...createdConnection,
-              dateEffectiveFrom: createdConnection?.dateEffectiveFrom || Date.now(),
-              processInstance: {
-                ...createdConnection?.processInstance,
-                action: "APPLY_MUTATION",
-              },
-            };
-
-            const combinedExistingDocs = [...existingDocs, ...(createdConnection?.documents || [])];
-
-            if (updatePayload?.documents?.length > 0 && combinedExistingDocs.length > 0) {
-              updatePayload.documents = func.mapExistingDocIdsToPayload(updatePayload.documents, combinedExistingDocs);
-            }
-
-            // Apply customization if it exists in the platform
-            if (Digit?.Customizations?.WS?.customiseUpdatePayloadOfWS) {
-              updatePayload = Digit.Customizations.WS.customiseUpdatePayloadOfWS(createdConnection, updatePayload, resolvedServiceType);
-            }
-
-            if (params?.isOtpVerified) {
-              if (!updatePayload.additionalDetails) updatePayload.additionalDetails = {};
-              updatePayload.additionalDetails.isOtpVerified = true;
-            } else {
-              if (updatePayload?.additionalDetails && "isOtpVerified" in updatePayload.additionalDetails) {
-                delete updatePayload.additionalDetails.isOtpVerified;
-              }
-            }
-
-            let reqDetailsUpdate =
-              resolvedServiceType === "WATER"
-                ? { WaterConnection: updatePayload, reconnectRequest: false, disconnectRequest: false }
-                : { SewerageConnection: updatePayload, reconnectRequest: false, disconnectRequest: false };
-
-            await new Promise((resolve) => setTimeout(resolve, 5000));
-            updateMutation(reqDetailsUpdate, {
-              onError: (error) => {
-                setIsSubmitting(false);
-                setShowToast({ key: "error", message: error?.response?.data?.Errors?.[0]?.message || "Failed to update workflow" });
-              },
-              onSuccess: (updateData) => {
-                setIsSubmitting(false);
-                if (updateData instanceof Error || updateData?.isAxiosError || updateData?.response?.data?.Errors) {
-                  const apiErrors = updateData?.response?.data?.Errors;
-                  const errorMessage = apiErrors?.[0]?.message || updateData?.message || "Failed to update workflow";
-                  setShowToast({ key: "error", message: errorMessage });
-                  return;
-                }
-
-                if (updateData?.Errors && updateData.Errors.length > 0) {
-                  setShowToast({ key: "error", message: updateData.Errors[0].message || "Failed to update workflow" });
-                  return;
-                }
-
-                clearSessionFormData();
-                clearFormData();
-                clearCompletedSteps();
-                clearAuthKNumber();
-                clearAuthMobileNumber();
-                clearAuthServiceType();
-                clearAuthActiveConnection();
-                setSubmissionIsOtpVerified(!!params?.isOtpVerified);
-                const newAppNo =
-                  resolvedServiceType === "WATER"
-                    ? updateData?.WaterConnection?.[0]?.applicationNo
-                    : updateData?.SewerageConnections?.[0]?.applicationNo;
-                setGeneratedAppNo(newAppNo);
-                history.push(`${path}/submission`);
-              },
+            setCreatedMutationApp(createdConnection);
+            setCompletedSteps((prev) => [...new Set([...prev, 5])]);
+            const createdAppNo = createdConnection?.applicationNo || "";
+            history.push({
+              pathname: `${path}/verification`,
+              search: createdAppNo
+                ? `?applicationNumber=${encodeURIComponent(createdAppNo)}&tenantId=${tenantId}&service=${resolvedServiceType}`
+                : "",
             });
           }
         },
@@ -610,6 +522,7 @@ const MutationApplication = () => {
     { sectionId: "applicant", route: "applicant-details", actions: "New Consumer Details" },
     { sectionId: "documents", route: "documents", actions: "Documents" },
     { sectionId: "Review", route: "review", actions: "Preview" },
+    { sectionId: "verification", route: "verification", actions: "Verification" },
   ].map((step, index) => ({
     ...step,
     timeLine: [{ actions: step.actions, currentStep: index + 1 }],
@@ -622,7 +535,7 @@ const MutationApplication = () => {
   return (
     <React.Fragment>
       <div className="employee-form-section-wrapper">
-        {currentStep !== 6 && !isMobile && (
+        {currentStep !== 7 && !isMobile && (
           <VerticalTimeline config={timelineConfig} currentActiveIndex={currentStep - 1} showFinalStep={false} onSelect={handleTimelineSelect} />
         )}
 
@@ -706,6 +619,32 @@ const MutationApplication = () => {
                 isLoading={isSubmitting}
                 isEditFlow={isEditFlow}
                 authMobileNumber={authMobileNumber}
+              />
+            </Route>
+
+            <Route path={`${path}/verification`}>
+              <VerificationModeSelection
+                t={t}
+                createdConnection={createdMutationApp}
+                applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
+                formData={formData}
+                resolvedServiceType={resolvedServiceType}
+                authMobileNumber={authMobileNumber}
+                isEditFlow={isEditFlow}
+                onBack={() => history.push(`${path}/preview`)}
+                onComplete={({ applicationNo: completedAppNo, isOtpVerified }) => {
+                  clearSessionFormData();
+                  clearFormData();
+                  clearCompletedSteps();
+                  clearAuthKNumber();
+                  clearAuthMobileNumber();
+                  clearAuthServiceType();
+                  clearAuthActiveConnection();
+                  clearCreatedMutationApp();
+                  setSubmissionIsOtpVerified(!!isOtpVerified);
+                  setGeneratedAppNo(completedAppNo);
+                  history.push(`${path}/submission`);
+                }}
               />
             </Route>
 
