@@ -7,16 +7,27 @@ const NotFound = () => {
   const history = useHistory();
   const { t } = useTranslation();
 
+  const userInfo = Digit.UserService.getUser()?.info;
+  const isCitizen =
+    userInfo?.type === "CITIZEN" ||
+    userInfo?.roles?.some((role) => role.code === "CITIZEN");
+
+  const homePath = isCitizen ? "/digit-ui/citizen" : "/digit-ui/employee";
+
+  const homeLabel = isCitizen
+    ? t("DJB_NOT_FOUND_CITIZEN_HOME")
+    : t("DJB_NOT_FOUND_EMPLOYEE_HOME");
+
   const handleGoBack = () => {
     if (history.length > 1) {
       history.goBack();
     } else {
-      history.push("/digit-ui/employee");
+      history.push(homePath);
     }
   };
 
   const handleHome = () => {
-    history.push("/digit-ui/employee");
+    history.push(homePath);
   };
 
   return (
@@ -25,18 +36,41 @@ const NotFound = () => {
         {/* Water Illustration */}
         <div className="djb-water-illustration">
           <div className="djb-water-circle">
-            <svg viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <svg
+              viewBox="0 0 120 140"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
               <path
                 d="M60 8C60 8 17 65 17 91C17 114.748 36.699 134 60 134C83.301 134 103 114.748 103 91C103 65 60 8 60 8Z"
                 fill="url(#waterGradient)"
               />
 
-              <path d="M37 91C37 77 49 59 49 59" stroke="white" strokeWidth="6" strokeLinecap="round" />
+              <path
+                d="M37 91C37 77 49 59 49 59"
+                stroke="white"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
 
-              <path d="M36 102C40 113 50 119 61 119" stroke="white" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+              <path
+                d="M36 102C40 113 50 119 61 119"
+                stroke="white"
+                strokeWidth="4"
+                strokeLinecap="round"
+                opacity="0.7"
+              />
 
               <defs>
-                <linearGradient id="waterGradient" x1="17" y1="8" x2="103" y2="134" gradientUnits="userSpaceOnUse">
+                <linearGradient
+                  id="waterGradient"
+                  x1="17"
+                  y1="8"
+                  x2="103"
+                  y2="134"
+                  gradientUnits="userSpaceOnUse"
+                >
                   <stop stopColor="#38BDF8" />
                   <stop offset="1" stopColor="#075985" />
                 </linearGradient>
@@ -58,7 +92,9 @@ const NotFound = () => {
 
         <h1>{t("DJB_NOT_FOUND_TITLE")}</h1>
 
-        <p className="djb-error-description">{t("DJB_NOT_FOUND_DESCRIPTION")}</p>
+        <p className="djb-error-description">
+          {t("DJB_NOT_FOUND_DESCRIPTION")}
+        </p>
 
         {/* Actions */}
         <div className="djb-error-actions">
@@ -66,7 +102,7 @@ const NotFound = () => {
             <span aria-hidden="true">
               <HomeIcon />
             </span>
-            {t("DJB_NOT_FOUND_HOME")}
+            {homeLabel}
           </button>
 
           <button className="djb-back-button" onClick={handleGoBack}>
