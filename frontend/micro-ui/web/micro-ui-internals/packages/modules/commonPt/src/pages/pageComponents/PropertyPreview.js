@@ -390,7 +390,8 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
           style={{
             whiteSpace: "nowrap",
             width: "auto",
-            minWidth: "320px",
+            minWidth: "min(320px, 100%)",
+            maxWidth: "100%",
             padding: "0 24px",
           }}
         />

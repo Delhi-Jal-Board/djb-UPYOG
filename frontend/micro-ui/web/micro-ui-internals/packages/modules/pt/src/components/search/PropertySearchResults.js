@@ -212,7 +212,7 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast,ptSearchConf
           }
           hideSubmit={true}
           isDisabled={false}
-          popupStyles={{ width: "50%", marginTop: "auto" }}
+          popupStyles={{ width: "min(600px, 95vw)", marginTop: "auto" }}
         >
           {showUpdateNo && (
             <UpdatePropertyNumberComponent

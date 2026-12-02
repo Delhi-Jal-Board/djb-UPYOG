@@ -133,8 +133,22 @@ const MyConnections = ({ view }) => {
     return <Loader />;
   }
 
+  const getConnectionTime = (item) =>
+    Number(item?.auditDetails?.lastModifiedTime) ||
+    Number(item?.auditDetails?.createdTime) ||
+    Number(item?.connectionExecutionDate) ||
+    0;
+
   const sortedConnections = connectionList?.length > 0
-    ? connectionList.sort((a, b) => b.auditDetails?.lastModifiedTime - a.auditDetails?.lastModifiedTime)
+    ? [...connectionList].sort((a, b) => {
+        const diff = getConnectionTime(b) - getConnectionTime(a);
+        if (diff !== 0) return diff;
+        return String(b?.connectionNo || b?.applicationNo || "").localeCompare(
+          String(a?.connectionNo || a?.applicationNo || ""),
+          undefined,
+          { numeric: true, sensitivity: "base" }
+        );
+      })
     : [];
 
   let filteredConnections = sortedConnections;

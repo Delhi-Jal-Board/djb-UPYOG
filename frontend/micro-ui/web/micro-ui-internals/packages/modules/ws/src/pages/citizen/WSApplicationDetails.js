@@ -851,8 +851,10 @@ const WSApplicationDetails = () => {
                   text={data?.WaterConnection?.[0]?.applicationNo || data?.SewerageConnections?.[0]?.applicationNo}
                   textStyle={{}}
                 />
-                {(data?.WaterConnection?.[0]?.applicationType?.includes("DISCONNECT") ||
-                  data?.SewerageConnections?.[0]?.applicationType?.includes("DISCONNECT")) && (
+                {((data?.WaterConnection?.[0]?.applicationType?.includes("DISCONNECT") ||
+                  data?.SewerageConnections?.[0]?.applicationType?.includes("DISCONNECT") ||
+                  applicationData?.applicationStatus?.includes("CONNECTION_ACTIVATED")) &&
+                  (data?.WaterConnection?.[0]?.connectionNo || data?.SewerageConnections?.[0]?.connectionNo)) && (
                     <Row
                       label={t("WS_MYCONNECTIONS_CONSUMER_NO")}
                       text={data?.WaterConnection?.[0]?.connectionNo || data?.SewerageConnections?.[0]?.connectionNo}

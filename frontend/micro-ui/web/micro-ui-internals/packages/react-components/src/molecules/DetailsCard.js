@@ -57,10 +57,17 @@ const DetailsCard = ({ data, serviceRequestIdKey, linkPrefix, handleSelect, sele
             key={itemIndex}
             style={{ border: selectedItems?.includes(object[keyForSelected]) ? "2px solid #a82227" : "2px solid #fff" }}
             className="details-container"
-            onClick={() =>handleClickEnabled && handleSelect(object)}
+            onClick={() => handleClickEnabled && typeof handleSelect === "function" && handleSelect(object)}
           >
             {Object.keys(object).filter(rowEle => !(typeof object[rowEle] == "object" && object[rowEle]?.hidden == true)).map((name, index) => {
-              return <Details label={name} name={object[name]} key={index} onClick={() =>handleClickEnabled && handleDetailCardClick(object)} />;
+              return (
+                <Details
+                  label={name}
+                  name={object[name]}
+                  key={index}
+                  onClick={() => handleClickEnabled && typeof handleDetailCardClick === "function" && handleDetailCardClick(object)}
+                />
+              );
             })}
           </div>
         );

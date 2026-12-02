@@ -113,6 +113,8 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
                       display: "grid",
                       gridAutoRows: "min-content",
                       gridTemplateColumns: "repeat(5, minmax(100px, 1fr))",
+                      overflowX: "auto",
+                      maxWidth: "100%",
                     }}
                   />
                   {index !== arr.length - 1 && <div className="checkpoint-connect" style={{ marginLeft: 0, top: "4px" }}></div>}

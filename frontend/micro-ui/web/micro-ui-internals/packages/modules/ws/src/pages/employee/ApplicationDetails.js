@@ -830,7 +830,7 @@ const ApplicationDetails = () => {
         </div>
 
         {/* Right Column: Application Details */}
-        <div style={{ flex: "2 1 500px", minWidth: "300px" }}>
+        <div style={{ flex: "2 1 500px", minWidth: "min(300px, 100%)" }}>
           <ApplicationDetailsTemplate
             applicationDetails={renderedApplicationDetails}
             isLoading={isLoading || isBillingServiceLoading || isCommonmastersLoading || isServicesMasterLoading}

@@ -846,7 +846,7 @@ const ConnectionDetails = () => {
                 );
                 setshowModal(false);
               }}
-              popupStyles={mobileView ? { width: "720px" } : {}}
+              popupStyles={mobileView ? { width: "95%", maxWidth: "720px" } : {}}
               style={
                 !mobileView
                   ? { minHeight: "45px", height: "auto", width: "107px", paddingLeft: "0px", paddingRight: "0px" }

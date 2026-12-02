@@ -578,7 +578,7 @@ if (flow === "reconnection") {
     return (<div style={{ padding: "24px", color: "#172b4d" }}>
       <Header styles={{ fontSize: "24px", margin: "0 0 24px" }}>Ownership &amp; Disconnection Validation</Header>
       {isAltered && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "28px", marginBottom: "28px" }}>
+        <div className="djb-responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "28px", marginBottom: "28px" }}>
           {/* <div style={{ background: "#f7f9fc", border: "1px solid #dce5f0", borderRadius: "20px", padding: "26px" }}><h3 style={{ color: "#8498b5", fontSize: "13px", letterSpacing: "1px", marginTop: 0 }}>INACTIVE CONNECTION RECORD FOUND</h3>{[["Original Applicant", holder?.name || "NA"],["Registered Phone", holder?.mobileNumber ? "******" + holder.mobileNumber.slice(-4) : "NA"],["Meter Serial No", connection?.meterId || connection?.additionalDetails?.meterId || "NA"],["Disconnection Logged on", connection?.disconnectionDate || connection?.dateEffectiveFrom || "NA"],["Outstanding Arrears", "₹0 (Fully Settled)"],["Address", addressText]].map(([label, value]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: "18px", padding: "12px 0", borderBottom: "1px solid #e5ebf3" }}><span style={{ color: "#8097b8" }}>{label}:</span><strong style={{ textAlign: "right" }}>{value}</strong></div>)}<div style={{ border: "1px solid #3548f5", borderRadius: "16px", padding: "14px", marginTop: "18px", color: "#2336c8", fontSize: "13px", lineHeight: 1.8 }}><strong>VALIDATION AUDIT CHECKED:</strong><br />✓ State check: <b>DISCONNECTED</b> (Sanctioned for Reactivation).<br />✓ Bill status check: <b>CLEAR</b> (No outstanding billing dues found).</div></div> */}
           <div style={{ border: "1px solid #dce5f0", borderRadius: "20px", padding: "26px" }}><h3 style={{ color: "#8498b5", fontSize: "13px", letterSpacing: "1px", marginTop: 0 }}>RECONNECTION AUTHORIZATION DOCUMENTS</h3><label style={{ fontWeight: 700, display: "block", margin: "28px 0 8px" }}>Upload Property Ownership Proof (Registry / Sale Deed) <span style={{ color: "#d4351c" }}>*</span></label><UploadFile id="reconnection-ownership-proof" buttonType="button" onUpload={handleOwnershipUpload} onDelete={() => setOwnershipDocument(null)} message={ownershipDocument?.fileName || "Drag & drop your file here or click to browse (PDF, JPEG, JPG — Max 5MB)"} /></div>
         </div>
@@ -586,7 +586,7 @@ if (flow === "reconnection") {
       <div style={{ background: "#f7f9fc", border: "1px solid #dce5f0", borderRadius: "20px", padding: "26px" }}>
         <h3 style={{ margin: 0, fontSize: "16px" }}>ⓘ PROPERTY ALTERATION &amp; EXTENSION ASSESSMENT</h3>
         <p style={{ color: "#597294", marginTop: "6px" }}>Under Delhi Jal Board bylaws, please declare if there are any physical structural alterations, area extensions, dwelling unit additions, or changes to the original building plan/usage made during disconnection.</p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "28px" }}>
+        <div className="djb-responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "28px" }}>
           <div>
             <label style={{ display: "block", fontWeight: 700, margin: "12px 0" }}>HAS THE PROPERTY BEEN PHYSICALLY ALTERED OR EXTENDED?</label>
             <div style={{ display: "flex", gap: "10px" }}>

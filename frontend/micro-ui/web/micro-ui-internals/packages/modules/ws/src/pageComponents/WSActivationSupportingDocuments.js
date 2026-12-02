@@ -62,6 +62,12 @@ const WSActivationSupportingDocuments = ({
     plumberDeclaration: false,
   });
 
+  const [newlyUploaded, setNewlyUploaded] = useState({
+    meterPhoto: false,
+    meterWarranty: false,
+    plumberDeclaration: false,
+  });
+
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
 
   // Keep parent form in sync with documents
@@ -152,6 +158,7 @@ const WSActivationSupportingDocuments = ({
           fileName: file.name,
         };
 
+        setNewlyUploaded((prev) => ({ ...prev, [fieldKey]: true }));
         if (fieldKey === "meterPhoto") setMeterPhoto(fileObj);
         else if (fieldKey === "meterWarranty") setMeterWarranty(fileObj);
         else if (fieldKey === "plumberDeclaration") setPlumberDeclaration(fileObj);
@@ -236,6 +243,17 @@ const WSActivationSupportingDocuments = ({
             }}
             onDelete={() => {
               setMeterPhoto(null);
+              setNewlyUploaded((prev) => ({ ...prev, meterPhoto: false }));
+              setErrors((prev) => ({ ...prev, meterPhoto: null }));
+            }}
+            uploadedFiles={
+              meterPhoto?.fileStoreId && !newlyUploaded.meterPhoto
+                ? [[meterPhoto.fileName || "Meter_Photo", meterPhoto]]
+                : []
+            }
+            removeTargetedFile={() => {
+              setMeterPhoto(null);
+              setNewlyUploaded((prev) => ({ ...prev, meterPhoto: false }));
               setErrors((prev) => ({ ...prev, meterPhoto: null }));
             }}
             message={
@@ -246,7 +264,7 @@ const WSActivationSupportingDocuments = ({
                 : t("CS_ACTION_NO_FILEUPLOADED")
             }
             textStyles={{ width: "100%" }}
-            inputStyles={{ width: "280px" }}
+            inputStyles={{ width: "100%", maxWidth: "280px" }}
             buttonType="button"
             accept="image/*, .pdf, .png, .jpeg, .jpg"
             iserror={errors.meterPhoto}
@@ -327,7 +345,7 @@ const WSActivationSupportingDocuments = ({
                 : t("CS_ACTION_NO_FILEUPLOADED")
             }
             textStyles={{ width: "100%" }}
-            inputStyles={{ width: "280px" }}
+            inputStyles={{ width: "100%", maxWidth: "280px" }}
             buttonType="button"
             accept=".pdf"
             iserror={errors.plumberDeclaration}
@@ -363,6 +381,17 @@ const WSActivationSupportingDocuments = ({
             }}
             onDelete={() => {
               setMeterWarranty(null);
+              setNewlyUploaded((prev) => ({ ...prev, meterWarranty: false }));
+              setErrors((prev) => ({ ...prev, meterWarranty: null }));
+            }}
+            uploadedFiles={
+              meterWarranty?.fileStoreId && !newlyUploaded.meterWarranty
+                ? [[meterWarranty.fileName || "Meter_Warranty_Card_Testing_Report_Invoice", meterWarranty]]
+                : []
+            }
+            removeTargetedFile={() => {
+              setMeterWarranty(null);
+              setNewlyUploaded((prev) => ({ ...prev, meterWarranty: false }));
               setErrors((prev) => ({ ...prev, meterWarranty: null }));
             }}
             message={
@@ -373,7 +402,7 @@ const WSActivationSupportingDocuments = ({
                 : t("CS_ACTION_NO_FILEUPLOADED")
             }
             textStyles={{ width: "100%" }}
-            inputStyles={{ width: "280px" }}
+            inputStyles={{ width: "100%", maxWidth: "280px" }}
             buttonType="button"
             accept="image/*, .pdf, .png, .jpeg, .jpg"
             iserror={errors.meterWarranty}

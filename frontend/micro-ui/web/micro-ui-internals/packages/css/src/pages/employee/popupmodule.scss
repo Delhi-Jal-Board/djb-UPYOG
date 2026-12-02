@@ -51,3 +51,15 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .popup-module {
+    width: 100% !important;
+    max-width: calc(100vw - 24px) !important;
+    margin: auto;
+
+    .popup-module-action-bar {
+      padding: 8px 12px;
+    }
+  }
+}

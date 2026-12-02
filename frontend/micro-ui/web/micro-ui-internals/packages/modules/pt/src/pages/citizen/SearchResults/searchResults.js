@@ -146,7 +146,7 @@ const PropertySearchResults = ({ template, header, actionButtonLabel, isMutation
         <Modal
           hideSubmit={true}
           isDisabled={false}
-          popupStyles={{ width: "319px", height: "250px", margin: "auto" }}
+          popupStyles={{ width: "min(319px, 95vw)", height: "auto", minHeight: "250px", margin: "auto" }}
           formId="modal-action"
         >
           <div ref={modalRef}>

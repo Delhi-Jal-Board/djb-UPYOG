@@ -1182,6 +1182,7 @@ function EmployeeIdDocumentUpload({ t, documents, setDocuments, formData, formSe
 
   return (
     <div
+      className="djb-responsive-grid-2"
       style={{
         gridColumn: "span 2",
         display: "grid",
@@ -1800,6 +1801,7 @@ function SelectDocument({
 
   return (
     <div
+      className="djb-responsive-grid-2"
       style={{
         gridColumn: "span 2",
         display: "grid",
