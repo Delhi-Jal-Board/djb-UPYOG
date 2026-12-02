@@ -314,45 +314,22 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
 
           <div>
             <CardLabel style={{ fontWeight: "bold" }}>Email ID <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span></CardLabel>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-              <div style={{ flex: 1 }}>
-                <Controller
-                  control={control}
-                  name="newOwnerEmailAddress"
-                  rules={{
-                    pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter a valid email address" }
-                  }}
-                  render={(props) => (
-                    <TextInput 
-                      value={props.value || ""} 
-                      onChange={(e) => { props.onChange(e.target.value); clearErrors("newOwnerEmailAddress"); }} 
-                      onBlur={() => { props.onBlur(); setTouched(p => ({...p, newOwnerEmailAddress: true})); trigger("newOwnerEmailAddress"); }}
-                      placeholder="example@email.com" 
-                      style={{ ...getFieldBorderStyle("newOwnerEmailAddress"), marginBottom: "0px" }}
-                    />
-                  )}
+            <Controller
+              control={control}
+              name="newOwnerEmailAddress"
+              rules={{
+                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter a valid email address" }
+              }}
+              render={(props) => (
+                <TextInput 
+                  value={props.value || ""} 
+                  onChange={(e) => { props.onChange(e.target.value); clearErrors("newOwnerEmailAddress"); }} 
+                  onBlur={() => { props.onBlur(); setTouched(p => ({...p, newOwnerEmailAddress: true})); trigger("newOwnerEmailAddress"); }}
+                  placeholder="example@email.com" 
+                  style={{ ...getFieldBorderStyle("newOwnerEmailAddress"), marginBottom: "0px" }}
                 />
-              </div>
-              <button
-                type="button"
-                onClick={(e) => { e.preventDefault(); }}
-                style={{
-                  height: "40px",
-                  padding: "0 16px",
-                  backgroundColor: "#00497e",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "4px",
-                  fontSize: "14px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0
-                }}
-              >
-                {t("Verify")}
-              </button>
-            </div>
+              )}
+            />
             {errors?.newOwnerEmailAddress && <CardLabelError style={errorStyle}>{errors?.newOwnerEmailAddress?.message}</CardLabelError>}
           </div>
 

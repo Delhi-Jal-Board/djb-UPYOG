@@ -323,7 +323,7 @@ export const WSMyApplications = () => {
         disableSortBy: true,
         Cell: ({ row }) => {
           const application = row.original;
-          const isMutation = application?.applicationType?.includes("MUTATION");
+          const isMutation = application?.applicationType?.includes("MUTATION") || Boolean(application?.additionalDetails?.reasonForNameChange) || Boolean(application?.additionalDetails?.relationshipWithExistingConsumer);
           const isReconnection = application?.applicationType?.includes("RECONNECT") || application?.applicationNo?.includes("RC");
           const businessService = application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE"
             ? application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT")
@@ -340,6 +340,23 @@ export const WSMyApplications = () => {
                 : isMutation
                   ? "WS.MUTATION"
                   : "WS.ONE_TIME_FEE";
+
+          if (application?.applicationStatus === "INITIATED" && isMutation) {
+            const serviceParam = application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE" ? "SEWERAGE" : "WATER";
+            return (
+              <span className="link">
+                <Link
+                  to={{
+                    pathname: `/digit-ui/citizen/ws/mutation-application/verification`,
+                    search: `?applicationNumber=${encodeURIComponent(application?.applicationNo)}&tenantId=${application?.tenantId || "dl.djb"}&service=${serviceParam}`,
+                    state: { applicationData: application },
+                  }}
+                >
+                  {t("Verify through OTP")}
+                </Link>
+              </span>
+            );
+          }
 
           return (
             application?.applicationStatus === "PENDING_FOR_PAYMENT" ||

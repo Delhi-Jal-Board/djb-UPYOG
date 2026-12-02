@@ -30,7 +30,7 @@ const WSApplication = ({ application }) => {
     { tenantId: application?.tenantId, filters: { propertyIds: application?.propertyId } },
     { filters: { propertyIds: application?.propertyId }, privacy: Digit.Utils.getPrivacyObject(), enabled: !application?.isBillAmendment && !!application?.propertyId }
   );
-  const isMutation = application?.applicationType?.includes("MUTATION");
+  const isMutation = application?.applicationType?.includes("MUTATION") || Boolean(application?.additionalDetails?.reasonForNameChange) || Boolean(application?.additionalDetails?.relationshipWithExistingConsumer);
   const isReconnection = application?.applicationType?.includes("RECONNECT") || application?.applicationNo?.includes("RC");
   const businessService =
     application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE"
@@ -87,6 +87,21 @@ const WSApplication = ({ application }) => {
         : `/digit-ui/citizen/ws/connection/application/${encodeApplicationNo}`}>
         <SubmitBar label={t("WS_VIEW_DETAILS_LABEL")} />
       </Link>
+      {application?.applicationStatus === "INITIATED" && isMutation ? (
+        <div style={{ marginTop: "10px" }}>
+          <SubmitBar
+            label={t("Verify through OTP")}
+            onSubmit={() => {
+              const serviceParam = application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE" ? "SEWERAGE" : "WATER";
+              history.push({
+                pathname: `/digit-ui/citizen/ws/mutation-application/verification`,
+                search: `?applicationNumber=${encodeURIComponent(application?.applicationNo)}&tenantId=${application?.tenantId || "dl.djb"}&service=${serviceParam}`,
+                state: { applicationData: application },
+              });
+            }}
+          />
+        </div>
+      ) : null}
       {(application?.applicationStatus === "PENDING_FOR_PAYMENT" ||
         application?.applicationStatus === "PENDING_FOR_FINAL_PAYMENT" ||
         application?.applicationStatus === "PENDING_FOR_ADDITIONAL_PAYMENT" ||

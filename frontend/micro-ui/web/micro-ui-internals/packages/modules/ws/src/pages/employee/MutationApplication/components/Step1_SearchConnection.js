@@ -1,11 +1,27 @@
 import React, { useState } from "react";
-import { Card, CardText, SubmitBar, TextInput, Toast } from "@djb25/digit-ui-react-components";
+import { Card, CardText, SubmitBar, TextInput, Toast, Modal, CloseSvg } from "@djb25/digit-ui-react-components";
+import { useHistory } from "react-router-dom";
+
+const Heading = (props) => {
+  return <h1 className="heading-m">{props.label}</h1>;
+};
+
+const CloseBtn = (props) => {
+  return (
+    <div className="icon-bg-secondary" onClick={props.onClick} style={{ cursor: "pointer" }}>
+      <CloseSvg />
+    </div>
+  );
+};
 
 const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
+  const history = useHistory();
   const [kNumber, setKNumber] = useState(defaultKNumber || "");
   const [isLoading, setIsLoading] = useState(false);
   const [isConsenting, setIsConsenting] = useState(false);
   const [showToast, setShowToast] = useState(null);
+  const [showDuesModal, setShowDuesModal] = useState(false);
+  const [duesInfo, setDuesInfo] = useState(null);
 
   const handleDigiLockerConsent = async (e) => {
     if (e?.preventDefault) e.preventDefault();
@@ -144,6 +160,31 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         return;
       }
 
+      // Check for pending dues on the connection before allowing mutation
+      const connNo = connection?.connectionNo || kNumber;
+      const connTenantId = connection?.tenantId || tenantId;
+      const bService = detectedServiceType === "SEWERAGE" ? "SW" : "WS";
+      try {
+        const billRes = await Digit.PaymentService.fetchBill(connTenantId, {
+          consumerCode: connNo,
+          businessService: bService,
+        });
+        const dueAmount = Number(billRes?.Bill?.[0]?.totalAmount || 0);
+        if (dueAmount > 0) {
+          setIsLoading(false);
+          setDuesInfo({
+            connectionNo: connNo,
+            tenantId: connTenantId,
+            businessService: bService,
+            amount: dueAmount,
+          });
+          setShowDuesModal(true);
+          return;
+        }
+      } catch (billErr) {
+        console.warn("Bill fetch check skipped or no pending bill:", billErr);
+      }
+
       setIsLoading(false);
       onNext({ kNumber, mobileNumber: fetchedMobileNumber, serviceType: detectedServiceType, activeConnection: connection });
     } catch (err) {
@@ -201,6 +242,42 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         </div>
       </div>
       
+      {showDuesModal && duesInfo ? (
+        <Modal
+          open={showDuesModal}
+          headerBarMain={<Heading label={t("WS_PENDING_DUES_LABEL")} />}
+          headerBarEnd={<CloseBtn onClick={() => setShowDuesModal(false)} />}
+          center
+          formId="modal-action"
+          actionSingleLabel={t("COMMON_MAKE_PAYMENT")}
+          hideSubmit={true}
+          actionSingleSubmit={() => {
+            const isEmployee = window.location.href.includes("/employee");
+            const payPath = isEmployee
+              ? `/digit-ui/employee/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}/${duesInfo.tenantId}?tenantId=${duesInfo.tenantId}&ISWSCON`
+              : `/digit-ui/citizen/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}/${duesInfo.tenantId}?consumerCode=${encodeURIComponent(duesInfo.connectionNo)}&tenantId=${duesInfo.tenantId}&workflow=WNS`;
+            setShowDuesModal(false);
+            history.push(payPath);
+          }}
+          popupStyles={isMobileView ? { width: "720px" } : {}}
+          style={
+            !isMobileView
+              ? { minHeight: "45px", height: "auto", width: "107px", paddingLeft: "0px", paddingRight: "0px" }
+              : { minHeight: "45px", height: "auto", width: "44%" }
+          }
+          popupModuleMianStyles={isMobileView ? { paddingLeft: "5px" } : {}}
+        >
+          <div className="modal-header-ws">
+            {t("WS_CLEAR_DUES_MUTATION_SUB_HEADER_LABEL", "Please clear the pending dues before proceeding with the mutation application.")}
+          </div>
+          <div className="modal-body-ws">
+            <span>
+              {t("WS_COMMON_TABLE_COL_AMT_DUE_LABEL")}: ₹{Number(duesInfo.amount).toFixed(2)}
+            </span>
+          </div>
+        </Modal>
+      ) : null}
+
       {showToast && <Toast error={showToast.key === "error"} warning={showToast.key === "warning"} label={showToast.message} onClose={() => setShowToast(null)} isDleteBtn={true} />}
     </Card>
   );
