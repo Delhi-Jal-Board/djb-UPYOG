@@ -1,8 +1,11 @@
 import React from "react";
 import { useHistory } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { ArrowRightInbox, HomeIcon } from "./svgindex";
 
 const NotFound = () => {
   const history = useHistory();
+  const { t } = useTranslation();
 
   const handleGoBack = () => {
     if (history.length > 1) {
@@ -50,25 +53,27 @@ const NotFound = () => {
 
         <div className="djb-error-badge">
           <span className="djb-status-dot" />
-          PAGE NOT FOUND
+          {t("DJB_NOT_FOUND_BADGE")}
         </div>
 
-        <h1>Oops! This page has dried up.</h1>
+        <h1>{t("DJB_NOT_FOUND_TITLE")}</h1>
 
-        <p className="djb-error-description">
-          We couldn't find the page you're looking for. It may have been moved, removed, or the URL might be incorrect.
-        </p>
+        <p className="djb-error-description">{t("DJB_NOT_FOUND_DESCRIPTION")}</p>
 
         {/* Actions */}
         <div className="djb-error-actions">
           <button className="djb-home-button" onClick={handleHome}>
-            <span>⌂</span>
-            Employee Home
+            <span aria-hidden="true">
+              <HomeIcon />
+            </span>
+            {t("DJB_NOT_FOUND_HOME")}
           </button>
 
           <button className="djb-back-button" onClick={handleGoBack}>
-            Go Back
-            <span>→</span>
+            {t("DJB_NOT_FOUND_GO_BACK")}
+            <span aria-hidden="true">
+              <ArrowRightInbox />
+            </span>
           </button>
         </div>
       </div>
