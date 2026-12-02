@@ -116,6 +116,7 @@ import UploadImages from "./atoms/UploadImages";
 import UploadPitPhoto from "./molecules/UploadPitPhoto";
 import VerticalTimeline from "./atoms/VerticalTimeline";
 import WhatsNewCard from "./atoms/WhatsNewCard";
+import NotFound from "./atoms/NotFound";
 import WrapUnMaskComponent from "./molecules/WrapUnMaskComponent";
 import { AdvertisementModuleCard } from "./atoms/AdvertisementModuleCard";
 import { CheckPoint, ConnectingCheckPoints } from "./atoms/ConnectingCheckPoints";
@@ -472,6 +473,7 @@ export {
   MultiUploadWrapper,
   NavBar,
   NotificationBell,
+  NotFound,
   OBPSIcon,
   OBPSIconSolidBg,
   OnGroundEventCard,
