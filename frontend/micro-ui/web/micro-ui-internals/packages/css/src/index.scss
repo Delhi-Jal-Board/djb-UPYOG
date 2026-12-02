@@ -1021,3 +1021,41 @@ input[type="number"] {
     font-size: 12px;
   }
 }
+
+/* Responsive utilities for commonPt, ws, and pt modules across mobile, tablet, and large screens */
+@media (max-width: 768px) {
+  .wt-search-grid,
+  .formcomposer-section-grid,
+  .djb-responsive-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .ws-search-form-wrapper,
+  .employee-form-section-wrapper {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .upload-file {
+    max-width: 100%;
+
+    > div {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+  }
+
+  .details-card,
+  .employeeCard {
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 1024px) {
+  .timeline-container {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

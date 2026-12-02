@@ -187,7 +187,7 @@ function SelectDocument({
   }, [file]);
 
   return (
-    <div style={{
+    <div className="djb-responsive-grid-2" style={{
       gridColumn: "span 2",
       display: "grid",
       gridTemplateColumns: "repeat(2, minmax(0, 1fr))",

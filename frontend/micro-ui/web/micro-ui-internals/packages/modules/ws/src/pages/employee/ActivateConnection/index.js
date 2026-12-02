@@ -238,11 +238,68 @@ const ActivateConnection = () => {
         },
       ];
 
+  const existingMeterPhoto =
+    (Array.isArray(state?.data?.documents) && state.data.documents.find((d) => d?.documentType === "METER_PHOTO")) ||
+    (state?.data?.additionalDetails?.meterPhoto?.fileStoreId ? state.data.additionalDetails.meterPhoto : null) ||
+    (state?.data?.additionalDetails?.meterPhotoFileStoreId
+      ? {
+          fileStoreId: state.data.additionalDetails.meterPhotoFileStoreId,
+          documentType: "METER_PHOTO",
+          fileName: state?.data?.additionalDetails?.meterPhoto?.fileName || "Meter_Photo",
+        }
+      : null);
+
+  const existingMeterWarranty =
+    (Array.isArray(state?.data?.documents) &&
+      state.data.documents.find((d) => d?.documentType === "METER_WARRANTY_CARD_TESTING_REPORT_INVOICE")) ||
+    (state?.data?.additionalDetails?.meterWarranty?.fileStoreId ? state.data.additionalDetails.meterWarranty : null) ||
+    (state?.data?.additionalDetails?.meterWarrantyFileStoreId
+      ? {
+          fileStoreId: state.data.additionalDetails.meterWarrantyFileStoreId,
+          documentType: "METER_WARRANTY_CARD_TESTING_REPORT_INVOICE",
+          fileName:
+            state?.data?.additionalDetails?.meterWarranty?.fileName || "Meter_Warranty_Card_Testing_Report_Invoice",
+        }
+      : null);
+
+  const existingPlumberDecl =
+    (Array.isArray(state?.data?.documents) &&
+      state.data.documents.find((d) => d?.documentType === "DECLARATION_OF_LICENSED_PLUMBER")) ||
+    (state?.data?.additionalDetails?.plumberDeclaration?.fileStoreId ? state.data.additionalDetails.plumberDeclaration : null) ||
+    (state?.data?.additionalDetails?.plumberDeclarationFileStoreId
+      ? {
+          fileStoreId: state.data.additionalDetails.plumberDeclarationFileStoreId,
+          documentType: "DECLARATION_OF_LICENSED_PLUMBER",
+          fileName: state?.data?.additionalDetails?.plumberDeclaration?.fileName || "Declaration_Of_Licensed_Plumber",
+        }
+      : null);
+
+  const defaultDocsList = [existingMeterPhoto, existingMeterWarranty, existingPlumberDecl].filter((d) => d?.fileStoreId);
+  const defaultSupportingDocuments = {
+    documents: defaultDocsList,
+    meterPhoto: existingMeterPhoto || null,
+    meterWarranty: existingMeterWarranty || null,
+    plumberDeclaration: existingPlumberDecl || null,
+    fileStoreId: existingMeterPhoto?.fileStoreId || null,
+  };
+
+  const defaultComments = {
+    comments:
+      state?.data?.additionalDetails?.comments ||
+      state?.data?.additionalDetails?.comment ||
+      state?.data?.comment ||
+      state?.data?.comments ||
+      applicationDetails?.processInstancesDetails?.find((p) => p?.action === "ENTER_METER_DETAILS" && p?.comment)?.comment ||
+      "",
+  };
+
   const defaultValues = {
     formDetails: details,
     connectionDetails: [connectionDetails],
     plumberDetails: plumberDetails,
     activationDetails: activationDetails,
+    comments: defaultComments,
+    supportingDocuments: defaultSupportingDocuments,
   };
   useEffect(() => {
     if (!isappdetailsLoading && details?.applicationData) {
@@ -533,6 +590,9 @@ const ActivateConnection = () => {
           documentType: "METER_PHOTO",
           fileName: meterPhotoObj?.fileName || "Meter_Photo",
         };
+      } else {
+        delete formData.additionalDetails.meterPhotoFileStoreId;
+        delete formData.additionalDetails.meterPhoto;
       }
       if (meterWarrantyId) {
         formData.additionalDetails.meterWarrantyFileStoreId = meterWarrantyId;
@@ -541,6 +601,9 @@ const ActivateConnection = () => {
           documentType: "METER_WARRANTY_CARD_TESTING_REPORT_INVOICE",
           fileName: meterWarrantyObj?.fileName || "Meter_Warranty_Card_Testing_Report_Invoice",
         };
+      } else {
+        delete formData.additionalDetails.meterWarrantyFileStoreId;
+        delete formData.additionalDetails.meterWarranty;
       }
       if (plumberDeclId) {
         formData.additionalDetails.plumberDeclarationFileStoreId = plumberDeclId;
@@ -549,6 +612,9 @@ const ActivateConnection = () => {
           documentType: "DECLARATION_OF_LICENSED_PLUMBER",
           fileName: plumberDeclObj?.fileName || "Declaration_Of_Licensed_Plumber",
         };
+      } else {
+        delete formData.additionalDetails.plumberDeclarationFileStoreId;
+        delete formData.additionalDetails.plumberDeclaration;
       }
 
       const wfDocs = [];
@@ -582,6 +648,7 @@ const ActivateConnection = () => {
       }
 
       formData.comment = formDetails?.comments?.comments || "";
+      formData.additionalDetails.comments = formDetails?.comments?.comments || "";
       delete formData.comments;
 
       const isPendingActivation =

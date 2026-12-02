@@ -684,8 +684,9 @@ const CheckPage = ({ onSubmit, value }) => {
             cpt?.propertyType?.propertyCategory ||
             cpt?.usageCategory ||
             ""
-        ).toUpperCase().includes("RESIDENTIAL")) ? (
-          <Row label={t("WS_NUMBER_OF_DWELLING_UNITS")} text={`${t(checkForNA(useDetails?.NumberofDwellingUnits || useDetails?.noOfDwellingUnits))}`} />
+        ).toUpperCase().includes("RESIDENTIAL") &&
+          (useDetails?.NumberofDwellingUnits || useDetails?.noOfDwellingUnits)) ? (
+          <Row label={t("WS_NUMBER_OF_DWELLING_UNITS")} text={`${t(useDetails?.NumberofDwellingUnits || useDetails?.noOfDwellingUnits)}`} />
         ) : null}
         {(Array.isArray(useDetails?.questions || cpt?.additionalDetails?.questions)
           ? (useDetails?.questions || cpt?.additionalDetails?.questions)

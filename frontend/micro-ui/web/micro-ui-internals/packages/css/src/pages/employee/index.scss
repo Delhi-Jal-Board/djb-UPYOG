@@ -136,6 +136,15 @@
   gap: 16px;
   @media (max-width: 768px) {
     flex-direction: column;
+    height: auto;
+    overflow-y: visible;
+
+    > form {
+      height: auto !important;
+      min-height: auto !important;
+      overflow-y: visible !important;
+      flex: none !important;
+    }
   }
 }
 
@@ -744,6 +753,13 @@
       justify-content: center;
       height: 100vh;
     }
+  }
+}
+
+@media (max-width: 780px) {
+  .citizen .main,
+  .employee .main {
+    padding-top: 60px !important;
   }
 }
 

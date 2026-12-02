@@ -436,6 +436,19 @@ video::-webkit-media-controls-panel {
 }
 
 @media (max-width: 780px) {
+  .topbar {
+    padding: 8px 12px !important;
+  }
+
+  .topbar .btx p {
+    display: none;
+  }
+
+  .topbar .btx h1 {
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
   .topbar img.spect-icon {
     display: none !important;
   }

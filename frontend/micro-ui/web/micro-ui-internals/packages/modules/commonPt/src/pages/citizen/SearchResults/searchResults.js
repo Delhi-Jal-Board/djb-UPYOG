@@ -409,7 +409,7 @@ const PropertySearchResults = ({
         )}
       </div>
       {modalData ? (
-        <Modal hideSubmit={true} isDisabled={false} popupStyles={{ width: "319px", height: "250px", margin: "auto" }} formId="modal-action">
+        <Modal hideSubmit={true} isDisabled={false} popupStyles={{ width: "min(319px, 95vw)", height: "auto", minHeight: "250px", margin: "auto" }} formId="modal-action">
           <div ref={modalRef}>
             <KeyNote
               keyValue={t("PT_AMOUNT_DUE")}

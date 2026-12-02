@@ -633,7 +633,7 @@ const ConsumptionDetails = ({ view }) => {
           actionSaveLabel={t(config.label.submit)}
           actionSaveOnSubmit={() => {}}
           formId="modal-action"
-          popupStyles={mobileView ? { width: "720px" } : {}}
+          popupStyles={mobileView ? { width: "95%", maxWidth: "720px" } : {}}
           popupModuleMianStyles={mobileView ? { paddingLeft: "5px" } : {}}
         >
           {isEnableLoader ? (

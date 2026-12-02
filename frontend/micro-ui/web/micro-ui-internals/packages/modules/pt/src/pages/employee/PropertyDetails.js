@@ -334,7 +334,7 @@ const PropertyDetails = () => {
           }
           hideSubmit={true}
           isDisabled={false}
-          popupStyles={showUpdateNo ? { width: isMobile ? "473px" : "50%"} : { width: "75%"}}
+          popupStyles={showUpdateNo ? { width: isMobile ? "95%" : "50%", maxWidth: "473px" } : { width: isMobile ? "95%" : "75%" }}
         >
           {showUpdateNo && (
             <UpdatePropertyNumberComponent

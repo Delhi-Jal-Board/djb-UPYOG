@@ -137,7 +137,7 @@ const SearchBillAmendment = () => {
 
       <Card style={{ padding: "24px", marginBottom: "24px" }}>
         <form onSubmit={handleSubmit(onSubmit)}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+          <div className="djb-responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
             <div>
               <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>
                 {t("WS_ACK_COMMON_APP_NO_LABEL")}

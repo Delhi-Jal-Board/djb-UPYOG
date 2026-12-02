@@ -250,7 +250,7 @@ const GetDisconnectionDetails = () => {
         </div>
 
         {/* Right Column: Application Details */}
-        <div style={{ flex: "2 1 500px", minWidth: "300px", position: "relative" }}>
+        <div style={{ flex: "2 1 500px", minWidth: "min(300px, 100%)", position: "relative" }}>
           <div style={{ position: "absolute", right: "24px", zIndex: 11 }}>
             <MultiLink
               className="multilinkWrapper employee-mulitlink-main-divNew"

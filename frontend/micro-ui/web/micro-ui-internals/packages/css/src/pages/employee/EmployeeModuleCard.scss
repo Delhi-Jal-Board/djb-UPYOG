@@ -27,7 +27,7 @@
     display: none;
   }
 
-  .emtb-page-push {
+  body:has(.emtb-root) .emtb-page-push {
     padding-top: 48px !important;
   }
 
