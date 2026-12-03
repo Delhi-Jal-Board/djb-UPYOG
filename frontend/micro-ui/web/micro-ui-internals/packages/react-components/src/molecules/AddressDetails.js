@@ -179,14 +179,14 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
   useEffect(() => {
     const val = formData?.numberOfFloors || formData?.noOfFloors || formData?.address?.numberOfFloors || formData?.address?.noOfFloors;
     if (val !== undefined && val !== null && val !== "") {
-      setNoOfFloors(val);
+      setNoOfFloors((prev) => (JSON.stringify(prev) === JSON.stringify(val) ? prev : val));
     }
   }, [formData?.numberOfFloors, formData?.noOfFloors, formData?.address?.numberOfFloors, formData?.address?.noOfFloors]);
 
   useEffect(() => {
     const val = formData?.totalNoOfFloors || formData?.totalFloors || formData?.address?.totalNoOfFloors || formData?.address?.totalFloors;
     if (val !== undefined && val !== null && val !== "") {
-      setTotalNoOfFloors(val);
+      setTotalNoOfFloors((prev) => (String(prev || "") === String(val || "") ? prev : val));
     }
   }, [formData?.totalNoOfFloors, formData?.totalFloors, formData?.address?.totalNoOfFloors, formData?.address?.totalFloors]);
 
@@ -819,12 +819,13 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
         return pins.some((p) => p && p.toString() === pincode);
       });
       if (matchingLoc && (matchingLoc.colonyMcdCategory || matchingLoc.category)) {
-        setColonyMcdCategory(matchingLoc.colonyMcdCategory || matchingLoc.category);
+        const nextCat = matchingLoc.colonyMcdCategory || matchingLoc.category;
+        setColonyMcdCategory((prev) => (prev === nextCat ? prev : nextCat));
       } else if (!locality) {
-        setColonyMcdCategory("");
+        setColonyMcdCategory((prev) => (prev === "" ? prev : ""));
       }
     } else if (!locality) {
-      setColonyMcdCategory("");
+      setColonyMcdCategory((prev) => (prev === "" ? prev : ""));
     }
   }, [pincode, structuredLocalityData]);
 

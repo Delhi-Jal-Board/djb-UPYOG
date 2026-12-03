@@ -3,6 +3,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Switch, useLocation } from "react-router-dom";
 import { CommonPTLinks } from "../../Module";
+import EditProperty from "../citizen/EditProperty";
 import ViewProperty from "../pageComponents/ViewProperty";
 import NewApplication from "./NewApplication";
 import Search from "./Search";
@@ -19,6 +20,7 @@ const EmployeeApp = ({ path, url, userType }) => {
     if (pathname.includes("/commonpt/new-application")) return "PT_CREATE_PROPERTY";
     else if (pathname.includes("/commonpt/search")) return "SEARCH_PROPERTY";
     else if (pathname.includes("/view-property")) return "PT_PROPERTY_INFORMATION";
+    else if (pathname.includes("/edit-property")) return "PT_UPDATE_PROPERTY_BUTTON";
 
     return "ES_COMMON_INBOX";
   };
@@ -52,6 +54,7 @@ const EmployeeApp = ({ path, url, userType }) => {
               />
               <PrivateRoute path={`${path}/search`} component={Search} />
               <PrivateRoute path={`${path}/view-property`} component={ViewProperty} />
+              <PrivateRoute path={`${path}/edit-property/:propertyId`} component={EditProperty} />
             </Switch>
           </div>
         </div>

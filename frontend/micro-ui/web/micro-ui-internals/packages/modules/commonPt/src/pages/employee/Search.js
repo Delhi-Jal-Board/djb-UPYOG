@@ -5,17 +5,17 @@ import { useLocation } from "react-router-dom";
 
 const PTSearchFields = {
   searchId: {
-    propertyIds: {
-      type: "text",
-      label: "PT_PROPERTY_UNIQUE_ID",
-      placeHolder: "PT_PROPERTY_UNIQUE_ID_PLACEHOLDER",
-      validation: {
-        pattern: {
-          value: "[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}|[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}",
-          message: "ERR_INVALID_PROPERTY_ID",
-        },
-      },
-    },
+    // propertyIds: {
+    //   type: "text",
+    //   label: "PT_PROPERTY_UNIQUE_ID",
+    //   placeHolder: "PT_PROPERTY_UNIQUE_ID_PLACEHOLDER",
+    //   validation: {
+    //     pattern: {
+    //       value: "[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}|[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}",
+    //       message: "ERR_INVALID_PROPERTY_ID",
+    //     },
+    //   },
+    // },
     // oldPropertyId: {
     //   type: "text",
     //   label: "PT_EXISTING_PROPERTY_ID",

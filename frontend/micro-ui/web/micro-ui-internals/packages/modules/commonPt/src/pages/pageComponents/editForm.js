@@ -54,7 +54,21 @@ const mapPropertyToFormData = (property = {}) => {
     numberOfStudents: String(addDet.numberOfStudents || ""),
     servantQuarterArea: String(addDet.numberOfServantQuarters || addDet.servantQuarterArea || ""),
     questions: addDet.questions || addDet.questionAnswers || addDet.propertyQuestions || [],
+    isMixedOccupancy: addDet.isMixedOccupancy || null,
+    mixedOccupancyDetails: Array.isArray(addDet.mixedOccupancyDetails) ? addDet.mixedOccupancyDetails : [],
   };
+
+  const mappedOwners = (property.owners || []).map((owner) => {
+    const gCode = typeof owner.gender === "object" ? owner.gender?.code : owner.gender;
+    const rCode = typeof owner.relationship === "object" ? owner.relationship?.code : owner.relationship || "FATHER";
+    const otCode = typeof owner.ownerType === "object" ? owner.ownerType?.code : owner.ownerType || "NONE";
+    return {
+      ...owner,
+      gender: gCode ? { code: gCode, value: gCode, name: gCode, i18nKey: `PT_COMMON_GENDER_${gCode}` } : undefined,
+      relationship: { code: rCode, name: rCode, i18nKey: `PT_RELATION_${rCode}` },
+      ownerType: { code: otCode, name: otCode, i18nKey: `PT_OWNERSHIP_CATEGORY_${otCode}` },
+    };
+  });
 
   return {
     // PropertyLocationDetails reads from formData.cpt.details to populate address fields
@@ -69,6 +83,8 @@ const mapPropertyToFormData = (property = {}) => {
     },
     // waterConnection is read by PropertyWaterConnection via formData[config.key]
     waterConnection: { useDetails },
+    owners: mappedOwners,
+    ownershipCategory: property.ownershipCategory || "INDIVIDUAL.SINGLEOWNER",
     // Keep raw property for submit
     _rawProperty: property,
   };
@@ -124,19 +140,21 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
   }, [showToast]);
 
   const currentConfig = React.useMemo(() => {
-    return newConfig.filter((step) => {
-      if (step.head === "PT_OWNERSHIP_DETAILS") return false;
-      return true;
-    });
+    return newConfig;
   }, []);
 
   if (isPTLoading || isMdmsLoading || !initialFormValue) {
     return <Loader />;
   }
 
-  const onSubmit = async () => {
-    const rawProperty = currentFormValue?._rawProperty || propertyData?.Properties?.[0] || {};
-    const useDetails = currentFormValue?.waterConnection?.useDetails || {};
+  const onSubmit = async (submittedData) => {
+    const latestFormValue = {
+      ...(currentFormValue || {}),
+      ...(submittedData || {}),
+      _rawProperty: currentFormValue?._rawProperty || propertyData?.Properties?.[0],
+    };
+    const rawProperty = latestFormValue?._rawProperty || propertyData?.Properties?.[0] || {};
+    const useDetails = latestFormValue?.waterConnection?.useDetails || {};
     const stateId = Digit.ULBService.getStateId();
 
     const plotAreaNum = parseFloat(useDetails?.plotArea);
@@ -203,10 +221,19 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
     const catCode = typeof useDetails?.propertyCategory === "object"
       ? useDetails?.propertyCategory?.code || useDetails?.propertyCategory?.name
       : useDetails?.propertyCategory;
-    const isInstitutional = String(catCode || "").toUpperCase().trim() === "INSTITUTIONAL";
+    const isInstitutional = String(catCode || "").toUpperCase().includes("INSTITUTIONAL");
 
-    const isMixedOcc = isInstitutional ? (useDetails?.isMixedOccupancy || currentFormValue?.isMixedOccupancy) : null;
-    const mixedRows = isInstitutional ? (useDetails?.mixedOccupancyDetails || currentFormValue?.mixedOccupancyDetails || []) : [];
+    const isMixedOcc = isInstitutional
+      ? (useDetails?.isMixedOccupancy ||
+          latestFormValue?.waterConnection?.isMixedOccupancy ||
+          latestFormValue?.isMixedOccupancy)
+      : null;
+    const mixedRows = isInstitutional
+      ? (useDetails?.mixedOccupancyDetails ||
+          latestFormValue?.waterConnection?.mixedOccupancyDetails ||
+          latestFormValue?.mixedOccupancyDetails ||
+          [])
+      : [];
     if (isMixedOcc === "YES") {
       if (!Array.isArray(mixedRows) || mixedRows.length === 0) {
         setShowToast({
@@ -264,7 +291,7 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
 
     // Parse noOfFloors code → integer
     // "GROUND_FLOOR" → 0, "1_FLOOR" → 1, "2_FLOORS" → 2, etc.
-    const loc = currentFormValue?.locationDet || {};
+    const loc = latestFormValue?.locationDet || {};
     const rawFloors = loc?.noOfFloors || useDetails?.noOfFloors;
     const floorsCode = typeof rawFloors === "object" ? rawFloors?.code : rawFloors || "";
     let noOfFloorsInt = 1;
@@ -275,22 +302,43 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
       noOfFloorsInt = isNaN(parsed) ? 1 : parsed;
     }
 
-    // Build the owners array — preserve raw owners with all their IDs intact
-    const ownersPayload = (rawProperty.owners || []).map((owner, index) => ({
-      id: owner.id || null,
-      uuid: owner.uuid || null,
-      ownerInfoUuid: owner.ownerInfoUuid || null,
-      tenantId: rawProperty.tenantId,
-      name: owner.name,
-      gender: owner.gender,
-      mobileNumber: owner.mobileNumber,
-      fatherOrHusbandName: owner.fatherOrHusbandName || "NA",
-      relationship: owner.relationship || "FATHER",
-      ownerType: owner.ownerType || "NONE",
-      status: owner.status || "ACTIVE",
-      documents: owner.documents || [],
-      additionalDetails: owner.additionalDetails || { ownerSequence: index, ownerName: owner.name },
-    }));
+    // Build the owners array — use updated form owners if edited, preserving raw IDs
+    const formOwners =
+      Array.isArray(latestFormValue?.owners) && latestFormValue.owners.length > 0
+        ? latestFormValue.owners
+        : rawProperty.owners || [];
+
+    const ownersPayload = formOwners.map((owner, index) => {
+      const rawOwner = rawProperty.owners?.[index] || {};
+      const fullName =
+        owner.name ||
+        [owner.firstName, owner.middleName, owner.lastName].filter(Boolean).join(" ").trim() ||
+        rawOwner.name;
+      const genderVal = typeof owner.gender === "object" ? owner.gender?.code || owner.gender?.value : owner.gender;
+      const relVal = typeof owner.relationship === "object" ? owner.relationship?.code : owner.relationship;
+      const ownerTypeVal = typeof owner.ownerType === "object" ? owner.ownerType?.code : owner.ownerType;
+      return {
+        id: owner.id || rawOwner.id || null,
+        uuid: owner.uuid || rawOwner.uuid || null,
+        ownerInfoUuid: owner.ownerInfoUuid || rawOwner.ownerInfoUuid || null,
+        tenantId: rawProperty.tenantId,
+        name: fullName,
+        gender: genderVal || rawOwner.gender,
+        mobileNumber: owner.mobileNumber || rawOwner.mobileNumber,
+        emailId: owner.emailId || owner.email || rawOwner.emailId || "",
+        fatherOrHusbandName: owner.fatherOrHusbandName || rawOwner.fatherOrHusbandName || "NA",
+        relationship: relVal || rawOwner.relationship || "FATHER",
+        ownerType: ownerTypeVal || rawOwner.ownerType || "NONE",
+        status: owner.status || rawOwner.status || "ACTIVE",
+        documents: owner.documents || rawOwner.documents || [],
+        additionalDetails: {
+          ...(rawOwner.additionalDetails || {}),
+          ...(owner.additionalDetails || {}),
+          ownerSequence: index,
+          ownerName: fullName,
+        },
+      };
+    });
 
     // additionalDetails owners (lighter format for additionalDetails)
     const additionalOwners = ownersPayload.map((owner) => ({

@@ -75,7 +75,8 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
   const [isErrors, setIsErrors] = useState(false);
   const [isMultipleOwnersChecking, setIsMultipleOwnersChecking] = React.useState(false);
 
-  const isUpdateProperty = formData?.isUpdateProperty || false;
+  const isEditPropertyRoute = url.includes("/edit-property/");
+  const isUpdateProperty = formData?.isUpdateProperty || isEditPropertyRoute || false;
   let isEditProperty = formData?.isEditProperty || false;
 
   const stateId = Digit.ULBService.getStateId();
@@ -283,7 +284,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                   </div>
                   {!isMobile && (
                     <div style={{ display: "flex", justifyContent: "flex-end", width: "20%", alignSelf: "flex-start" }}>
-                      {ismultiple && (
+                      {ismultiple && !isUpdateProperty && !isEditProperty && (
                         <LinkButton
                           label={<DeleteIcon style={{ bottom: "0px" }} fill={!(ownerDetails.length == 1) ? "#494848" : "#FAFAFA"} />}
                           style={{ margin: "0px" }}
@@ -601,7 +602,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                         render={({ value, onChange, onBlur }) => (
                           <Dropdown
                             selected={Menu1?.length === 1 ? Menu1[0] : value}
-                            disable={Menu1?.length === 1 || editScreen}
+                            disable={Menu1?.length === 1 || editScreen || isUpdateProperty || isEditProperty}
                             option={Menu1 ? Menu1.sort((a, b) => a.name.localeCompare(b.name)) : []}
                             select={(value) => {
                               onChange(value);
@@ -627,7 +628,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                         isMandatory={false}
                         optionKey="i18nKey"
                         t={t}
-                        disabled={ownerDetails?.[index]?.isCoresAddr === true}
+                        disabled={ownerDetails?.[index]?.isCoresAddr === true || isUpdateProperty || isEditProperty}
                         name={"address" + index}
                         onChange={(e) => {
                           if (!(ownerDetails?.[index]?.isCoresAddr === true)) {
@@ -653,7 +654,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
           </div>
         );
       })}
-      {ismultiple ? (
+      {ismultiple && !isUpdateProperty && !isEditProperty ? (
         <div>
           <div style={{ display: "flex", paddingBottom: "15px", color: "#FF8C00" }}>
             <button
