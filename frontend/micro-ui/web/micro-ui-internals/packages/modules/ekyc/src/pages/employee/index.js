@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo } from "react";
+import React, { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch, Route, useLocation, matchPath } from "react-router-dom";
 
@@ -13,18 +13,82 @@ import {
   NotFound
 } from "@djb25/digit-ui-react-components";
 
-import { ekycRoutes } from "../../config/Routes";
-
-// Lazy-loaded components
-const Inbox = lazy(() => import("../../components/Inbox.js"));
-const Review = lazy(() => import("../../components/Review"));
-const AdminDashboard = lazy(() => import("../../components/AdminDashboard.js"));
-const VendorDetailsCard = lazy(() => import("../../components/VendorDetailsCard.js"));
-const SupervisorDetailsCard = lazy(() => import("../../components/SupervisorDetailsCard.js"));
-const SurveyorDetailsCard = lazy(() => import("../../components/SurveyorDetailsCard.js"));
-const WorkOrder = lazy(() => import("./WorkOrder"));
+import Inbox from "../../components/Inbox";
+import Review from "../../components/Review";
+import AdminDashboard from "../../components/AdminDashboard";
+import VendorDetailsCard from "../../components/VendorDetailsCard";
+import SupervisorDetailsCard from "../../components/SupervisorDetailsCard";
+import SurveyorDetailsCard from "../../components/SurveyorDetailsCard";
+import DataReport from "../../components/DataReport";
+import WorkOrder from "./WorkOrder";
 
 const stripSlashes = (s = "") => s.replace(/^\/+|\/+$/g, "");
+
+// Breadcrumb configuration
+const breadcrumb = (listLabel, listPath, detailLabel) => [
+  {
+    label: listLabel,
+    path: listPath,
+  },
+  {
+    label: detailLabel,
+  },
+];
+
+const ekycBreadcrumbRoutes = [
+  {
+    path: "/inbox",
+    breadcrumb: "EKYC_INBOX",
+  },
+  {
+    path: "/review/:kno",
+    breadcrumb: "EKYC_REVIEW",
+  },
+  {
+    path: "/admin-dashboard",
+    breadcrumb: "EKYC_ADMIN_DASHBOARD",
+  },
+  {
+    path: "/data-report",
+    breadcrumb: "EKYC_DATA_REPORT",
+  },
+  {
+    path: "/work-order",
+    breadcrumb: "EKYC_WORK_ORDER",
+  },
+  {
+    path: "/vendors/:vendorId",
+    breadcrumb: breadcrumb(
+      "EKYC_VENDORS",
+      "/digit-ui/employee/ekyc/admin-dashboard",
+      "EKYC_VENDOR_DETAILS"
+    ),
+  },
+  {
+    path: "/supervisor-dashboard/:id",
+    breadcrumb: breadcrumb(
+      "EKYC_SUPERVISOR_DASHBOARD",
+      "/digit-ui/employee/ekyc/supervisor-dashboard",
+      "EKYC_SUPERVISOR_DETAILS"
+    ),
+  },
+  {
+    path: "/surveyor-dashboard/:id",
+    breadcrumb: breadcrumb(
+      "EKYC_SURVEYOR_DASHBOARD",
+      "/digit-ui/employee/ekyc/surveyor-dashboard",
+      "EKYC_SURVEYOR_DETAILS"
+    ),
+  },
+  {
+    path: "/supervisor-dashboard",
+    breadcrumb: "EKYC_SUPERVISOR_DASHBOARD",
+  },
+  {
+    path: "/surveyor-dashboard",
+    breadcrumb: "EKYC_SURVEYOR_DASHBOARD",
+  },
+];
 
 // Breadcrumb hook
 const useBreadcrumbs = (basePath) => {
@@ -37,10 +101,11 @@ const useBreadcrumbs = (basePath) => {
       { label: t("ACTION_TEST_EKYC"), path: "/digit-ui/employee/module/details" },
     ];
 
-    for (const route of ekycRoutes) {
+    for (const route of ekycBreadcrumbRoutes) {
+      const paths = [].concat(route.path);
       let params = null;
 
-      for (const p of [].concat(route.path)) {
+      for (const p of paths) {
         const match = matchPath(pathname, {
           path: `${basePath}/${stripSlashes(p)}`,
           exact: true,
@@ -56,10 +121,10 @@ const useBreadcrumbs = (basePath) => {
 
       const fillParams = (url) =>
         Object.entries(params).reduce(
-          (acc, [key, val]) =>
-            val
-              ? acc.replace(new RegExp(`:${key}\\??(?!\\w)`, "g"), val)
-              : acc,
+          (result, [key, value]) =>
+            value
+              ? result.replace(new RegExp(`:${key}\\??(?!\\w)`, "g"), value)
+              : result,
           url
         );
 
@@ -91,11 +156,7 @@ const EmployeeApp = ({ path }) => {
 
   // Route configuration
   const routes = useMemo(() => {
-    const createRoute = (
-      paths,
-      Component,
-      { layout = "normal", props = {} } = {}
-    ) => {
+    const createRoute = (routePath, Component, { layout = "normal", props = {} } = {}) => {
       const Routed = (routeProps) => (
         <LayoutWrapper layoutClass={layout}>
           <Component {...routeProps} {...props} />
@@ -103,39 +164,21 @@ const EmployeeApp = ({ path }) => {
       );
 
       return {
-        key: [].concat(paths).join("|"),
-        path: [].concat(paths),
+        key: routePath,
+        path: routePath,
         exact: true,
         component: Routed,
       };
     };
 
     return [
-      createRoute(`${path}/inbox`, Inbox, {
-        props: { parentRoute: path },
-      }),
-
-      createRoute(`${path}/review/:kno`, Review, {
-        layout: "action",
-      }),
-
-      createRoute(
-        [`${path}/admin-dashboard`, `${path}/data-report`],
-        AdminDashboard
-      ),
-
+      createRoute(`${path}/inbox`, Inbox, {props: { parentRoute: path }}),
+      createRoute(`${path}/review/:kno`, Review, {layout: "action"}),
+      createRoute(`${path}/admin-dashboard`, AdminDashboard),
+      createRoute(`${path}/data-report`, DataReport),
       createRoute(`${path}/vendors/:vendorId`, VendorDetailsCard),
-
-      createRoute(
-        `${path}/supervisor-dashboard/:id`,
-        SupervisorDetailsCard
-      ),
-
-      createRoute(
-        `${path}/surveyor-dashboard/:id?`,
-        SurveyorDetailsCard
-      ),
-
+      createRoute(`${path}/supervisor-dashboard/:id`, SupervisorDetailsCard),
+      createRoute(`${path}/surveyor-dashboard/:id?`, SurveyorDetailsCard),
       createRoute(`${path}/work-order`, WorkOrder),
     ];
   }, [path]);
