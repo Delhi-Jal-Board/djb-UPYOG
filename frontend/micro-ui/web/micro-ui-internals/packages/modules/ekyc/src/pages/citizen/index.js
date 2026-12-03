@@ -34,18 +34,9 @@ const CitizenApp = () => {
       crumbs.push({ label: t("EKYC_CREATE_KYC") });
     } else if (pathname.includes("/aadhaar-verification")) {
       crumbs.push({ label: t("EKYC_AADHAAR_VERIFICATION") });
-    } else if (pathname.includes("/address-details")) {
-      crumbs.push({ label: t("EKYC_ADDRESS_DETAILS") });
-    } else if (pathname.includes("/property-info")) {
-      crumbs.push({ label: t("EKYC_PROPERTY_INFO") });
-    } else if (pathname.includes("/meter-details")) {
-      crumbs.push({ label: t("EKYC_METER_DETAILS") });
     } else if (pathname.includes("/review")) {
       crumbs.push({ label: t("EKYC_INBOX"), path: `/digit-ui/citizen/ekyc/inbox` });
       crumbs.push({ label: t("EKYC_REVIEW") });
-    } else if (pathname.includes("/assign/surveyor-details")) {
-      crumbs.push({ label: t("EKYC_ASSIGN"), path: `/digit-ui/citizen/ekyc/assign` });
-      crumbs.push({ label: t("EKYC_SURVEYOR_DETAILS") });
     } else if (pathname.includes("/inbox")) {
       crumbs.push({ label: t("EKYC_INBOX") });
     } else if (pathname.includes("/supervisor-dashboard")) {
@@ -54,8 +45,6 @@ const CitizenApp = () => {
       crumbs.push({ label: t("EKYC_SURVEYOR_DASHBOARD") });
     } else if (pathname.includes("/vendor-dashboard")) {
       crumbs.push({ label: t("EKYC_VENDOR_DASHBOARD") || "Vendor Dashboard" });
-    } else if (pathname.includes("/dashboard")) {
-      crumbs.push({ label: t("EKYC_DASHBOARD") });
     } else if (pathname.includes("/assign")) {
       crumbs.push({ label: t("EKYC_ASSIGN") });
     } else if (pathname.includes("/status/") || /^\/digit-ui\/citizen\/ekyc\/[^/]+$/.test(pathname)) {
@@ -202,6 +191,15 @@ const CitizenApp = () => {
                   <SurveyorDetailsCard />
                 </LayoutWrapper>
               </PermissionGuard>
+            )}
+          />
+
+          <PrivateRoute
+            path={`${path}/data-report`}
+            component={() => (
+              <LayoutWrapper layoutClass="normal">
+                <Inbox />
+              </LayoutWrapper>
             )}
           />
 

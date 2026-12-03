@@ -83,6 +83,10 @@ const EKYCCard = () => {
         label: t("EKYC_WORK_ORDER"),
         link: `${prefix}/work-order`,
       },
+      {
+        label: t("EKYC_DATA_REPORT"),
+        link: `${prefix}/data-report`,
+      },
       ...(!roles.includes("EMPLOYEE")
         ? [
             {

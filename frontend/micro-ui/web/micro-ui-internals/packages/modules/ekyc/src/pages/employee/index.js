@@ -1,120 +1,187 @@
-import { AppContainer, PrivateRoute, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper } from "@djb25/digit-ui-react-components";
-import React from "react";
+import React, { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation } from "react-router-dom";
-import Dashboard from "../../components/Dashboard";
-import VendorDetailsCard from "../../components/VendorDetailsCard.js";
-import Inbox from "../../components/Inbox.js";
+import { Switch, Route, useLocation, matchPath } from "react-router-dom";
+
+import {
+  AppContainer,
+  PrivateRoute,
+  ModuleHeader,
+  ArrowLeft,
+  HomeIcon,
+  LayoutWrapper,
+  Loader,
+  NotFound
+} from "@djb25/digit-ui-react-components";
+
+import Inbox from "../../components/Inbox";
 import Review from "../../components/Review";
-import EKYCForm from "./EKYCForm";
-// import AssignEkyc from "../../components/AssignEkyc.js";
-import AdminDashboard from "../../components/AdminDashboard.js";
-import SupervisorDetailsCard from "../../components/SupervisorDetailsCard.js";
-import SurveyorDetailsCard from "../../components/SurveyorDetailsCard.js"
+import AdminDashboard from "../../components/AdminDashboard";
+import VendorDetailsCard from "../../components/VendorDetailsCard";
+import SupervisorDetailsCard from "../../components/SupervisorDetailsCard";
+import SurveyorDetailsCard from "../../components/SurveyorDetailsCard";
+import DataReport from "../../components/DataReport";
 import WorkOrder from "./WorkOrder";
-import { ekycRoutes } from "../../config/Routes";
 
-const EmployeeApp = ({ path }) => {
+const stripSlashes = (s = "") => s.replace(/^\/+|\/+$/g, "");
+
+// Breadcrumb configuration
+const breadcrumb = (listLabel, listPath, detailLabel) => [
+  {
+    label: listLabel,
+    path: listPath,
+  },
+  {
+    label: detailLabel,
+  },
+];
+
+const ekycBreadcrumbRoutes = [
+  {
+    path: "/inbox",
+    breadcrumb: "EKYC_INBOX",
+  },
+  {
+    path: "/review/:kno",
+    breadcrumb: "EKYC_REVIEW",
+  },
+  {
+    path: "/admin-dashboard",
+    breadcrumb: "EKYC_ADMIN_DASHBOARD",
+  },
+  {
+    path: "/data-report",
+    breadcrumb: "EKYC_DATA_REPORT",
+  },
+  {
+    path: "/work-order",
+    breadcrumb: "EKYC_WORK_ORDER",
+  },
+  {
+    path: "/vendors/:vendorId",
+    breadcrumb: breadcrumb(
+      "EKYC_VENDORS",
+      "/digit-ui/employee/ekyc/admin-dashboard",
+      "EKYC_VENDOR_DETAILS"
+    ),
+  },
+  {
+    path: "/supervisor-dashboard/:id",
+    breadcrumb: breadcrumb(
+      "EKYC_SUPERVISOR_DASHBOARD",
+      "/digit-ui/employee/ekyc/supervisor-dashboard",
+      "EKYC_SUPERVISOR_DETAILS"
+    ),
+  },
+  {
+    path: "/surveyor-dashboard/:id",
+    breadcrumb: breadcrumb(
+      "EKYC_SURVEYOR_DASHBOARD",
+      "/digit-ui/employee/ekyc/surveyor-dashboard",
+      "EKYC_SURVEYOR_DETAILS"
+    ),
+  },
+  {
+    path: "/supervisor-dashboard",
+    breadcrumb: "EKYC_SUPERVISOR_DASHBOARD",
+  },
+  {
+    path: "/surveyor-dashboard",
+    breadcrumb: "EKYC_SURVEYOR_DASHBOARD",
+  },
+];
+
+// Breadcrumb hook
+const useBreadcrumbs = (basePath) => {
   const { t } = useTranslation();
-  const location = useLocation();
-  const roles = Digit.SessionStorage.get("User")?.info?.roles.map((ele) => ele.code);
+  const { pathname } = useLocation();
 
-  sessionStorage.removeItem("revalidateddone");
-
-  // const getDynamicBreadcrumbs = () => {
-  //   const pathname = location.pathname;
-
-  //   // Parent crumb — always present and clickable → redirects to eKYC inbox
-  //   const crumbs = [
-  //     { icon: HomeIcon, path: "/digit-ui/employee" },
-  //     { label: t("ACTION_TEST_EKYC"), path: `/digit-ui/employee/module/details` },
-  //   ];
-
-  //   // Child crumb — only appended when on a sub-page (not inbox/dashboard itself)
-  //   if (pathname.includes("/create-kyc")) {
-  //     crumbs.push({ label: t("EKYC_CREATE_KYC") });
-  //   } else if (pathname.includes("/consumer-details")) {
-  //     crumbs.push({ label: t("EKYC_CONSUMER_DETAILS") });
-  //   } else if (pathname.includes("/address-details")) {
-  //     crumbs.push({ label: t("EKYC_ADDRESS_DETAILS") });
-  //   } else if (pathname.includes("/property-info")) {
-  //     crumbs.push({ label: t("EKYC_PROPERTY_INFO") });
-  //   } else if (pathname.includes("/meter-details")) {
-  //     crumbs.push({ label: t("EKYC_METER_DETAILS") });
-  //   } else if (pathname.includes("/review")) {
-  //     crumbs.push({ label: t("EKYC_INBOX"), path: `/digit-ui/employee/ekyc/inbox` });
-  //     crumbs.push({ label: t("EKYC_REVIEW") });
-  //   } else if (pathname.includes("/surveyor-dashboard") || pathname.includes("/assign/surveyor-details")) {
-  //     crumbs.push({ label: t("EKYC_SURVEYOR_DASHBOARD") || "Surveyor Dashboard" });
-  //   } else if (pathname.includes("/assign")) {
-  //     crumbs.push({ label: t("EKYC_ASSIGN") });
-  //   } else if (pathname.includes("/ceo-dashboard")) {
-  //     crumbs.push({ label: t("CEO_M.F_DOR_FINANCE_VIEW") });
-  //   } else if (pathname.includes("/admin-dashboard")) {
-  //     crumbs.push({ label: t("EKYC_ADMIN_DASHBOARD") || "Admin Dashboard" });
-  //   } else if (pathname.includes("/supervisor-dashboard")) {
-  //     crumbs.push({ label: t("EKYC_SUPERVISOR_DASHBOARD") || "Supervisor Dashboard" });
-  //   } else if (pathname.includes("/surveyor-dashboard")) {
-  //     crumbs.push({ label: t("EKYC_SURVEYOR_DASHBOARD") });
-  //   } else if (pathname.includes("/vendors/")) {
-  //     crumbs.push({ label: t("EKYC_VENDOR_DETAILS") });
-  //   } else if (pathname.includes("/mapping")) {
-  //     crumbs.push({ label: t("EKYC_MAPPING") });
-  //   } else if (pathname.includes("/dashboard")) {
-  //     crumbs.push({ label: t("EKYC_DASHBOARD") });
-  //   } else if (pathname.includes("/inbox")) {
-  //     crumbs.push({ label: t("EKYC_INBOX") });
-  //   }
-  //   // dashboard & inbox → no child crumb (only "eKYC Admin" shown)
-
-  //   return crumbs;
-  // };
-
-  const getDynamicBreadcrumbs = () => {
+  return useMemo(() => {
     const crumbs = [
       { icon: HomeIcon, path: "/digit-ui/employee" },
       { label: t("ACTION_TEST_EKYC"), path: "/digit-ui/employee/module/details" },
     ];
-    const pathSegments = location.pathname.split("/").filter(Boolean);
-    const ekycIndex = pathSegments.indexOf("ekyc");
-    const relativeSegments = ekycIndex !== -1 ? pathSegments.slice(ekycIndex + 1) : [];
 
-    let matchedPath = "";
-    const currentRoute = ekycRoutes.find((route) => {
-      const paths = Array.isArray(route.path) ? route.path : [route.path];
-      return paths.some((singlePath) => {
-        const routeSegments = singlePath.split("/").filter(Boolean);
-        if (routeSegments.length === relativeSegments.length && routeSegments.every((seg, i) => seg.startsWith(":") || seg === relativeSegments[i])) {
-          matchedPath = singlePath;
-          return true;
-        }
-        return false;
-      });
-    });
+    for (const route of ekycBreadcrumbRoutes) {
+      const paths = [].concat(route.path);
+      let params = null;
 
-    if (currentRoute) {
-      if (Array.isArray(currentRoute.breadcrumb)) {
-        currentRoute.breadcrumb.forEach((crumb) => {
-          let crumbPath = crumb.path;
-          if (crumbPath && matchedPath) {
-            matchedPath.split("/").filter(Boolean).forEach((segment, idx) => {
-              if (segment.startsWith(":")) {
-                const val = relativeSegments[idx];
-                crumbPath = crumbPath.replace(new RegExp(`\\/${segment}`, "g"), `/${val}`)
-                  .replace(new RegExp(`(\\w+)${segment}`, "g"), `$1/${val}`)
-                  .replace(new RegExp(segment, "g"), val);
-              }
-            });
-          }
-          crumbs.push({ label: t(crumb.label), ...(crumbPath ? { path: crumbPath } : {}) });
+      for (const p of paths) {
+        const match = matchPath(pathname, {
+          path: `${basePath}/${stripSlashes(p)}`,
+          exact: true,
         });
-      } else {
-        crumbs.push({ label: t(currentRoute.breadcrumb) });
+
+        if (match) {
+          params = match.params;
+          break;
+        }
       }
+
+      if (!params) continue;
+
+      const fillParams = (url) =>
+        Object.entries(params).reduce(
+          (result, [key, value]) =>
+            value
+              ? result.replace(new RegExp(`:${key}\\??(?!\\w)`, "g"), value)
+              : result,
+          url
+        );
+
+      if (Array.isArray(route.breadcrumb)) {
+        route.breadcrumb.forEach(({ label, path }) =>
+          crumbs.push({
+            label: t(label),
+            ...(path ? { path: fillParams(path) } : {}),
+          })
+        );
+      } else {
+        crumbs.push({ label: t(route.breadcrumb) });
+      }
+
+      break;
     }
+
     return crumbs;
-  };
-  const formStepRoutes = ["consumer-details", "address-details", "property-info", "meter-details"];
+  }, [pathname, basePath, t]);
+};
+
+// Employee application
+const EmployeeApp = ({ path }) => {
+  const breadcrumbs = useBreadcrumbs(path);
+
+  useEffect(() => {
+    sessionStorage.removeItem("revalidateddone");
+  }, []);
+
+  // Route configuration
+  const routes = useMemo(() => {
+    const createRoute = (routePath, Component, { layout = "normal", props = {} } = {}) => {
+      const Routed = (routeProps) => (
+        <LayoutWrapper layoutClass={layout}>
+          <Component {...routeProps} {...props} />
+        </LayoutWrapper>
+      );
+
+      return {
+        key: routePath,
+        path: routePath,
+        exact: true,
+        component: Routed,
+      };
+    };
+
+    return [
+      createRoute(`${path}/inbox`, Inbox, {props: { parentRoute: path }}),
+      createRoute(`${path}/review/:kno`, Review, {layout: "action"}),
+      createRoute(`${path}/admin-dashboard`, AdminDashboard),
+      createRoute(`${path}/data-report`, DataReport),
+      createRoute(`${path}/vendors/:vendorId`, VendorDetailsCard),
+      createRoute(`${path}/supervisor-dashboard/:id`, SupervisorDetailsCard),
+      createRoute(`${path}/surveyor-dashboard/:id?`, SurveyorDetailsCard),
+      createRoute(`${path}/work-order`, WorkOrder),
+    ];
+  }, [path]);
 
   return (
     <AppContainer>
@@ -127,110 +194,21 @@ const EmployeeApp = ({ path }) => {
             </React.Fragment>
           }
           onLeftClick={() => window.history.back()}
-          breadcrumbs={getDynamicBreadcrumbs()}
+          breadcrumbs={breadcrumbs}
         />
 
         <div className="employee-form">
-          <Switch>
-            <PrivateRoute
-              path={`${path}/dashboard`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <Dashboard parentRoute={path} businessService="EKYC" moduleCode="EKYC" isInbox={true} />
-                </LayoutWrapper>
-              )}
-            />
-            <PrivateRoute
-              path={`${path}/inbox`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <Inbox parentRoute={path}/>
-                </LayoutWrapper>
-              )}
-            />
+          <Suspense fallback={<Loader />}>
+            <Switch>
+              {/* Valid eKYC routes */}
+              {routes.map(({ key, ...route }) => (
+                <PrivateRoute key={key} {...route} />
+              ))}
 
-            {/* <PrivateRoute
-              path={`${path}/assign`}
-              exact
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <AssignEkyc />
-                </LayoutWrapper>
-              )}
-            /> */}
-            <PrivateRoute
-              path={`${path}/assign/surveyor-details/:id`}
-              exact
-              component={() => (
-                <LayoutWrapper layoutClass={roles.includes("EKYC_SUPERVISOR") ? "action" : "normal"}>
-                  <SurveyorDetailsCard />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={formStepRoutes.map((route) => `${path}/${route}`)}
-              component={(props) => (
-                <LayoutWrapper layoutClass="normal">
-                  <EKYCForm {...props} path={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/review/:kno`}
-              component={() => (
-                <LayoutWrapper layoutClass="action">
-                  <Review />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/admin-dashboard`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <AdminDashboard />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/vendors/:vendorId`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <VendorDetailsCard />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/supervisor-dashboard/:id/:vendorId?`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <SupervisorDetailsCard />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/surveyor-dashboard/:id?`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <SurveyorDetailsCard />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/work-order`}
-              component={() => (
-                <LayoutWrapper layoutClass="normal">
-                  <WorkOrder />
-                </LayoutWrapper>
-              )}
-            />
-          </Switch>
+              {/* Fallback for all invalid eKYC routes */}
+              <Route component={NotFound} />
+            </Switch>
+          </Suspense>
         </div>
       </div>
     </AppContainer>

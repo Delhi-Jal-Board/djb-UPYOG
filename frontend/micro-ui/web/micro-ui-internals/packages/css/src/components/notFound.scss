@@ -1,0 +1,385 @@
+.djb-not-found {
+    position: relative;
+    min-height: 65vh;
+    width: 100%;
+    padding: 12px 24px;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-sizing: border-box;
+
+    background:
+        radial-gradient(circle at 15% 15%,
+            rgba(14, 165, 233, 0.09),
+            transparent 32%),
+        radial-gradient(circle at 85% 85%,
+            rgba(6, 182, 212, 0.08),
+            transparent 30%),
+        #f8fbff;
+
+    font-family: inherit;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    .djb-not-found-content {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        overflow-y: scroll;
+        height: 100%;
+        max-width: 620px;
+        padding: 16px 40px;
+        display: flex !important;
+        align-items: center;
+        flex-direction: column;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.88);
+
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        border-radius: 20px;
+
+        backdrop-filter: blur(12px);
+    }
+
+    .djb-water-illustration {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+
+    .djb-water-circle {
+        position: relative;
+        z-index: 2;
+        width: 112px;
+        height: 112px;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+
+        border-radius: 50%;
+        background: linear-gradient(145deg,
+                #e0f7ff,
+                #eaf5ff);
+
+        box-shadow:
+            0 12px 30px rgba(14, 165, 233, 0.12),
+            inset 0 0 0 1px rgba(14, 165, 233, 0.08);
+
+        animation: djb-float 4s ease-in-out infinite;
+
+        svg {
+            width: 76px;
+            height: 90px;
+            filter: drop-shadow(0 5px 8px rgba(3, 105, 161, 0.15));
+        }
+    }
+
+    .djb-water-ripple {
+        position: absolute;
+        width: 125px;
+        height: 125px;
+        border: 1px solid rgba(14, 165, 233, 0.18);
+        border-radius: 50%;
+
+        &.ripple-one {
+            animation: djb-ripple 4s ease-out infinite;
+        }
+
+        &.ripple-two {
+            width: 145px;
+            height: 145px;
+            border-color: rgba(14, 165, 233, 0.10);
+            animation: djb-ripple 4s ease-out 1s infinite;
+        }
+    }
+
+    .djb-error-code {
+        margin-top: 8px;
+        font-size: clamp(82px, 12vw, 116px);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -7px;
+
+        background: linear-gradient(135deg,
+                #075985 15%,
+                #0284c7 55%,
+                #38bdf8 100%);
+
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .djb-error-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+
+        margin-top: 20px;
+        padding: 8px 15px;
+
+        border: 1px solid #bae6fd;
+        border-radius: 30px;
+
+        background: #f0f9ff;
+        color: #0369a1;
+
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+    }
+
+    .djb-status-dot {
+        width: 7px;
+        height: 7px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: #0ea5e9;
+        box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.12);
+    }
+
+    h1 {
+        margin: 22px 0 12px;
+        color: #0f2942;
+
+        font-size: clamp(22px, 4vw, 30px);
+        font-weight: 700;
+        line-height: 1.3;
+        letter-spacing: -0.6px;
+    }
+
+    .djb-error-description {
+        max-width: 420px;
+        margin: 0;
+
+        color: #64748b;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.9;
+    }
+
+    .djb-error-actions {
+        width: 100%;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 12px;
+
+        margin-top: 30px;
+
+        button {
+            padding: 4px 24px;
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+
+            cursor: pointer;
+            transition:
+                background 0.2s ease,
+                border-color 0.2s ease,
+                color 0.2s ease,
+                box-shadow 0.2s ease,
+                transform 0.2s ease;
+
+            &:focus-visible {
+                outline: 3px solid rgba(14, 165, 233, 0.3);
+                outline-offset: 3px;
+            }
+        }
+    }
+
+    .djb-home-button {
+        border: 1px solid #0369a1;
+        background: linear-gradient(135deg,
+                #0284c7,
+                #0369a1);
+
+        color: #ffffff;
+
+        box-shadow: 0 5px 14px rgba(3, 105, 161, 0.16);
+
+        &:hover {
+            background: linear-gradient(135deg,
+                    #0369a1,
+                    #075985);
+
+            box-shadow: 0 8px 18px rgba(3, 105, 161, 0.22);
+            transform: translateY(-2px);
+        }
+
+        span {
+            font-size: 19px;
+            line-height: 1;
+        }
+    }
+
+    .djb-back-button {
+        border: 1px solid #dbe4ee;
+        background: #ffffff;
+        color: #334155;
+
+        &:hover {
+            border-color: #7dd3fc;
+            background: #f0f9ff;
+            color: #0369a1;
+            transform: translateY(-2px);
+        }
+
+        span {
+            font-size: 17px;
+            line-height: 1;
+        }
+    }
+
+    .djb-error-footer {
+        width: 100%;
+        margin-top: 42px;
+
+        p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1.3px;
+        }
+
+        span {
+            margin: 0 5px;
+            color: #cbd5e1;
+        }
+    }
+
+    .djb-footer-line {
+        width: 100%;
+        height: 1px;
+        margin-bottom: 18px;
+
+        background: linear-gradient(90deg,
+                transparent,
+                #dbeafe,
+                transparent);
+    }
+}
+
+// Animations
+@keyframes djb-float {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-9px);
+    }
+}
+
+@keyframes djb-ripple {
+    0% {
+        transform: scale(0.9);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: scale(1.15);
+        opacity: 0;
+    }
+}
+
+// Tablet
+@media (max-width: 768px) {
+    .djb-not-found {
+        min-height: 60vh;
+        padding: 32px 20px;
+
+        .djb-not-found-content {
+            max-width: 540px;
+            padding: 40px 28px;
+        }
+    }
+}
+
+// Mobile
+@media (max-width: 480px) {
+    .djb-not-found {
+        min-height: 60vh;
+        padding: 24px 14px;
+
+        .djb-not-found-content {
+            padding: 36px 20px;
+            border-radius: 16px;
+        }
+
+        .djb-water-illustration {
+            transform: scale(0.9);
+            margin-bottom: 4px;
+        }
+
+        .djb-error-code {
+            font-size: 84px;
+            letter-spacing: -5px;
+        }
+
+        h1 {
+            font-size: 22px;
+        }
+
+        .djb-error-description {
+            font-size: 13px;
+        }
+
+        .djb-error-actions {
+            flex-direction: column;
+            gap: 10px;
+
+            button {
+                width: 100%;
+                min-height: 46px;
+            }
+        }
+
+        .djb-error-footer {
+            margin-top: 32px;
+
+            p {
+                font-size: 9px;
+                letter-spacing: 0.8px;
+            }
+        }
+    }
+}
+
+// Accessibility
+@media (prefers-reduced-motion: reduce) {
+    .djb-not-found {
+
+        .djb-water-circle,
+        .djb-water-ripple {
+            animation: none;
+        }
+
+        .djb-error-actions button {
+            transition: none;
+
+            &:hover {
+                transform: none;
+            }
+        }
+    }
+}
