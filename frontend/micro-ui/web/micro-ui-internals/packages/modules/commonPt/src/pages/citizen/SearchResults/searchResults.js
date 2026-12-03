@@ -307,7 +307,7 @@ const PropertySearchResults = ({
             manualPagination={false}
             disableSort={true}
             columns={[
-              {
+              /* {
                 Header: t("PT_PROPERTY_PTUID"),
                 disableSortBy: true,
                 accessor: "property_id",
@@ -318,7 +318,7 @@ const PropertySearchResults = ({
                     </div>
                   );
                 },
-              },
+              }, */
               {
                 Header: t("PT_OWNER_NAME"),
                 disableSortBy: true,

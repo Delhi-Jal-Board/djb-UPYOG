@@ -170,12 +170,56 @@ export const PTSearch = {
         { title: "WS_BUILT_UP_AREA", value: property?.additionalDetails?.builtUpArea || property?.buildUpArea || property?.superBuiltUpArea || "NA" },
         { title: "WS_HEIGHT_OF_THE_BUILDING(meters)", value: property?.additionalDetails?.heightOfTheBuilding || property?.heightOfTheBuilding || "NA" },
         { title: "WS_SELECT_YEAR_OF_CONSTRUCTION", value: property?.additionalDetails?.yearOfConstruction || property?.additionalDetails?.constructionYear?.code || property?.additionalDetails?.constructionYear || property?.additionalDetails?.SelectYearofConstruction?.code || "NA" },
-        ...(isPropResidential
-          ? [{ title: "WS_NUMBER_OF_DWELLING_UNITS", value: property?.additionalDetails?.numberOfDwellingUnits || property?.additionalDetails?.noOfDwellingUnits || property?.additionalDetails?.NumberofDwellingUnits || "NA" }]
+        ...(isPropResidential &&
+        (property?.additionalDetails?.numberOfDwellingUnits ||
+          property?.additionalDetails?.noOfDwellingUnits ||
+          property?.additionalDetails?.NumberofDwellingUnits)
+          ? [
+              {
+                title: "WS_NUMBER_OF_DWELLING_UNITS",
+                value:
+                  property?.additionalDetails?.numberOfDwellingUnits ||
+                  property?.additionalDetails?.noOfDwellingUnits ||
+                  property?.additionalDetails?.NumberofDwellingUnits,
+              },
+            ]
           : []),
         ...formatPropertyQuestions(property),
       ],
     };
+
+    const hasMixedOccupancy =
+      property?.additionalDetails?.isMixedOccupancy === "YES" &&
+      Array.isArray(property?.additionalDetails?.mixedOccupancyDetails) &&
+      property.additionalDetails.mixedOccupancyDetails.length > 0;
+
+    const mixedOccupancySection = hasMixedOccupancy
+      ? [
+          {
+            title:
+              t("WS_MIXED_OCCUPANCY_DETAILS") && t("WS_MIXED_OCCUPANCY_DETAILS") !== "WS_MIXED_OCCUPANCY_DETAILS"
+                ? "WS_MIXED_OCCUPANCY_DETAILS"
+                : "Mixed Occupancy Details",
+            values: [
+              {
+                title:
+                  t("WS_IS_MIXED_OCCUPANCY") && t("WS_IS_MIXED_OCCUPANCY") !== "WS_IS_MIXED_OCCUPANCY"
+                    ? "WS_IS_MIXED_OCCUPANCY"
+                    : "Mixed Occupancy",
+                value: "YES",
+              },
+              ...property.additionalDetails.mixedOccupancyDetails.map((row, idx) => ({
+                title: `${
+                  t("WS_PROPERTY_TYPE_LABEL") && t("WS_PROPERTY_TYPE_LABEL") !== "WS_PROPERTY_TYPE_LABEL"
+                    ? t("WS_PROPERTY_TYPE_LABEL")
+                    : "Property Type"
+                } (${idx + 1})`,
+                value: `${row?.propertyTypeName || row?.propertyType?.name || row?.propertyTypeCode || "-"} | ${row?.builtUpArea || 0} sq. meter | ${row?.heightOfTheBuilding || 0} meter`,
+              })),
+            ],
+          },
+        ]
+      : [];
     const propertyDetail = {
       title: "PT_DETAILS",
       values: [
@@ -285,7 +329,50 @@ export const PTSearch = {
       },
     };
 
-    const applicationDetails = [propertyDetail, addressDetails, assessmentDetails];
+    const activeOwners = (ownersSequences || []).filter((owner) => owner.status !== "INACTIVE");
+    const ownerDetailsSection =
+      activeOwners.length > 0
+        ? [
+            {
+              title: t("PT_OWNER_DETAILS") && t("PT_OWNER_DETAILS") !== "PT_OWNER_DETAILS" ? "PT_OWNER_DETAILS" : "Owner Details",
+              values: activeOwners.flatMap((owner, idx) => {
+                const nameParts = String(owner?.name || "").trim().split(/\s+/).filter(Boolean);
+                const firstName = owner?.firstName || nameParts[0] || "NA";
+                const middleName = owner?.middleName || (nameParts.length > 2 ? nameParts.slice(1, -1).join(" ") : "NA");
+                const lastName = owner?.lastName || (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "NA");
+                const prefix = activeOwners.length > 1 ? ` (${idx + 1})` : "";
+                return [
+                  {
+                    title: `${t("PT_FORM3_MOBILE_NUMBER") && t("PT_FORM3_MOBILE_NUMBER") !== "PT_FORM3_MOBILE_NUMBER" ? t("PT_FORM3_MOBILE_NUMBER") : "Mobile Number"}${prefix}`,
+                    value: owner?.mobileNumber || "NA",
+                  },
+                  {
+                    title: `${t("PT_OWNERSHIP_INFO_FIRST_NAME") && t("PT_OWNERSHIP_INFO_FIRST_NAME") !== "PT_OWNERSHIP_INFO_FIRST_NAME" ? t("PT_OWNERSHIP_INFO_FIRST_NAME") : "First Name"}${prefix}`,
+                    value: firstName,
+                  },
+                  {
+                    title: `${t("PT_OWNERSHIP_INFO_MIDDLE_NAME") && t("PT_OWNERSHIP_INFO_MIDDLE_NAME") !== "PT_OWNERSHIP_INFO_MIDDLE_NAME" ? t("PT_OWNERSHIP_INFO_MIDDLE_NAME") : "Middle Name"}${prefix}`,
+                    value: middleName,
+                  },
+                  {
+                    title: `${t("PT_OWNERSHIP_INFO_LAST_NAME") && t("PT_OWNERSHIP_INFO_LAST_NAME") !== "PT_OWNERSHIP_INFO_LAST_NAME" ? t("PT_OWNERSHIP_INFO_LAST_NAME") : "Last Name"}${prefix}`,
+                    value: lastName,
+                  },
+                  {
+                    title: `${t("PT_OWNERSHIP_INFO_EMAIL_ID") && t("PT_OWNERSHIP_INFO_EMAIL_ID") !== "PT_OWNERSHIP_INFO_EMAIL_ID" ? t("PT_OWNERSHIP_INFO_EMAIL_ID") : "Email ID"}${prefix}`,
+                    value: owner?.emailId || owner?.email || "NA",
+                  },
+                  {
+                    title: `${t("PT_OWNERSHIP_INFO_GENDER") && t("PT_OWNERSHIP_INFO_GENDER") !== "PT_OWNERSHIP_INFO_GENDER" ? t("PT_OWNERSHIP_INFO_GENDER") : "Gender"}${prefix}`,
+                    value: owner?.gender || "NA",
+                  },
+                ];
+              }),
+            },
+          ]
+        : [];
+
+    const applicationDetails = [propertyDetail, addressDetails, assessmentDetails, ...mixedOccupancySection, ...ownerDetailsSection];
     return {
       tenantId: property?.tenantId,
       applicationDetails,

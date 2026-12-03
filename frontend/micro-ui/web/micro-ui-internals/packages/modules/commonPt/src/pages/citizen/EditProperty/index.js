@@ -18,15 +18,17 @@ const EditProperty = () => {
     queryClient.invalidateQueries("PT_CREATE_PROPERTY");
   };
 
+  const currentUserType = window.location.href.includes("/employee/") ? "employee" : "citizen";
+
   return (
     <Switch>
       <Route exact path={`${match.path}`}>
         <LayoutWrapper layoutClass="action">
-          <EditPropertyForm userType="citizen" />
+          <EditPropertyForm userType={currentUserType} />
         </LayoutWrapper>
       </Route>
       <Route exact path={`${match.path}/save-property`}>
-        <PTAcknowledgement data={params} onSuccess={onSuccess} userType="citizen" isEdit={true} isUpdate={true} />
+        <PTAcknowledgement data={params} onSuccess={onSuccess} userType={currentUserType} isEdit={true} isUpdate={true} />
       </Route>
     </Switch>
   );

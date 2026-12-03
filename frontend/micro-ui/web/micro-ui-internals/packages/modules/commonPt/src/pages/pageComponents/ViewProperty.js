@@ -83,6 +83,18 @@ const ViewProperty = () => {
         applicationData={applicationDetails?.applicationData}
         moduleCode="PT"
       />
+      {window.location.href.includes("/digit-ui/employee/") &&
+        (!window.location.href.includes("redirectToUrl") ||
+          window.location.href.includes("redirectToUrl=null") ||
+          window.location.href.includes("redirectToUrl=undefined")) &&
+        applicationDetails?.applicationData?.status !== "INACTIVE" && (
+          <ActionBar style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", gap: "16px" }}>
+            <SubmitBar
+              label={t("PT_UPDATE_PROPERTY_BUTTON")}
+              onSubmit={() => history.push(`/digit-ui/employee/commonpt/edit-property/${propertyId}`)}
+            />
+          </ActionBar>
+        )}
       {window.location.href.includes("/digit-ui/citizen/") && applicationDetails?.applicationData?.status !== "INACTIVE" && (
         <ActionBar style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", gap: "16px" }}>
           <SubmitBar

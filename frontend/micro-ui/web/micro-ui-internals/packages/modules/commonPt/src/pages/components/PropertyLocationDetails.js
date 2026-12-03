@@ -83,7 +83,10 @@ const PropertyLocationDetails = ({
         setFormData((prev) => {
           const nextNo = incomingNoOfFloors || prev?.noOfFloors || "";
           const nextTotal = incomingTotalFloors || prev?.totalNoOfFloors || "";
-          if (prev?.noOfFloors === nextNo && prev?.totalNoOfFloors === nextTotal) {
+          if (
+            JSON.stringify(prev?.noOfFloors) === JSON.stringify(nextNo) &&
+            String(prev?.totalNoOfFloors || "") === String(nextTotal || "")
+          ) {
             return prev;
           }
           return {
