@@ -1,7 +1,5 @@
-import React from "react";
 import { useHistory } from "react-router-dom";
 import { useQuery, useQueryClient, useMutation } from "react-query";
-import { DashboardConfig } from "./dashboardConfig";
 
 // search connection
 export const useSearchConnection = ({ tenantId, details }, config = {}) => {
@@ -89,27 +87,6 @@ export const useEkycWorkflow = (tenantId, config = {}) => {
 
 export const useEkycUpdate = (tenantId, config = {}) => {
   return useMutation((data) => Digit.EkycService.application_update(data, tenantId), config);
-};
-
-export const useEkycDashboardConfigs = (roleType = "CEO") => {
-  const tenantId = Digit.ULBService.getCurrentTenantId();
-  const userRoles = Digit.UserService.getUser()?.info?.roles?.map((role) => role.code) || [];
-
-  const config = React.useMemo(() => {
-    const roleConfig = DashboardConfig.roles[roleType] || DashboardConfig.roles.CEO;
-    return {
-      ...roleConfig,
-      globalFilters: DashboardConfig.globalFilters,
-      kpis: DashboardConfig.kpis,
-      tenantId,
-    };
-  }, [roleType, tenantId]);
-
-  return {
-    config,
-    tenantId,
-    userRoles,
-  };
 };
 
 export const useInboxRouting = () => {
