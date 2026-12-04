@@ -386,18 +386,6 @@ const WSApplicationDetails = () => {
 
   const getEnrichedDocuments = (docs = []) => {
     let allDocs = [...(docs || [])];
-    if (isMutation) {
-      if (
-        additionalDetails?.identityProofDocumentId &&
-        !allDocs.some((d) => (d?.documentType || "").toUpperCase().includes("IDENTITY") || (d?.documentType || "").toUpperCase().includes("AADHAAR"))
-      ) {
-        allDocs.push({
-          documentType: additionalDetails?.identityProofDocumentName || "IDENTITY_PROOF",
-          fileStoreId: additionalDetails?.identityProofDocumentId,
-          documentNumber: additionalDetails?.identityProofDocumentNumber || additionalDetails?.identityProofNumber,
-        });
-      }
-    }
     return allDocs.map((doc) => {
       const isStp = (doc?.documentType || "").toUpperCase().includes("SEWER") || (doc?.documentType || "").toUpperCase().includes("STP");
       const isRwh = (doc?.documentType || "").toUpperCase().includes("RAIN") || (doc?.documentType || "").toUpperCase().includes("HARVEST");
@@ -408,9 +396,6 @@ const WSApplicationDetails = () => {
         } else if (isRwh) {
           docNumber = additionalDetails?.rwhDocumentNumber || additionalDetails?.otherDocumentNumber;
         }
-      }
-      if (isMutation && docNumber) {
-        docNumber = getMaskedDocNumber(docNumber);
       }
       return {
         ...doc,
@@ -861,11 +846,13 @@ const WSApplicationDetails = () => {
                       textStyle={{ wordBreak: "break-word" }}
                     />
                   )}
-                <Row
-                  label={t("WS_SERVICE_NAME_LABEL")}
-                  text={getServiceTypeDisplay(applicationData, t)}
-                  textStyle={{ wordBreak: "break-word" }}
-                />
+                {!isMutation && (
+                  <Row
+                    label={t("WS_SERVICE_NAME_LABEL")}
+                    text={getServiceTypeDisplay(applicationData, t)}
+                    textStyle={{ wordBreak: "break-word" }}
+                  />
+                )}
                 {/* <Row
               
               label={t("WS_COMMON_TABLE_COL_AMT_DUE_LABEL")}
@@ -2419,6 +2406,7 @@ const WSApplicationDetails = () => {
                     <Row
                       label={t("WS_REGISTERED_CONSUMER_NAME", "Registered Consumer Name")}
                       text={getMaskedName(
+                        additionalDetails?.existingUser ||
                         additionalDetails?.ownerName ||
                         PTData?.Properties?.[0]?.owners?.[0]?.name ||
                         applicationData?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
@@ -2437,10 +2425,6 @@ const WSApplicationDetails = () => {
                     <Row
                       label={t("WS_SERV_DETAIL_METER_NO", "Meter Number")}
                       text={getMaskedMeterNumber(applicationData?.meterId || additionalDetails?.meterNo || additionalDetails?.meterId)}
-                    />
-                    <Row
-                      label={t("WS_PROPERTY_ID_LABEL", "Property ID")}
-                      text={applicationData?.propertyId || PTData?.Properties?.[0]?.propertyId || t("NA")}
                     />
                     <Row
                       label={t("WS_PROPERTY_ADDRESS_LABEL", "Property Address")}
@@ -2469,7 +2453,17 @@ const WSApplicationDetails = () => {
                   <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
                     <Row
                       label={t("WS_NEW_CONSUMER_NAME", "New Consumer Name")}
-                      text={applicationData?.connectionHolders?.[0]?.name || additionalDetails?.proposedNewConsumerName || t("NA")}
+                      text={
+                        [
+                          applicationData?.connectionHolders?.[0]?.name,
+                          applicationData?.connectionHolders?.[0]?.middleName,
+                          applicationData?.connectionHolders?.[0]?.lastName,
+                        ]
+                          .filter(Boolean)
+                          .join(" ") ||
+                        additionalDetails?.proposedNewConsumerName ||
+                        t("NA")
+                      }
                     />
                     <Row
                       label={t("CORE_COMMON_MOBILE_NUMBER", "Mobile Number")}
@@ -2491,20 +2485,6 @@ const WSApplicationDetails = () => {
                       label={t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation")}
                       text={getReasonName(additionalDetails?.reasonForNameChange || additionalDetails?.reason)}
                     />
-                    <Row
-                      label={t("WS_RELATIONSHIP_WITH_EXISTING_CONSUMER", "Relationship with Existing Consumer")}
-                      text={getRelationshipName(
-                        applicationData?.connectionHolders?.[0]?.relationship ||
-                        additionalDetails?.relationshipWithExistingConsumer ||
-                        additionalDetails?.relationship
-                      )}
-                    />
-                    {additionalDetails?.isOtpVerified !== undefined && (
-                      <Row
-                        label={t("WS_OTP_VERIFICATION_STATUS", "OTP Verification Status")}
-                        text={additionalDetails?.isOtpVerified ? t("Verified with OTP") : t("Without OTP Verification")}
-                      />
-                    )}
                   </StatusTable>
                 </React.Fragment>
               )}

@@ -17,6 +17,7 @@ import WSCalculation from "../../pageComponents/WSCalculation";
 import WSZROVerification from "./WSZROVerification";
 import WSZROVerificationDetails from "./WSZROVerificationDetails";
 import WSFieldInspection from "./WSFieldInspection";
+import WSMutationPostVerification from "./WSMutationPostVerification";
 
 const BILLSBreadCrumbs = ({ location, showPrint }) => {
   const { t } = useTranslation();
@@ -502,6 +503,11 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
       label: t("WS_FIELD_INSPECTION"),
       show: location.pathname.includes("/ws/field-inspection") ? true : false,
     },
+    {
+      path: "/digit-ui/employee/ws/mutation-post-verification",
+      label: t("WS_MUTATION_POST_VERIFICATION", "Mutation Post Verification"),
+      show: location.pathname.includes("/ws/mutation-post-verification") ? true : false,
+    },
   ];
 
   let lastCrumbIndex = findLastIndex(crumbs, "show", true);
@@ -802,6 +808,7 @@ const App = ({ path }) => {
               <PrivateRoute path={`${path}/zro-application`} component={() => <WSZROVerification />} />
               <PrivateRoute path={`${path}/zro-verification-details`} component={() => <WSZROVerificationDetails />} />
               <PrivateRoute path={`${path}/field-inspection`} component={WSFieldInspection} />
+              <PrivateRoute path={`${path}/mutation-post-verification`} component={WSMutationPostVerification} />
               <PrivateRoute path={`${path}/execute-disconnection`} component={WSExecuteDisconnection} />
 
               {/* <Route path={`${path}/search`} component={SearchConnectionComponent} />

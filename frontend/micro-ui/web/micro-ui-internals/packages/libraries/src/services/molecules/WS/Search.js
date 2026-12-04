@@ -396,11 +396,18 @@ export const WSSearch = {
     const workFlowDataDetails = cloneDeep(workflowDetails);
     const serviceDataType = cloneDeep(serviceType);
 
+    const isMutationHeader = Boolean(
+      wsDataDetails?.applicationType?.includes("MUTATION") ||
+      wsDataDetails?.applicationStatus?.includes("MUTATION") ||
+      wsDataDetails?.additionalDetails?.reasonForNameChange
+    );
+
     const applicationHeaderDetails = {
       title: " ",
       asSectionHeader: true,
-      values:
-        serviceType == "WATER"
+      values: isMutationHeader
+        ? [{ title: "PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", value: wsDataDetails?.applicationNo || t("NA") }]
+        : serviceType == "WATER"
           ? [
             { title: "PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", value: wsDataDetails?.applicationNo || t("NA") },
             {
@@ -1321,20 +1328,7 @@ export const WSSearch = {
     } : null);
 
     if (isMutationApp) {
-      if (wsDataDetails?.additionalDetails?.identityProofDocumentId || wsDataDetails?.additionalDetails?.identityProofDocumentName || wsDataDetails?.additionalDetails?.identityProofDocumentNumber) {
-        identityDoc = {
-          ...(identityDoc || {}),
-          documentType: wsDataDetails?.additionalDetails?.identityProofDocumentName || identityDoc?.documentType || "IDENTITY_PROOF",
-          documentNumber: wsDataDetails?.additionalDetails?.identityProofDocumentNumber || wsDataDetails?.additionalDetails?.identityProofNumber || identityDoc?.documentNumber || "NA",
-          fileStoreId: wsDataDetails?.additionalDetails?.identityProofDocumentId || identityDoc?.fileStoreId
-        };
-      }
-      if (wsDataDetails?.additionalDetails?.saleDeedDocumentId) {
-        ownershipDoc = {
-          ...(ownershipDoc || {}),
-          fileStoreId: wsDataDetails?.additionalDetails?.saleDeedDocumentId || ownershipDoc?.fileStoreId
-        };
-      }
+      // Strictly use documents from wsDataDetails.documents API array only
     }
 
     const unmappedDocs = allDocs.filter(d => 
@@ -1514,94 +1508,95 @@ export const WSSearch = {
         documents: [
           {
             title: "",
-            values: [
-              (isMutationApp ? identityDoc?.fileStoreId : identityDoc)
-                ? {
-                  title: "WS_IDENTITY_PROOF",
-                  categoryLabel: "Proof of Identity",
-                  documentType: identityDoc?.documentType,
-                  documentUid: isMutationApp
-                    ? maskDocNumber(getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.identityProofDocumentNumber,
-                        wsDataDetails?.additionalDetails?.identityProofNumber,
-                        identityDoc?.documentNumber,
-                        identityDoc?.documentUid,
-                      ], identityDoc))
-                    : getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.identityProofDocumentNumber,
-                        wsDataDetails?.additionalDetails?.identityProofNumber,
-                        identityDoc?.documentNumber,
-                        identityDoc?.documentUid,
-                      ], identityDoc),
-                  documentNumber: isMutationApp
-                    ? maskDocNumber(getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.identityProofDocumentNumber,
-                        wsDataDetails?.additionalDetails?.identityProofNumber,
-                        identityDoc?.documentNumber,
-                        identityDoc?.documentUid,
-                      ], identityDoc))
-                    : getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.identityProofDocumentNumber,
-                        wsDataDetails?.additionalDetails?.identityProofNumber,
-                        identityDoc?.documentNumber,
-                        identityDoc?.documentUid,
-                      ], identityDoc),
-                  fileStoreId: identityDoc?.fileStoreId,
-                  numberLabel: "Identity Proof Document Number",
-                  originalDoc: identityDoc,
-                }
-                : null,
-              (isMutationApp ? ownershipDoc?.fileStoreId : ownershipDoc)
-                ? {
-                  title: isMutationApp ? "WS_REASON_BASED_DOCUMENT" : "WS_OWNERSHIP_PROOF",
-                  categoryLabel: isMutationApp ? "Supporting Document" : "Proof of Ownership",
-                  documentType: ownershipDoc?.documentType || (isMutationApp ? "SUPPORTING_DOCUMENT" : ""),
-                  documentUid: isMutationApp
-                    ? maskDocNumber(getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.ownershipDocumentNumber,
-                        ownershipDoc?.documentNumber,
-                        ownershipDoc?.documentUid,
-                      ], ownershipDoc))
-                    : getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.ownershipDocumentNumber,
-                        ownershipDoc?.documentNumber,
-                        ownershipDoc?.documentUid,
-                      ], ownershipDoc),
-                  documentNumber: isMutationApp
-                    ? maskDocNumber(getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.ownershipDocumentNumber,
-                        ownershipDoc?.documentNumber,
-                        ownershipDoc?.documentUid,
-                      ], ownershipDoc))
-                    : getCleanDocNumber([
-                        wsDataDetails?.additionalDetails?.ownershipDocumentNumber,
-                        ownershipDoc?.documentNumber,
-                        ownershipDoc?.documentUid,
-                      ], ownershipDoc),
-                  fileStoreId: ownershipDoc?.fileStoreId,
-                  numberLabel: isMutationApp ? "" : "Ownership Proof Document Number",
-                  originalDoc: ownershipDoc,
-                }
-                : null,
-              ...(isMutationApp ? [] : otherDocsValues),
-              ...(!isMutationApp ? [
-                meterPhotoDocValue,
-                meterWarrantyDocValue,
-                signatureDoc
-                  ? {
-                    title: "WS_APPLICANT_SIGNATURE",
-                    categoryLabel: "Applicant Signature",
-                    documentType: signatureDoc?.documentType || "OWNER.SIGNATURE",
-                    documentUid: "",
-                    documentNumber: "",
-                    fileStoreId: signatureDoc?.fileStoreId,
-                    numberLabel: "",
-                    isPhoto: false,
-                    originalDoc: signatureDoc,
-                  }
-                  : null,
-              ] : []),
-            ].filter(Boolean),
+            values: isMutationApp
+              ? allDocs
+                  .filter((d) => {
+                    if (!d?.fileStoreId || d?.status === "INACTIVE") return false;
+                    const dt = (d?.documentType || "").toUpperCase();
+                    return !dt.includes("METER") && !dt.includes("SIGNATURE") && !dt.includes("SIGN");
+                  })
+                  .map((d) => {
+                    const dt = (d?.documentType || "").toUpperCase();
+                    const isIdentity =
+                      dt.includes("IDENTITY") ||
+                      dt.includes("AADHAAR") ||
+                      dt.includes("PAN") ||
+                      dt.includes("VOTER") ||
+                      dt.includes("DRIVING") ||
+                      dt.includes("PASSPORT");
+                    const docNum = getCleanDocNumber([d?.documentNumber, d?.documentUid], d);
+                    const cleanNum = docNum && docNum !== "NA" ? docNum : "";
+                    return {
+                      title: isIdentity ? "WS_IDENTITY_PROOF" : "WS_REASON_BASED_DOCUMENT",
+                      categoryLabel: isIdentity ? "Proof of Identity" : "Supporting Document",
+                      documentType: d?.documentType,
+                      documentUid: cleanNum,
+                      documentNumber: cleanNum,
+                      fileStoreId: d?.fileStoreId,
+                      numberLabel: isIdentity ? "Identity Proof Document Number" : "",
+                      originalDoc: d,
+                    };
+                  })
+              : [
+                  identityDoc
+                    ? {
+                        title: "WS_IDENTITY_PROOF",
+                        categoryLabel: "Proof of Identity",
+                        documentType: identityDoc?.documentType,
+                        documentUid: getCleanDocNumber([
+                          wsDataDetails?.additionalDetails?.identityProofDocumentNumber,
+                          wsDataDetails?.additionalDetails?.identityProofNumber,
+                          identityDoc?.documentNumber,
+                          identityDoc?.documentUid,
+                        ], identityDoc),
+                        documentNumber: getCleanDocNumber([
+                          wsDataDetails?.additionalDetails?.identityProofDocumentNumber,
+                          wsDataDetails?.additionalDetails?.identityProofNumber,
+                          identityDoc?.documentNumber,
+                          identityDoc?.documentUid,
+                        ], identityDoc),
+                        fileStoreId: identityDoc?.fileStoreId,
+                        numberLabel: "Identity Proof Document Number",
+                        originalDoc: identityDoc,
+                      }
+                    : null,
+                  ownershipDoc
+                    ? {
+                        title: "WS_OWNERSHIP_PROOF",
+                        categoryLabel: "Proof of Ownership",
+                        documentType: ownershipDoc?.documentType || "",
+                        documentUid: getCleanDocNumber([
+                          wsDataDetails?.additionalDetails?.ownershipDocumentNumber,
+                          ownershipDoc?.documentNumber,
+                          ownershipDoc?.documentUid,
+                        ], ownershipDoc),
+                        documentNumber: getCleanDocNumber([
+                          wsDataDetails?.additionalDetails?.ownershipDocumentNumber,
+                          ownershipDoc?.documentNumber,
+                          ownershipDoc?.documentUid,
+                        ], ownershipDoc),
+                        fileStoreId: ownershipDoc?.fileStoreId,
+                        numberLabel: "Ownership Proof Document Number",
+                        originalDoc: ownershipDoc,
+                      }
+                    : null,
+                  ...otherDocsValues,
+                  meterPhotoDocValue,
+                  meterWarrantyDocValue,
+                  signatureDoc
+                    ? {
+                        title: "WS_APPLICANT_SIGNATURE",
+                        categoryLabel: "Applicant Signature",
+                        documentType: signatureDoc?.documentType || "OWNER.SIGNATURE",
+                        documentUid: "",
+                        documentNumber: "",
+                        fileStoreId: signatureDoc?.fileStoreId,
+                        numberLabel: "",
+                        isPhoto: false,
+                        originalDoc: signatureDoc,
+                      }
+                    : null,
+                ].filter(Boolean),
           },
         ],
       },
@@ -2354,6 +2349,7 @@ export const WSSearch = {
         {
           title: t("WS_REGISTERED_CONSUMER_NAME", "Registered Consumer Name"),
           value: getMaskedName(
+            wsDataDetails?.additionalDetails?.existingUser ||
             wsDataDetails?.additionalDetails?.ownerName ||
             propertyDataDetails?.owners?.[0]?.name ||
             wsDataDetails?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
@@ -2376,10 +2372,6 @@ export const WSSearch = {
             wsDataDetails?.additionalDetails?.meterNo ||
             wsDataDetails?.additionalDetails?.meterId
           ),
-        },
-        {
-          title: t("WS_PROPERTY_ID_LABEL", "Property ID"),
-          value: wsDataDetails?.propertyId || t("NA"),
         },
         {
           title: t("WS_PROPERTY_ADDRESS_LABEL", "Property Address"),
@@ -2409,7 +2401,10 @@ export const WSSearch = {
       values: [
         {
           title: t("WS_NEW_CONSUMER_NAME", "New Consumer Name"),
-          value: transfereeHolder?.name || wsDataDetails?.additionalDetails?.proposedNewConsumerName || t("NA"),
+          value:
+            [transfereeHolder?.name, transfereeHolder?.middleName, transfereeHolder?.lastName].filter(Boolean).join(" ") ||
+            wsDataDetails?.additionalDetails?.proposedNewConsumerName ||
+            t("NA"),
         },
         {
           title: t("CORE_COMMON_MOBILE_NUMBER", "Mobile Number"),
@@ -2429,20 +2424,6 @@ export const WSSearch = {
           title: t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation"),
           value: getReasonName(reasonChange),
         },
-        {
-          title: t("WS_RELATIONSHIP_WITH_EXISTING_CONSUMER", "Relationship with Existing Consumer"),
-          value: getRelationshipName(relationShip),
-        },
-        ...(wsDataDetails?.additionalDetails?.isOtpVerified !== undefined
-          ? [
-              {
-                title: t("WS_OTP_VERIFICATION_STATUS", "OTP Verification Status"),
-                value: wsDataDetails?.additionalDetails?.isOtpVerified
-                  ? t("Verified with OTP")
-                  : t("Without OTP Verification"),
-              },
-            ]
-          : []),
       ],
     };
 
@@ -2623,11 +2604,18 @@ export const WSSearch = {
     let oldPropertyDetails = cloneDeep(oldProperties?.Properties?.[0]);
     const wsOldData = cloneDeep(wsOldDetails);
 
+    const isMutationHeader = Boolean(
+      wsDataDetails?.applicationType?.includes("MUTATION") ||
+      wsDataDetails?.applicationStatus?.includes("MUTATION") ||
+      wsDataDetails?.additionalDetails?.reasonForNameChange
+    );
+
     const applicationHeaderDetails = {
       title: " ",
       asSectionHeader: true,
-      values:
-        serviceType == "WATER"
+      values: isMutationHeader
+        ? [{ title: "PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", value: wsDataDetails?.applicationNo || t("NA") }]
+        : serviceType == "WATER"
           ? [
             { title: "PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", value: wsDataDetails?.applicationNo || t("NA") },
             {

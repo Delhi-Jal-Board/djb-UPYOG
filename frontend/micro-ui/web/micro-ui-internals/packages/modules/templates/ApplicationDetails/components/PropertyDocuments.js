@@ -483,7 +483,7 @@ function PropertyDocuments({
                               }
                             }}
                           />
-                          {t("Check Verified")}
+                          {t("I have reviewed and verified the uploaded document.")}
                         </label>
                       )}
                     </React.Fragment>
