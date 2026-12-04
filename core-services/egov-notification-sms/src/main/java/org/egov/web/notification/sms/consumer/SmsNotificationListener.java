@@ -68,12 +68,22 @@ public class SmsNotificationListener {
     }
 
     @KafkaListener(
-            topics = {
-                "${kafka.topics.notification.sms.name:egov.core.notification.sms}",
-                "${kafka.topics.notification.sms.otp.name:egov.core.notification.sms.otp}"
-            }
+            id = "sms-notification-listener",
+            groupId = "${spring.kafka.consumer.group-id:sms}",
+            topics = "${kafka.topics.notification.sms.name:egov.core.notification.sms}",
+            concurrency = "${kafka.listener.sms.concurrency:5}"
     )
     public void process(HashMap<String, Object> consumerRecord) {
+        processMessage(consumerRecord);
+    }
+
+    @KafkaListener(
+            id = "sms-otp-notification-listener",
+            groupId = "${spring.kafka.consumer.group-id:sms}",
+            topics = "${kafka.topics.notification.sms.otp.name:egov.core.notification.sms.otp}",
+            concurrency = "${kafka.listener.otp.concurrency:10}"
+    )
+    public void processOtp(HashMap<String, Object> consumerRecord) {
         processMessage(consumerRecord);
     }
 
