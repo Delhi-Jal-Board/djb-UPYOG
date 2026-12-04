@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useHistory } from "react-router-dom";
 import headerConfig from "./configs/headerConfig";
-const LANDING_ASSET_BASE =
-  window?.globalConfigs?.getConfig("LANDING_ASSET_BASE") ||
-  process.env.REACT_APP_LANDING_ASSET_BASE ||
-  "";
 import ChangeLanguage from "../../components/ChangeLanguage";
 import { useTranslation } from "react-i18next";
 
@@ -298,13 +294,7 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
       <div className="upyog-header">
         <div className="branding" onClick={() => { setMobileMenuOpen(false); window.location.href = "/digit-ui/home"; }} style={{ cursor: "pointer" }}>
           <div className="brand-mark">
-            <img
-              src={`${LANDING_ASSET_BASE}djb_logo.v1.webp`}
-              alt="DJB Logo"
-              width="48"
-              height="48"
-              decoding="async"
-            />
+            <img src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png" alt="DJB Logo" />
           </div>
           <div className="btx">
             <h1 className="brand-title">Delhi Jal Board</h1>
