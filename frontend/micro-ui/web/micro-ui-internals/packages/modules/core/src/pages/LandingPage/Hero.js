@@ -32,6 +32,9 @@ const Hero = ({ logoUrl, stateInfo }) => {
                 src={displayLogo}
                 alt={`${orgName} Logo`}
                 className="upyog-hero-logo"
+                width="205"
+                height="205"
+                decoding="async"
               />
             )}
 
@@ -44,6 +47,10 @@ const Hero = ({ logoUrl, stateInfo }) => {
               src={bannerImage}
               alt={bannerAlt}
               className="upyog-hero-main-img"
+              width="1536"
+              height="1024"
+              fetchpriority="high"
+              decoding="async"
             />
           </div>
 
