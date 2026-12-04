@@ -2,7 +2,7 @@
   {
     "module": "Pay Your Water Bill",
     "code": "dlR",
-    "bannerImage": "https://i.ibb.co/HpXhVPcS/Paywaterbill.png",
+    "bannerImage": "Paywaterbill.v1.webp",
     "active": true,
     "order": 2,
     "link": "/digit-ui/citizen"
@@ -10,7 +10,7 @@
   {
     "module": "Rain Water Harvesting",
     "code": "rwh",
-    "bannerImage": "https://i.ibb.co/VW8sTB4K/Rainwaterharvesting.png",
+    "bannerImage": "Rainwaterharvesting.v1.webp",
     "active": true,
     "order": 5,
     "link": "https://rwh-djb.nitcon.in/rwh/home"
@@ -18,7 +18,7 @@
   {
     "module": "Apply for New Connection",
     "code": "new-connection",
-    "bannerImage": "https://i.ibb.co/wZxMPgCQ/Applynew.png",
+    "bannerImage": "Applynew.v1.webp",
     "active": true,
     "order": 1,
     "link": "/digit-ui/citizen"
@@ -26,7 +26,7 @@
   {
     "module": "Apply for Mutation",
     "code": "mutation",
-    "bannerImage": "https://i.ibb.co/bgQd1Gfn/Applymutation.png",
+    "bannerImage": "Applymutation.v1.webp",
     "active": true,
     "order": 3,
     "link": "/digit-ui/citizen"
@@ -34,7 +34,7 @@
   {
     "module": "Apply for Grievance",
     "code": "grievance",
-    "bannerImage": "https://i.ibb.co/p6hQbHK2/Applygriveance.png",
+    "bannerImage": "Applygriveance.v1.webp",
     "active": true,
     "order": 4,
     "link": "/digit-ui/citizen"
@@ -42,7 +42,7 @@
   {
     "module": "Add Service",
     "code": "add-service",
-    "bannerImage": "https://i.ibb.co/r9DH9kB/Addservice.png",
+    "bannerImage": "Addservice.v1.webp",
     "active": true,
     "order": 6,
     "link": "/digit-ui/citizen"
@@ -50,7 +50,7 @@
   {
     "module": "Contact Us",
     "code": "contact-us",
-    "bannerImage": "https://i.ibb.co/QFNqSDF8/Contactus.png",
+    "bannerImage": "Contactus.v1.webp",
     "active": true,
     "order": 7,
     "link": "/digit-ui/citizen"
@@ -58,7 +58,7 @@
   {
     "module": "Apply for Borewell",
     "code": "borewell",
-    "bannerImage": "https://i.ibb.co/tw04BDH0/Applyborewell.png",
+    "bannerImage": "Applyborewell.v1.webp",
     "active": true,
     "order": 8,
     "link": "/digit-ui/citizen"
@@ -66,7 +66,7 @@
   {
     "module": "Update Mobile Number",
     "code": "update-mobile-number",
-    "bannerImage": "https://i.ibb.co/My34VbFK/Updatenumber.png",
+    "bannerImage": "Updatenumber.v1.webp",
     "active": true,
     "order": 9,
     "link": "/digit-ui/citizen"
@@ -74,7 +74,7 @@
   {
     "module": "Download Center/Circular & Notices",
     "code": "download-center",
-    "bannerImage": "https://i.ibb.co/xKBD2z2R/Center-Circular-Notices.png",
+    "bannerImage": "Center-Circular-Notices.v1.webp",
     "active": true,
     "order": 10,
     "link": "/digit-ui/citizen"
@@ -82,7 +82,7 @@
   {
     "module": "Apply for Disconnection / Reopening",
     "code": "disconnection-reopening",
-    "bannerImage": "https://i.ibb.co/V0gJ3yvW/Disconnection-Reopening.png",
+    "bannerImage": "Disconnection-Reopening.v1.webp",
     "active": true,
     "order": 11,
     "link": "/digit-ui/citizen"
@@ -90,7 +90,7 @@
   {
     "module": "Track Application Status",
     "code": "Application-Status",
-    "bannerImage": "https://i.ibb.co/kVmR2krf/Track-Application.png",
+    "bannerImage": "Track-Application.v1.webp",
     "active": true,
     "order": 12,
     "link": "/digit-ui/citizen"

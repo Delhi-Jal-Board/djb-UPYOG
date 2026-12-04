@@ -5,7 +5,7 @@ import { SubmitBar } from "@djb25/digit-ui-react-components";
 
 const Footer = ({ logoUrl, stateInfo }) => {
   const history = useHistory();
-  const { logos, contact, government, information, feedback, bottom } = footerConfig;
+  const { logos, logoAlts, contact, government, information, feedback, bottom } = footerConfig;
 
   const displayLogos = logoUrl ? [logoUrl, ...logos.slice(1)] : logos;
   const orgName = "Delhi Jal Board";
@@ -16,7 +16,14 @@ const Footer = ({ logoUrl, stateInfo }) => {
       {/* TOP LOGOS SECTION */}
       <div className="footer-logos">
         {displayLogos.map((src, idx) => (
-          <img key={idx} src={src} alt="" />
+          <img
+            key={idx}
+            src={src}
+            alt={logoAlts?.[idx] || ""}
+            loading="lazy"
+            decoding="async"
+            height="65"
+          />
         ))}
       </div>
 
