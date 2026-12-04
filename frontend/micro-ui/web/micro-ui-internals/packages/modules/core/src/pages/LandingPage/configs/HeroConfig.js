@@ -1,12 +1,17 @@
+const LANDING_ASSET_BASE =
+  window?.globalConfigs?.getConfig("LANDING_ASSET_BASE") ||
+  process.env.REACT_APP_LANDING_ASSET_BASE ||
+  "";
+
 const heroConfig = {
-  bannerImage: "https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/Banner_img.png",
+  bannerImage: `${LANDING_ASSET_BASE}Banner_img.v1.webp`,
 
   bannerAlt: "Leader", // Make this i18n-ready later if needed
 
   showSearchBar: true,
   showSuggestedRow: true,
 
-  logoImage: "https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png", // DJB LOGO
+  logoImage: `${LANDING_ASSET_BASE}djb_logo.v1.webp`, // DJB LOGO
 };
 
 export default heroConfig;
