@@ -13,6 +13,8 @@ const Step4_Preview = ({
   authMobileNumber,
 }) => {
   const [agreed, setAgreed] = useState(false);
+  const [agreedDues, setAgreedDues] = useState(false);
+  const [showDocumentNumber, setShowDocumentNumber] = useState(false);
   const [fee, setFee] = useState(1350);
   const [taxHeads, setTaxHeads] = useState([]);
   const [slab, setSlab] = useState("");
@@ -55,7 +57,8 @@ const Step4_Preview = ({
   const connectionCategory = appData?.connectionCategory || "NA";
 
   const oldHolder = appData?.connectionHolders?.find((h) => h?.isPrimaryOwner) || appData?.connectionHolders?.[0] || {};
-  const oldName = getMaskedName(oldHolder?.name);
+  const oldFullName = [oldHolder?.name, oldHolder?.middleName, oldHolder?.lastName].filter(Boolean).join(" ");
+  const oldName = getMaskedName(oldFullName);
   const rawExistingMobile = oldHolder?.mobileNumber || appData?.mobileNumber || authMobileNumber || "";
   const existingMobileNumber = String(rawExistingMobile).replace(/\D/g, "").slice(-10);
   const oldPhone = getMaskedPhone(existingMobileNumber);
@@ -205,7 +208,9 @@ const Step4_Preview = ({
         property: propertyData?.Properties?.[0] || appData?.property,
         connectionHolders: [
           {
-            name: formData?.proposedNewConsumerName,
+            name: formData?.firstName || formData?.proposedNewConsumerName,
+            middleName: formData?.middleName || "",
+            lastName: formData?.lastName || "",
             mobileNumber: formData?.newOwnerMobileNumber,
             relationship: formData?.relationshipWithExistingConsumer?.code || formData?.relationshipWithExistingConsumer,
             gender: formData?.gender?.code || formData?.gender,
@@ -294,7 +299,7 @@ const Step4_Preview = ({
   }, [formData, appData, propertyData, resolvedServiceType, tenantId]);
 
 
-  const canSubmit = agreed && !isLoading;
+  const canSubmit = agreed && agreedDues && !isLoading;
 
   const handleSubmit = () => {
     if (!canSubmit) return;
@@ -410,7 +415,39 @@ const Step4_Preview = ({
 
             <div>
               <div style={labelStyle}>{t("Document Number")}</div>
-              <div style={valueStyle}>{getMaskedDocNumber(documentNumber)}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <div style={valueStyle}>{showDocumentNumber ? (documentNumber || "NA") : getMaskedDocNumber(documentNumber)}</div>
+                {documentNumber && documentNumber !== "NA" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDocumentNumber((prev) => !prev)}
+                    title={showDocumentNumber ? t("Hide Document Number") : t("Show Document Number")}
+                    aria-label={showDocumentNumber ? t("Hide Document Number") : t("Show Document Number")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      padding: "2px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#00497e",
+                    }}
+                  >
+                    {showDocumentNumber ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    ) : (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div>
@@ -549,12 +586,21 @@ const Step4_Preview = ({
           border: "1px solid #ffeeba",
           borderRadius: "8px",
           marginBottom: "24px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
         }}
       >
         <CheckBox
           label={t("I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.")}
           onChange={(e) => setAgreed(e.target.checked)}
           checked={agreed}
+          style={isMobileView ? { fontSize: "12px" } : undefined}
+        />
+        <CheckBox
+          label={t("If any dues found during verification, I will make a payment for the same.")}
+          onChange={(e) => setAgreedDues(e.target.checked)}
+          checked={agreedDues}
           style={isMobileView ? { fontSize: "12px" } : undefined}
         />
       </div>

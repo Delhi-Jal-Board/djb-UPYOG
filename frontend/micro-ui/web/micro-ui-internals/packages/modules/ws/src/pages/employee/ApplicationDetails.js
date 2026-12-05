@@ -612,10 +612,6 @@ const ApplicationDetails = () => {
       asSectionHeader: true,
       values: [
         { title: t("PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", "Application Number"), value: appData.applicationNo || t("NA") },
-        {
-          title: t("WS_SERVICE_NAME_LABEL", "Connection Category"),
-          value: addDetails?.serviceType?.name || (appData?.serviceType === "SEWERAGE" || appData?.applicationNo?.includes("SW") ? t("Sewerage Connection") : t("Water Connection")),
-        },
       ],
     };
 
@@ -640,6 +636,7 @@ const ApplicationDetails = () => {
           {
             title: t("WS_REGISTERED_CONSUMER_NAME", "Registered Consumer Name"),
             value: getMaskedName(
+              addDetails?.existingUser ||
               addDetails?.ownerName ||
               propData?.owners?.[0]?.name ||
               appData?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
@@ -658,10 +655,6 @@ const ApplicationDetails = () => {
           {
             title: t("WS_SERV_DETAIL_METER_NO", "Meter Number"),
             value: getMaskedMeterNumber(appData?.meterId || addDetails?.meterNo || addDetails?.meterId),
-          },
-          {
-            title: t("WS_PROPERTY_ID_LABEL", "Property ID"),
-            value: appData?.propertyId || propData?.propertyId || t("NA"),
           },
           {
             title: t("WS_PROPERTY_ADDRESS_LABEL", "Property Address"),
@@ -695,7 +688,10 @@ const ApplicationDetails = () => {
         values: [
           {
             title: t("WS_NEW_CONSUMER_NAME", "New Consumer Name"),
-            value: transfereeHolder?.name || addDetails?.proposedNewConsumerName || t("NA"),
+            value:
+              [transfereeHolder?.name, transfereeHolder?.middleName, transfereeHolder?.lastName].filter(Boolean).join(" ") ||
+              addDetails?.proposedNewConsumerName ||
+              t("NA"),
           },
           {
             title: t("CORE_COMMON_MOBILE_NUMBER", "Mobile Number"),
@@ -715,83 +711,58 @@ const ApplicationDetails = () => {
             title: t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation"),
             value: getReasonName(reasonChange),
           },
-          {
-            title: t("WS_RELATIONSHIP_WITH_EXISTING_CONSUMER", "Relationship with Existing Consumer"),
-            value: getRelationshipName(relationShip),
-          },
-          ...(addDetails?.isOtpVerified !== undefined
-            ? [
-                {
-                  title: t("WS_OTP_VERIFICATION_STATUS", "OTP Verification Status"),
-                  value: addDetails?.isOtpVerified
-                    ? t("Verified with OTP")
-                    : t("Without OTP Verification"),
-                },
-              ]
-            : []),
         ],
       };
     }
 
-    // 5. Filter Documents Section (Only Proof of Identity and Supporting Document)
-    let rawDocSection = applicationDetails.applicationDetails.find((s) => s?.title === "WS_DOCUMENTS");
-    let mutationDocs = [];
+    // 5. Documents Section (Strictly from API documents array only)
+    const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const isValidDocNum = (val, d) =>
+      val &&
+      typeof val === "string" &&
+      val.trim() &&
+      val.trim().toUpperCase() !== "NA" &&
+      val.trim() !== d?.fileStoreId &&
+      val.trim() !== d?.id &&
+      !uuidRegex.test(val.trim());
 
-    // Identity Proof
-    const idDocId = addDetails?.identityProofDocumentId;
-    const idDocNum = addDetails?.identityProofDocumentNumber || addDetails?.identityProofNumber;
-    const idDocType = addDetails?.identityProofDocumentName || "AADHAAR";
-
-    // Supporting Doc
-    const saleDocId = addDetails?.saleDeedDocumentId || appData?.documents?.find((d) => d?.documentType === "REGISTERED_SALE_DEED" || d?.documentType?.includes("SALE_DEED"))?.fileStoreId;
-    const saleDocType = appData?.documents?.find((d) => d?.documentType === "REGISTERED_SALE_DEED" || d?.documentType?.includes("SALE_DEED"))?.documentType || "SUPPORTING_DOCUMENT";
-
-    const idDocObj = {
-      title: "WS_IDENTITY_PROOF",
-      categoryLabel: "Proof of Identity",
-      documentType: idDocType,
-      documentUid: getMaskedDocNumber(idDocNum),
-      documentNumber: getMaskedDocNumber(idDocNum),
-      fileStoreId: idDocId,
-      numberLabel: "Identity Proof Document Number",
-    };
-
-    const saleDocObj = {
-      title: "WS_REASON_BASED_DOCUMENT",
-      categoryLabel: "Supporting Document",
-      documentType: saleDocType,
-      documentUid: "",
-      documentNumber: "",
-      fileStoreId: saleDocId,
-      numberLabel: "",
-    };
-
-    if (rawDocSection?.additionalDetails?.documents?.[0]?.values) {
-      const existingValues = rawDocSection.additionalDetails.documents[0].values;
-      const filteredValues = existingValues.filter((v) => {
-        const isMeter =
-          v?.title === "WS_METER_PHOTO_UPLOAD_LABEL" ||
-          v?.documentType?.includes("METER_PHOTO") ||
-          v?.title === "WS_METER_WARRANTY_REPORT_INVOICE_LABEL" ||
-          v?.documentType?.includes("METER_WARRANTY") ||
-          v?.documentType?.includes("METER");
-        const isSig = v?.title === "WS_APPLICANT_SIGNATURE" || v?.documentType?.includes("SIGNATURE") || v?.documentType?.includes("SIGN");
-        const isPhoto = v?.isPhoto;
-        return !isMeter && !isSig && !isPhoto;
-      });
-
-      filteredValues.forEach((v) => {
-        if (v.documentNumber) v.documentNumber = getMaskedDocNumber(v.documentNumber);
-        if (v.documentUid) v.documentUid = getMaskedDocNumber(v.documentUid);
-      });
-
-      mutationDocs = filteredValues;
-    }
-
-    if (mutationDocs.length === 0) {
-      if (idDocId) mutationDocs.push(idDocObj);
-      if (saleDocId) mutationDocs.push(saleDocObj);
-    }
+    const mutationDocs = Array.isArray(appData?.documents)
+      ? appData.documents
+          .filter((d) => {
+            if (!d?.fileStoreId || d?.status === "INACTIVE") return false;
+            const dt = (d?.documentType || "").toUpperCase();
+            return (
+              !dt.includes("METER") &&
+              !dt.includes("SIGNATURE") &&
+              !dt.includes("SIGN")
+            );
+          })
+          .map((d) => {
+            const dt = (d?.documentType || "").toUpperCase();
+            const isIdentity =
+              dt.includes("IDENTITY") ||
+              dt.includes("AADHAAR") ||
+              dt.includes("PAN") ||
+              dt.includes("VOTER") ||
+              dt.includes("DRIVING") ||
+              dt.includes("PASSPORT");
+            const cleanNum = isValidDocNum(d?.documentNumber, d)
+              ? d.documentNumber.trim()
+              : isValidDocNum(d?.documentUid, d)
+              ? d.documentUid.trim()
+              : "";
+            return {
+              title: isIdentity ? "WS_IDENTITY_PROOF" : "WS_REASON_BASED_DOCUMENT",
+              categoryLabel: isIdentity ? "Proof of Identity" : "Supporting Document",
+              documentType: d?.documentType,
+              documentUid: cleanNum,
+              documentNumber: cleanNum,
+              fileStoreId: d?.fileStoreId,
+              numberLabel: isIdentity ? "Identity Proof Document Number" : "",
+              originalDoc: d,
+            };
+          })
+      : [];
 
     const docSection = {
       title: "WS_DOCUMENTS",

@@ -145,6 +145,10 @@ const WSCard = () => {
         roles: ["WS_CEMP", "WS_ZRO"],
       },
       {
+        label: t("WS_MUTATION_POST_VERIFICATION", "Mutation Post Verification"),
+        link: `/digit-ui/employee/ws/mutation-post-verification`,
+      },
+      {
         label: t("WS_DISCONNECTION"),
         link: `/digit-ui/employee/ws/new-disconnection`,
         roles: [

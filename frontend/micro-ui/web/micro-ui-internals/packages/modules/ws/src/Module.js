@@ -107,6 +107,7 @@ import BulkBillGeneration from "./pages/employee/BulkBillGeneration";
 import OLDApplication from "./pages/employee/OLD";
 import WSExecuteDisconnection from "./pages/employee/ExecuteDisconnection/WSExecuteDisconnection";
 import WSFieldInspection from "./pages/employee/WSFieldInspection";
+import WSMutationPostVerification from "./pages/employee/WSMutationPostVerification";
 
 export const WSModule = ({ stateCode, userType, tenants }) => {
   const tenantId = Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || Digit.ULBService.getCurrentTenantId();
@@ -299,6 +300,7 @@ const componentsToRegister = {
   WSSewerTreatmentPlant: WSSewerTreatmentPlant,
   WSExecuteDisconnection: WSExecuteDisconnection,
   WSFieldInspection: WSFieldInspection,
+  WSMutationPostVerification: WSMutationPostVerification,
 };
 
 export const initWSComponents = () => {

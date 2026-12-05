@@ -476,7 +476,7 @@ const VerificationModeSelection = ({
 
   const isAllOtpVerified = isExistingOtpVerified && isNewOtpVerified && (!hasEmail || isEmailOtpVerified);
   const isOtpComplete = selectedOption === "OTP" && isAllOtpVerified;
-  const isWithoutOtp = selectedOption === "WITHOUT_OTP" && isExistingOtpVerified;
+  const isWithoutOtp = selectedOption === "WITHOUT_OTP" && isExistingOtpVerified && (!hasEmail || isEmailOtpVerified);
   const canSubmit = agreed && !isSubmitting && (isOtpComplete || isWithoutOtp);
 
   const handleProceed = async () => {
@@ -579,11 +579,11 @@ const VerificationModeSelection = ({
         <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>
           {t("Verification Mode Selection")}
         </h2>
-        {targetAppNo && (
+        {/* {targetAppNo && (
           <span style={{ fontSize: "13px", fontWeight: "600", color: "#00497e", backgroundColor: "#eef6fc", padding: "4px 10px", borderRadius: "4px" }}>
             {t("Application No")}: {targetAppNo}
           </span>
-        )}
+        )} */}
       </div>
 
       {/* Verification Selection Section */}
@@ -1121,17 +1121,26 @@ const VerificationModeSelection = ({
                 {t("Existing Consumer OTP Verification")}
               </h4>
               <p style={{ fontSize: isMobileView ? "11px" : "12px", color: "#666", margin: "4px 0 0 0" }}>
-                {t("Send and verify OTP for the existing consumer's registered mobile number to proceed.")}
+                {hasEmail
+                  ? t("Send and verify OTP for the existing consumer's registered mobile number and new applicant's email address to proceed.")
+                  : t("Send and verify OTP for the existing consumer's registered mobile number to proceed.")}
               </p>
             </div>
 
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: isMobileView ? "1fr" : hasEmail ? "repeat(auto-fit, minmax(260px, 1fr))" : "1fr",
+                gap: "16px",
+              }}
+            >
             <div
               style={{
                 border: isExistingOtpVerified ? "1px solid #c8e6c9" : "1px solid #e0e0e0",
                 backgroundColor: isExistingOtpVerified ? "#f4fbf5" : "#fafafa",
                 borderRadius: "8px",
                 padding: "14px",
-                maxWidth: isMobileView ? "100%" : "480px",
+                maxWidth: !hasEmail && !isMobileView ? "480px" : undefined,
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
@@ -1233,6 +1242,121 @@ const VerificationModeSelection = ({
                       {isSendingExistingOtp ? t("Sending OTP...") : existingTimeLeft > 0 ? `${t("Resend OTP")} (${existingTimeLeft}s)` : t("Resend OTP")}
                     </button>
                   </div>
+                </div>
+              )}
+            </div>
+
+              {/* Email OTP Verification in Option 2 */}
+              {hasEmail && (
+                <div
+                  style={{
+                    border: isEmailOtpVerified ? "1px solid #c8e6c9" : "1px solid #e0e0e0",
+                    backgroundColor: isEmailOtpVerified ? "#f4fbf5" : "#fafafa",
+                    borderRadius: "8px",
+                    padding: "14px",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                    <div style={{ fontWeight: "bold", fontSize: isMobileView ? "12px" : "13px", color: "#333" }}>
+                      {t("New Applicant Email")}
+                    </div>
+                    {isEmailOtpVerified && (
+                      <span style={{ fontSize: "11px", fontWeight: "bold", backgroundColor: "#28a745", color: "#fff", padding: "2px 8px", borderRadius: "12px" }}>
+                        ✓ {t("Verified")}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: isMobileView ? "11px" : "12px", color: "#666", marginBottom: "10px", wordBreak: "break-all" }}>
+                    {t("Applicant Email")}: <strong>{newOwnerEmailAddress}</strong>
+                  </div>
+
+                  {isEmailOtpVerified ? (
+                    <div style={{ padding: "8px 12px", backgroundColor: "#e8f5e9", color: "#2e7d32", borderRadius: "4px", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
+                      ✓ {t("Email verified successfully")}
+                    </div>
+                  ) : !emailOtpSent ? (
+                    <div>
+                      <p style={{ fontSize: isMobileView ? "11px" : "12px", color: "#555", margin: "0 0 10px 0" }}>
+                        {t("Click Send OTP to send a 6-digit verification code to new applicant's email address.")}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleSendEmailOtp}
+                        disabled={isSendingEmailOtp}
+                        style={{
+                          padding: "10px 18px",
+                          backgroundColor: isSendingEmailOtp ? "#ccc" : "#00497e",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "4px",
+                          cursor: isSendingEmailOtp ? "not-allowed" : "pointer",
+                          fontWeight: "bold",
+                          fontSize: isMobileView ? "12px" : "13px",
+                        }}
+                      >
+                        {isSendingEmailOtp ? t("Sending OTP...") : t("Send OTP")}
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                        <div style={{ flex: 1 }}>
+                          <TextInput
+                            value={emailOtp}
+                            onChange={(e) => {
+                              setOtpErrorEmail("");
+                              setEmailOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleVerifyEmailOtp(e);
+                            }}
+                            placeholder={t("Enter 6-digit OTP")}
+                            maxLength={6}
+                            style={{ width: "100%", letterSpacing: "2px", fontWeight: "bold" }}
+                            disabled={isVerifyingEmail}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleVerifyEmailOtp}
+                          disabled={isVerifyingEmail || emailOtp.length < 6}
+                          style={{
+                            padding: "10px 16px",
+                            backgroundColor: isVerifyingEmail || emailOtp.length < 6 ? "#ccc" : "#00497e",
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: "4px",
+                            cursor: isVerifyingEmail || emailOtp.length < 6 ? "not-allowed" : "pointer",
+                            fontWeight: "bold",
+                            fontSize: isMobileView ? "12px" : "13px",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {isVerifyingEmail ? t("Verifying...") : t("Verify")}
+                        </button>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
+                        {otpErrorEmail ? <div style={{ color: "#d32f2f", fontSize: "11px", fontWeight: "500" }}>{otpErrorEmail}</div> : <div />}
+                        <button
+                          type="button"
+                          onClick={handleSendEmailOtp}
+                          disabled={isSendingEmailOtp || emailTimeLeft > 0}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: isSendingEmailOtp || emailTimeLeft > 0 ? "#999" : "#00497e",
+                            fontWeight: "bold",
+                            fontSize: "12px",
+                            cursor: isSendingEmailOtp || emailTimeLeft > 0 ? "not-allowed" : "pointer",
+                            textDecoration: isSendingEmailOtp || emailTimeLeft > 0 ? "none" : "underline",
+                            padding: 0,
+                          }}
+                        >
+                          {isSendingEmailOtp ? t("Sending OTP...") : emailTimeLeft > 0 ? `${t("Resend OTP")} (${emailTimeLeft}s)` : t("Resend OTP")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

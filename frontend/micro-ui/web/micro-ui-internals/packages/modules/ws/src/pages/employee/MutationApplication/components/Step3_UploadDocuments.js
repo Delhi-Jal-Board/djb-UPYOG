@@ -16,6 +16,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [digiLockerUpload, setDigilockerUpload] = useState(false);
   const [isDocumentUidLocked, setIsDocumentUidLocked] = useState(false);
+  const [showDocumentNumber, setShowDocumentNumber] = useState(false);
   const [isDeclarationChecked, setIsDeclarationChecked] = useState(defaultValues?.isDeclarationChecked || false);
 
   const identityOptions = [
@@ -27,8 +28,8 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
 
   const getReasonDocLabel = (reasonCode) => {
     switch(reasonCode) {
-      case "SALE_PURCHASE": return "Upload Purchase of Property";
-      case "DEVOLUTION_INHERITANCE": return "Upload Inheritance";
+      case "SALE_PURCHASE": return "Upload Purchase of Property Document";
+      case "DEVOLUTION_INHERITANCE": return "Upload Inheritance Document";
       case "OTHER": return "Upload Other (Devolution, Gift Deed, Will registration, etc.)";
       default: return "Upload Supporting Document";
     }
@@ -312,41 +313,94 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
 
             <div>
               <CardLabel style={{ fontWeight: "bold" }}>{t("Document Number")} {mandatoryIndicator}</CardLabel>
-              <TextInput 
-                type="text"
-                value={documentNumber} 
-                onChange={(e) => { 
-                  if (!isDocumentUidLocked) {
-                    const val = e.target.value;
-                    setDocumentNumber(val); 
-                    const err = validateDocumentNumber(val, identityProofType);
-                    setFieldErrors(prev => ({ ...prev, documentNumber: err })); 
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <TextInput 
+                  type="text"
+                  value={documentNumber} 
+                  maxLength={
+                    identityProofType?.code === "AADHAAR"
+                      ? 12
+                      : identityProofType?.code === "PAN"
+                      ? 10
+                      : identityProofType?.code === "VOTER_ID"
+                      ? 10
+                      : identityProofType?.code === "DRIVING_LICENSE"
+                      ? 15
+                      : undefined
                   }
-                }}
-                onBlur={() => {
-                  const err = validateDocumentNumber(documentNumber, identityProofType);
-                  setFieldErrors(prev => ({ ...prev, documentNumber: err }));
-                }}
-                placeholder={
-                  identityProofType?.code === "AADHAAR"
-                    ? "Enter 12-digit Aadhaar number"
-                    : identityProofType?.code === "PAN"
-                    ? "Enter PAN (e.g. ABCDE1234F)"
-                    : identityProofType?.code === "VOTER_ID"
-                    ? "Enter Voter ID (e.g. ABC1234567)"
-                    : identityProofType?.code === "DRIVING_LICENSE"
-                    ? "Enter Driving License (e.g. MH1420110012345)"
-                    : "Enter Document Number"
-                } 
-                disabled={isDocumentUidLocked}
-                style={{ 
-                  marginBottom: "0", 
-                  WebkitTextSecurity: "disc",
-                  width: "100%",
-                  ...(fieldErrors.documentNumber ? { border: "1px solid #d32f2f" } : {}),
-                  ...(isDocumentUidLocked ? { backgroundColor: "#f0f0f0", cursor: "not-allowed", color: "#555" } : {})
-                }}
-              />
+                  onChange={(e) => { 
+                    if (!isDocumentUidLocked) {
+                      let val = e.target.value;
+                      if (identityProofType?.code === "AADHAAR") {
+                        val = val.replace(/\D/g, "").slice(0, 12);
+                      } else if (identityProofType?.code === "PAN") {
+                        val = val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+                      } else if (identityProofType?.code === "VOTER_ID") {
+                        val = val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+                      } else if (identityProofType?.code === "DRIVING_LICENSE") {
+                        val = val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15);
+                      }
+                      setDocumentNumber(val); 
+                      const err = validateDocumentNumber(val, identityProofType);
+                      setFieldErrors(prev => ({ ...prev, documentNumber: err })); 
+                    }
+                  }}
+                  onBlur={() => {
+                    const err = validateDocumentNumber(documentNumber, identityProofType);
+                    setFieldErrors(prev => ({ ...prev, documentNumber: err }));
+                  }}
+                  placeholder={
+                    identityProofType?.code === "AADHAAR"
+                      ? "Enter 12-digit Aadhaar number"
+                      : identityProofType?.code === "PAN"
+                      ? "Enter PAN (e.g. ABCDE1234F)"
+                      : identityProofType?.code === "VOTER_ID"
+                      ? "Enter Voter ID (e.g. ABC1234567)"
+                      : identityProofType?.code === "DRIVING_LICENSE"
+                      ? "Enter Driving License (e.g. MH1420110012345)"
+                      : "Enter Document Number"
+                  } 
+                  disabled={isDocumentUidLocked}
+                  style={{ 
+                    marginBottom: "0", 
+                    WebkitTextSecurity: showDocumentNumber ? "none" : "disc",
+                    width: "100%",
+                    paddingRight: "40px",
+                    ...(fieldErrors.documentNumber ? { border: "1px solid #d32f2f" } : {}),
+                    ...(isDocumentUidLocked ? { backgroundColor: "#f0f0f0", cursor: "not-allowed", color: "#555" } : {})
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowDocumentNumber((prev) => !prev)}
+                  title={showDocumentNumber ? t("Hide Document Number") : t("Show Document Number")}
+                  aria-label={showDocumentNumber ? t("Hide Document Number") : t("Show Document Number")}
+                  style={{
+                    position: "absolute",
+                    right: "10px",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "4px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#555",
+                  }}
+                >
+                  {showDocumentNumber ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
               {fieldErrors.documentNumber && <div style={errorTextStyle}>{fieldErrors.documentNumber}</div>}
               {identityProofType?.code === "AADHAAR" && !fieldErrors.documentNumber && (
                 <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>Format: 12-digit numeric (e.g. 123456789012)</span>
