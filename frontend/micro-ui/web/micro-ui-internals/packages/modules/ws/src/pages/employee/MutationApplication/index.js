@@ -243,7 +243,10 @@ const MutationApplication = () => {
           relationshipOptions.find((o) => o.code === relationCode) || (relationCode ? { code: relationCode, i18nKey: relationCode } : null);
 
         return {
-          proposedNewConsumerName: primaryHolder.name || "",
+          firstName: primaryHolder.name || "",
+          middleName: primaryHolder.middleName || "",
+          lastName: primaryHolder.lastName || "",
+          proposedNewConsumerName: [primaryHolder.name, primaryHolder.middleName, primaryHolder.lastName].filter(Boolean).join(" "),
           gender: primaryHolder.gender ? { code: primaryHolder.gender, i18nKey: primaryHolder.gender } : null,
           newOwnerMobileNumber: primaryHolder.mobileNumber || "",
           newOwnerEmailAddress: primaryHolder.emailId || "",
@@ -288,6 +291,9 @@ const MutationApplication = () => {
       }
 
       finalData.MutationApplicantDetails = {
+        firstName: formData.firstName,
+        middleName: formData.middleName,
+        lastName: formData.lastName,
         proposedNewConsumerName: formData.proposedNewConsumerName,
         newOwnerMobileNumber: formData.newOwnerMobileNumber,
         newOwnerEmailAddress: formData.newOwnerEmailAddress,
@@ -305,7 +311,9 @@ const MutationApplication = () => {
         finalData.ConnectionHolderDetails = [
           {
             ...existingHolder,
-            name: mutDetails.proposedNewConsumerName || existingHolder.name,
+            name: mutDetails.firstName || mutDetails.proposedNewConsumerName || existingHolder.name || "",
+            middleName: mutDetails.middleName !== undefined ? mutDetails.middleName : "",
+            lastName: mutDetails.lastName !== undefined ? mutDetails.lastName : "",
             mobileNumber: mutDetails.newOwnerMobileNumber || existingHolder.mobileNumber,
             emailId: mutDetails.newOwnerEmailAddress || existingHolder.emailId,
             sameAsOwnerDetails: false,
@@ -351,8 +359,12 @@ const MutationApplication = () => {
         if (existingContact) {
           convertAppData.additionalDetails.ownerContactNumber = existingContact;
         }
-        if (existingOwnerHolder?.name) {
-          convertAppData.additionalDetails.ownerName = existingOwnerHolder.name;
+        const fullExistingOwnerName = [existingOwnerHolder?.name, existingOwnerHolder?.middleName, existingOwnerHolder?.lastName]
+          .filter(Boolean)
+          .join(" ");
+        if (fullExistingOwnerName) {
+          convertAppData.additionalDetails.ownerName = fullExistingOwnerName;
+          convertAppData.additionalDetails.existingUser = fullExistingOwnerName;
         }
         if (mutDetails.newOwnerEmailAddress) {
           convertAppData.additionalDetails.newOwnerEmailAddress = mutDetails.newOwnerEmailAddress;

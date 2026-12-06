@@ -53,7 +53,14 @@ const NewsEvents = ({ news = [] }) => {
       <Card className="featured-news">
 
         <div className="featured-left">
-          <img src={featured.image} alt="" className="featured-img" />
+          <img
+            src={featured.image}
+            alt=""
+            className="featured-img"
+            loading="lazy"
+            decoding="async"
+            height="340"
+          />
           <span className="latest-tag">{t("Latest")}</span>
         </div>
 
@@ -82,7 +89,15 @@ const NewsEvents = ({ news = [] }) => {
                 }`}
               onClick={() => setFeatured(item)}
             >
-              <img src={item.image} alt="" className="news-card-img" />
+              <img
+                src={item.image}
+                alt=""
+                className="news-card-img"
+                loading="lazy"
+                decoding="async"
+                width="258"
+                height="150"
+              />
               <h4 className="news-card-title">{t(item.title)}</h4>
               <p className="news-card-date">{t(item.date)}</p>
             </Card>

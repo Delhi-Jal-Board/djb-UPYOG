@@ -28,7 +28,8 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
   const connectionStatus = appData?.status || "NA";
   
   const holderDetails = appData?.connectionHolders?.[0] || {};
-  const registeredName = getMaskedName(holderDetails?.name);
+  const fullHolderName = [holderDetails?.name, holderDetails?.middleName, holderDetails?.lastName].filter(Boolean).join(" ");
+  const registeredName = getMaskedName(fullHolderName);
   const registeredPhone = getMaskedPhone(holderDetails?.mobileNumber);
   
   const tenantId = appData?.tenantId || Digit.ULBService.getCurrentTenantId();
