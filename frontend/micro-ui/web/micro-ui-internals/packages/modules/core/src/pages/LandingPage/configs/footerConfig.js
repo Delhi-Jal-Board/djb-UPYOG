@@ -1,19 +1,9 @@
 import React from "react";
-const LANDING_ASSET_BASE =
-  window?.globalConfigs?.getConfig("LANDING_ASSET_BASE") ||
-  process.env.REACT_APP_LANDING_ASSET_BASE ||
-  "";
-
 const footerConfig = {
   logos: [
     "https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/DJB_integrated_logo_without_bg_dark.png",
-    `${LANDING_ASSET_BASE}jjm.v1.png`,
-    `${LANDING_ASSET_BASE}emblem.v1.webp`,
-  ],
-  logoAlts: [
-    "",
-    "Har Ghar Jal - Jal Jeevan Mission",
-    "Government of India",
+    "http://master-jalshakti-ddws.digifootprint.gov.in/static/uploads/2023/12/9ece68c76acc2e39a8669def05f95430.png",
+    "https://www.logopeople.in/wp-content/uploads/2013/01/government-of-india.jpg",
   ],
 
   contact: {
