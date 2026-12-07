@@ -1,4 +1,4 @@
-import { Loader, SearchForm, Table, SearchField, Dropdown, TextInput, DatePicker, SubmitBar } from "@djb25/digit-ui-react-components";
+import { Loader, SearchForm, Table, SearchField, Dropdown, TextInput, DatePicker, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
 import { useForm, Controller } from "react-hook-form";
 import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import WSApplication from "./ws-application";
 import { propertyCardBodyStyle, stringReplaceAll, getAddress, getServiceTypeDisplay } from "../../../utils";
 import WSInfoLabel from "../../../pageComponents/WSInfoLabel";
+import DisconnectionAppointmentModal from "../../../components/DisconnectionAppointmentModal";
 
 const chunkArray = (arr, size = 100) => {
   const chunks = [];
@@ -35,9 +36,9 @@ export const WSMyApplications = () => {
     ? { tenantId: tenantId, mobileNumber: userMobileNumber }
     : { tenantId: tenantId, mobileNumber: userMobileNumber };
 
-  const { isLoading, isError, error, data } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1 }, { filters: filter1 });
+  const { isLoading, isError, error, data, revalidate: revalidateWS } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1 }, { filters: filter1 });
 
-  const { isLoading: isSWLoading, isError: isSWError, error: SWerror, data: SWdata } = Digit.Hooks.ws.useMyApplicationSearch(
+  const { isLoading: isSWLoading, isError: isSWError, error: SWerror, data: SWdata, revalidate: revalidateSW } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: filter1, BusinessService: "SW" },
     { filters: filter1 }
   );
@@ -90,6 +91,8 @@ export const WSMyApplications = () => {
   const [searchParams, setSearchParams] = useState(null);
   const [billAmendments, setBillAmendments] = useState([]);
   const [isBillAmendLoading, setIsBillAmendLoading] = useState(false);
+  const [selectedDisconnectionApp, setSelectedDisconnectionApp] = useState(null);
+  const [toast, setToast] = useState(null);
 
   // Extract unique valid connection numbers strictly from established user connections
   const wsConnectionKeys = useMemo(() => {
@@ -358,6 +361,33 @@ export const WSMyApplications = () => {
             );
           }
 
+          const isDisconnection = application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT");
+          if (isDisconnection && application?.applicationStatus === "PENDING_FOR_DISCONNECTION_EXECUTION") {
+            const isAppointmentScheduled = Boolean(
+              application?.additionalDetails?.disconnectionAppointment?.status === "SCHEDULED" ||
+                application?.additionalDetails?.disconnectionAppointment?.isConfirmed
+            );
+            return (
+              <button
+                type="button"
+                onClick={() => setSelectedDisconnectionApp(application)}
+                style={{
+                  background: "#0B4B66",
+                  color: "#FFFFFF",
+                  border: "none",
+                  borderRadius: "4px",
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {isAppointmentScheduled ? t("Reschedule Disconnection") : t("Schedule Disconnection")}
+              </button>
+            );
+          }
+
           return (
             application?.applicationStatus === "PENDING_FOR_PAYMENT" ||
             application?.applicationStatus === "PENDING_FOR_FINAL_PAYMENT" ||
@@ -603,7 +633,10 @@ export const WSMyApplications = () => {
           isMobile ? (
             filteredApplications.map((application, index) => (
               <div key={index}>
-                <WSApplication application={application} />
+                <WSApplication
+                  application={application}
+                  onScheduleDisconnection={(app) => setSelectedDisconnectionApp(app)}
+                />
               </div>
             ))
           ) : (
@@ -625,6 +658,31 @@ export const WSMyApplications = () => {
           <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("WS_NO_APPLICATION_FOUND_MSG")}</p>
         )}
       </div>
+
+      {selectedDisconnectionApp && (
+        <DisconnectionAppointmentModal
+          application={selectedDisconnectionApp}
+          t={t}
+          onClose={() => setSelectedDisconnectionApp(null)}
+          onSuccess={(successMsg) => {
+            setSelectedDisconnectionApp(null);
+            setToast({ key: "success", message: successMsg });
+            if (typeof revalidateWS === "function") revalidateWS();
+            if (typeof revalidateSW === "function") revalidateSW();
+          }}
+        />
+      )}
+
+      {toast && (
+        <Toast
+          error={toast.key === "error"}
+          warning={toast.key === "warning"}
+          success={toast.key === "success"}
+          label={toast.message}
+          onClose={() => setToast(null)}
+          isDleteBtn={true}
+        />
+      )}
     </React.Fragment>
   );
 };

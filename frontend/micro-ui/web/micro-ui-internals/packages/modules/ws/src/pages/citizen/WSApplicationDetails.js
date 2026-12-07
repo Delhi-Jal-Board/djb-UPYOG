@@ -14,6 +14,7 @@ import {
   GenericFileIcon,
   Modal,
   PDFSvg,
+  Toast,
 } from "@djb25/digit-ui-react-components";
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +28,7 @@ import { convertEpochToDateDMY, getFiles } from "../../utils";
 import { stringReplaceAll, convertEpochToDate } from "../../utils";
 import WSInfoLabel from "../../pageComponents/WSInfoLabel";
 import { getAddress, formatPropertyAddress, getServiceTypeDisplay } from "../../utils";
+import DisconnectionAppointmentModal from "../../components/DisconnectionAppointmentModal";
 import _ from "lodash";
 import WSFeeEstimation from "../../../../templates/ApplicationDetails/components/WSFeeEstimation";
 import ViewBreakup from "../../../../templates/ApplicationDetails/components/ViewBreakup";
@@ -140,10 +142,13 @@ const WSApplicationDetails = () => {
   //const { acknowledgementIds } = useParams();
 
   let filter1 = { tenantId: tenantId, applicationNumber: applicationNobyData };
-  const { isLoading, isError, error, data } = Digit.Hooks.ws.useMyApplicationSearch(
+  const { isLoading, isError, error, data, revalidate } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: filter1, BusinessService: applicationNobyData?.includes("SW") ? "SW" : "WS" },
     { filters: filter1, privacy: Digit.Utils.getPrivacyObject() }
   );
+  const [showDisconnectionModal, setShowDisconnectionModal] = useState(false);
+  const [appointmentToast, setAppointmentToast] = useState(null);
+  const [localAppointment, setLocalAppointment] = useState(null);
 
   const closeModal = () => {
     setShowOptions(false);
@@ -918,6 +923,69 @@ const WSApplicationDetails = () => {
                   )}
                 </React.Fragment>
               )}
+
+              {(() => {
+                const disconnectionApp = data?.WaterConnection?.[0] || data?.SewerageConnections?.[0];
+                const appt = disconnectionApp?.additionalDetails?.disconnectionAppointment || localAppointment;
+                const isDisconnectionApp =
+                  disconnectionApp?.applicationType?.includes("DISCONNECT") || disconnectionApp?.applicationNo?.includes("DC");
+                if (!isDisconnectionApp || !appt) return null;
+
+                const formatTimeSlot = (startEpoch, endEpoch) => {
+                  if (!startEpoch || !endEpoch) return t("NA");
+                  const fmt = (ep) =>
+                    new Date(ep).toLocaleTimeString("en-IN", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                    });
+                  return `${fmt(startEpoch)} – ${fmt(endEpoch)}`;
+                };
+
+                const requestTypeLabel =
+                  appt.requestType === "RESCHEDULE"
+                    ? t("Reschedule Existing Appointment")
+                    : appt.requestType === "SCHEDULE"
+                      ? t("Schedule New Disconnection")
+                      : appt.requestType || t("NA");
+
+                return (
+                  <React.Fragment>
+                    <CardHeader styles={{ fontSize: "28px", marginTop: "20px" }}>
+                      {t("Disconnection Appointment Details")}
+                    </CardHeader>
+                    <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
+                      <Row label={t("Request Type")} text={requestTypeLabel} textStyle={{ wordBreak: "break-word" }} />
+                      <Row label={t("Appointment Status")} text={appt.status || t("NA")} textStyle={{ wordBreak: "break-word" }} />
+                      <Row
+                        label={t("Preferred Disconnection Date")}
+                        text={appt.slotStartEpoch ? convertEpochToDate(appt.slotStartEpoch) : t("NA")}
+                        textStyle={{ wordBreak: "break-word" }}
+                      />
+                      <Row
+                        label={t("Preferred Time Slot")}
+                        text={formatTimeSlot(appt.slotStartEpoch, appt.slotEndEpoch)}
+                        textStyle={{ wordBreak: "break-word" }}
+                      />
+                      {appt.plumberName && (
+                        <Row label={t("Plumber Name")} text={appt.plumberName} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                      {appt.licenseNumber && (
+                        <Row label={t("Plumber License Number")} text={appt.licenseNumber} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                      {appt.mobileNumber && (
+                        <Row label={t("Plumber Mobile Number")} text={appt.mobileNumber} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                      {appt.whatsappNumber && (
+                        <Row label={t("Plumber WhatsApp Number")} text={appt.whatsappNumber} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                      {appt.remarks && (
+                        <Row label={t("Additional Remarks")} text={appt.remarks} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                    </StatusTable>
+                  </React.Fragment>
+                );
+              })()}
 
               {!isMutation ? (
                 <React.Fragment>
@@ -2481,10 +2549,10 @@ const WSApplicationDetails = () => {
                           : t("NA")
                       }
                     />
-                    <Row
+                    {/* <Row
                       label={t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation")}
                       text={getReasonName(additionalDetails?.reasonForNameChange || additionalDetails?.reason)}
-                    />
+                    /> */}
                   </StatusTable>
                 </React.Fragment>
               )}
@@ -2738,23 +2806,50 @@ const WSApplicationDetails = () => {
                   />
                 </Link>
               ) : null}
-              {(data?.WaterConnection?.[0]?.applicationType.includes("DISCONNECT") &&
-                data?.WaterConnection?.[0]?.applicationStatus.includes("PENDING_FOR_DISCONNECTION_EXECUTION")) ||
-                (data?.SewerageConnections?.[0]?.applicationType.includes("DISCONNECT") &&
-                  data?.SewerageConnections?.[0]?.applicationStatus.includes("PENDING_FOR_DISCONNECTION_EXECUTION")) ? (
-                <Link
-                  to={{
-                    pathname: `/digit-ui/citizen/ws/execute-disconnection`,
-                    state: {
-                      applicationData: data?.WaterConnection?.[0] || data?.SewerageConnections?.[0],
-                      action: { action: "EXECUTE_DISCONNECTION" },
-                      serviceType: data?.WaterConnection?.[0] ? "WATER" : "SEWERAGE"
-                    },
-                  }}
-                >
-                  <SubmitBar label={t("WS_EXECUTE_DISCONNECTION")} />
-                </Link>
-              ) : null}
+              {(() => {
+                const disconnectionApp = data?.WaterConnection?.[0] || data?.SewerageConnections?.[0];
+                const isDisconnectionPending =
+                  disconnectionApp?.applicationType?.includes("DISCONNECT") &&
+                  disconnectionApp?.applicationStatus?.includes("PENDING_FOR_DISCONNECTION_EXECUTION");
+                if (!isDisconnectionPending) return null;
+
+                const appointment = disconnectionApp?.additionalDetails?.disconnectionAppointment || localAppointment;
+                const isAppointmentScheduled = Boolean(
+                  appointment?.status === "SCHEDULED" || appointment?.isConfirmed
+                );
+
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
+                      <SubmitBar
+                        label={isAppointmentScheduled ? t("Reschedule Disconnection") : t("Schedule Disconnection")}
+                        onSubmit={() => setShowDisconnectionModal(true)}
+                      />
+                      {isAppointmentScheduled ? (
+                        <Link
+                          to={{
+                            pathname: `/digit-ui/citizen/ws/execute-disconnection`,
+                            state: {
+                              applicationData: disconnectionApp,
+                              action: { action: "EXECUTE_DISCONNECTION" },
+                              serviceType: data?.WaterConnection?.[0] ? "WATER" : "SEWERAGE",
+                            },
+                          }}
+                        >
+                          <SubmitBar label={t("WS_EXECUTE_DISCONNECTION")} />
+                        </Link>
+                      ) : (
+                        <SubmitBar label={t("WS_EXECUTE_DISCONNECTION")} disabled={true} />
+                      )}
+                    </div>
+                    {!isAppointmentScheduled && (
+                      <span style={{ fontSize: "13px", color: "#B45309", fontWeight: "500" }}>
+                        {t("Please schedule a disconnection appointment first to enable Execute Disconnection.")}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               {data?.WaterConnection?.[0]?.applicationStatus?.includes("PENDING_FOR_METER_INSTALLATION") ||
                 data?.SewerageConnections?.[0]?.applicationStatus?.includes("PENDING_FOR_METER_INSTALLATION") ||
                 data?.WaterConnection?.[0]?.applicationStatus?.includes("PENDING_FOR_RECONNECTION_EXECUTION") ||
@@ -2829,6 +2924,29 @@ const WSApplicationDetails = () => {
             )}
           </div>
         </Modal>
+      )}
+      {showDisconnectionModal && (data?.WaterConnection?.[0] || data?.SewerageConnections?.[0]) && (
+        <DisconnectionAppointmentModal
+          application={data?.WaterConnection?.[0] || data?.SewerageConnections?.[0]}
+          t={t}
+          onClose={() => setShowDisconnectionModal(false)}
+          onSuccess={(successMsg, savedAppointment) => {
+            setShowDisconnectionModal(false);
+            setLocalAppointment(savedAppointment);
+            setAppointmentToast({ key: "success", message: successMsg });
+            if (typeof revalidate === "function") revalidate();
+          }}
+        />
+      )}
+      {appointmentToast && (
+        <Toast
+          error={appointmentToast.key === "error"}
+          warning={appointmentToast.key === "warning"}
+          success={appointmentToast.key === "success"}
+          label={appointmentToast.message}
+          onClose={() => setAppointmentToast(null)}
+          isDleteBtn={true}
+        />
       )}
     </React.Fragment>
   );
