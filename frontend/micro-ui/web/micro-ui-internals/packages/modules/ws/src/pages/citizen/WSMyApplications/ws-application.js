@@ -6,7 +6,7 @@ import { getAddress } from "../../../utils/index";
 import _ from "lodash";
 import { stringReplaceAll, convertEpochToDate, getServiceTypeDisplay } from "../../../utils";
 
-const WSApplication = ({ application }) => {
+const WSApplication = ({ application, onScheduleDisconnection }) => {
   const history = useHistory();
   const { t } = useTranslation();
   const user = Digit.UserService.getUser();
@@ -98,6 +98,24 @@ const WSApplication = ({ application }) => {
                 search: `?applicationNumber=${encodeURIComponent(application?.applicationNo)}&tenantId=${application?.tenantId || "dl.djb"}&service=${serviceParam}`,
                 state: { applicationData: application },
               });
+            }}
+          />
+        </div>
+      ) : null}
+      {(application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT")) &&
+      application?.applicationStatus === "PENDING_FOR_DISCONNECTION_EXECUTION" ? (
+        <div style={{ marginTop: "10px" }}>
+          <SubmitBar
+            label={
+              application?.additionalDetails?.disconnectionAppointment?.status === "SCHEDULED" ||
+              application?.additionalDetails?.disconnectionAppointment?.isConfirmed
+                ? t("Reschedule Disconnection")
+                : t("Schedule Disconnection")
+            }
+            onSubmit={() => {
+              if (onScheduleDisconnection) {
+                onScheduleDisconnection(application);
+              }
             }}
           />
         </div>
