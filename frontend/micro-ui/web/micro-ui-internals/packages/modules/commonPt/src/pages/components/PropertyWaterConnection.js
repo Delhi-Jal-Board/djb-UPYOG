@@ -1133,13 +1133,15 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
           {categoryTypeRule && (
             <LabelFieldPair key="categoryTypeSelectionRule">
-              <CardLabel style={{ whiteSpace: "normal", wordBreak: "break-word", fontWeight: "bold" }}>
-                <strong>
-                  {categoryTypeRule.question?.toLowerCase().startsWith("question")
+              <FieldLabelWithTooltip
+                label={
+                  categoryTypeRule.question?.toLowerCase().startsWith("question")
                     ? categoryTypeRule.question
-                    : `Question : ${categoryTypeRule.question}`}
-                </strong>
-              </CardLabel>
+                    : `Question : ${categoryTypeRule.question}`
+                }
+                isMandatory={false}
+                infoText={t("WS_CATEGORY_TYPE_QUESTION_INFO_MSG")}
+              />
               <div className="form-field" style={{ display: "flex", alignItems: "center" }}>
                 <RadioButtons
                   t={t}
@@ -1183,18 +1185,16 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                     : "Number of Dwelling Units"
                   : t(rawQ);
               const label = translatedQ.toLowerCase().startsWith("question") ? translatedQ : `Question : ${translatedQ}`;
+              const infoKey = `WS_${rawQ.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[\s-]+/g, "_").toUpperCase()}_INFO_MSG`;
+              const infoText = t(infoKey);
               const isInvalid = !questionAnswers[index]?.answer || String(questionAnswers[index]?.answer).trim() === "";
               return (
                 <LabelFieldPair key={`question_${index}_${rawQ}`}>
-                  <CardLabel style={{ whiteSpace: "normal", wordBreak: "break-word", fontWeight: "bold" }}>
-                    <strong>
-                      {label}
-                      <span className="check-page-link-button" style={{ color: "red" }}>
-                        {" "}
-                        *
-                      </span>
-                    </strong>
-                  </CardLabel>
+                  <FieldLabelWithTooltip
+                    label={label}
+                    isMandatory={true}
+                    infoText={infoText}
+                  />
                   <div className="form-field">
                     <TextInput
                       name={`useDetails.question_${index}`}
@@ -1632,10 +1632,12 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
         <div style={{ padding: "8px 0" }}>
           {/* Mixed Occupancy Question */}
           <div style={{ marginBottom: "20px" }}>
-            <CardLabel style={{ fontWeight: "600", fontSize: "16px", marginBottom: "6px" }}>
-              {t("WS_IS_PROPERTY_USED_FOR_MIXED_OCCUPANCIES") || "Is this property used for mixed occupancies?"}
-              <span style={{ color: "red", marginLeft: "4px" }}>*</span>
-            </CardLabel>
+            <FieldLabelWithTooltip
+              label={t("WS_IS_PROPERTY_USED_FOR_MIXED_OCCUPANCIES") || "Is this property used for mixed occupancies?"}
+              isMandatory={true}
+              infoText={t("WS_IS_MIXED_OCCUPANCY_INFO_MSG")}
+              style={{ fontWeight: "600", fontSize: "16px", marginBottom: "6px" }}
+            />
             <div style={{ fontSize: "13px", color: "#505a5f", marginBottom: "12px" }}>
               {t("WS_MIXED_OCCUPANCIES_INFO_MSG") ||
                 "Does this property include multiple types of usage, such as residential block, medical shop, etc.?"}
@@ -1720,9 +1722,12 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", alignItems: "flex-start" }}>
                     {/* 1. Select Property Type */}
                     <div>
-                      <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-                        {t("WS_PROPERTY_TYPE")} <span style={{ color: "red" }}>*</span>
-                      </div>
+                      <FieldLabelWithTooltip
+                        label={t("WS_PROPERTY_TYPE")}
+                        isMandatory={true}
+                        infoText={t("WS_MIXED_PROPERTY_TYPE_INFO_MSG")}
+                        style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}
+                      />
                       <Dropdown
                         option={allPropertyTypeOptions}
                         optionKey="name"
@@ -1735,9 +1740,12 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
                     {/* 2. Enter Built-up Area */}
                     <div>
-                      <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-                        {t("WS_BUILT_UP_AREA")} <span style={{ color: "red" }}>*</span>
-                      </div>
+                      <FieldLabelWithTooltip
+                        label={t("WS_BUILT_UP_AREA")}
+                        isMandatory={true}
+                        infoText={t("WS_MIXED_BUILT_UP_AREA_INFO_MSG")}
+                        style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}
+                      />
                       <TextInput
                         t={t}
                         type="text"
@@ -1754,9 +1762,12 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
                     {/* 3. Enter Height of the Building */}
                     <div>
-                      <div style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-                        {t("WS_HEIGHT_OF_THE_BUILDING(meters)")} <span style={{ color: "red" }}>*</span>
-                      </div>
+                      <FieldLabelWithTooltip
+                        label={t("WS_HEIGHT_OF_THE_BUILDING(meters)")}
+                        isMandatory={true}
+                        infoText={t("WS_MIXED_HEIGHT_OF_BUILDING_INFO_MSG")}
+                        style={{ fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}
+                      />
                       <TextInput
                         t={t}
                         type="text"
