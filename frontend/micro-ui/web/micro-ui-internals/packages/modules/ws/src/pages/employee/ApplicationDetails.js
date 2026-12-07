@@ -707,10 +707,10 @@ const ApplicationDetails = () => {
               ? t(`GENDER_${transfereeHolder?.gender}`, transfereeHolder?.gender)
               : t("NA"),
           },
-          {
-            title: t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation"),
-            value: getReasonName(reasonChange),
-          },
+          // {
+          //   title: t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation"),
+          //   value: getReasonName(reasonChange),
+          // },
         ],
       };
     }
