@@ -170,6 +170,15 @@ const WSMutationPostVerification = () => {
         return;
       }
 
+      if (foundConn?.additionalDetails?.isOtpVerified !== true) {
+        setIsSearching(false);
+        setToast({
+          key: "error",
+          message: t("This K No. is not applicable for Post Verification. Kindly search another K No."),
+        });
+        return;
+      }
+
       setDetectedServiceType(detectedService);
       setMutationApp(foundConn);
 

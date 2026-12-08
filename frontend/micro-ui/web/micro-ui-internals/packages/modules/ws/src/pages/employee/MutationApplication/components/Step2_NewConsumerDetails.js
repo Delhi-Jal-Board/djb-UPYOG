@@ -102,7 +102,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
 
   const reasonOptions = [
     { code: "SALE_PURCHASE", i18nKey: "Purchase of Property" },
-    { code: "DEVOLUTION_INHERITANCE", i18nKey: "Inheritance" },
+    { code: "DEVOLUTION_INHERITANCE", i18nKey: "Inheritance Will" },
     { code: "OTHER", i18nKey: "Devolution/Other" }
   ];
 

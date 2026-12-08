@@ -3,10 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useHistory } from "react-router-dom";
 import { Card } from "@djb25/digit-ui-react-components";
 import services from "./configs/services.json";
-const LANDING_ASSET_BASE =
-  window?.globalConfigs?.getConfig("LANDING_ASSET_BASE") ||
-  process.env.REACT_APP_LANDING_ASSET_BASE ||
-  "";
 import WaterDropIcon from "./icons/WaterDrop";
 
 const moduleIcons = {
@@ -48,14 +44,11 @@ const ServiceGrid = () => {
             <img
               src={
                 moduleIcons[item.module] ||
-                (item.bannerImage ? `${LANDING_ASSET_BASE}${item.bannerImage}` : "") ||
+                item.bannerImage ||
                 "https://cdn.ksmart.lsgkerala.gov.in/common/webpage/services/property_tax.webp"
               }
               alt={item.module}
               className="service-card-icon"
-              loading="lazy"
-              decoding="async"
-              height="120"
             />
             <div className="service-wave-drop">
               <WaterDropIcon size={22} />

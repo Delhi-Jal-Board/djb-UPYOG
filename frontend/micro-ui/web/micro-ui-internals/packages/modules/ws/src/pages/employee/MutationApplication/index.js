@@ -219,9 +219,17 @@ const MutationApplication = () => {
         const identityDoc = documents.find((d) =>
           ["AADHAAR", "VOTERID", "VOTER_ID", "PAN", "DRIVING_LICENSE", "PASSPORT"].includes(d.documentType?.toUpperCase())
         );
-        const mutationDoc = documents.find(
-          (d) =>
-            d.documentType === "REGISTERED_SALE_DEED" || d.documentType === "SALE_DEED" || d.documentType === "GIFT_DEED" || d.documentType === "WILL"
+        const mutationDoc = documents.find((d) =>
+          [
+            "Purchase of Property Proof",
+            "Inheritance Proof",
+            "Devolution/Other Proof",
+            "Supporting Document",
+            "REGISTERED_SALE_DEED",
+            "SALE_DEED",
+            "GIFT_DEED",
+            "WILL",
+          ].includes(d.documentType)
         );
 
         const reasonOptions = [
@@ -376,8 +384,15 @@ const MutationApplication = () => {
         if (mutDetails.saleDeedDocumentId) {
           convertAppData.additionalDetails.saleDeedDocumentId = mutDetails.saleDeedDocumentId;
           if (!convertAppData.documents) convertAppData.documents = [];
+          const reasonCode = mutDetails.reasonForNameChange?.code || mutDetails.reasonForNameChange;
+          const reasonDocTypeMap = {
+            SALE_PURCHASE: "Purchase of Property Proof",
+            DEVOLUTION_INHERITANCE: "Inheritance Proof",
+            OTHER: "Devolution/Other Proof",
+          };
+          const mutationDocType = reasonDocTypeMap[reasonCode] || "Supporting Document";
           convertAppData.documents.push({
-            documentType: "REGISTERED_SALE_DEED",
+            documentType: mutationDocType,
             fileStoreId: mutDetails.saleDeedDocumentId,
             documentUid: mutDetails.saleDeedDocumentId,
             status: "ACTIVE",
