@@ -4,12 +4,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.tracer.kafka.CustomKafkaTemplate;
 import org.egov.web.notification.sms.consumer.contract.WhatsAppRequest;
+import org.egov.web.notification.sms.models.NotificationChannel;
+import org.egov.web.notification.sms.models.NotificationResponse;
+import org.egov.web.notification.sms.models.NotificationStatus;
 import org.egov.web.notification.sms.models.RequestContext;
+import org.egov.web.notification.sms.models.Sms;
+import org.egov.web.notification.sms.service.NotificationDispatcherService;
 import org.egov.web.notification.sms.service.WhatsAppService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.HashMap;
 import java.util.UUID;
@@ -24,26 +30,69 @@ public class WhatsAppNotificationListener {
     @Autowired
     private WhatsAppService whatsAppService;
 
+    @Autowired(required = false)
+    private NotificationDispatcherService notificationDispatcherService;
+
+    @Autowired(required = false)
+    private CustomKafkaTemplate<String, WhatsAppRequest> kafkaTemplate;
+
     @Value("${whatsapp.enabled:false}")
     private Boolean whatsappEnabled;
 
-    @KafkaListener(topics = "${kafka.topics.notification.whatsapp.name}", concurrency = "10")
+    @Value("${kafka.topics.expiry.sms:}")
+    private String expiredTopic;
+
+    @Value("${kafka.topics.error.sms:}")
+    private String errorTopic;
+
+    @KafkaListener(
+            id = "whatsapp-notification-listener",
+            topics = "${kafka.topics.notification.whatsapp.name}",
+            concurrency = "${kafka.listener.whatsapp.concurrency:10}"
+    )
     public void process(HashMap<String, Object> consumerRecord) {
         RequestContext.setId(UUID.randomUUID().toString());
         WhatsAppRequest request = null;
         try {
-            if (!whatsappEnabled) {
+            request = objectMapper.convertValue(consumerRecord, WhatsAppRequest.class);
+            if (request.getChannel() == null) {
+                request.setChannel(NotificationChannel.WHATSAPP);
+            }
+
+            if (!Boolean.TRUE.equals(whatsappEnabled) && request.getChannel() == NotificationChannel.WHATSAPP) {
                 log.info("WhatsApp service is disabled. Set whatsapp.enabled=true to enable it.");
                 return;
             }
-            
-            request = objectMapper.convertValue(consumerRecord, WhatsAppRequest.class);
-            log.info("Received WhatsApp request for mobile {}, template {}", request.getMobileNumber(), request.getTemplateName());
-            
-            whatsAppService.sendWhatsAppTemplate(request);
 
+            log.info("Received WhatsApp request for mobile {}, template {}, channel {}",
+                    request.getMobileNumber(),
+                    request.getTemplateName() != null ? request.getTemplateName() : request.getTemplateKey(),
+                    request.getChannel());
+
+            Sms sms = request.toDomain();
+            if (sms.isExpired()) {
+                log.info("WhatsApp notification expired for mobile {} (expiryTime={})",
+                        request.getMobileNumber(), request.getExpiryTime());
+                if (kafkaTemplate != null && !StringUtils.isEmpty(expiredTopic)) {
+                    kafkaTemplate.send(expiredTopic, request);
+                }
+                return;
+            }
+
+            if (notificationDispatcherService != null) {
+                NotificationResponse response = notificationDispatcherService.dispatch(sms);
+                if (response.getOverallStatus() == NotificationStatus.FAILED
+                        && kafkaTemplate != null && !StringUtils.isEmpty(errorTopic)) {
+                    kafkaTemplate.send(errorTopic, request);
+                }
+            } else {
+                whatsAppService.sendWhatsAppTemplate(request);
+            }
         } catch (Exception ex) {
             log.error("WhatsApp template processing failed", ex);
+            if (kafkaTemplate != null && !StringUtils.isEmpty(errorTopic) && request != null) {
+                kafkaTemplate.send(errorTopic, request);
+            }
         }
     }
 }
