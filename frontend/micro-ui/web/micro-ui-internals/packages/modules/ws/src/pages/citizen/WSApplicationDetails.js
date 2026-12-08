@@ -2301,7 +2301,7 @@ const WSApplicationDetails = () => {
                           : "Metered"
                       }
                     />
-                    <Row
+                    {/* <Row
                       label={t("WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY")}
                       text={
                         (() => {
@@ -2316,7 +2316,7 @@ const WSApplicationDetails = () => {
                             : (t("WS_PLUMBER_SELF") && t("WS_PLUMBER_SELF") !== "WS_PLUMBER_SELF" ? t("WS_PLUMBER_SELF") : "Self");
                         })()
                       }
-                    />
+                    /> */}
                     {(() => {
                       const pPref = connData?.additionalDetails?.detailsProvidedBy || connData?.additionalDetails?.plumberProvidedBy;
                       const isUlb =

@@ -1766,12 +1766,12 @@ export const WSSearch = {
         plumberDetails:
           wsDataDetails?.additionalDetails?.detailsProvidedBy === "ULB"
             ? [
-              {
-                title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
-                value: wsDataDetails?.additionalDetails?.detailsProvidedBy
-                  ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
-                  : t("NA"),
-              },
+              // {
+              //   title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
+              //   value: wsDataDetails?.additionalDetails?.detailsProvidedBy
+              //     ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
+              //     : t("NA"),
+              // },
               { title: "WS_ADDN_DETAILS_PLUMBER_LICENCE_NO_LABEL", value: wsDataDetails?.plumberInfo?.[0]?.licenseNo || t("NA") },
               { title: "WS_ADDN_DETAILS_PLUMBER_NAME_LABEL", value: wsDataDetails?.plumberInfo?.[0]?.name || t("NA") },
               {
@@ -1797,12 +1797,12 @@ export const WSSearch = {
               },
             ]
             : [
-              {
-                title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
-                value: wsDataDetails?.additionalDetails?.detailsProvidedBy
-                  ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
-                  : t("NA"),
-              },
+              // {
+              //   title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
+              //   value: wsDataDetails?.additionalDetails?.detailsProvidedBy
+              //     ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
+              //     : t("NA"),
+              // },
             ],
         roadCuttingDetails: wsDataDetails?.roadCuttingInfo
           ? wsDataDetails?.roadCuttingInfo
@@ -2185,12 +2185,12 @@ export const WSSearch = {
               : wsDataDetails?.connectionType
             : "Metered",
         },
-        {
-          title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
-          value: isULBPlumber
-            ? (t("WS_PLUMBER_DJB") && t("WS_PLUMBER_DJB") !== "WS_PLUMBER_DJB" ? t("WS_PLUMBER_DJB") : "Delhi Jal Board")
-            : (t("WS_PLUMBER_SELF") && t("WS_PLUMBER_SELF") !== "WS_PLUMBER_SELF" ? t("WS_PLUMBER_SELF") : "Self"),
-        },
+        // {
+        //   title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
+        //   value: isULBPlumber
+        //     ? (t("WS_PLUMBER_DJB") && t("WS_PLUMBER_DJB") !== "WS_PLUMBER_DJB" ? t("WS_PLUMBER_DJB") : "Delhi Jal Board")
+        //     : (t("WS_PLUMBER_SELF") && t("WS_PLUMBER_SELF") !== "WS_PLUMBER_SELF" ? t("WS_PLUMBER_SELF") : "Self"),
+        // },
         ...(isSelfPlumber
           ? [
               {
@@ -4478,12 +4478,12 @@ export const WSSearch = {
       values:
         wsDataDetails?.additionalDetails?.detailsProvidedBy === "ULB"
           ? [
-            {
-              title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
-              value: wsDataDetails?.additionalDetails?.detailsProvidedBy
-                ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
-                : t("NA"),
-            },
+            // {
+            //   title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
+            //   value: wsDataDetails?.additionalDetails?.detailsProvidedBy
+            //     ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
+            //     : t("NA"),
+            // },
             { title: "WS_ADDN_DETAILS_PLUMBER_LICENCE_NO_LABEL", value: wsDataDetails?.plumberInfo?.[0]?.licenseNo || t("NA") },
             { title: "WS_ADDN_DETAILS_PLUMBER_NAME_LABEL", value: wsDataDetails?.plumberInfo?.[0]?.name || t("NA") },
             {
@@ -4508,12 +4508,12 @@ export const WSSearch = {
             },
           ]
           : [
-            {
-              title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
-              value: wsDataDetails?.additionalDetails?.detailsProvidedBy
-                ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
-                : t("NA"),
-            },
+            // {
+            //   title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
+            //   value: wsDataDetails?.additionalDetails?.detailsProvidedBy
+            //     ? t(`WS_PLUMBER_${wsDataDetails?.additionalDetails?.detailsProvidedBy?.toUpperCase()}`)
+            //     : t("NA"),
+            // },
           ],
     };
 
