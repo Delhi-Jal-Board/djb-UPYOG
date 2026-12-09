@@ -980,33 +980,14 @@ const WSApplicationDetails = () => {
                         text={formatTimeSlot(appt.slotStartEpoch, appt.slotEndEpoch)}
                         textStyle={{ wordBreak: "break-word" }}
                       />
-                      {isDisconnectionApp ? (
-                        <React.Fragment>
-                          {appt.plumberName && (
-                            <Row label={t("Plumber Name")} text={appt.plumberName} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                          {appt.licenseNumber && (
-                            <Row label={t("Plumber License Number")} text={appt.licenseNumber} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                          {appt.mobileNumber && (
-                            <Row label={t("Plumber Mobile Number")} text={appt.mobileNumber} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                          {appt.whatsappNumber && (
-                            <Row label={t("Plumber WhatsApp Number")} text={appt.whatsappNumber} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                        </React.Fragment>
-                      ) : (
-                        <React.Fragment>
-                          {appt.zroName && (
-                            <Row label={t("ZRO Name")} text={appt.zroName} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                          {appt.zroMobileNumber && (
-                            <Row label={t("ZRO Mobile Number")} text={appt.zroMobileNumber} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                          {appt.zone && (
-                            <Row label={t("Zone")} text={appt.zone} textStyle={{ wordBreak: "break-word" }} />
-                          )}
-                        </React.Fragment>
+                      {appt.zroName && (
+                        <Row label={t("ZRO Name")} text={appt.zroName} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                      {appt.zroMobileNumber && (
+                        <Row label={t("ZRO Mobile Number")} text={appt.zroMobileNumber} textStyle={{ wordBreak: "break-word" }} />
+                      )}
+                      {appt.zone && (
+                        <Row label={t("Zone")} text={appt.zone} textStyle={{ wordBreak: "break-word" }} />
                       )}
                       {appt.remarks && (
                         <Row label={t("Additional Remarks")} text={appt.remarks} textStyle={{ wordBreak: "break-word" }} />
@@ -2879,29 +2860,22 @@ const WSApplicationDetails = () => {
                     <div style={{ fontSize: "13px", color: "#047857" }}>
                       <strong>{t("Date")}:</strong> {dateText} &nbsp;|&nbsp; <strong>{t("Time Slot")}:</strong> {slotText}
                     </div>
-                    {isDisconnectionApp
-                      ? appt.plumberName && (
-                          <div style={{ fontSize: "12px", color: "#065F46" }}>
-                            <strong>{t("Plumber")}:</strong> {appt.plumberName}
-                            {appt.mobileNumber ? ` (${appt.mobileNumber})` : ""}
-                          </div>
-                        )
-                      : (appt.zroName || appt.zone) && (
-                          <div style={{ fontSize: "12px", color: "#065F46" }}>
-                            {appt.zroName && (
-                              <span>
-                                <strong>{t("ZRO")}:</strong> {appt.zroName}
-                                {appt.zroMobileNumber ? ` (${appt.zroMobileNumber})` : ""}
-                              </span>
-                            )}
-                            {appt.zroName && appt.zone ? " | " : ""}
-                            {appt.zone && (
-                              <span>
-                                <strong>{t("Zone")}:</strong> {appt.zone}
-                              </span>
-                            )}
-                          </div>
+                    {(appt.zroName || appt.zone) && (
+                      <div style={{ fontSize: "12px", color: "#065F46" }}>
+                        {appt.zroName && (
+                          <span>
+                            <strong>{t("ZRO")}:</strong> {appt.zroName}
+                            {appt.zroMobileNumber ? ` (${appt.zroMobileNumber})` : ""}
+                          </span>
                         )}
+                        {appt.zroName && appt.zone ? " | " : ""}
+                        {appt.zone && (
+                          <span>
+                            <strong>{t("Zone")}:</strong> {appt.zone}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })()}
