@@ -124,14 +124,14 @@ const FSMCard = () => {
       label: t("ES_FSM_ADD_NEW_BUTTON"),
       link: `/digit-ui/employee/fsm/fstp-add-vehicle`,
     },
-    canViewReports && {
-      label: t("ES_TITLE_REPORTS"),
-      link: `/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMDailyDesludingReport`,
-    },
-    canViewFstpReports && {
-      label: t("ES_FSM_VIEW_REPORTS_BUTTON"),
-      link: `/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMFSTPPlantWithVehicleLogReport`,
-    },
+    // canViewReports && {
+    //   label: t("ES_TITLE_REPORTS"),
+    //   link: `/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMDailyDesludingReport`,
+    // },
+    // canViewFstpReports && {
+    //   label: t("ES_FSM_VIEW_REPORTS_BUTTON"),
+    //   link: `/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMFSTPPlantWithVehicleLogReport`,
+    // },
   ].filter(Boolean);
 
   if (allFSMLinks.length === 0) {
@@ -140,25 +140,25 @@ const FSMCard = () => {
 
   const kpis = canViewInbox
     ? [
-        {
-          count: total,
-          label: t("TOTAL_FSM"),
-          link: `/digit-ui/employee/fsm/inbox`,
-        },
-        {
-          label: t("TOTAL_NEARING_SLA"),
-          link: `/digit-ui/employee/fsm/inbox`,
-        },
-      ]
+      {
+        count: total,
+        label: t("TOTAL_FSM"),
+        link: `/digit-ui/employee/fsm/inbox`,
+      },
+      {
+        label: t("TOTAL_NEARING_SLA"),
+        link: `/digit-ui/employee/fsm/inbox`,
+      },
+    ]
     : isFstpOperator
-    ? [
+      ? [
         {
           count: info?.[t("ES_READY_FOR_DISPOSAL")] || "-",
           label: t("ES_TITLE_VEHICLE_LOG"),
           link: `/digit-ui/employee/fsm/fstp-inbox`,
         },
       ]
-    : [];
+      : [];
 
   const propsForModuleCard = {
     Icon: <ShippingTruck />,
