@@ -230,6 +230,9 @@ export const WSSearch = {
     //   wsData[0].additionalDetails = data;
     // }
 
+    // Set dedicated disconnection business service for disconnection flow; retain existing logic for other services
+    const isDisconnection = Boolean(wsData?.[0]?.applicationType?.includes("DISCONNECT"));
+
     const data = {
       CalculationCriteria:
         serviceType == "WATER"
@@ -248,11 +251,10 @@ export const WSSearch = {
             },
           ],
       isconnectionCalculation: false,
+      isDisconnectionRequest: isDisconnection,
     };
 
     tenantId = wsData?.[0]?.tenantId ? wsData?.[0]?.tenantId : tenantId;
-    // Set dedicated disconnection business service for disconnection flow; retain existing logic for other services
-    const isDisconnection = wsData?.[0]?.applicationType?.includes("DISCONNECT");
     const isMutationApplication = Boolean(
       wsData?.[0]?.applicationType?.includes("MUTATION") ||
       wsData?.[0]?.applicationStatus?.includes("MUTATION") ||
