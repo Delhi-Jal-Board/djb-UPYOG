@@ -17,11 +17,19 @@ const RatingCard = ({ config, onSelect, t }) => {
   const { register, watch, handleSubmit } = useForm();
   const [comments, setComments] = useState("");
   const [rating, setRating] = useState(0);
+  const [checkedValues, setCheckedValues] = useState({});
   // const [textInput, setTextInput] = useState(0);
 
   const onSubmit = (data) => {
-    data.rating = rating;
-    onSelect(data);
+    onSelect({ ...data, ...checkedValues, rating });
+  };
+
+  const handleCheckboxChange = (fieldKey, value) => {
+    setCheckedValues((prev) => {
+      const current = prev[fieldKey] || [];
+      const updated = current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
+      return { ...prev, [fieldKey]: updated };
+    });
   };
 
   const feedback = (e, ref, index) => {
@@ -31,47 +39,70 @@ const RatingCard = ({ config, onSelect, t }) => {
   const segments = config.inputs?.map((input, index) => {
     if (input.type === "rate") {
       return (
-        <React.Fragment key={index}>
-          <CardLabel>{t(input.label)}</CardLabel>
+        <div key={index} style={{ marginBottom: "20px" }}>
+          <CardLabel style={{ marginBottom: "8px", fontWeight: "600" }}>{t(input.label)}</CardLabel>
           {input?.error}
-          <Rating currentRating={rating} maxRating={input.maxRating} onFeedback={(e, ref, i) => feedback(e, ref, i)} />
-        </React.Fragment>
+          <Rating
+            currentRating={rating}
+            maxRating={input.maxRating}
+            starStyles={{ cursor: "pointer" }}
+            onFeedback={(e, ref, i) => feedback(e, ref, i)}
+          />
+        </div>
       );
     }
 
     if (input.type === "checkbox") {
+      const fieldKey = input.name || input.label;
+      const selectedList = checkedValues[fieldKey] || [];
       return (
-        <React.Fragment key={index}>
-          <CardLabel>{t(input.label)}</CardLabel>
+        <div key={index} style={{ marginBottom: "20px" }}>
+          <CardLabel style={{ marginBottom: "8px", fontWeight: "600" }}>{t(input.label)}</CardLabel>
           {input?.error}
           {input.checkLabels &&
-            input.checkLabels.map((label, index) => <CheckBox style={{ marginBottom: "16px", paddingTop:"10px" }} key={index} name={input.label} label={t(label)} value={label} inputRef={register} />)}
-        </React.Fragment>
+            input.checkLabels.map((label, idx) => (
+              <CheckBox
+                style={{ marginBottom: "10px", paddingTop: "6px" }}
+                key={idx}
+                name={fieldKey}
+                label={t(label)}
+                value={label}
+                checked={selectedList.includes(label)}
+                onChange={() => handleCheckboxChange(fieldKey, label)}
+              />
+            ))}
+        </div>
       );
     }
 
     if (input.type === "radio") {
       return (
-        <React.Fragment key={index}>
-          <CardLabel>{t(input.label)}</CardLabel>
+        <div key={index} style={{ marginBottom: "20px" }}>
+          <CardLabel style={{ marginBottom: "8px", fontWeight: "600" }}>{t(input.label)}</CardLabel>
           <RadioButtons options={input.checkLabels} onSelect={input.onSelect} selectedOption={input.selectedOption} t={t} />
-        </React.Fragment>
+        </div>
       );
     }
 
     if (input.type === "textarea") {
       return (
-        <React.Fragment key={index}>
-          <CardLabel>{t(input.label)}</CardLabel>
-          <TextArea name={input.name} value={comments} onChange={(e) => setComments(e.target.value)} inputRef={register}></TextArea>
-        </React.Fragment>
+        <div key={index} style={{ marginBottom: "20px" }}>
+          <CardLabel style={{ marginBottom: "8px", fontWeight: "600" }}>{t(input.label)}</CardLabel>
+          <TextArea
+            name={input.name}
+            value={comments}
+            style={{ width: "100%", minHeight: "96px" }}
+            onChange={(e) => setComments(e.target.value)}
+            inputRef={register}
+          />
+        </div>
       );
     }
 
     if (input.type === "dropDown") {
       return (
-        <React.Fragment key={index}>
-          <CardLabel>{t(input.label)}</CardLabel>
+        <div key={index} style={{ marginBottom: "20px" }}>
+          <CardLabel style={{ marginBottom: "8px", fontWeight: "600" }}>{t(input.label)}</CardLabel>
           <Dropdown
             option={input.checkLabels}
             optionKey="i18nKey"
@@ -80,27 +111,20 @@ const RatingCard = ({ config, onSelect, t }) => {
             select={input.onSelect}
             t={t}
             disable={false}
-            autoFocus={false} />
-        </React.Fragment>
+            autoFocus={false}
+          />
+        </div>
       );
-      
     }
-    /*if (input.type === "text") {
-      return (
-        <React.Fragment key={index}>
-          <CardLabel>{t(input.label)}</CardLabel>
-          <TextInput name={input.name} value={textInput} onChange={(e) => setTextInput(e.target.value)}></TextInput>
-        </React.Fragment>
-      );
-      
-    } */
   });
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Card>
-        <CardHeader>{t(config.texts.header)}</CardHeader>
+      <Card style={{ padding: "24px" }}>
+        <CardHeader style={{ marginBottom: "20px" }}>{t(config.texts.header)}</CardHeader>
         {segments}
-        <SubmitBar label={t(config.texts.submitBarLabel)} submit={true} />
+        <div style={{ marginTop: "16px" }}>
+          <SubmitBar label={t(config.texts.submitBarLabel)} submit={true} />
+        </div>
       </Card>
     </form>
   );
