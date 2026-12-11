@@ -1836,6 +1836,36 @@ const WSApplicationDetails = () => {
                           .replace(/\b\w/g, (c) => c.toUpperCase());
                   return <Row key={`question_${idx}`} label={displayLabel} text={`${t(checkForNA(aText))}`} />;
                 })}
+                {(() => {
+                  const isInfraPaid =
+                    propertyAdditionalDetails?.isInfraChargesPaid ||
+                    PTData?.Properties?.[0]?.additionalDetails?.isInfraChargesPaid ||
+                    useDetails?.isInfraChargesPaid ||
+                    applicationData?.additionalDetails?.isInfraChargesPaid ||
+                    applicationData?.property?.additionalDetails?.isInfraChargesPaid;
+                  const isPrevConn =
+                    propertyAdditionalDetails?.isPreviousWaterConnectionExist ||
+                    PTData?.Properties?.[0]?.additionalDetails?.isPreviousWaterConnectionExist ||
+                    useDetails?.isPreviousWaterConnectionExist ||
+                    applicationData?.additionalDetails?.isPreviousWaterConnectionExist ||
+                    applicationData?.property?.additionalDetails?.isPreviousWaterConnectionExist;
+                  return (
+                    <React.Fragment>
+                      {isInfraPaid && (
+                        <Row
+                          label={t("WS_INFRA_CHARGES_PREVIOUSLY_PAID")}
+                          text={isInfraPaid === "YES" ? t("CS_COMMON_YES") || "Yes" : t("CS_COMMON_NO") || "No"}
+                        />
+                      )}
+                      {isInfraPaid === "NO" && isPrevConn && (
+                        <Row
+                          label={t("WS_PREVIOUS_WATER_CONNECTION_EXIST")}
+                          text={isPrevConn === "YES" ? t("CS_COMMON_YES") || "Yes" : t("CS_COMMON_NO") || "No"}
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })()}
               </StatusTable>
 
               {/* Mixed Occupancy Details Table - Only shown for Institutional property when mixed occupancy rows exist */}
