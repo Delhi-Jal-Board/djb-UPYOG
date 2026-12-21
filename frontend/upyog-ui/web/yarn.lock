@@ -1331,6 +1331,7 @@ __metadata:
     "@tanstack/react-query": "npm:^5"
     keycloak-js: "npm:^26.2.5"
     react-google-recaptcha: "npm:^3.1.0"
+    react-redux: "npm:^9.0.0"
     react-tooltip: "npm:4.1.2"
     redux: "npm:4.1.2"
     redux-thunk: "npm:2.4.1"
@@ -1339,7 +1340,6 @@ __metadata:
     react: 19.2.0
     react-dom: 19.2.0
     react-i18next: 14.0.0
-    react-redux: ^9.0.0
     react-router-dom: ^6.23.0
   languageName: unknown
   linkType: soft
