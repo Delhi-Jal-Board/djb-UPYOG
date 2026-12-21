@@ -1172,6 +1172,7 @@ __metadata:
     html2canvas: "npm:1.4.1"
     i18next-react-postprocessor: "npm:3.0.7"
     jspdf: "npm:2.5.1"
+    lodash: "npm:4.17.21"
     pdfmake: "npm:0.2.12"
     react-i18next: "npm:^14.0.0"
     redux: "npm:4.1.2"
