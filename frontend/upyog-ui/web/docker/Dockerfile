@@ -29,9 +29,28 @@ RUN corepack enable \
 # Verify workspace discovery
 RUN yarn workspaces list
 
+
+
+
+
+RUN echo "========== BUILD ENVIRONMENT ==========" && \
+    cat /etc/os-release && \
+    echo "NODE VERSION:" && node -v && \
+    echo "NODE PATH:" && which node && \
+    echo "YARN VERSION:" && yarn -v && \
+    echo "YARN PATH:" && which yarn && \
+    echo "PACKAGE MANAGER:" && node -p "require('./package.json').packageManager" && \
+    echo "NODE ENGINE:" && node -p "require('./package.json').engines.node"
+
+RUN yarn install --immutable --inline-builds
+
+
+
+
+
 # Install dependencies and build
-RUN yarn install --immutable \
-    && yarn build
+#RUN yarn install --immutable \
+#    && yarn build
 
 
 # ==========================================
