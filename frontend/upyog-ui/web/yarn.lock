@@ -1170,6 +1170,7 @@ __metadata:
     date-fns: "npm:2.28.0"
     dom-to-image: "npm:2.6.0"
     html2canvas: "npm:1.4.1"
+    i18next-react-postprocessor: "npm:3.0.7"
     jspdf: "npm:2.5.1"
     pdfmake: "npm:0.2.12"
     react-i18next: "npm:^14.0.0"
@@ -1179,7 +1180,6 @@ __metadata:
   peerDependencies:
     "@tanstack/react-query": ^5.0.0
     i18next: ^23.16.0
-    i18next-react-postprocessor: 3.0.7
     react: 19.2.0
     react-dom: 19.2.0
     react-redux: ^9.0.0
