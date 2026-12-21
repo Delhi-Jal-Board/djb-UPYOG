@@ -11,7 +11,7 @@
 
     p:only-child {
       font-weight: bold;
-      font-size: 24px;
+      font-size: 1.5rem;
     }
 
     div {
@@ -19,11 +19,88 @@
 
       p:not(:first-child) {
         font-weight: bold;
-        font-size: 24px;
+        font-size: 1.5rem;
       }
     }
   }
 }
-.summary-card-margin{
-  margin:0 24px 20px 0px !important;
+.summary-card-margin {
+  margin: 0 24px 20px 0px !important;
+}
+
+.summary-card {
+  background-color: #fff;
+  border-radius: 6px;
+  padding: 10px 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  flex: 1 1 0%;
+  min-width: 110px;
+
+  border: 1px solid #e2e8f0;
+
+  cursor: pointer;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  transition: all 0.2s ease-in-out;
+
+  /* Tooltip anchor */
+  position: relative;
+
+  .summary-card-label {
+    font-size: 0.6875rem;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .summary-card-count {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-top: 12px;
+  }
+
+  /* ── Tooltip ── */
+  &[data-tooltip]::after {
+    content: attr(data-tooltip);
+
+    /* Positioning */
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+
+    /* Look */
+    background-color: #1e293b;
+    color: #f1f5f9;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    letter-spacing: 0.2px;
+    pointer-events: none;
+    z-index: 9999;
+
+    /* Hidden by default */
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+    transform: translateX(-50%) translateY(4px);
+  }
+
+  &[data-tooltip]:hover::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+  }
 }

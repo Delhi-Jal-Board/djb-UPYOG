@@ -1,11 +1,11 @@
-import { Header, DownloadIcon, MultiLink,Toast } from "@egovernments/digit-ui-react-components";
+import { Header, DownloadIcon, MultiLink, Toast } from "@djb25/digit-ui-react-components";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DesktopInbox from "../../../components/inbox/BillsDesktopInbox";
 import MobileInbox from "../../../components/inbox/BillsMobileInbox";
 
 const GroupBillInbox = ({ parentRoute, initialStates = {}, businessService, filterComponent, isInbox, keys }) => {
-  const [showToast,setShowToast] = useState(null)
+  const [showToast, setShowToast] = useState(null);
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [enableSarch, setEnableSearch] = useState(() => (isInbox ? {} : { enabled: false }));
 
@@ -24,7 +24,14 @@ const GroupBillInbox = ({ parentRoute, initialStates = {}, businessService, filt
     ? { limit: 100, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = Digit.Hooks.useBillSearch({
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = Digit.Hooks.useBillSearch({
     tenantId,
     filters: { ...searchParams, businessService, ...paginationParams, sortParams, billActive: "ACTIVE" },
     config: {},
@@ -103,7 +110,7 @@ const GroupBillInbox = ({ parentRoute, initialStates = {}, businessService, filt
   };
 
   const GetLogo = () => (
-    <button onClick={handleMergeAndDownload} style={{ margin: "0 0 0 0", verticalAlign: "middle" }} disabled={!data || data?.Bills?.length === 0}>
+    <button onClick={handleMergeAndDownload} className="bills-index-action-btn" disabled={!data || data?.Bills?.length === 0}>
       <div className="header">
         <span className="logo">
           <DownloadIcon />
@@ -134,46 +141,55 @@ const GroupBillInbox = ({ parentRoute, initialStates = {}, businessService, filt
   //   filters,
   //   config:{}
   // })
-  
+
   const startWSBillDownloadJob = async (isConsolidated) => {
-    const result = await Digit.WSService.wnsGroupBill({ key: "ws-bill", tenantId, locality: searchParams?.locality?.[0]?.code, isConsolidated, bussinessService: searchParams?.businesService });
+    const result = await Digit.WSService.wnsGroupBill({
+      key: "ws-bill",
+      tenantId,
+      locality: searchParams?.locality?.[0]?.code,
+      isConsolidated,
+      bussinessService: searchParams?.businesService,
+    });
     setShowToast({
-      label: `${t("GRP_JOB_INITIATED_STATUS")} ${result?.jobId}`
-    })
+      label: `${t("GRP_JOB_INITIATED_STATUS")} ${result?.jobId}`,
+    });
   };
-  const [showOptions, setShowOptions] = useState(false)
-  
-  const dowloadOptions = searchParams?.businesService === "WS" ? [
-    {
-      order: 1,
-      label: t("ABG_WATER_BILLS"),
-      onClick: () => startWSBillDownloadJob(false),
-    },
-    {
-      order: 2,
-      label: t("ABG_WATER_SEWERAGE_BILLS"),
-      onClick: () => startWSBillDownloadJob(true),
-    }
+  const [showOptions, setShowOptions] = useState(false);
 
-  ] : searchParams?.businesService === "SW" ? [
-    {
-      order: 1,
-      label: t("ABG_SEWERAGE_BILLS"),
-      onClick: () => startWSBillDownloadJob(false),
-    },
-    {
-      order: 2,
-      label: t("ABG_WATER_SEWERAGE_BILLS"),
-      onClick: () => startWSBillDownloadJob(true),
-    }
-  ] : [
-    {
-      order: 1,
-      label: t("BILLS_MERGE_AND_DOWNLOAD"),
-      onclick: handleMergeAndDownload
-    }
-  ];
-
+  const dowloadOptions =
+    searchParams?.businesService === "WS"
+      ? [
+          {
+            order: 1,
+            label: t("ABG_WATER_BILLS"),
+            onClick: () => startWSBillDownloadJob(false),
+          },
+          {
+            order: 2,
+            label: t("ABG_WATER_SEWERAGE_BILLS"),
+            onClick: () => startWSBillDownloadJob(true),
+          },
+        ]
+      : searchParams?.businesService === "SW"
+        ? [
+            {
+              order: 1,
+              label: t("ABG_SEWERAGE_BILLS"),
+              onClick: () => startWSBillDownloadJob(false),
+            },
+            {
+              order: 2,
+              label: t("ABG_WATER_SEWERAGE_BILLS"),
+              onClick: () => startWSBillDownloadJob(true),
+            },
+          ]
+        : [
+            {
+              order: 1,
+              label: t("BILLS_MERGE_AND_DOWNLOAD"),
+              onclick: handleMergeAndDownload,
+            },
+          ];
 
   if (isMobile) {
     return (
@@ -233,7 +249,7 @@ const GroupBillInbox = ({ parentRoute, initialStates = {}, businessService, filt
           totalRecords={totalRecords}
           filterComponent={filterComponent}
         />
-        {showToast && <Toast label={showToast?.label} onClose={()=> setShowToast(null)} />}
+        {showToast && <Toast label={showToast?.label} onClose={() => setShowToast(null)} />}
       </div>
     );
   }

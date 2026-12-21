@@ -9,10 +9,10 @@ import {
   SubmitBar,
   EditIcon,
   GenericFileIcon,
-} from "@nudmcdgnpm/digit-ui-react-components";
+} from "@djb25/digit-ui-react-components";
 import React, { useState, Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { checkForNA } from "../../../utils";
 import { convertTo12HourFormat, formatDate, APPLICATION_PATH } from "../../../utils";
 
@@ -22,9 +22,9 @@ In Parent Component,  we are passing the data as a props coming through params (
 
 const ActionButton = ({ jumpTo }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   function routeTo() {
-    history.push(jumpTo);
+    navigate(jumpTo);
   }
   return (
     <LinkButton
@@ -35,46 +35,59 @@ const ActionButton = ({ jumpTo }) => {
   );
 };
 // this is file open service
-  const openFilePDF = (fileId) => {
-    Digit.UploadServices.Filefetch([fileId], Digit.ULBService.getStateId()).then((res) => {
-  
+const openFilePDF = (fileId) => {
+  Digit.UploadServices.Filefetch([fileId], Digit.ULBService.getStateId())
+    .then((res) => {
       // Extract the concatenated URL string
       const concatenatedUrls = res?.data?.fileStoreIds?.[0]?.url;
-  
+
       if (concatenatedUrls) {
         // Split the string by commas to get individual URLs
-        const urlArray = concatenatedUrls.split(',');
-  
+        const urlArray = concatenatedUrls.split(",");
+
         // Pick the first URL (or any other logic to decide which URL to open)
         const fileUrl = urlArray[0];
-  
+
         if (fileUrl) {
-          window.open(fileUrl, '_blank'); // Open the file in a new tab
+          window.open(fileUrl, "_blank"); // Open the file in a new tab
         } else {
-          console.error('No valid URL found to open!');
+          console.error("No valid URL found to open!");
         }
       } else {
-        console.error('URL is missing in the response!');
+        console.error("URL is missing in the response!");
       }
-    }).catch((error) => {
-      console.error('Error fetching file:', error);
+    })
+    .catch((error) => {
+      console.error("Error fetching file:", error);
     });
-  };
+};
 
 const WTCheckPage = ({ onSubmit, value = {} }) => {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const { owner, requestDetails, address, serviceType, toiletRequestDetails, treePruningRequestDetails } = value;
   const [agree, setAgree] = useState(false);
   const immediateRequired = requestDetails?.extraCharge ? "YES" : "NO";
+  const [fileUrl, setFileUrl] = useState(null);
+
+  const baseUrl = pathname.includes("citizen") ? `${APPLICATION_PATH}/citizen/wt/request-service` : `${APPLICATION_PATH}/employee/wt/request-service`;
 
   const setdeclarationhandler = () => {
     setAgree(!agree);
   };
 
+  React.useEffect(() => {
+    if (requestDetails?.fileStoreId) {
+      Digit.UploadServices.Filefetch([requestDetails?.fileStoreId], Digit.ULBService.getStateId()).then((res) => {
+        const url = res?.data?.fileStoreIds?.[0]?.url?.split(",")[0];
+        setFileUrl(url);
+      });
+    }
+  }, [requestDetails?.fileStoreId]);
 
   return (
     <React.Fragment>
-      <Card>
+      <Card className="overflow-y-scroll">
         <CardHeader>{t("WT_SUMMARY_PAGE")}</CardHeader>
         <div>
           <CardSubHeader>{t("ES_TITILE_OWNER_DETAILS")}</CardSubHeader>
@@ -82,7 +95,7 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
             <Row
               label={t("COMMON_APPLICANT_NAME")}
               text={`${t(checkForNA(owner?.applicantName))}`}
-              actionButton={<ActionButton jumpTo={`${APPLICATION_PATH}/citizen/wt/request-service/applicant-details`} />}
+              actionButton={<ActionButton jumpTo={`${baseUrl}/applicant-details`} />}
             />
             <Row label={t("COMMON_MOBILE_NUMBER")} text={`${t(checkForNA(owner?.mobileNumber))}`} />
             <Row label={t("COMMON_ALT_MOBILE_NUMBER")} text={`${t(checkForNA(owner?.alternateNumber))}`} />
@@ -94,7 +107,7 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
             <Row
               label={t("HOUSE_NO")}
               text={`${t(checkForNA(address?.houseNo))}`}
-              actionButton={<ActionButton jumpTo={`${APPLICATION_PATH}/citizen/wt/request-service/address-details`} />}
+              actionButton={<ActionButton jumpTo={`${baseUrl}/address-details`} />}
             />
             <Row label={t("ADDRESS_LINE1")} text={`${t(checkForNA(address?.addressLine1))}`} />
             <Row label={t("ADDRESS_LINE2")} text={`${t(checkForNA(address?.addressLine2))}`} />
@@ -111,7 +124,7 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
                 <Row
                   label={t("WT_TANKER_TYPE")}
                   text={`${t(checkForNA(requestDetails?.tankerType?.value))}`}
-                  actionButton={<ActionButton jumpTo={`${APPLICATION_PATH}/citizen/wt/request-service/request-details`} />}
+                  actionButton={<ActionButton jumpTo={`${baseUrl}/request-details`} />}
                 />
                 <Row label={t("WT_WATER_TYPE")} text={`${t(checkForNA(requestDetails?.waterType?.code))}`} />
                 <Row label={t("WT_TANKER_QUANTITY")} text={`${t(checkForNA(requestDetails?.tankerQuantity?.code))}`} />
@@ -119,6 +132,19 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
                 <Row label={t("WT_DELIVERY_DATE")} text={`${t(checkForNA(formatDate(requestDetails?.deliveryDate)))}`} />
                 <Row label={t("WT_DELIVERY_TIME")} text={`${checkForNA(convertTo12HourFormat(requestDetails?.deliveryTime))}`} />
                 <Row label={t("WT_DESCRIPTION")} text={`${t(checkForNA(requestDetails?.description))}`} />
+                {requestDetails?.fileStoreId && (
+                  <Row
+                    label={t("WT_UPLOAD_DOCUMENT")}
+                    text={
+                      <span
+                        style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}
+                        onClick={() => openFilePDF(requestDetails?.fileStoreId)}
+                      >
+                        <GenericFileIcon />
+                      </span>
+                    }
+                  />
+                )}
                 <Row label={t("WT_IMMEDIATE")} text={`${t(checkForNA(immediateRequired))}`} />
               </StatusTable>
             </>
@@ -130,7 +156,7 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
                 <Row
                   label={t("MT_NUMBER_OF_MOBILE_TOILETS")}
                   text={`${t(checkForNA(toiletRequestDetails?.mobileToilet?.code))}`}
-                  actionButton={<ActionButton jumpTo={`${APPLICATION_PATH}/citizen/wt/request-service/toiletRequest-details`} />}
+                  actionButton={<ActionButton jumpTo={`${baseUrl}/toiletRequest-details`} />}
                 />
                 <Row label={t("MT_DELIVERY_FROM_DATE")} text={`${t(checkForNA(formatDate(toiletRequestDetails?.deliveryfromDate)))}`} />
                 <Row label={t("MT_DELIVERY_TO_DATE")} text={`${t(formatDate(checkForNA(toiletRequestDetails?.deliverytoDate)))}`} />
@@ -148,7 +174,7 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
                 <Row
                   label={t("REASON_FOR_PRUNING")}
                   text={`${t(checkForNA(treePruningRequestDetails?.reasonOfPruning?.code))}`}
-                  actionButton={<ActionButton jumpTo={`${APPLICATION_PATH}/citizen/wt/request-service/treePruningRequest-details`} />}
+                  actionButton={<ActionButton jumpTo={`${baseUrl}/treePruningRequest-details`} />}
                 />
 
                 <Row label={t("LOCATION_GEOTAG")} text={`${t(checkForNA(treePruningRequestDetails?.geoTagLocation))}`} />
@@ -156,22 +182,20 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
                 <Row
                   label={t("UPLOAD_THE_SITE_PHOTOGRAPH")}
                   text={
-                    <span style={{ display: "flex", alignItems: "center", gap: "8px",cursor: "pointer" }} onClick={() => openFilePDF(treePruningRequestDetails?.supportingDocumentFile)}>
+                    <span
+                      style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}
+                      onClick={() => openFilePDF(treePruningRequestDetails?.supportingDocumentFile)}
+                    >
                       <GenericFileIcon />
                       {/* {t(treePruningRequestDetails.supportingDocumentFile)} */}
                     </span>
                   }
                 />
               </StatusTable>
-              
             </>
           )}
 
-          <CheckBox
-            label={t("FINAL_DECLARATION_MESSAGE")}
-            onChange={setdeclarationhandler}
-            styles={{ height: "auto", marginBottom: "30px", marginTop: "10px" }}
-          />
+          <CheckBox label={t("FINAL_DECLARATION_MESSAGE")} onChange={setdeclarationhandler} checked={agree} />
         </div>
         <SubmitBar label={t("COMMON_BUTTON_SUBMIT")} onSubmit={onSubmit} disabled={!agree} />
       </Card>

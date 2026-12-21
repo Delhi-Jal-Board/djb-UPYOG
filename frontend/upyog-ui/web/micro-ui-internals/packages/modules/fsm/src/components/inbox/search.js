@@ -1,16 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
-import {
-  TextInput,
-  Label,
-  SubmitBar,
-  LinkLabel,
-  ActionBar,
-  CloseSvg,
-  DatePicker,
-  CardLabelError,
-  Header,
-} from "@egovernments/digit-ui-react-components";
+import { TextInput, Label, SubmitBar, LinkLabel, ActionBar, CloseSvg, DatePicker, CardLabelError, Header } from "@djb25/digit-ui-react-components";
 import DropdownStatus from "./DropdownStatus";
 import { useTranslation } from "react-i18next";
 
@@ -27,6 +17,7 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
   const mobileView = innerWidth <= 640;
   const FSTP = Digit.UserService.hasAccess("FSM_EMP_FSTPO") || false;
   const watchSearch = watch(["applicationNos", "mobileNumber", "fromDate", "toDate"]);
+  const [isReady, setIsReady] = useState(false);
 
   const onSubmitInput = (data) => {
     if (!data.mobileNumber) {
@@ -96,7 +87,7 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
         return (
           <TextInput
             {...input}
-            inputRef={register}
+            inputRef={register(input.name, { validate: searchValidation }).ref}
             {...register(input.name, {
               validate: searchValidation,
             })}
@@ -114,7 +105,7 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
     <form onSubmit={handleSubmit(onSubmitInput)}>
       <React.Fragment>
         {!checkInboxLocation ? <Header styles={mobileView ? { marginTop: "10px" } : {}}>{t("ACTION_TEST_SEARCH_FSM_APPLICATION")}</Header> : ""}
-        <div className="search-container" style={{ width: "auto", marginLeft: FSTP ? "" : isInboxPage ? "24px" : "revert" }}>
+        <div className="search-container">
           <div className="search-complaint-container">
             {(type === "mobile" || mobileView) && (
               <div className="complaint-header">
@@ -131,17 +122,26 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
                 </span>
               </div>
             )}
-            <div className={"complaint-input-container"} style={{ width: "100%", "display":"grid" }}>
+            <div className={FSTP ? "complaint-input-container for-pt for-search" : "complaint-input-container"} style={{ width: "100%" }}>
               {searchFields?.map((input, index) => (
                 <span key={index} className={index === 0 ? "complaint-input" : "mobile-input"}>
-                  <Label>{input.label}</Label>
+                  <Label>
+                    {input.label} {input.labelChildren && input.labelChildren}
+                  </Label>
                   {getFields(input)}{" "}
                 </span>
               ))}
-              {type === "desktop" && !mobileView && <SubmitBar className="submit-bar-search" label={t("ES_COMMON_SEARCH")} submit />}
+              {type === "desktop" && !mobileView && (
+                <div
+                  className="search-submit-wrapper"
+                  style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" }}
+                >
+                  <SubmitBar className="submit-bar-search" label={t("ES_COMMON_SEARCH")} submit />
+                  <div style={{ paddingTop: "8px", textAlign: "center" }}>{clearAll()}</div>
+                </div>
+              )}
             </div>
             {error ? <CardLabelError className="search-error-label">{t("ES_SEARCH_APPLICATION_ERROR")}</CardLabelError> : null}
-            {type === "desktop" && !mobileView && <span className="clear-search">{clearAll()}</span>}
           </div>
         </div>
         {(type === "mobile" || mobileView) && (

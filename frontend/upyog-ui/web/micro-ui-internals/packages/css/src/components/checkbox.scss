@@ -1,83 +1,75 @@
 .checkbox-wrap {
-  @apply flex mb-md relative items-baseline;
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin-bottom: 16px;
+  gap: 8px;
 
-  input {
-    width: 38px;
-    height: 38px;
-    @apply opacity-0 absolute top-0 left-0 z-10;
-  }
+  .custom-checkbox,
+  .custom-checkbox-emp {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #fff;
+    border: 2px solid #ccc;
+    transition: border-color 0.15s ease;
 
-  .input-emp {
-    @extend input;
-    width: 24px;
-    height: 24px;
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 2;
+
+      &:checked ~ svg {
+        opacity: 1;
+      }
+
+      &:checked {
+        & ~ svg {
+          color: #00497e;
+        }
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+      }
+    }
+
+    svg {
+      opacity: 0;
+      color: #00497e;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    &:has(input:checked) {
+      border-color: #00497e;
+    }
+
+    &:has(input:disabled) {
+      opacity: 0.5;
+    }
   }
 
   .custom-checkbox {
     width: 38px;
     height: 38px;
-    @apply absolute top-0 left-0 border border-solid border-input-border z-0;
-
-    img {
-      @apply opacity-0;
-    }
-
-    svg {
-      @apply opacity-0;
-    }
+    border-radius: 2px;
   }
 
   .custom-checkbox-emp {
-    @extend .custom-checkbox;
     width: 24px;
     height: 24px;
-  }
-
-  input:checked ~ .custom-checkbox,
-  input:hover ~ .custom-checkbox {
-    @apply border-2 border-primary-main;
-  }
-
-  input:checked ~ .custom-checkbox img {
-    @apply opacity-100;
-  }
-
-  input:checked ~ .custom-checkbox svg {
-    @apply opacity-100;
+    border-radius: 4px;
   }
 
   .label {
-    margin-left: 56px;
-    @apply text-form-field text-text-primary relative top-10;
-  }
-}
-
-.fsm-citizen-rating-wrapper {
-  .card-label:last-of-type {
-    margin-top: 24px;
-  }
-
-  .card-label {
-    margin-bottom: 24px;
-  }
-}
-
-.fsm-citizen-rating-wrapper {
-  .card-label:last-of-type {
-    margin-top: 24px;
-  }
-
-  .card-label {
-    margin-bottom: 24px;
-  }
-}
-
-.fsm-citizen-rating-wrapper {
-  .card-label:last-of-type {
-    margin-top: 24px;
-  }
-
-  .card-label {
-    margin-bottom: 24px;
+    font-size: 0.875rem;
+    color: #333;
   }
 }

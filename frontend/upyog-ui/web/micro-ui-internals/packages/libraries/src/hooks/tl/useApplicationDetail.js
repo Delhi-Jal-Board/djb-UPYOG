@@ -1,12 +1,12 @@
 import { TLSearch } from "../../services/molecules/TL/Search";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const useApplicationDetail = (t, tenantId, applicationNumber, config = {}, userType) => {
   let EditRenewalApplastModifiedTime = Digit.SessionStorage.get("EditRenewalApplastModifiedTime");
-  return useQuery(
-    ["APPLICATION_SEARCH", "TL_SEARCH", applicationNumber, userType, EditRenewalApplastModifiedTime],
-    () => TLSearch.applicationDetails(t, tenantId, applicationNumber, userType),
-    config
+  return useQuery({ queryKey:
+    ["APPLICATION_SEARCH", "TL_SEARCH", applicationNumber, userType, EditRenewalApplastModifiedTime], queryFn:
+    () => TLSearch.applicationDetails(t, tenantId, applicationNumber, userType), ...
+    config }
   );
 };
 

@@ -1,11 +1,11 @@
-import { Card, ShippingTruck } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, ShippingTruck } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 /**
  * Renders application links for the E-Waste inbox based on user roles and permissions.
- * 
+ *
  * @param {Object} props The component properties
  * @param {string} props.linkPrefix The prefix to be added to each link URL
  * @param {string} [props.classNameForMobileView=""] Additional CSS class name for mobile view styling

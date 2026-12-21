@@ -1,51 +1,72 @@
 import React from "react";
-import { HomeIcon, LanguageIcon, LogoutIcon, AddressBookIcon, LocationIcon, LoginIcon } from "@egovernments/digit-ui-react-components";
 import ChangeLanguage from "../components/ChangeLanguage";
 
-const SideBarMenu = (t, closeSidebar, redirectToLoginPage, isEmployee, storeData, tenantId) => {
-  let filteredTenantData = storeData?.tenants.filter((e) => e.code === tenantId)[0]?.contactNumber || storeData?.tenants[0]?.contactNumber;
-return [
-  {
-    type: "link",
-    element: "HOME",
-    text: t("COMMON_BOTTOM_NAVIGATION_HOME"),
-    link: isEmployee ? "/upyog-ui/employee" : "/upyog-ui/citizen",
-    icon: "HomeIcon",
-    populators: {
-      onClick: closeSidebar,
+const SideBarMenu = (t, closeSidebar, redirectToLoginPage, redirectToRegisterPage, redirectToScrutinyPage, isEmployee, storeData, tenantId) => {
+  let filteredTenantData = storeData?.tenants?.filter((e) => e.code === tenantId)[0]?.contactNumber || storeData?.tenants?.[0]?.contactNumber;
+  return [
+    {
+      type: "link",
+      element: "HOME",
+      text: t("COMMON_BOTTOM_NAVIGATION_HOME"),
+      link: "/digit-ui/citizen",
+      icon: "HomeIcon",
+      populators: {
+        onClick: closeSidebar,
+      },
     },
-  },
-  {
-    type: "component",
-    element: "LANGUAGE",
-    action: <ChangeLanguage />,
-    icon: "LanguageIcon",
-  },
-  {
-    id: "login-btn",
-    element: "LOGIN",
-    text: t("CORE_COMMON_LOGIN"),
-    icon: "LoginIcon",
-    populators: {
-      onClick: redirectToLoginPage,
+    {
+      type: "component",
+      element: "LANGUAGE",
+      action: <ChangeLanguage />,
+      icon: "LanguageIcon",
     },
-  },
-  {
-    id: "help-line",
-    text: (
-      <React.Fragment>
-        {t("CS_COMMON_HELPLINE")}
-        <div className="telephone" style={{ marginTop: "-10%" }}>
-          <div className="link">
-            <a href={`tel:${filteredTenantData}`}>{filteredTenantData}</a>
+    {
+      id: "login-btn",
+      element: "LOGIN",
+      text: t("CORE_COMMON_LOGIN"),
+      icon: "LoginIcon",
+      populators: {
+        onClick: redirectToLoginPage,
+      },
+    },
+    {
+      id: "register-btn",
+      element: "REGISTER",
+      text: t("CORE_COMMON_REGISTER"),
+      icon: "AddressBookIcon",
+      populators: {
+        onClick: redirectToRegisterPage,
+      },
+    },
+    /*
+    Config for "Scrutiny" button in the sidebar.
+    Triggers redirectToScrutinyPage on click.
+  */
+    {
+      id: "scrutiny-btn",
+      element: "SCRUTINY",
+      text: t("Scrutiny"),
+      icon: "LocationIcon",
+      populators: {
+        onClick: redirectToScrutinyPage,
+      },
+    },
+    {
+      id: "help-line",
+      text: (
+        <React.Fragment>
+          {t("CS_COMMON_HELPLINE")}
+          <div className="telephone">
+            <div className="link">
+              <a href={`tel:${filteredTenantData}`}>{filteredTenantData}</a>
+            </div>
           </div>
-        </div>
-      </React.Fragment>
-    ),
-    element: "Helpline",
-    icon: "Phone",
-  },
-]
+        </React.Fragment>
+      ),
+      element: "Helpline",
+      icon: "Phone",
+    },
+  ];
 };
 
 export default SideBarMenu;

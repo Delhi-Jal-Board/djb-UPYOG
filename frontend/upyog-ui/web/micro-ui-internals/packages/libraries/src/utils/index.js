@@ -5,7 +5,7 @@ import * as locale from "./locale";
 import * as obps from "./obps";
 import * as pt from "./pt";
 import * as privacy from "./privacy";
-import PDFUtil, { downloadReceipt ,downloadPDFFromLink,downloadBill ,getFileUrl} from "./pdf";
+import PDFUtil, { downloadReceipt, downloadPDFFromLink, downloadBill, getFileUrl } from "./pdf";
 import getFileTypeFromFileStoreURL from "./fileType";
 
 const GetParamFromUrl = (key, fallback, search) => {
@@ -20,7 +20,7 @@ const GetParamFromUrl = (key, fallback, search) => {
 const getPattern = (type) => {
   switch (type) {
     case "Name":
-      return /^[^{0-9}^\$\"<>?\\\\~!@#$%^()+={}\[\]*,/_:;“”‘’]{1,50}$/i;
+      return /^[A-Za-z\s]{1,50}$/i;
     case "SearchOwnerName":
       return /^[^{0-9}^\$\"<>?\\\\~!@#$%^()+={}\[\]*,/_:;“”‘’]{3,50}$/i;
     case "MobileNo":
@@ -130,7 +130,7 @@ const pgrAccess = () => {
 
 const fsmAccess = () => {
   const userInfo = Digit.UserService.getUser();
-  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const userRoles = userInfo?.info?.roles?.map((roleData) => (roleData?.code || roleData)?.toUpperCase());
   const fsmRoles = [
     "FSM_CREATOR_EMP",
     "FSM_EDITOR_EMP",
@@ -142,20 +142,24 @@ const fsmAccess = () => {
     "FSM_DRIVER",
     "FSM_EMP_FSTPO",
     "FSM_COLLECTOR",
+    "FSM_CEMP",
+    "FSM_EMPLOYEE",
+    "CEMP",
+    "EMPLOYEE",
+    "SUPERUSER",
+    "ADMIN",
   ];
 
-  const FSM_ACCESS = userRoles?.filter((role) => fsmRoles?.includes(role));
+  const FSM_ACCESS = userRoles?.filter((role) => fsmRoles?.includes(role) || role?.includes("FSM"));
 
-  return FSM_ACCESS?.length > 0;
+  return FSM_ACCESS?.length > 0 || userInfo?.info?.type === "EMPLOYEE";
 };
 
 const NOCAccess = () => {
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
 
-  const NOC_ROLES = [
-    "FIRE_NOC_APPROVER"
-  ]
+  const NOC_ROLES = ["FIRE_NOC_APPROVER"];
 
   const NOC_ACCESS = userRoles?.filter((role) => NOC_ROLES?.includes(role));
 
@@ -205,10 +209,75 @@ const ptAccess = () => {
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
   const ptRoles = ["PT_APPROVER", "PT_CEMP", "PT_DOC_VERIFIER", "PT_FIELD_INSPECTOR"];
-
   const PT_ACCESS = userRoles?.filter((role) => ptRoles?.includes(role));
-
   return PT_ACCESS?.length > 0;
+};
+
+const ewAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const ewRoles = ["EW_VENDOR"];
+  const EW_ACCESS = userRoles?.filter((role) => ewRoles?.includes(role));
+  return EW_ACCESS?.length > 0;
+};
+
+const svAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const svRoles = ["SVCEMP", "TVCEMPLOYEE", "INSPECTIONOFFICER"];
+  const SV_ACCESS = userRoles?.filter((role) => svRoles?.includes(role));
+  return SV_ACCESS?.length > 0;
+};
+
+const chbAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const chbRoles = ["CHB_APPROVER", "CHB_VERIFIER"];
+  const CHB_ACCESS = userRoles?.filter((role) => chbRoles?.includes(role));
+  return CHB_ACCESS?.length > 0;
+};
+// Checks if the user has access to ADS services based on their roles, this is adding role for employee side
+
+const adsAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const adsRoles = ["ADS_CEMP"];
+  const ADS_ACCESS = userRoles?.filter((role) => adsRoles?.includes(role));
+  return ADS_ACCESS?.length > 0;
+};
+const wtAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const wtRoles = ["WT_CEMP", "WT_VENDOR"];
+  const WT_ACCESS = userRoles?.filter((role) => wtRoles?.includes(role));
+  return WT_ACCESS?.length > 0;
+};
+// Checks if the user has access to MT services based on their roles, this is adding role for employee side
+const mtAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const mtRoles = ["MT_CEMP", "MT_VENDOR"];
+  const MT_ACCESS = userRoles?.filter((role) => mtRoles?.includes(role));
+  return MT_ACCESS?.length > 0;
+};
+
+const ptrAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const ptrRoles = ["PTR_APPROVER", "PTR_CEMP", "PTR_VERIFIER"];
+
+  const PTR_ACCESS = userRoles?.filter((role) => ptrRoles?.includes(role));
+
+  return PTR_ACCESS?.length > 0;
+};
+
+const assetAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const assetRoles = ["ASSET_INITIATOR", "ASSET_VERIFIER", "ASSET_APPROVER"];
+  const ASSET_ACCESS = userRoles?.filter((role) => assetRoles?.includes(role));
+  return ASSET_ACCESS?.length > 0;
 };
 
 const tlAccess = () => {
@@ -231,6 +300,25 @@ const mCollectAccess = () => {
   return MCOLLECT_ACCESS?.length > 0;
 };
 
+const engagementAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const engagementRoles = [
+    "EMPLOYEE",
+    "CITIZEN_SERVICE_ADMIN",
+    "MSEVA_ADMIN",
+    "MSEVA_MAKER",
+    "MSEVA_CHECKER",
+    "PUBLIC_MESSAGE_BROADCAST_ADMIN",
+    "SURVEY_ADMIN",
+    "EVENTS_ADMIN",
+  ];
+
+  const ENGAGEMENT_ACCESS = userRoles?.filter((role) => engagementRoles?.includes(role));
+
+  return ENGAGEMENT_ACCESS?.length > 0;
+};
+
 const receiptsAccess = () => {
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles.map((roleData) => roleData?.code);
@@ -246,10 +334,39 @@ const hrmsAccess = () => {
   return HRMS_ACCESS?.length > 0;
 };
 
+const dashboardAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const dashboardRoles = ["DASHBOARD_EMPLOYEE"];
+  const DASHBOARD_ACCESS = userRoles?.filter((role) => dashboardRoles?.includes(role));
+  return DASHBOARD_ACCESS?.length > 0;
+};
+
+const ekycAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code?.toUpperCase());
+  const EKYC_ACCESS = userRoles?.filter((role) => role?.includes("EKYC"));
+  return EKYC_ACCESS?.length > 0;
+};
+
+const formioAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code?.toUpperCase());
+  const FORMIO_ACCESS = userRoles?.filter((role) => role?.includes("FORMIO"));
+  return FORMIO_ACCESS?.length > 0;
+};
+
+const rwhAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code?.toUpperCase());
+  const RWH_ACCESS = userRoles?.filter((role) => role?.includes("RWH"));
+  return RWH_ACCESS?.length > 0;
+};
+
 const wsAccess = () => {
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
-  const waterRoles = ["WS_CEMP", "WS_APPROVER", "WS_FIELD_INSPECTOR", "WS_DOC_VERIFIER","WS_CLERK"];
+  const waterRoles = ["WS_CEMP", "WS_APPROVER", "WS_FIELD_INSPECTOR", "WS_DOC_VERIFIER", "WS_CLERK"];
 
   const WS_ACCESS = userRoles?.filter((role) => waterRoles?.includes(role));
 
@@ -259,20 +376,71 @@ const wsAccess = () => {
 const swAccess = () => {
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
-  const sewerageRoles = ["SW_CEMP", "SW_APPROVER", "SW_FIELD_INSPECTOR", "SW_DOC_VERIFIER","SW_CLERK"];
+  const sewerageRoles = ["SW_CEMP", "SW_APPROVER", "SW_FIELD_INSPECTOR", "SW_DOC_VERIFIER", "SW_CLERK"];
 
   const SW_ACCESS = userRoles?.filter((role) => sewerageRoles?.includes(role));
 
   return SW_ACCESS?.length > 0;
 };
 
+const vendorAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const vendorRoles = ["VENDOR"];
+  const VENDOR_ACCESS = userRoles?.filter((role) => vendorRoles?.includes(role));
+  return VENDOR_ACCESS?.length > 0;
+};
+
+const hasEmployeeModuleAccess = (module) => {
+  const accessCheckers = {
+    ADS: adsAccess,
+    ASSET: assetAccess,
+    BPA: BPAAccess,
+    BPAREG: BPAREGAccess,
+    CHB: chbAccess,
+    COMMONPT: ptAccess,
+    DASHBOARD: dashboardAccess,
+    DSS: () => Digit.UserService.hasAccess(["NATADMIN"]),
+    DOCUMENTS: engagementAccess,
+    ENGAGEMENT: engagementAccess,
+    EVENTS: engagementAccess,
+    EKYC: ekycAccess,
+    EW: ewAccess,
+    FORMIO: formioAccess,
+    FSM: fsmAccess,
+    HRMS: hrmsAccess,
+    MCOLLECT: mCollectAccess,
+    MT: mtAccess,
+    "NATIONAL DASHBOARD": () => Digit.UserService.hasAccess(["NATADMIN"]),
+    NATIONAL_DASHBOARD: () => Digit.UserService.hasAccess(["NATADMIN"]),
+    NDSS: () => Digit.UserService.hasAccess(["NATADMIN"]),
+    NOC: NOCAccess,
+    PGR: pgrAccess,
+    PT: ptAccess,
+    PTR: ptrAccess,
+    RWH: rwhAccess,
+    NATIONALDASHBOARD: dashboardAccess,
+    SURVEYS: engagementAccess,
+    SV: svAccess,
+    SW: swAccess,
+    TL: tlAccess,
+    USER: hrmsAccess,
+    USERMANAGEMENT: hrmsAccess,
+    VENDOR: () => vendorAccess() || Digit.UserService.hasAccess(["WT_VENDOR", "MT_VENDOR", "EKYC_VENDOR", "EKYC_SUPERVISOR"]),
+    WT: wtAccess,
+    WS: wsAccess,
+  };
+
+  const moduleCode = module?.code?.toUpperCase();
+  const accessChecker = accessCheckers[moduleCode];
+  return !accessChecker || accessChecker();
+};
 
 export default {
   pdf: PDFUtil,
   downloadReceipt,
   downloadBill,
   downloadPDFFromLink,
-  downloadBill,
   getFileUrl,
   getFileTypeFromFileStoreURL,
   browser: BrowserUtil,
@@ -290,6 +458,7 @@ export default {
   obps,
   pt,
   ptAccess,
+  ptrAccess,
   NOCAccess,
   mCollectAccess,
   receiptsAccess,
@@ -299,8 +468,21 @@ export default {
   hrmsRoles,
   getUnique,
   tlAccess,
+  engagementAccess,
   wsAccess,
   swAccess,
-
-  ...privacy
+  assetAccess,
+  chbAccess,
+  adsAccess,
+  wtAccess,
+  mtAccess,
+  ewAccess,
+  svAccess,
+  vendorAccess,
+  dashboardAccess,
+  ekycAccess,
+  formioAccess,
+  rwhAccess,
+  hasEmployeeModuleAccess,
+  ...privacy,
 };

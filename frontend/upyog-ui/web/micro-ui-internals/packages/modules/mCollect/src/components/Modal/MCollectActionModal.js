@@ -1,4 +1,4 @@
-import { Loader, Modal, FormComposer } from "@egovernments/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
 import { configMCollectRejectApplication } from "./MCollectRejectApplication";
@@ -49,7 +49,7 @@ const ActionModal = ({ t, action, tenantId, closeModal, submitAction, applicatio
           configMCollectRejectApplication({
             t,
             action,
-          })
+          }),
         );
       default:
         break;

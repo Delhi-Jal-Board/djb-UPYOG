@@ -1,4 +1,4 @@
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 import ApplicationUpdateActions from "../../services/molecules/OBPS/ApplicationUpdateActions";
 
 const useApplicationActions = (tenantId) => {

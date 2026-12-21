@@ -1,78 +1,88 @@
-import {
-    CardLabel, FormStep,
-    UploadFile,
-    Toast,
-    Loader
-} from "@egovernments/digit-ui-react-components";
+import { CardLabel, FormStep, UploadFile, Toast, Loader, CardText } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
-const OCUploadPlanDiagram = ({ t, config, onSelect, userType, formData, ownerIndex = 0, addNewOwner, isShowToast, isSubmitBtnDisable, setIsShowToast }) => {
-    const tenantId = Digit.ULBService.getCurrentTenantId();
-    const stateId = Digit.ULBService.getStateId();
-    const [uploadedFile, setUploadedFile] = useState(() => formData?.uploadData?.file || null);
-    const [file, setFile] = useState(formData?.uploadData?.file);
-    const [uploadMessage, setUploadMessage] = useState("");
-    const history = useHistory();
+const OCUploadPlanDiagram = ({
+  t,
+  config,
+  onSelect,
+  userType,
+  formData,
+  ownerIndex = 0,
+  addNewOwner,
+  isShowToast,
+  isSubmitBtnDisable,
+  setIsShowToast,
+}) => {
+  const tenantId = Digit.ULBService.getCurrentTenantId();
+  const stateId = Digit.ULBService.getStateId();
+  const [uploadedFile, setUploadedFile] = useState(() => formData?.uploadData?.file || null);
+  const [file, setFile] = useState(formData?.uploadData?.file);
+  const [uploadMessage, setUploadMessage] = useState("");
+  const navigate = Digit.Hooks.useCustomNavigate();
 
-    function selectfile(e) {
-        setUploadedFile(e.target.files[0]);
-        setFile(e.target.files[0]);
+  function selectfile(e) {
+    setUploadedFile(e.target.files[0]);
+    setFile(e.target.files[0]);
+  }
+
+  const onSkip = () => {};
+
+  useEffect(() => {
+    if (uploadMessage || isShowToast) {
+      setUploadedFile(null);
+      setFile("");
+      setUploadMessage("");
     }
+    if (isShowToast) {
+      navigate(`/upyog-ui/citizen/obps/edcrscrutiny/oc-apply/acknowledgement`, {
+        data: isShowToast?.label ? isShowToast?.label : "BPA_INTERNAL_SERVER_ERROR",
+        type: "ERROR",
+      });
+    }
+  }, [uploadMessage, isShowToast, isSubmitBtnDisable]);
 
-    const onSkip = () => { };
+  function onAdd() {}
 
-    useEffect(() => {
-        if (uploadMessage || isShowToast) {
-            setUploadedFile(null);
-            setFile("");
-            setUploadMessage("");
-        }
-        if (isShowToast) {
-            history.push(
-                `/upyog-ui/citizen/obps/edcrscrutiny/oc-apply/acknowledgement`,
-                { data: isShowToast?.label ? isShowToast?.label : "BPA_INTERNAL_SERVER_ERROR", type: "ERROR"}
-              );
-        }
-    }, [uploadMessage, isShowToast, isSubmitBtnDisable]);
+  const handleSubmit = () => {
+    const data = {};
+    data.file = file;
+    onSelect(config.key, data, true, true);
+  };
 
-    function onAdd() { };
+  if (isSubmitBtnDisable) return <Loader />;
 
-    const handleSubmit = () => {
-        const data = { };
-        data.file = file;
-        onSelect(config.key, data, true, true);
-    };
-
-    if (isSubmitBtnDisable) return <Loader />;
-
-    return (
-        <FormStep
-            t={t}
-            config={config}
-            onSelect={handleSubmit}
-            onSkip={onSkip}
-            isDisabled={!file || isSubmitBtnDisable}
-            onAdd={onAdd}
-            isMultipleAllow={true}
-        >
-            <CardLabel>{`${t("BPA_OC_PLAN_DIAGRAM_DXF")} *`}</CardLabel>
-            <UploadFile
-                id={"oc-doc"}
-                extraStyleName={"propertyCreate"}
-                // accept=".dxf"
-                onUpload={selectfile}
-                onDelete={() => {
-                    setUploadedFile(null);
-                    setFile("");
-                }}
-                message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`ES_NO_FILE_SELECTED_LABEL`)}
-                uploadMessage={uploadMessage}
-            />
-            <div style={{ disabled: "true", height: "30px", width: "100%", fontSize: "14px" }}></div>
-            {isShowToast && <Toast error={isShowToast.key} label={t(isShowToast.label)} onClose={() => setIsShowToast(null)} isDleteBtn={true} />}
-        </FormStep>
-    );
+  return (
+    <FormStep
+      t={t}
+      config={config}
+      onSelect={handleSubmit}
+      onSkip={onSkip}
+      isDisabled={!file || isSubmitBtnDisable}
+      onAdd={onAdd}
+      isMultipleAllow={true}
+    >
+      <CardLabel>
+        {`${t("BPA_OC_PLAN_DIAGRAM_DXF")}`}
+        <span className="check-page-link-button"> *</span>
+      </CardLabel>
+      <CardText>{t("please upload same/updated dxf file")}</CardText>
+      <UploadFile
+        id={"oc-doc"}
+        extraStyleName={"propertyCreate"}
+        // accept=".dxf"
+        onUpload={selectfile}
+        onDelete={() => {
+          setUploadedFile(null);
+          setFile("");
+        }}
+        message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`ES_NO_FILE_SELECTED_LABEL`)}
+        uploadMessage={uploadMessage}
+      />
+      <div className="obps-corrospondence-address-fullwidth"></div>
+      {isShowToast && <Toast error={isShowToast.key} label={t(isShowToast.label)} onClose={() => setIsShowToast(null)} isDleteBtn={true} />}
+    </FormStep>
+  );
 };
 
 export default OCUploadPlanDiagram;

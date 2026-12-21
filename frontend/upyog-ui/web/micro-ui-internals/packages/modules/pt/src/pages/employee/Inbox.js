@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Header } from "@egovernments/digit-ui-react-components";
+import { Header } from "@djb25/digit-ui-react-components";
 
 import DesktopInbox from "../../components/DesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
@@ -32,12 +32,27 @@ const Inbox = ({
   const [sortParams, setSortParams] = useState(initialStates.sortParams || [{ id: "createdTime", desc: false }]);
   const [searchParams, setSearchParams] = useState(initialStates.searchParams || {});
 
-  let isMobile = window.Digit.Utils.browser.isMobile();
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768 || window.Digit.Utils.browser.isMobile());
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768 || window.Digit.Utils.browser.isMobile());
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
   let paginationParams = isMobile
     ? { limit: 100, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = useNewInboxAPI
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = useNewInboxAPI
     ? Digit.Hooks.useNewInboxGeneral({
         tenantId,
         ModuleCode: moduleCode,
@@ -90,31 +105,32 @@ const Inbox = ({
   if (rest?.data?.length !== null) {
     if (isMobile) {
       return (
-        <MobileInbox
-          data={data}
-          isLoading={hookLoading}
-          isSearch={!isInbox}
-          searchFields={searchFields}
-          onFilterChange={handleFilterChange}
-          onSearch={handleFilterChange}
-          onSort={handleSort}
-          parentRoute={parentRoute}
-          searchParams={searchParams}
-          sortParams={sortParams}
-          linkPrefix={`${parentRoute}/application-details/`}
-          tableConfig={rest?.tableConfig?res?.tableConfig:TableConfig(t)["PT"]}
-          filterComponent={filterComponent}
-          EmptyResultInboxComp={EmptyResultInboxComp}
-          useNewInboxAPI={useNewInboxAPI}
-        />
-        // <div></div>
+        <div className="pt-employee-inbox-wrapper employee-inbox-module-wrapper pt-employee-inbox-mobile">
+          <MobileInbox
+            data={data}
+            isLoading={hookLoading}
+            isSearch={!isInbox}
+            searchFields={searchFields}
+            onFilterChange={handleFilterChange}
+            onSearch={handleFilterChange}
+            onSort={handleSort}
+            parentRoute={parentRoute}
+            searchParams={searchParams}
+            sortParams={sortParams}
+            linkPrefix={`${parentRoute}/application-details/`}
+            tableConfig={rest?.tableConfig ? res?.tableConfig : TableConfig(t)["PT"]}
+            filterComponent={filterComponent}
+            EmptyResultInboxComp={EmptyResultInboxComp}
+            useNewInboxAPI={useNewInboxAPI}
+          />
+        </div>
       );
     } else {
       return (
-        <div>
+        <div className="pt-employee-inbox-wrapper employee-inbox-module-wrapper pt-employee-inbox-desktop">
           {isInbox && <Header>{t("ES_COMMON_INBOX")}</Header>}
           {!isInbox && <Header>{t("SEARCH_PROPERTY")}</Header>}
-          
+
           <DesktopInbox
             moduleCode={moduleCode}
             data={data}

@@ -1,53 +1,37 @@
-import { Loader } from "@nudmcdgnpm/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch, Switch, Route, Redirect } from "react-router-dom";
-import { newConfig as newConfigWS } from "../../../config/wsDisconnectionConfig";
+import { Routes, Route, Navigate, useLocation, generatePath } from "react-router-dom";
 
-const getPath = (path, params) => {
-  params && Object.keys(params).map(key => {
-    path = path.replace(`:${key}`, params[key]);
-  })
-  return path;
-}
-
-
-const DisconnectionApplication = () => {
+const RestorationApplication = () => {
   const { t } = useTranslation();
-  const match = useRouteMatch();
-  const stateId = Digit.ULBService.getStateId();
-  let { data: newConfig, isLoading } = Digit.Hooks.ws.useWSConfigMDMS.WSDisconnectionConfig(stateId, {});
+  const location = useLocation();
 
-  let config = [];
+  const config = [
+    { route: "k-number", component: "WSDisconnectionKNumber", key: "WSDisconnectionKNumber" },
+    { route: "consumer-details", component: "WSDisconnectionConsumerDetails", key: "WSDisconnectionConsumerDetails" },
+    { route: "new-restoration", component: "WSRestorationForm", key: "WSRestorationForm" },
+  ];
 
-  if (!isLoading) {
-    newConfig.forEach((obj) => {
-      config = config.concat(obj.body.filter((a) => !a.hideInCitizen));
-    });
-    config.indexRoute = "new-restoration";
-  } else {
-    return <Loader />
-  }
+  const ComponentFallback = Digit.ComponentRegistryService.getComponent("WSRestorationForm");
 
-  console.log("configconfig",config)
   return (
-    <Switch>
-      {config.map((routeObj, index) => {
+    <Routes>
+      {config.map((routeObj) => {
         const { component, texts, inputs, key, isSkipEnabled } = routeObj;
-        const Component = Digit.ComponentRegistryService.getComponent("WSRestorationForm");
+        const Component = Digit.ComponentRegistryService.getComponent(component);
+
         return (
-          <Route path={`${getPath(match.path, match.params)}/new-restoration`} key={index}>
-            <Component config={{ texts, inputs, key, isSkipEnabled }}  t={t} userType={"employee"} />
-          </Route>
+          <Route
+            key={routeObj.key}
+            path={routeObj.route}
+            element={<Component config={{ texts, inputs, key, isSkipEnabled }} t={t} userType="employee" flow="reconnection" />}
+          />
         );
       })}
-    
-      <Route>
-        <Redirect to={`${getPath(match.path, match.params)}/${config.indexRoute}`} />
-      </Route>
-    </Switch>
+
+      <Route path="*" element={<Navigate to="k-number" replace />} />
+    </Routes>
   );
 };
 
-export default DisconnectionApplication;
-
+export default RestorationApplication;

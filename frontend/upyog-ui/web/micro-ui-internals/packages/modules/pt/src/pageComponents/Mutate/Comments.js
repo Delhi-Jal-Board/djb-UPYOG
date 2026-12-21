@@ -1,24 +1,22 @@
 import React, { useState } from "react";
-import { TextInput, FormStep, TextArea, LabelFieldPair, CardLabel } from "@egovernments/digit-ui-react-components";
+import { TextInput, FormStep, TextArea, LabelFieldPair, CardLabel } from "@djb25/digit-ui-react-components";
 import Timeline from "../../components/TLTimeline";
 
 const Comments = (props) => {
   const { t, config, onSelect, userType, formData } = props;
-
   const [remarks, setSelected] = useState(formData?.[config.key]?.remarks);
-
   const goNext = () => {
-    onSelect(config.key, { ...formData?.[config.key], remarks });
+    onSelect(config.key, {
+      ...formData?.[config.key],
+      remarks,
+    });
   };
   const onSkip = () => {};
-
   if (userType === "employee") {
     return (
       <React.Fragment>
         <LabelFieldPair>
-          <CardLabel style={{ fontWeight: "bold" }} className="card-label-smaller">
-            {t("PT_MUTATION_REMARKS")}
-          </CardLabel>
+          <CardLabel className="card-label-smaller pt-comments-label-bold">{t("PT_MUTATION_REMARKS")}</CardLabel>
           <div className="field">
             <TextArea onChange={(e) => setSelected(e.target.value)} value={remarks} />
           </div>
@@ -26,7 +24,6 @@ const Comments = (props) => {
       </React.Fragment>
     );
   }
-
   return (
     <React.Fragment>
       <Timeline currentStep={2} flow="PT_MUTATE" />
@@ -38,5 +35,4 @@ const Comments = (props) => {
     </React.Fragment>
   );
 };
-
 export default Comments;

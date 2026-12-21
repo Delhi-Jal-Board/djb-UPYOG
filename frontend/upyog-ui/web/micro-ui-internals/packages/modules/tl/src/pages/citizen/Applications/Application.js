@@ -1,27 +1,29 @@
-import { Card, Header, KeyNote, Loader, SubmitBar } from "@egovernments/digit-ui-react-components";
+import { Card, Header, KeyNote, Loader, SubmitBar } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-
-const MyApplications = ({ view }) => {
+const TLMyApplications = ({ view }) => {
   const { t } = useTranslation();
-
   const { mobileNumber, tenantId } = Digit.UserService.getUser()?.info || {};
-
   const { isLoading, isError, data, error, ...rest } =
     view === "bills"
       ? Digit.Hooks.tl.useFetchBill({
-          params: { businessService: "TL", tenantId, mobileNumber },
-          config: { enabled: view === "bills" },
+          params: {
+            businessService: "TL",
+            tenantId,
+            mobileNumber,
+          },
+          config: {
+            enabled: view === "bills",
+          },
         })
       : Digit.Hooks.tl.useTLSearchApplication(
           {},
           {
             enabled: view !== "bills",
           },
-          t
+          t,
         );
-
   if (isLoading) {
     return <Loader />;
   }
@@ -33,13 +35,24 @@ const MyApplications = ({ view }) => {
           <div>
             <Card>
               {Object.keys(application)
-                .filter((e) => e !== "raw" && application[e] !== null)
-                .map((item) => (
+                ?.filter((e) => e !== "raw" && application[e] !== null)
+                ?.map((item) => (
                   <KeyNote keyValue={t(item)} note={t(application[item])} />
                 ))}
               <Link to={`/upyog-ui/citizen/tl/tradelicence/application/${application?.raw?.applicationNumber}/${application.raw?.tenantId}`}>
                 <SubmitBar label={t(application?.raw?.status != "PENDINGPAYMENT" ? "TL_VIEW_DETAILS" : "TL_VIEW_DETAILS_PAY")} />
               </Link>{" "}
+              {application?.raw?.status === "PENDINGPAYMENT" ? (
+                <Link
+                  to={{
+                    pathname: `/upyog-ui/citizen/payment/collect/${data?.[0]?.raw?.businessService}/${application?.raw?.applicationNumber}`,
+                  }}
+                >
+                  <div className="tl-application-mt-sm">
+                    <SubmitBar label={t("COMMON_MAKE_PAYMENT")} />
+                  </div>
+                </Link>
+              ) : null}
             </Card>
           </div>
         );
@@ -47,4 +60,4 @@ const MyApplications = ({ view }) => {
     </React.Fragment>
   );
 };
-export default MyApplications;
+export default TLMyApplications;

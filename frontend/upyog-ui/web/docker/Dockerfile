@@ -1,29 +1,54 @@
-FROM upyogio/alpine-node-builder-14:yarn AS build
-#FROM ghcr.io/egovernments/alpine-node-builder-14:yarn AS build
-RUN apk update && apk upgrade
-RUN apk add --no-cache git>2.30.0
-ARG WORK_DIR
+# ==========================================
+# BUILD STAGE
+# ==========================================
+FROM node:24-alpine AS build
+
+RUN apk add --no-cache git
+
+ARG WORK_DIR=.
+
 WORKDIR /app
-ENV NODE_OPTIONS "--max-old-space-size=4096"
-ENV GENERATE_SOURCEMAP "false"
 
-COPY ${WORK_DIR} .
-RUN ls -lah
+ENV NODE_OPTIONS="--max-old-space-size=3584"
+ENV GENERATE_SOURCEMAP="false"
 
-#RUN node web/envs.js
-RUN cd web/ \
-    && node envs.js \
-    && node -e 'console.log(v8.getHeapStatistics().heap_size_limit/(1024*1024))' \
-    && chmod +x install-deps.sh \
-    &&  ./install-deps.sh \
-    && yarn install \
-    && yarn build 
+# Copy complete project including Yarn workspace packages
+COPY ${WORK_DIR}/ .
 
-FROM nginx:mainline-alpine
-#FROM ghcr.io/egovernments/nginx:mainline-alpine
-ENV WORK_DIR=/var/web/upyog-ui
+# Generate environment configuration
+RUN node web/envs.js
+
+# Application directory
+WORKDIR /app/web
+
+# Enable exact Yarn version
+RUN corepack enable \
+    && corepack prepare yarn@4.19.0 --activate \
+    && yarn --version
+
+# Verify workspace discovery
+RUN yarn workspaces list
+
+# Install dependencies and build
+RUN yarn install --immutable \
+    && yarn build
+
+
+# ==========================================
+# PRODUCTION STAGE
+# ==========================================
+FROM nginx:mainline-alpine AS production
+
+ENV WORK_DIR=/var/web/digit-ui
 
 RUN mkdir -p ${WORK_DIR}
 
-COPY --from=build /app/web/build ${WORK_DIR}/
+# Copy production build
+COPY --from=build /app/web/build/ ${WORK_DIR}/
+
+# Copy Nginx configuration
 COPY --from=build /app/web/docker/nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

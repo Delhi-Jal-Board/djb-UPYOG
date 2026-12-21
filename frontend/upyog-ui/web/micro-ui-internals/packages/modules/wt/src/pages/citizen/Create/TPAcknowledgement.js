@@ -1,4 +1,4 @@
-import { Banner, Card, CardText, LinkButton, LinkLabel, Loader, Row, StatusTable, SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import { Banner, Card, CardText, LinkButton, LinkLabel, Loader, Row, StatusTable, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -22,17 +22,13 @@ import getTPAcknowledgementData from "../../../utils/getTPAcknowledgementData";
 */
 
 const GetActionMessage = (props) => {
-    const { t } = useTranslation();
-    if (props.isSuccess) {
-      return t("TP_SUBMIT_SUCCESSFULL");
-    }
-    else if (props.isLoading){
-      return t("TP_APPLICATION_PENDING");
-    }
-    else if (!props.isSuccess)
-    return t("TP_APPLICATION_FAILED");
-  };
-
+  const { t } = useTranslation();
+  if (props.isSuccess) {
+    return t("TP_SUBMIT_SUCCESSFULL");
+  } else if (props.isLoading) {
+    return t("TP_APPLICATION_PENDING");
+  } else if (!props.isSuccess) return t("TP_APPLICATION_FAILED");
+};
 
 //style object to pass inside row container which shows the application ID and status of application of banner image
 const rowContainerStyle = {
@@ -41,14 +37,13 @@ const rowContainerStyle = {
 };
 
 const BannerPicker = (props) => {
-  console.log("BannerPicker",props);
   return (
     <Banner
       message={GetActionMessage(props)}
       applicationNumber={props.data?.treePruningBookingDetail?.bookingNo}
       info={props.isSuccess ? props.t("TP_BOOKING_NO") : ""}
       successful={props.isSuccess}
-      style={{width: "100%"}}
+      style={{ width: "100%" }}
     />
   );
 };
@@ -56,67 +51,76 @@ const BannerPicker = (props) => {
 const TPAcknowledgement = ({ data, onSuccess }) => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCitizenCurrentTenant(true) || Digit.ULBService.getCurrentTenantId();
-  const mutation = Digit.Hooks.wt.useTreePruningCreateAPI(tenantId); 
+  const mutation = Digit.Hooks.wt.useTreePruningCreateAPI(tenantId);
   const user = Digit.UserService.getUser().info;
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
   const { tenants } = storeData || {};
- 
+
   useEffect(() => {
     try {
       data.tenantId = tenantId;
-      // if()
       let formdata = treePruningPayload(data);
-      mutation.mutate(formdata, {onSuccess});
+      mutation.mutate(formdata, {
+        onSuccess: (res) => {
+          if (!res?.error) {
+            onSuccess();
+          }
+        },
+      });
     } catch (err) {
+      console.error("TP payload construction error:", err);
     }
   }, []);
 
   /*custom hook to prevent going back in Acknowledgement /success response page
-  * if you click Back then it will redirect you to Home page 
-  */
+   * if you click Back then it will redirect you to Home page
+   */
   Digit.Hooks.useCustomBackNavigation({
-    redirectPath: '${APPLICATION_PATH}/citizen'
-  })
-  
-    /**
-     * Handles the generation and download of the Mobile Toilet Acknowledgement PDF.
-     * 
-     * - Fetches the mobile toilet booking details from the mutation response.
-     * - Retrieves the tenant information based on the tenant ID from the booking details.
-     * - Prepares the acknowledgement data using the `getTPAcknowledgementData` utility function.
-     * - Generates and downloads the PDF using the prepared data.
-     */
+    redirectPath: "${APPLICATION_PATH}/citizen",
+  });
+
+  /**
+   * Handles the generation and download of the Mobile Toilet Acknowledgement PDF.
+   *
+   * - Fetches the mobile toilet booking details from the mutation response.
+   * - Retrieves the tenant information based on the tenant ID from the booking details.
+   * - Prepares the acknowledgement data using the `getTPAcknowledgementData` utility function.
+   * - Generates and downloads the PDF using the prepared data.
+   */
   const handleDownloadPdf = async () => {
     let treePruningDetail = mutation.data?.treePruningBookingDetail;
     const tenantInfo = tenants.find((tenant) => tenant.code === treePruningDetail.tenantId);
     let tenantId = treePruningDetail.tenantId || tenantId;
-    const data = await getTPAcknowledgementData({...treePruningDetail }, tenantInfo, t);
+    const data = await getTPAcknowledgementData({ ...treePruningDetail }, tenantInfo, t);
     Digit.Utils.pdf.generate(data);
   };
+
+  const isMutationSuccess = mutation.isSuccess && !mutation.data?.error;
+  const isMutationError = mutation.isError || (mutation.isSuccess && mutation.data?.error);
 
   return mutation.isLoading || mutation.isIdle ? (
     <Loader />
   ) : (
     <Card>
-      <BannerPicker t={t} data={mutation.data} isSuccess={mutation.isSuccess} isLoading={mutation.isIdle || mutation.isLoading} />
+      <BannerPicker t={t} data={mutation.data} isSuccess={isMutationSuccess} isLoading={mutation.isIdle || mutation.isLoading} />
+      {isMutationError && (
+        <CardText style={{ color: "#d4351c", textAlign: "center", marginTop: "8px" }}>
+          {mutation.data?.data?.Errors?.[0]?.message || mutation.error?.response?.data?.Errors?.[0]?.message || t("TP_SUBMISSION_FAILED_MESSAGE")}
+        </CardText>
+      )}
       <StatusTable>
-        {mutation.isSuccess && (
-          <Row
-            rowContainerStyle={rowContainerStyle}
-            last       
-            textStyle={{ whiteSpace: "pre", width: "60%" }}
-          />
-        )}
+        {isMutationSuccess && <Row rowContainerStyle={rowContainerStyle} last textStyle={{ whiteSpace: "pre", width: "60%" }} />}
       </StatusTable>
-      {mutation.isSuccess && <SubmitBar label={t("TP_DOWNLOAD_ACKNOWLEDGEMENT")} onSubmit={handleDownloadPdf} />}
-      {user?.type==="CITIZEN"?
-      <Link to={`${APPLICATION_PATH}/citizen`}>
-        <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} />
-      </Link>
-      :
-      <Link to={`${APPLICATION_PATH}/employee`}>
-        <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} />
-      </Link>}
+      {isMutationSuccess && <SubmitBar label={t("TP_DOWNLOAD_ACKNOWLEDGEMENT")} onSubmit={handleDownloadPdf} />}
+      {user?.type === "CITIZEN" ? (
+        <Link to={`${APPLICATION_PATH}/citizen`}>
+          <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} />
+        </Link>
+      ) : (
+        <Link to={`${APPLICATION_PATH}/employee`}>
+          <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} />
+        </Link>
+      )}
     </Card>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FormStep, TextInput, LabelFieldPair, CardLabel, WrapUnMaskComponent } from "@egovernments/digit-ui-react-components";
+import { FormStep, TextInput, LabelFieldPair, CardLabel, WrapUnMaskComponent } from "@djb25/digit-ui-react-components";
 import { useForm, Controller } from "react-hook-form";
 import _ from "lodash";
 import Timeline from "../components/TLTimelineInFSM";
@@ -8,7 +8,13 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   const onSkip = () => onSelect();
 
   const [focusIndex, setFocusIndex] = useState({ index: -1, type: "" });
-
+  let property = null;
+  try {
+    const rawProperty = sessionStorage?.getItem("Digit_FSM_PT");
+    property = rawProperty && rawProperty !== "undefined" ? JSON.parse(rawProperty) : null;
+  } catch (e) {
+    property = null;
+  }
   const {
     control,
     formState: localFormState,
@@ -21,10 +27,16 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   } = useForm();
   const formValue = watch();
   const { errors } = localFormState;
-  const checkLocation = window.location.href.includes("tl/new-application") || window.location.href.includes("tl/renew-application-details") || window.location.href.includes("tl/edit-application-details/") || window.location.href.includes("/tl/tradelicence/new-application/street") || window.location.href.includes("/tl/tradelicence/renew-trade") || window.location.href.includes("/tl/tradelicence/edit-application") ;
+  const checkLocation =
+    window.location.href.includes("tl/new-application") ||
+    window.location.href.includes("tl/renew-application-details") ||
+    window.location.href.includes("tl/edit-application-details/") ||
+    window.location.href.includes("/tl/tradelicence/new-application/street") ||
+    window.location.href.includes("/tl/tradelicence/renew-trade") ||
+    window.location.href.includes("/tl/tradelicence/edit-application");
   const isRenewal = window.location.href.includes("edit-application") || window.location.href.includes("tl/renew-application-details");
-  const [street, setStreet] = useState();
-  const [doorNo, setDoorNo] = useState();
+  const [street, setStreet] = useState(property?.propertyDetails?.address?.street);
+  const [doorNo, setDoorNo] = useState(property?.propertyDetails?.address?.doorNo);
   let inputs;
   if (window.location.href.includes("tl")) {
     inputs = config.inputs;
@@ -38,6 +50,7 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
         label: "PT_PROPERTY_ADDRESS_STREET_NAME",
         type: "text",
         name: "street",
+        isMandatory: true,
         validation: {
           pattern: "[a-zA-Z0-9 ]{1,255}",
           // maxlength: 256,
@@ -48,6 +61,7 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
         label: "PT_PROPERTY_ADDRESS_HOUSE_NO",
         type: "text",
         name: "doorNo",
+        isMandatory: true,
         validation: {
           pattern: "[A-Za-z0-9#,/ -]{1,63}",
           // maxlength: 256,
@@ -78,26 +92,15 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   };
 
   useEffect(() => {
-    if(window.location.href.includes("employee/tl/") && formData?.cpt?.details)
-    {
+    if (window.location.href.includes("employee/fsm/") && formData?.cpt?.details) {
       setValue("doorNo", formData?.cpt?.details?.address?.doorNo);
       setValue("street", formData?.cpt?.details?.address?.street);
     }
-  },[formData])
-  
+  }, [formData]);
+
   useEffect(() => {
     trigger();
   }, []);
-
-  useEffect(()=>{
-    if(formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo)
-    if(formData?.address?.street) setStreet(formData?.address?.street)
-  },[formData?.address])
-
-  useEffect(() => {
-    if (formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo);
-    if (formData?.address?.street) setStreet(formData?.address?.street);
-  }, [formData?.address]);
 
   useEffect(() => {
     if (formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo);
@@ -123,7 +126,7 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   }, [formValue]);
 
   useEffect(() => {
-    if (formData?.cpt?.details && window.location.href.includes("tl")) {
+    if (formData?.cpt?.details && window.location.href.includes("fsm")) {
       inputs?.map((input) => {
         if (getValues(input.name) !== formData?.cpt?.details?.address?.[input.name]) {
           setValue(
@@ -132,7 +135,7 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
               ? formData?.address?.[input.name]
                 ? formData?.address?.[input.name]
                 : ""
-              : formData?.cpt?.details?.address?.[input.name]
+              : formData?.cpt?.details?.address?.[input.name],
           );
         }
       });
@@ -146,12 +149,12 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   };
 
   if (userType === "employee") {
-    return inputs?.map((input, index) => {
+    const fieldItems = inputs?.map((input, index) => {
       return (
         <LabelFieldPair key={index}>
           <CardLabel className="card-label-smaller">
             {t(input.label)}
-            {config.isMandatory ? " * " : null}
+            {input.isMandatory ? <span className="check-page-link-button"> * </span> : null}
           </CardLabel>
           <div className="field">
             <Controller
@@ -207,13 +210,23 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
         </LabelFieldPair>
       );
     });
+
+    if (config?.colSpan === "contents") {
+      return fieldItems;
+    }
+
+    return <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px 24px", width: "100%" }}>{fieldItems}</div>;
   }
   return (
     <React.Fragment>
-      {window.location.href.includes("/tl") ? <Timeline currentStep={2} /> : <Timeline currentStep={1} flow="APPLY" />}
+      <Timeline currentStep={1} flow="APPLY" />
       <FormStep
         config={{ ...config, inputs }}
-        _defaultValues={{ street: formData?.address.street, doorNo: formData?.address.doorNo }}
+        isMandatory={true}
+        _defaultValues={{
+          street: formData?.address?.street || property?.propertyDetails?.address?.street || formData?.cptsearchresults?.address?.street || "",
+          doorNo: formData?.address?.doorNo || property?.propertyDetails?.address?.doorNo || formData?.cptsearchresults?.address?.doorNo || "",
+        }}
         onChange={handleSkip}
         onSelect={(data) => onSelect(config.key, data)}
         onSkip={onSkip}

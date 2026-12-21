@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { ArrowLeft, Header, Loader } from "@egovernments/digit-ui-react-components";
+import { ArrowLeft, Header, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import MyBill from "./my-bill";
 
 export const BillList = ({ billsList, currentPath, businessService }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
 
   const consumerCodes = billsList.map((bill) => bill.consumerCode);
   // const { mobileNumber } = Digit.UserService.getUser()?.info;
@@ -42,7 +42,6 @@ export const BillList = ({ billsList, currentPath, businessService }) => {
         billableApplicationsObj[app[keyForConsumerCode]] = app;
       });
 
-
       billsList.forEach((bill) => {
         billsListObj[bill.consumerCode] = bill;
       });
@@ -60,28 +59,18 @@ export const BillList = ({ billsList, currentPath, businessService }) => {
     <React.Fragment>
       <div className="static">
         {/* <div className="static-wrapper"> */}
-          <Header>{t("CS_TITLE_MY_BILLS") + ` (${applicationList.length})`}</Header>
-          {applicationList?.length > 0 &&
-            getKeyNotesConfig &&
-            applicationList.map((bill, index) => (
-              <div key={index}>
-                <MyBill {...{ bill, currentPath, businessService, getKeyNotesConfig }} />
-              </div>
-            ))}
-          {!applicationList?.length > 0 && <p style={{ paddingLeft: "16px" }}>{t("CS_BILLS_TEXT_NO_BILLS_FOUND")}</p>}
+        <Header>{t("CS_TITLE_MY_BILLS") + ` (${applicationList.length})`}</Header>
+        {applicationList?.length > 0 &&
+          getKeyNotesConfig &&
+          applicationList.map((bill, index) => (
+            <div key={index}>
+              <MyBill {...{ bill, currentPath, businessService, getKeyNotesConfig }} />
+            </div>
+          ))}
+        {!applicationList?.length > 0 && <p className="cmn-my-bills-spacing">{t("CS_BILLS_TEXT_NO_BILLS_FOUND")}</p>}
         {/* </div> */}
         {businessService === "PT" && (
-          <p
-            style={{
-              paddingLeft: "16px",
-              paddingTop: "16px",
-              // position: "fixed",
-              // bottom: "40px",
-              // backgroundColor: "#e3e3e3",
-              // textAlign: "left",
-              // width: "100%",
-            }}
-          >
+          <p className="cmn-my-bills-spacing-2">
             {t("PT_TEXT_NOT_ABLE_TO_FIND_THE_PROPERTY")}
             <span className="link">
               <Link to="/upyog-ui/citizen/pt/property/citizen-search">{t("PT_COMMON_CLICK_HERE")}</Link>

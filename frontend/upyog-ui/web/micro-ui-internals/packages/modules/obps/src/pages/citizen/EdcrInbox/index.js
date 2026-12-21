@@ -1,4 +1,4 @@
-import { CaseIcon, Header, InboxComposer } from "@egovernments/digit-ui-react-components";
+import { CaseIcon, Header, InboxComposer } from "@djb25/digit-ui-react-components";
 import React, { Fragment, useCallback, useMemo, useReducer } from "react";
 import { useTranslation } from "react-i18next";
 import FilterFormFieldsComponent from "./FilterFormFieldsComponent";
@@ -59,13 +59,11 @@ const Inbox = ({ parentRoute }) => {
   const formInitValue = useMemo(() => {
     const inboxFromhomePage = Digit.SessionStorage.get("EDCR_BACK");
     if (inboxFromhomePage === "IS_EDCR_BACK") {
-      return (
-        {
-          filterForm: filterFormDefaultValues,
-          searchForm: searchFormDefaultValues,
-          tableForm: tableOrderFormDefaultValues,
-        }
-      );
+      return {
+        filterForm: filterFormDefaultValues,
+        searchForm: searchFormDefaultValues,
+        tableForm: tableOrderFormDefaultValues,
+      };
     }
 
     return (
@@ -122,8 +120,10 @@ const Inbox = ({ parentRoute }) => {
   };
 
   const SearchFormFields = useCallback(
-    ({ registerRef, searchFormState, searchFieldComponents }) => <SearchFormFieldsComponents {...{ registerRef, searchFormState, searchFieldComponents }} />,
-    []
+    ({ registerRef, searchFormState, searchFieldComponents, controlSearchForm }) => (
+      <SearchFormFieldsComponents {...{ registerRef, searchFormState, searchFieldComponents, controlSearchForm }} />
+    ),
+    [],
   );
 
   const FilterFormFields = useCallback(
@@ -139,7 +139,7 @@ const Inbox = ({ parentRoute }) => {
         }}
       />
     ),
-    [isInboxLoading]
+    [isInboxLoading],
   );
 
   const onSearchFormSubmit = (data) => {

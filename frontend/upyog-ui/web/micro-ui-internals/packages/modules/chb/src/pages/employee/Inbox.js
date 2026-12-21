@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Header } from "@nudmcdgnpm/digit-ui-react-components";
+import { Header } from "@djb25/digit-ui-react-components";
 
 import CHBDesktopInbox from "../../components/CHBDesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
 
 /**
  * Inbox Component
- * 
+ *
  * This component is responsible for rendering the inbox page for employees in the CHB module.
  * It displays a list of applications or tasks, with options for filtering, sorting, and pagination.
- * 
+ *
  * Props:
  * - `useNewInboxAPI`: Boolean indicating whether to use the new inbox API.
  * - `parentRoute`: The base route for the inbox page.
@@ -30,7 +30,7 @@ import MobileInbox from "../../components/MobileInbox";
  * - `middlewaresWf`: Middleware functions for workflow processing.
  * - `middlewareSearch`: Middleware functions for search processing.
  * - `EmptyResultInboxComp`: Component to display when the inbox has no results.
- * 
+ *
  * State Variables:
  * - `enableSearch`: State to enable or disable the search functionality.
  * - `TableConfig`: Configuration for the inbox table, fetched from the Digit Component Registry Service.
@@ -38,17 +38,17 @@ import MobileInbox from "../../components/MobileInbox";
  * - `pageSize`: Current page size for pagination.
  * - `sortParams`: Current sorting parameters for the inbox.
  * - `searchParams`: Current search parameters for the inbox.
- * 
+ *
  * Variables:
  * - `tenantId`: The current tenant ID fetched using the Digit ULB Service.
  * - `isMobile`: Boolean indicating whether the application is being accessed on a mobile device.
  * - `paginationParams`: Object containing pagination parameters for the inbox.
- * 
+ *
  * Logic:
  * - Initializes state variables using the `initialStates` prop.
  * - Determines whether the application is being accessed on a mobile device.
  * - Configures the inbox table and pagination settings based on the module and tenant.
- * 
+ *
  * Returns:
  * - A desktop or mobile inbox component based on the device type, with filtering, sorting, and pagination functionality.
  */
@@ -83,7 +83,14 @@ const Inbox = ({
     ? { limit: 100, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = useNewInboxAPI
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = useNewInboxAPI
     ? Digit.Hooks.useNewInboxGeneral({
         tenantId,
         ModuleCode: moduleCode,
@@ -102,11 +109,6 @@ const Inbox = ({
         middlewaresWf,
         middlewareSearch,
       });
-
-
-     
-
-
 
   useEffect(() => {
     setPageOffset(0);
@@ -153,7 +155,7 @@ const Inbox = ({
           searchParams={searchParams}
           sortParams={sortParams}
           linkPrefix={`${parentRoute}/application-details/`}
-          tableConfig={rest?.tableConfig ? res?.tableConfig:TableConfig(t)["CHB"]}
+          tableConfig={rest?.tableConfig ? res?.tableConfig : TableConfig(t)["CHB"]}
           filterComponent={filterComponent}
           EmptyResultInboxComp={EmptyResultInboxComp}
           useNewInboxAPI={useNewInboxAPI}
@@ -163,12 +165,10 @@ const Inbox = ({
       return (
         <div>
           {isInbox && <Header>{t("ES_COMMON_INBOX")}</Header>}
-         
-          
+
           <CHBDesktopInbox
             moduleCode={moduleCode}
             data={data}
-            
             tableConfig={TableConfig(t)["CHB"]}
             isLoading={hookLoading}
             defaultSearchParams={initialStates.searchParams}
@@ -198,4 +198,3 @@ const Inbox = ({
 };
 
 export default Inbox;
-

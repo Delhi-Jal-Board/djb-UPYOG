@@ -95,8 +95,8 @@ export const ASSETSearch = {
         row.warrantyStatus,
         row.costOfMaintenance,
         row.maintenanceCycle,
-        row.documents
-        // {editButton: true, data: row}
+        row.documents,
+        {editButton: true, data: row}
       ]
     )) || [];
 
@@ -113,8 +113,8 @@ export const ASSETSearch = {
     const assignListRows = getAssignAsset?.assetAssignments?.map((row) => (
       [
         row.assignedUserName,
-        `${t("COMMON_MASTERS_DEPARTMENT_"+row.department)}`,
-        `${t("COMMON_MASTERS_DESIGNATION_"+row.designation)}`,
+        `${t(row.department)}`,
+        row.designation,
         row.employeeCode,
         convertTimestampToDate(row.returnDate),
         convertTimestampToDate(row.assignedDate)
@@ -167,7 +167,7 @@ export const ASSETSearch = {
             values: [
               // { title: "AST_EMP_CODE", value: response?.assetAssignment?.employeeCode },
               { title: "AST_ASSIGNED_USER", value: response?.assetAssignment?.assignedUserName },
-              { title: "AST_DEPARTMENT", value: "COMMON_MASTERS_DEPARTMENT_" + response?.assetAssignment?.department },
+              { title: "AST_DEPARTMENT", value: response?.assetAssignment?.department },
               { title: "AST_ASSIGNED_DATE", value: formatDate(response?.assetAssignment?.assignedDate) },
               // { title: "AST_DESIGNATION", value: response?.assetAssignment?.designation },
             ],
@@ -227,8 +227,8 @@ export const ASSETSearch = {
             `${t("AST_WARRANTY_STATUS")}`,
             `${t("AST_COST_OF_MAINTENANCE")}`,
             `${t("AST_MAINTENANCE_CYCLE")}`,
-            `${t("AST_MAINTENANCE_DOCUMENT")}`
-            // `${t("AST_MAINTENANCE_ACTION")}`
+            `${t("AST_MAINTENANCE_DOCUMENT")}`,
+            `${t("AST_MAINTENANCE_ACTION")}`
           ]
           : [`${t("AST_NO_MAINTENANCE_DATA")}`],
         tableRows: maintenanceListRows,
@@ -288,6 +288,8 @@ export const ASSETSearch = {
       }
     });
 
+    // console.log('maintenanceList :- ',maintenanceList?.AssetMaintenance[0]?. documents)
+
     const disposalList = await Digit.ASSETService.disposalList({
       searchCriteria: {
         tenantId,
@@ -305,6 +307,8 @@ export const ASSETSearch = {
         offset: 0
       }
     });
+
+    console.log('Get Assign Asset data is comming :- ', getAssignAsset?.assetAssignments);
     
     return {
       tenantId: response.tenantId,

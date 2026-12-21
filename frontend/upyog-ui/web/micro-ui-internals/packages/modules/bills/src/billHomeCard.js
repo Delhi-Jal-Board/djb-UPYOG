@@ -1,4 +1,4 @@
-import { EmployeeModuleCard, CollectionIcon } from "@egovernments/digit-ui-react-components";
+import { EmployeeModuleCard, CollectionIcon } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -26,7 +26,7 @@ const BillsCard = () => {
       {
         label: t("ACTION_TEST_DOWNLOAD_BILL_PDF"),
         link: `/upyog-ui/employee/bills/download-bill-pdf`,
-      }
+      },
     ],
   };
   return <EmployeeModuleCard {...propsForModuleCard} />;

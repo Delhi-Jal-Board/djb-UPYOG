@@ -1,10 +1,29 @@
 import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
-// import { ArrowDown, Modal, ButtonSelector, Calender } from "@egovernments/digit-ui-react-components";
-import ButtonSelector from "../atoms/ButtonSelector";
-import { ArrowDown, Calender } from "../atoms/svgindex";
-import Modal from "../hoc/Modal";
+
+import { LuCalendarIcon } from "../atoms/svgindex";
 import { DateRangePicker, createStaticRanges } from "react-date-range";
-import { format, addMonths, addHours, startOfToday, endOfToday, endOfYesterday, addMinutes, addSeconds, isEqual, subYears, startOfYesterday, startOfWeek, endOfWeek, startOfYear, endOfYear, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter } from "date-fns";
+import {
+  format,
+  addMonths,
+  addHours,
+  startOfToday,
+  endOfToday,
+  endOfYesterday,
+  addMinutes,
+  addSeconds,
+  subYears,
+  startOfYesterday,
+  startOfWeek,
+  endOfWeek,
+  startOfYear,
+  endOfYear,
+  startOfMonth,
+  endOfMonth,
+  startOfQuarter,
+  endOfQuarter,
+  parse,
+  isValid
+} from "date-fns";
 
 function isEndDateFocused(focusNumber) {
   return focusNumber === 1;
@@ -14,36 +33,83 @@ function isStartDateFocused(focusNumber) {
   return focusNumber === 0;
 }
 
-const DateRange = ({ values, onFilterChange, t, labelClass }) => {
+const DateRange = ({ values, onFilterChange, t, hideLabel = false, onOpenChange, emptyInitialDate = false, placeholder = "" }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [focusedRange, setFocusedRange] = useState([0, 0]);
+  const [inputValue, setInputValue] = useState("");
+
+  useEffect(() => {
+    if (values?.startDate && values?.endDate) {
+      setInputValue(`${format(values.startDate, "dd/MM/yyyy")} - ${format(values.endDate, "dd/MM/yyyy")}`);
+    } else {
+      setInputValue("");
+    }
+  }, [values?.startDate, values?.endDate]);
+
+  const today = new Date();
+
   const [selectionRange, setSelectionRange] = useState({
     ...values,
-    startDate: values?.startDate,
-    endDate: values?.endDate
+    startDate: emptyInitialDate ? "" : values?.startDate || today,
+    endDate: emptyInitialDate ? "" : values?.endDate || today,
   });
+
+  const [isHovered, setIsHovered] = useState(false);
   const wrapperRef = useRef(null);
 
+  /**
+   * Notify parent whenever the DateRange modal opens/closes.
+   */
+  useEffect(() => {
+    onOpenChange?.(isModalOpen);
+  }, [isModalOpen, onOpenChange]);
+
+  /**
+   * Close DateRange when clicking outside.
+   */
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setIsModalOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
+
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [wrapperRef]);
+  }, []);
 
+  /**
+   * Notify parent when date selection is completed.
+   */
   useEffect(() => {
     if (!isModalOpen && selectionRange?.startDate instanceof Date && selectionRange?.endDate instanceof Date) {
-      const startDate = selectionRange?.startDate;
-      const endDate =  selectionRange?.endDate;
-      const duration = getDuration(selectionRange?.startDate, selectionRange?.endDate);
-      const title = `${format(selectionRange?.startDate, "MMM d, yy")} - ${format(selectionRange?.endDate, "MMM d, yy")}`;
-      onFilterChange({ range: { startDate, endDate, duration, title }, requestDate: { startDate, endDate, duration, title } });
+      const startDate = selectionRange.startDate;
+      const endDate = selectionRange.endDate;
+
+      const duration = getDuration(startDate, endDate);
+
+      const title = `${format(startDate, "dd/MM/yyyy")} - ${format(endDate, "dd/MM/yyyy")}`;
+
+      onFilterChange({
+        range: {
+          startDate,
+          endDate,
+          duration,
+          title,
+        },
+        requestDate: {
+          startDate,
+          endDate,
+          duration,
+          title,
+        },
+      });
     }
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectionRange, isModalOpen]);
 
   const staticRanges = useMemo(() => {
@@ -53,97 +119,171 @@ const DateRange = ({ values, onFilterChange, t, labelClass }) => {
         range: () => ({
           startDate: startOfToday(new Date()),
           endDate: endOfToday(new Date()),
-        })
+        }),
       },
       {
         label: t("DSS_YESTERDAY"),
         range: () => ({
           startDate: startOfYesterday(new Date()),
           endDate: endOfYesterday(new Date()),
-        })
+        }),
       },
       {
         label: t("DSS_THIS_WEEK"),
         range: () => ({
           startDate: startOfWeek(new Date()),
           endDate: endOfWeek(new Date()),
-        })
+        }),
       },
       {
-        label: t('DSS_THIS_MONTH'),
+        label: t("DSS_THIS_MONTH"),
         range: () => ({
           startDate: startOfMonth(new Date()),
           endDate: endOfMonth(new Date()),
-        })
+        }),
       },
       {
-        label: t('DSS_THIS_QUARTER'),
+        label: t("DSS_THIS_QUARTER"),
         range: () => ({
           startDate: startOfQuarter(new Date()),
           endDate: endOfQuarter(new Date()),
-        })
+        }),
       },
       {
-        label: t('DSS_PREVIOUS_YEAR'),
+        label: t("DSS_PREVIOUS_YEAR"),
         range: () => ({
           startDate: subYears(addMonths(startOfYear(new Date()), 3), 1),
-          endDate: subYears(addMonths(endOfYear(new Date()), 3), 1)
-        })
+          endDate: subYears(addMonths(endOfYear(new Date()), 3), 1),
+        }),
       },
       {
-        label: t('DSS_THIS_YEAR'),
+        label: t("DSS_THIS_YEAR"),
         range: () => ({
           startDate: addMonths(startOfYear(new Date()), 3),
-          endDate: addMonths(endOfYear(new Date()), 3)
-        })
-      }
-    ])
-  }, [])
+          endDate: addMonths(endOfYear(new Date()), 3),
+        }),
+      },
+    ]);
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const getDuration = (startDate, endDate) => {
-    let noOfDays = (new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 3600 * 24);
+    const noOfDays = (new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 3600 * 24);
+
     if (noOfDays > 91) {
       return "month";
     }
+
     if (noOfDays < 90 && noOfDays >= 14) {
       return "week";
     }
+
     if (noOfDays <= 14) {
       return "day";
     }
+
+    return undefined;
   };
 
   const handleSelect = (ranges) => {
     const { range1: selection } = ranges;
     const { startDate, endDate, title, duration } = selection;
+
     if (isStartDateFocused(focusedRange[1])) {
       setSelectionRange(selection);
     }
+
     if (isEndDateFocused(focusedRange[1])) {
-      setSelectionRange({ title, duration, startDate, endDate: addSeconds(addMinutes(addHours(endDate, 23), 59), 59) });
+      setSelectionRange({
+        title,
+        duration,
+        startDate,
+        endDate: addSeconds(addMinutes(addHours(endDate, 23), 59), 59),
+      });
+
       setIsModalOpen(false);
     }
   };
 
-  const handleFocusChange = (focusedRange) => {
-    const [rangeIndex, rangeStep] = focusedRange;
-    setFocusedRange(focusedRange);
-  };
+  const handleInputChange = (e) => {
+    const title = e.target.value;
+    setInputValue(title);
 
-  const handleClose = () => {
-    setIsModalOpen(false);
+    const dates = title.split(" - ");
+
+    if (dates.length !== 2) return;
+
+    const startDate = parse(dates[0].trim(), "dd/MM/yyyy", new Date());
+    const endDate = parse(dates[1].trim(), "dd/MM/yyyy", new Date());
+
+    // Validate both dates and ensure the range is correct.
+    if (
+      !isValid(startDate) ||
+      !isValid(endDate) ||
+      format(startDate, "dd/MM/yyyy") !== dates[0].trim() ||
+      format(endDate, "dd/MM/yyyy") !== dates[1].trim() ||
+      startDate > endDate
+    ) {
+      return;
+    }
+
+    const adjustedEndDate = addSeconds(addMinutes(addHours(endDate, 23), 59), 59);
+
+    const duration = getDuration(startDate, adjustedEndDate);
+
+    setSelectionRange((prev) => ({
+      ...prev,
+      startDate,
+      endDate: adjustedEndDate,
+      duration,
+      title,
+    }));
+
+    // Notify the parent immediately after a valid range is entered.
+    onFilterChange({
+      range: {
+        startDate,
+        endDate: adjustedEndDate,
+        duration,
+        title,
+      },
+      requestDate: {
+        startDate,
+        endDate: adjustedEndDate,
+        duration,
+        title,
+      },
+    });
   };
 
   return (
-    <>
-      <div className="filter-label">{t(`ES_DSS_DATE_RANGE`)}</div>
+    <Fragment>
+      {!hideLabel && <div className="filter-label">{t(`ES_DSS_DATE_RANGE`)}</div>}
+
       <div className="employee-select-wrap" ref={wrapperRef}>
-        <div className="select">
-          <input className="employee-select-wrap--elipses" type="text" value={values?.title ? `${values?.title}` : ""} readOnly />
-          <Calender className="cursorPointer" onClick={() => setIsModalOpen((prevState) => !prevState)} />
+        <div
+          className="select"
+          onClick={() => {
+            setIsModalOpen((prevState) => !prevState);
+          }}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          <input placeholder={t(placeholder) || t("Select date range")} className="employee-select-wrap--elipses" type="text" value={inputValue} onChange={handleInputChange} />
+
+          <LuCalendarIcon hoverColor="#a1a1aa" color="#d1d1d1" className="cursorPointer" isHovered={isHovered} />
         </div>
+
         {isModalOpen && (
-          <div className="options-card" style={{ overflow: "visible", width: "unset", maxWidth: "unset" }}>
+          <div
+            className="options-card"
+            style={{
+              overflow: "visible",
+              width: "unset",
+              maxWidth: "unset",
+            }}
+          >
             <DateRangePicker
               className="pickerShadow"
               focusedRange={focusedRange}
@@ -159,7 +299,7 @@ const DateRange = ({ values, onFilterChange, t, labelClass }) => {
           </div>
         )}
       </div>
-    </>
+    </Fragment>
   );
 };
 

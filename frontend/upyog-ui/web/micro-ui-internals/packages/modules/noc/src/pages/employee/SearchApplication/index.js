@@ -1,6 +1,10 @@
+/**
+ * Container page component for NOC Application Search.
+ * Invokes useNOCSearchApplication hook with search filter state and renders search input fields and result tables.
+ */
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CardHeader } from "@egovernments/digit-ui-react-components";
+import { CardHeader } from "@djb25/digit-ui-react-components";
 import { businessServiceList } from "../../../utils";
 import cloneDeep from "lodash/cloneDeep";
 
@@ -13,7 +17,10 @@ const Search = ({ path }) => {
   const nocTypeList = businessServiceList();
   let availableNocTypes = [];
   if (nocTypeList?.length == 1) availableNocTypes = [nocTypeList?.[0]?.code];
-  if (nocTypeList?.length > 1) nocTypeList?.forEach(nocDta => {availableNocTypes.push(nocDta.code);})
+  if (nocTypeList?.length > 1)
+    nocTypeList?.forEach((nocDta) => {
+      availableNocTypes.push(nocDta.code);
+    });
 
   // const availableNocTypes = ["AIRPORT_AUTHORITY"]
 
@@ -21,25 +28,29 @@ const Search = ({ path }) => {
     offset: 0,
     limit: 10,
     tenantId,
-    nocType: availableNocTypes[0]
-  })
+    nocType: availableNocTypes[0],
+  });
 
   const defaultFilters = {
     offset: 0,
     limit: 10,
     tenantId,
-    nocType: availableNocTypes[0]
-  }
+    nocType: availableNocTypes[0],
+  };
 
+  /**
+   * Processes and normalizes search form input values, filters out empty/null fields,
+   * updates filter state, and resets pagination offset.
+   */
   function onSubmit(__data, isFromClear = false) {
     let details = cloneDeep(__data);
     let __filters = defaultFilters;
     for (const [key, value] of Object.entries(__data)) {
-      if(value != undefined && value != null && value != ""){
-        __filters = {...__filters, [key]:value}        
+      if (value != undefined && value != null && value != "") {
+        __filters = { ...__filters, [key]: value };
       }
     }
-    setfilters(isFromClear == true ? details : __filters)
+    setfilters(isFromClear == true ? details : __filters);
     // setSearchData(_data);
     // var fromDate = new Date(_data?.fromDate);
     // fromDate?.setSeconds(fromDate?.getSeconds() - 19800);
@@ -60,10 +71,12 @@ const Search = ({ path }) => {
   }
 
   const isMobile = window.Digit.Utils.browser.isMobile();
-  const { data, isLoading, isSuccess, error } = Digit.Hooks.noc.useNOCSearchApplication(tenantId,filters,{});
+  const { data, isLoading, isSuccess, error } = Digit.Hooks.noc.useNOCSearchApplication(tenantId, filters, {});
   return (
     <div>
-      <CardHeader styles={!isMobile ? {fontSize: "32px", fontWeight: "700"} : {fontSize: "32px", fontWeight: "700", paddingLeft: "10px"}}>{t("ACTION_TEST_SEARCH_NOC_APPLICATION")}</CardHeader>
+      <CardHeader styles={!isMobile ? { fontSize: "32px", fontWeight: "700" } : { fontSize: "32px", fontWeight: "700", paddingLeft: "10px" }}>
+        {t("ACTION_TEST_SEARCH_NOC_APPLICATION")}
+      </CardHeader>
       <Search
         t={t}
         tenantId={tenantId}

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { FormStep, TextInput, CardLabel, Dropdown, Toast } from "@nudmcdgnpm/digit-ui-react-components";
+import { FormStep, TextInput, CardLabel, Dropdown, Toast } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/EWASTETimeline";
 import { Controller, useForm } from "react-hook-form";
-import { SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import { SubmitBar } from "@djb25/digit-ui-react-components";
 import ProductList from "../components/EWASTEProductList";
 
 /**
@@ -25,20 +25,20 @@ const EWProductDetails = ({ t, config, onSelect, userType, formData }) => {
    * State management for product form fields and calculations
    */
   const [productName, setProductName] = useState(
-    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.productName) || formData?.ewdet?.productName || ""
+    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.productName) || formData?.ewdet?.productName || "",
   );
   const [productQuantity, setProductQuantity] = useState(
-    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.productQuantity) || formData?.ewdet?.productQuantity || "0"
+    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.productQuantity) || formData?.ewdet?.productQuantity || "0",
   );
   const [calculatedAmount, setCalculatedAmount] = useState(
-    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.calculatedAmount) || formData?.ewdet?.calculatedAmount || ""
+    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.calculatedAmount) || formData?.ewdet?.calculatedAmount || "",
   );
 
   const [prlistName, setPrlistName] = useState(
-    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.prlistName) || formData?.ewdet?.prlistName || []
+    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.prlistName) || formData?.ewdet?.prlistName || [],
   );
   const [prlistQuantity, setPrlistQuantity] = useState(
-    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.prlistQuantity) || formData?.ewdet?.prlistQuantity || []
+    (formData.ewdet && formData.ewdet[index] && formData.ewdet[index]?.prlistQuantity) || formData?.ewdet?.prlistQuantity || [],
   );
 
   const [showToast, setShowToast] = useState(null);
@@ -46,24 +46,24 @@ const EWProductDetails = ({ t, config, onSelect, userType, formData }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
 
-  const { data: Menu } = Digit.Hooks.useEnabledMDMS(stateId, "Ewaste", [{ name: "ProductName" }],
-    {
-      select: (data) => {
-        const formattedData = data?.["Ewaste"]?.["ProductName"]
-        return formattedData;
-      },
-    });
+  const { data: Menu } = Digit.Hooks.useEnabledMDMS(stateId, "Ewaste", [{ name: "ProductName" }], {
+    select: (data) => {
+      const formattedData = data?.["Ewaste"]?.["ProductName"];
+      return formattedData;
+    },
+  });
   const { control, setError, clearErrors } = useForm();
 
   /**
    * Transforms MDMS product data into dropdown options
    */
-  const menu = Menu?.map(ewasteDetails => ({
-    i18nKey: `EWASTE_${ewasteDetails.code}`,
-    code: ewasteDetails.name,
-    value: ewasteDetails.name,
-    price: ewasteDetails.price,
-  })) || [];
+  const menu =
+    Menu?.map((ewasteDetails) => ({
+      i18nKey: `EWASTE_${ewasteDetails.code}`,
+      code: ewasteDetails.name,
+      value: ewasteDetails.name,
+      price: ewasteDetails.price,
+    })) || [];
 
   /**
    * Updates product quantity with validation
@@ -104,7 +104,7 @@ const EWProductDetails = ({ t, config, onSelect, userType, formData }) => {
   const goNext = () => {
     let owner = formData.ewdet && formData.ewdet[index];
     let ownerStep = { ...owner, prlistName, prlistQuantity, calculatedAmount };
-    
+
     if (userType === "citizen") {
       onSelect(config.key, { ...formData[config.key], ...ownerStep }, false, index);
     } else {
@@ -134,7 +134,7 @@ const EWProductDetails = ({ t, config, onSelect, userType, formData }) => {
             name={"productName"}
             defaultValue={productName}
             rules={{ required: t("CORE_COMMON_REQUIRED_ERRMSG") }}
-            render={(props) => (
+            render={({ field }) => (
               <Dropdown
                 className="form-field"
                 selected={productName}
@@ -157,7 +157,7 @@ const EWProductDetails = ({ t, config, onSelect, userType, formData }) => {
             name="productQuantity"
             value={productQuantity}
             onChange={setproductQuantity}
-            style={{ width: "86%" }}
+            className="ew-ewasteproduct-details-wrapper"
             ValidationRequired={true}
             {...(validation = {
               isRequired: false,
@@ -176,11 +176,11 @@ const EWProductDetails = ({ t, config, onSelect, userType, formData }) => {
             name="productPrice"
             value={productName && productName.price}
             disable={true}
-            style={{ width: "86%" }}
+            className="ew-ewasteproduct-details-wrapper"
             ValidationRequired={false}
           />
         </div>
-        <SubmitBar label="Add Product" style={{ marginBottom: "10px" }} onSubmit={handleAddProduct} />
+        <SubmitBar label="Add Product" className="ew-ewastedocuments-bottom-spacing-2" onSubmit={handleAddProduct} />
       </FormStep>
 
       {/* Component to display the list of added products */}

@@ -2,80 +2,66 @@ import Urls from "../atoms/urls";
 import { Request } from "../atoms/Utils/Request";
 
 export const DigiLockerService = {
-  authorization: ({ filters }) =>
+  authorization: ({ module, filters, tenantId } = {}) =>
     Request({
       url: Urls.digiLocker.authorization,
       useCache: false,
       method: "POST",
       auth: true,
       userService: true,
-      params: {module:"PT" },
+      params: { module: module || "WS", tenantId: tenantId, ...filters },
     }),
-    register: ({ filters }) =>
+  register: ({ module, filters, tenantId } = {}) =>
     Request({
       url: Urls.digiLocker.register,
       useCache: false,
       method: "POST",
       auth: true,
       userService: true,
-      params: {module:"SSO" },
+      params: { module: module || "REGISTER", tenantId: tenantId, ...filters },
     }),
-    token: ( data ) =>
+  token: (data, tenantId) =>
     Request({
       url: Urls.digiLocker.token,
       useCache: false,
       method: "POST",
       auth: true,
       userService: true,
-      data:data,
+      params: { tenantId: tenantId },
+      data: data,
     }),
-    oauth: ( data ) =>
-    Request({
-      url: Urls.digiLocker.oauth,
-      useCache: false,
-      method: "POST",
-      auth: true,
-      userService: true,
-      //params:{tenantId:"pg"},
-      data:{User:data},
-    }),
-    issueDoc: ( data ) =>
+  issueDoc: (data, tenantId) =>
     Request({
       url: Urls.digiLocker.issueDoc,
       useCache: false,
       method: "POST",
       auth: true,
       userService: true,
-      data:data,
+      params: { tenantId: tenantId },
+      data: data,
     }),
-    uri:( data) =>
+  uri: (data, tenantId) =>
     Request({
       url: Urls.digiLocker.uri,
       useCache: false,
       method: "POST",
       auth: true,
       userService: true,
-      data:data
-      
+      params: { tenantId: tenantId },
+      data: data,
     }),
-    pdfUrl:(data) =>
-      Request({
-        url: Urls.eSign.pdfUrl,
-        useCache: false,
-        method: "POST",
-        auth: true,
-        userService: true,
-        data:{ pdfUrl:data?.TokenReq?.pdfUrl,redirectUrl:"",fileStoreId:data?.TokenReq?.fileStoreId,module:data?.TokenReq?.module,tenantId:data?.TokenReq?.tenantId,consumerCode:data?.TokenReq?.consumerCode}
-      }),
-      fileStoreSearch:(data) =>
-      Request({
-        url: Urls.eSign.fileStoreSearch,
-        useCache: false,
-        method: "POST",
-        auth: true,
-        userService: true,
-        data:{module:data?.TokenReq?.module,consumerCode:data?.TokenReq?.consumerCode}
-      })
+  // Fetches the actual binary file from DigiLocker.
+  // Uses userDownload:true so Request sets responseType:'arraybuffer',
+  // sets Accept:application/pdf header, and returns the full Axios response.
+  uriFile: (data, tenantId) =>
+    Request({
+      url: Urls.digiLocker.uri,
+      useCache: false,
+      method: "POST",
+      auth: true,
+      userService: true,
+      params: { tenantId: tenantId },
+      data: data,
+      userDownload: true,
+    }),
 };
-
-

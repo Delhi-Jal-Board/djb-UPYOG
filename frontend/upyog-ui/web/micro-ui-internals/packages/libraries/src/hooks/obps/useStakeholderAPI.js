@@ -1,5 +1,5 @@
 import { OBPSService } from "../../services/elements/OBPS";
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 
 const useStakeholderAPI = (tenantId, type = false) => {
       return useMutation((data) => OBPSService.BPAREGupdate(data, tenantId));  

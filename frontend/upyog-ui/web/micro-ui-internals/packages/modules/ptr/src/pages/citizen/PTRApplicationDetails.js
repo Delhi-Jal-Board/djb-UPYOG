@@ -8,10 +8,22 @@ PTRApplicationDetails Component:
 - Uses MultiLink for download options and PTRWFApplicationTimeline for workflow details.
 - Implements loading states and handles errors with toasts.
 */
-import { Card, CardSubHeader, Header, LinkButton, Loader, Row, StatusTable, MultiLink, PopUp, Toast, SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import {
+  Card,
+  CardSubHeader,
+  Header,
+  LinkButton,
+  Loader,
+  Row,
+  StatusTable,
+  MultiLink,
+  PopUp,
+  Toast,
+  SubmitBar,
+} from "@djb25/digit-ui-react-components";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import getPetAcknowledgementData from "../../getPetAcknowledgementData";
 import PTRWFApplicationTimeline from "../../pageComponents/PTRWFApplicationTimeline";
 import { convertEpochToDate } from "../../utils";
@@ -27,52 +39,48 @@ const PTRApplicationDetails = () => {
   // const tenantId = Digit.ULBService.getCurrentTenantId();
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
   const { tenants } = storeData || {};
- 
 
-  const { isLoading, isError,error, data } = Digit.Hooks.ptr.usePTRSearch(
-    {
-      tenantId,
-      filters: { applicationNumber: acknowledgementIds },
-    },
-  );
+  const { isLoading, isError, error, data } = Digit.Hooks.ptr.usePTRSearch({
+    tenantId,
+    filters: { applicationNumber: acknowledgementIds },
+  });
 
-  const [billData, setBillData]=useState(null);
+  const [billData, setBillData] = useState(null);
 
   const PetRegistrationApplications = get(data, "PetRegistrationApplications", []);
-  
-  
-  const petId = get(data, "PetRegistrationApplications[0].applicationNumber", []);
-  
-  let  pet_details = (PetRegistrationApplications && PetRegistrationApplications.length > 0 && PetRegistrationApplications[0]) || {};
-  const application =  pet_details;
 
-  
+  const petId = get(data, "PetRegistrationApplications[0].applicationNumber", []);
+
+  let pet_details = (PetRegistrationApplications && PetRegistrationApplications.length > 0 && PetRegistrationApplications[0]) || {};
+  const application = pet_details;
+
   sessionStorage.setItem("ptr-pet", JSON.stringify(application));
 
-  
+  const [loading, setLoading] = useState(false);
 
-  const [loading, setLoading]=useState(false);
-
-  const fetchBillData=async()=>{
+  const fetchBillData = async () => {
     setLoading(true);
-    const result= await Digit.PaymentService.fetchBill(tenantId,{ businessService: "pet-services", consumerCode: acknowledgementIds, });
-  
-  setBillData(result);
-  setLoading(false);
-};
-useEffect(()=>{
-fetchBillData();
-}, [tenantId, acknowledgementIds]); 
+    const result = await Digit.PaymentService.fetchBill(tenantId, { businessService: "pet-services", consumerCode: acknowledgementIds });
 
-  const { isLoading: auditDataLoading, isError: isAuditError, data: auditResponse } = Digit.Hooks.ptr.usePTRSearch(
+    setBillData(result);
+    setLoading(false);
+  };
+  useEffect(() => {
+    fetchBillData();
+  }, [tenantId, acknowledgementIds]);
+
+  const {
+    isLoading: auditDataLoading,
+    isError: isAuditError,
+    data: auditResponse,
+  } = Digit.Hooks.ptr.usePTRSearch(
     {
       tenantId,
       filters: { applicationNumber: petId, audit: true },
     },
     {
       enabled: true,
-      
-    }
+    },
   );
 
   const { data: reciept_data, isLoading: recieptDataLoading } = Digit.Hooks.useRecieptSearch(
@@ -82,7 +90,7 @@ fetchBillData();
       consumerCodes: acknowledgementIds,
       isEmployee: false,
     },
-    { enabled: acknowledgementIds ? true : false }
+    { enabled: acknowledgementIds ? true : false },
   );
 
   if (!pet_details.workflow) {
@@ -98,7 +106,7 @@ fetchBillData();
       documents: null,
       assignes: null,
     };
-     pet_details.workflow = workflow;
+    pet_details.workflow = workflow;
   }
 
   // let owners = [];
@@ -123,10 +131,14 @@ fetchBillData();
     response = await Digit.PaymentService.generatePdf(tenantId, { Payments: [{ ...payments }] }, "petservice-receipt");
     const fileStore = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
-  };
+  }
 
   const printCertificate = async () => {
-    let response = await Digit.PaymentService.generatePdf(tenantId, { PetRegistrationApplications: [data?.PetRegistrationApplications?.[0]] }, "petservicecertificate");
+    let response = await Digit.PaymentService.generatePdf(
+      tenantId,
+      { PetRegistrationApplications: [data?.PetRegistrationApplications?.[0]] },
+      "petservicecertificate",
+    );
     const fileStore = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
   };
@@ -137,7 +149,7 @@ fetchBillData();
     label: t("PTR_PET_DOWNLOAD_ACK_FORM"),
     onClick: () => getAcknowledgementData(),
   });
- 
+
   if (reciept_data && reciept_data?.Payments.length > 0 && recieptDataLoading == false)
     dowloadOptions.push({
       label: t("PTR_FEE_RECIEPT"),
@@ -149,21 +161,20 @@ fetchBillData();
       onClick: () => printCertificate(),
     });
 
-
-    const getDate = (epochdate) => {
-      return epochdate
-        ? new Date(epochdate * 1000).getDate() + 
-          "/" + 
-          (new Date(epochdate * 1000).getMonth() + 1) + 
-          "/" + 
+  const getDate = (epochdate) => {
+    return epochdate
+      ? new Date(epochdate * 1000).getDate() +
+          "/" +
+          (new Date(epochdate * 1000).getMonth() + 1) +
+          "/" +
           new Date(epochdate * 1000).getFullYear().toString()
-        : "NA";
-    };
-  
+      : "NA";
+  };
+
   return (
     <React.Fragment>
       <div>
-        <div className="cardHeaderWithOptions" style={{ marginRight: "auto", maxWidth: "960px" }}>
+        <div className="cardHeaderWithOptions ptr-ptrapplication-details-spacing">
           <Header styles={{ fontSize: "32px" }}>{t("PTR_PET_APPLICATION_DETAILS")}</Header>
           {dowloadOptions && dowloadOptions.length > 0 && (
             <MultiLink
@@ -176,29 +187,18 @@ fetchBillData();
         </div>
         <Card>
           <StatusTable>
-            <Row
-              className="border-none"
-              label={t("PTR_APPLICATION_NO_LABEL")}
-              text={pet_details?.applicationNumber} 
-            />
+            <Row className="border-none" label={t("PTR_APPLICATION_NO_LABEL")} text={pet_details?.applicationNumber} />
           </StatusTable>
           <StatusTable>
-            <Row
-              className="border-none"
-              label={t("PTR_VALIDITY_DATE")}
-              text={getDate(pet_details?.validityDate)} 
-            />
+            <Row className="border-none" label={t("PTR_VALIDITY_DATE")} text={getDate(pet_details?.validityDate)} />
           </StatusTable>
-          {pet_details?.petToken&&pet_details?.petToken.length>0&&(
-          <StatusTable>
-            <Row
-              className="border-none"
-              label={t("PTR_TOKEN")}
-              text={pet_details?.petToken} 
-            />
-          </StatusTable>)}
-           
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("PTR_ADDRESS_HEADER")}</CardSubHeader>
+          {pet_details?.petToken && pet_details?.petToken.length > 0 && (
+            <StatusTable>
+              <Row className="border-none" label={t("PTR_TOKEN")} text={pet_details?.petToken} />
+            </StatusTable>
+          )}
+
+          <CardSubHeader className="ptr-ptrapplication-details-header">{t("PTR_ADDRESS_HEADER")}</CardSubHeader>
           <StatusTable>
             <Row className="border-none" label={t("PTR_PINCODE")} text={pet_details?.address?.pincode || t("CS_NA")} />
             <Row className="border-none" label={t("PTR_CITY")} text={pet_details?.address?.city || t("CS_NA")} />
@@ -206,7 +206,7 @@ fetchBillData();
             <Row className="border-none" label={t("PTR_HOUSE_NO")} text={pet_details?.address?.doorNo || t("CS_NA")} />
           </StatusTable>
 
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("PTR_APPLICANT_DETAILS_HEADER")}</CardSubHeader>
+          <CardSubHeader className="ptr-ptrapplication-details-header">{t("PTR_APPLICANT_DETAILS_HEADER")}</CardSubHeader>
           <StatusTable>
             <Row className="border-none" label={t("PTR_APPLICANT_NAME")} text={pet_details?.applicantName || t("CS_NA")} />
             <Row className="border-none" label={t("PTR_FATHER/HUSBAND_NAME")} text={pet_details?.fatherName || t("CS_NA")} />
@@ -214,7 +214,7 @@ fetchBillData();
             <Row className="border-none" label={t("PTR_APPLICANT_EMAILID")} text={pet_details?.emailId || t("CS_NA")} />
           </StatusTable>
 
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("PTR_PET_DETAILS_HEADER")}</CardSubHeader>
+          <CardSubHeader className="ptr-ptrapplication-details-header">{t("PTR_PET_DETAILS_HEADER")}</CardSubHeader>
           <StatusTable>
             <Row className="border-none" label={t("PTR_PET_TYPE")} text={pet_details?.petDetails?.petType || t("CS_NA")} />
             <Row className="border-none" label={t("PTR_BREED_TYPE")} text={pet_details?.petDetails?.breedType || t("CS_NA")} />
@@ -227,20 +227,30 @@ fetchBillData();
             <Row className="border-none" label={t("PTR_PET_SEX")} text={pet_details?.petDetails?.petGender || t("CS_NA")} />
             <Row className="border-none" label={t("PTR_IDENTIFICATION_MARK")} text={pet_details?.petDetails?.identificationMark || t("CS_NA")} />
             <Row className="border-none" label={t("PTR_VACCINATION_NUMBER")} text={pet_details?.petDetails?.vaccinationNumber || t("CS_NA")} />
-            {pet_details?.petDetails?.birthDate ? pet_details?.petDetails?.birthDate && <Row className="border-none" label={t("PTR_BIRTH")} text={convertEpochToDate(pet_details?.petDetails?.birthDate) || t("CS_NA")} /> : pet_details?.petDetails?.adoptionDate && <Row className="border-none" label={t("PTR_ADOPTION")} text={convertEpochToDate(pet_details?.petDetails?.adoptionDate) || t("CS_NA")} />}
+            {pet_details?.petDetails?.birthDate
+              ? pet_details?.petDetails?.birthDate && (
+                  <Row className="border-none" label={t("PTR_BIRTH")} text={convertEpochToDate(pet_details?.petDetails?.birthDate) || t("CS_NA")} />
+                )
+              : pet_details?.petDetails?.adoptionDate && (
+                  <Row
+                    className="border-none"
+                    label={t("PTR_ADOPTION")}
+                    text={convertEpochToDate(pet_details?.petDetails?.adoptionDate) || t("CS_NA")}
+                  />
+                )}
           </StatusTable>
 
           <PTRWFApplicationTimeline application={application} id={application?.applicationNumber} userType={"citizen"} />
           {showToast && (
-          <Toast
-            error={showToast.key}
-            label={t(showToast.label)}
-            style={{bottom:"0px"}}
-            onClose={() => {
-              setShowToast(null);
-            }}
-          />
-        )}
+            <Toast
+              error={showToast.key}
+              label={t(showToast.label)}
+              className="ptr-ptrapplication-details-wrapper"
+              onClose={() => {
+                setShowToast(null);
+              }}
+            />
+          )}
         </Card>
 
         {popup && <PTCitizenFeedbackPopUp setpopup={setpopup} setShowToast={setShowToast} data={data} />}
@@ -250,11 +260,3 @@ fetchBillData();
 };
 
 export default PTRApplicationDetails;
-            
-           
-           
-            
-
-         
-
-        

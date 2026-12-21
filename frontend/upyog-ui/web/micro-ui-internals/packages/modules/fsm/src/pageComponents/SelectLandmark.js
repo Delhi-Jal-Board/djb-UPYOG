@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FormStep, TextArea, LabelFieldPair, CardLabel } from "@egovernments/digit-ui-react-components";
+import { FormStep, TextArea, LabelFieldPair, CardLabel } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/TLTimelineInFSM";
 
 const SelectLandmark = ({ t, config, onSelect, formData, userType }) => {
@@ -42,7 +42,7 @@ const SelectLandmark = ({ t, config, onSelect, formData, userType }) => {
         <LabelFieldPair key={index}>
           <CardLabel className="card-label-smaller">
             {t(input.label)}
-            {config.isMandatory ? " * " : null}
+            {config.isMandatory ? <span className="check-page-link-button"> * </span> : null}
           </CardLabel>
           <TextArea className="form-field" id={input.name} value={landmark} onChange={onChange} name={input.name || ""} {...input.validation} />
         </LabelFieldPair>
@@ -53,8 +53,13 @@ const SelectLandmark = ({ t, config, onSelect, formData, userType }) => {
 
   return (
     <React.Fragment>
-    
-    {window.location.href.includes("/pt") ?  <Timeline currentStep={1} flow ="PT_APPLY"/> : window.location.href.includes("/tl") ? <Timeline currentStep={2} /> : <Timeline currentStep={1} flow="APPLY" />}
+      {window.location.href.includes("/pt") ? (
+        <Timeline currentStep={1} flow="PT_APPLY" />
+      ) : window.location.href.includes("/tl") ? (
+        <Timeline currentStep={2} />
+      ) : (
+        <Timeline currentStep={1} flow="APPLY" />
+      )}
       <FormStep
         config={{ ...config, inputs }}
         value={landmark}

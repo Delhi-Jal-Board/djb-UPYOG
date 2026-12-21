@@ -1,4 +1,4 @@
-import { Header, MultiLink } from "@egovernments/digit-ui-react-components";
+import { Header, LinkButton, MultiLink, Loader } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,6 @@ import { newConfigMutate } from "../../config/Mutate/config";
 import TransfererDetails from "../../pageComponents/Mutate/TransfererDetails";
 import MutationApplicationDetails from "./MutationApplicatinDetails";
 import getPTAcknowledgementData from "../../getPTAcknowledgementData";
-
 
 const ApplicationDetails = () => {
   const { t } = useTranslation();
@@ -21,10 +20,9 @@ const ApplicationDetails = () => {
   const [showOptions, setShowOptions] = useState(false);
   const [enableAudit, setEnableAudit] = useState(false);
   const [businessService, setBusinessService] = useState("PT.CREATE");
-  sessionStorage.setItem("applicationNoinAppDetails",propertyId);
-
+  sessionStorage.setItem("applicationNoinAppDetails", propertyId);
+  const [viewTimeline, setViewTimeline] = useState(false);
   const { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.pt.useApplicationDetail(t, tenantId, propertyId);
-
   const {
     isLoading: updatingApplication,
     isError: updateApplicationError,
@@ -32,22 +30,29 @@ const ApplicationDetails = () => {
     error: updateError,
     mutate,
   } = Digit.Hooks.pt.useApplicationActions(tenantId);
-
   let workflowDetails = Digit.Hooks.useWorkflowDetails({
     tenantId: applicationDetails?.tenantId || tenantId,
     id: applicationDetails?.applicationData?.acknowldgementNumber,
     moduleCode: businessService,
     role: "PT_CEMP",
   });
-
-  const { isLoading: auditDataLoading, isError: isAuditError, data: auditData } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: auditDataLoading,
+    isError: isAuditError,
+    data: auditData,
+  } = Digit.Hooks.pt.usePropertySearch(
     {
       tenantId,
-      filters: { propertyIds: propertyId, audit: true },
+      filters: {
+        propertyIds: propertyId,
+        audit: true,
+      },
     },
-    { enabled: enableAudit, select: (data) => data.Properties?.filter((e) => e.status === "ACTIVE") }
+    {
+      enabled: enableAudit,
+      select: (data) => data.Properties?.filter((e) => e.status === "ACTIVE"),
+    },
   );
-
   const showTransfererDetails = React.useCallback(() => {
     if (
       auditData &&
@@ -60,40 +65,54 @@ const ApplicationDetails = () => {
       let compConfig = newConfigMutate.reduce((acc, el) => [...acc, ...el.body], []).find((e) => e.component === "TransfererDetails");
       applicationDetails.unshift({
         title: "PT_MUTATION_TRANSFEROR_DETAILS",
-        belowComponent: () => <TransfererDetails userType="employee" formData={{ originalData: auditData[0] }} config={compConfig} />,
+        belowComponent: () => (
+          <TransfererDetails
+            userType="employee"
+            formData={{
+              originalData: auditData[0],
+            }}
+            config={compConfig}
+          />
+        ),
       });
-      setAppDetailsToShow({ ...appDetailsToShow, applicationDetails });
+      setAppDetailsToShow({
+        ...appDetailsToShow,
+        applicationDetails,
+      });
     }
-  },[setAppDetailsToShow,appDetailsToShow,auditData,applicationDetails,auditData,newConfigMutate]);
-
+  }, [setAppDetailsToShow, appDetailsToShow, auditData, applicationDetails, auditData, newConfigMutate]);
   const closeToast = () => {
     setShowToast(null);
   };
-
   useEffect(() => {
     if (applicationDetails) {
+      appDetailsToShow?.applicationData?.owners.sort((item, item2) => {
+        return item?.additionalDetails?.ownerSequence - item2?.additionalDetails?.ownerSequence;
+      });
       setAppDetailsToShow(_.cloneDeep(applicationDetails));
       if (applicationDetails?.applicationData?.status !== "ACTIVE" && applicationDetails?.applicationData?.creationReason === "MUTATION") {
         setEnableAudit(true);
       }
     }
   }, [applicationDetails]);
-
   useEffect(() => {
     showTransfererDetails();
-    if (appDetailsToShow?.applicationData?.status === "ACTIVE" && PT_CEMP&&businessService=="PT.CREATE") {
-       setBusinessService("PT.UPDATE");
-      }
+    if (appDetailsToShow?.applicationData?.status === "ACTIVE" && PT_CEMP && businessService == "PT.CREATE") {
+      setBusinessService("PT.UPDATE");
+    }
   }, [auditData, applicationDetails, appDetailsToShow]);
-
   useEffect(() => {
-    if (workflowDetails?.data?.applicationBusinessService && !(workflowDetails?.data?.applicationBusinessService === "PT.CREATE" && businessService === "PT.UPDATE")) {
+    if (
+      workflowDetails?.data?.applicationBusinessService &&
+      !(workflowDetails?.data?.applicationBusinessService === "PT.CREATE" && businessService === "PT.UPDATE")
+    ) {
       setBusinessService(workflowDetails?.data?.applicationBusinessService);
     }
   }, [workflowDetails.data]);
-
   const PT_CEMP = Digit.UserService.hasAccess(["PT_CEMP"]) || false;
-
+  if (isLoading) {
+    return <Loader />;
+  }
   if (appDetailsToShow?.applicationData?.status === "ACTIVE" && PT_CEMP) {
     workflowDetails = {
       ...workflowDetails,
@@ -113,7 +132,6 @@ const ApplicationDetails = () => {
       },
     };
   }
-
   if (
     PT_CEMP &&
     workflowDetails?.data?.actionState?.isStateUpdatable &&
@@ -124,22 +142,36 @@ const ApplicationDetails = () => {
       action: "UPDATE",
       redirectionUrl: {
         pathname: `/upyog-ui/employee/pt/modify-application/${propertyId}`,
-        state: { workflow: { action: "REOPEN", moduleName: "PT", businessService } },
+        state: {
+          workflow: {
+            action: "REOPEN",
+            moduleName: "PT",
+            businessService,
+          },
+        },
       },
       tenantId: Digit.ULBService.getStateId(),
     });
   }
-
   if (!(appDetailsToShow?.applicationDetails?.[0]?.values?.[0].title === "PT_PROPERTY_APPLICATION_NO")) {
     appDetailsToShow?.applicationDetails?.unshift({
+      title: "PT_DETAILS_SUB_HEADER",
       values: [
-        { title: "PT_PROPERTY_APPLICATION_NO", value: appDetailsToShow?.applicationData?.acknowldgementNumber },
-        { title: "PT_SEARCHPROPERTY_TABEL_PTUID", value: appDetailsToShow?.applicationData?.propertyId },
-        { title: "ES_APPLICATION_CHANNEL", value: `ES_APPLICATION_DETAILS_APPLICATION_CHANNEL_${appDetailsToShow?.applicationData?.channel}` },
+        {
+          title: "PT_PROPERTY_APPLICATION_NO",
+          value: appDetailsToShow?.applicationData?.acknowldgementNumber,
+        },
+        {
+          title: "PT_SEARCHPROPERTY_TABEL_PTUID",
+          value: appDetailsToShow?.applicationData?.propertyId,
+        },
+        {
+          title: "ES_APPLICATION_CHANNEL",
+          value: `ES_APPLICATION_DETAILS_APPLICATION_CHANNEL_${appDetailsToShow?.applicationData?.channel}`,
+        },
       ],
     });
   }
-
   if (
     PT_CEMP &&
     workflowDetails?.data?.applicationBusinessService === "PT.MUTATION" &&
@@ -150,76 +182,115 @@ const ApplicationDetails = () => {
         return {
           action: "PAY",
           forcedName: "WF_EMPLOYEE_PT.MUTATION_PAY",
-          redirectionUrl: { pathname: `/upyog-ui/employee/payment/collect/PT.MUTATION/${appDetailsToShow?.applicationData?.acknowldgementNumber}` },
+          redirectionUrl: {
+            pathname: `/upyog-ui/employee/payment/collect/PT.MUTATION/${appDetailsToShow?.applicationData?.acknowldgementNumber}`,
+          },
         };
       }
       return act;
     });
   }
-
   const wfDocs = workflowDetails.data?.timeline?.reduce((acc, { wfDocuments }) => {
     return wfDocuments ? [...acc, ...wfDocuments] : acc;
   }, []);
   let appdetailsDocuments = appDetailsToShow?.applicationDetails?.find((e) => e.title === "PT_OWNERSHIP_INFO_SUB_HEADER")?.additionalDetails
     ?.documents;
-
   if (appdetailsDocuments && wfDocs?.length && !appdetailsDocuments?.find((e) => e.title === "PT_WORKFLOW_DOCS")) {
     appDetailsToShow.applicationDetails.find((e) => e.title === "PT_OWNERSHIP_INFO_SUB_HEADER").additionalDetails.documents = [
       ...appdetailsDocuments,
       {
         title: "PT_WORKFLOW_DOCS",
-        values: wfDocs?.map?.((e) => ({ ...e, title: e.documentType })),
+        values: wfDocs?.map?.((e) => ({
+          ...e,
+          title: e.documentType,
+        })),
       },
     ];
   }
   const handleDownloadPdf = async () => {
-    const Property = appDetailsToShow?.applicationData ;
-    const tenantInfo  = tenants.find((tenant) => tenant.code === Property.tenantId);
-
+    const Property = appDetailsToShow?.applicationData;
+    const tenantInfo = tenants.find((tenant) => tenant.code === Property.tenantId);
     const data = await getPTAcknowledgementData(Property, tenantInfo, t);
     Digit.Utils.pdf.generate(data);
   };
-
   const propertyDetailsPDF = {
     order: 1,
     label: t("PT_APPLICATION"),
     onClick: () => handleDownloadPdf(),
   };
   let dowloadOptions = [propertyDetailsPDF];
-
- if (applicationDetails?.applicationData?.creationReason === "MUTATION"){
-   return(
-    <MutationApplicationDetails 
-      propertyId = {propertyId}
-      acknowledgementIds={appDetailsToShow?.applicationData?.acknowldgementNumber}
-      workflowDetails={workflowDetails}
-      mutate={mutate}
-    />
-   )
- } 
-
+  const handleViewTimeline = () => {
+    setViewTimeline(true);
+    const timelineSection = document.getElementById("timeline");
+    if (timelineSection) {
+      timelineSection.scrollIntoView({
+        behavior: "smooth",
+      });
+    }
+  };
+  if (applicationDetails?.applicationData?.creationReason === "MUTATION") {
+    return (
+      <MutationApplicationDetails
+        propertyId={propertyId}
+        acknowledgementIds={appDetailsToShow?.applicationData?.acknowldgementNumber}
+        workflowDetails={workflowDetails}
+        mutate={mutate}
+        showToast={showToast}
+        setShowToast={setShowToast}
+        closeToast={closeToast}
+      />
+    );
+  }
+  if (applicationDetails?.applicationDetails[1].title == "PT_ASSESMENT_INFO_SUB_HEADER") {
+    if (applicationDetails?.applicationDetails[1].values.length == 4) {
+      let obj = {
+        title: "PT_ASSESMENT_ELECTRICITY",
+        value: applicationDetails?.additionalDetails?.electricity || "NA",
+      };
+      applicationDetails?.applicationDetails[1].values.push(obj);
+    }
+    if (applicationDetails?.applicationDetails[1].values.length == 5) {
+      let obj = {
+        title: "PT_ASSESMENT_ELECTRICITY_UID",
+        value: applicationDetails?.additionalDetails?.uid || "NA",
+      };
+      applicationDetails?.applicationDetails[1].values.push(obj);
+    }
+  }
+  const reversedOwners = Array.isArray(appDetailsToShow?.applicationData?.owners) ? appDetailsToShow?.applicationData?.owners.slice().reverse() : [];
+  if (appDetailsToShow?.applicationData) {
+    appDetailsToShow?.applicationDetails?.[3]?.additionalDetails?.owners.sort(() => {
+      return appDetailsToShow?.applicationDetails?.[3]?.additionalDetails?.owners;
+    });
+  }
   return (
-    <div>
-        <div className={"employee-application-details"} style={{ marginBottom: "15px" }}>
-      <Header styles={{ marginLeft: "0px", paddingTop: "10px", fontSize: "32px" }}>{t("PT_APPLICATION_TITLE")}</Header>
-      {dowloadOptions && dowloadOptions.length > 0 && (
-            <MultiLink
-              className="multilinkWrapper employee-mulitlink-main-div"
-              onHeadClick={() => setShowOptions(!showOptions)}
-              displayOptions={showOptions}
-              options={dowloadOptions}
-              downloadBtnClassName={"employee-download-btn-className"}
-              optionsClassName={"employee-options-btn-className"}
-              // ref={menuRef}
-            />
-          )}
+    <div className="pt-employee-application-details-page">
+      <div className={"employee-application-details pt-application-details-mb-md"}>
+        <Header className="pt-application-details-header-title">{t("PT_APPLICATION_TITLE")}</Header>
+        <div className="pt-application-details-row-reverse-row-center">
+          <div className="pt-application-details-relative-layered">
+            {dowloadOptions && dowloadOptions.length > 0 && (
+              <MultiLink
+                className="multilinkWrapper"
+                onHeadClick={() => setShowOptions(!showOptions)}
+                displayOptions={showOptions}
+                options={dowloadOptions}
+                downloadBtnClassName={"employee-download-btn-className"}
+                optionsClassName={"employee-options-btn-className"}
+                // ref={menuRef}
+              />
+            )}
           </div>
+          <LinkButton label={t("VIEW_TIMELINE")} onClick={handleViewTimeline} className="pt-application-details-btn"></LinkButton>
+        </div>
+      </div>
       <ApplicationDetailsTemplate
         applicationDetails={appDetailsToShow}
         isLoading={isLoading}
         isDataLoading={isLoading}
         applicationData={appDetailsToShow?.applicationData}
         mutate={mutate}
+        id={"timeline"}
         workflowDetails={workflowDetails}
         businessService={businessService}
         moduleCode="PT"
@@ -229,11 +300,12 @@ const ApplicationDetails = () => {
         timelineStatusPrefix={"ES_PT_COMMON_STATUS_"}
         forcedActionPrefix={"WF_EMPLOYEE_PT.CREATE"}
         statusAttribute={"state"}
-        MenuStyle={{ color: "#FFFFFF", fontSize: "18px" }}
+        MenuStyle={{
+          color: "#FFFFFF",
+          fontSize: "18px",
+        }}
       />
-    
     </div>
   );
 };
-
 export default React.memo(ApplicationDetails);

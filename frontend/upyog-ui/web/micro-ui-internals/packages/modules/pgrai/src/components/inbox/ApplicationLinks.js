@@ -1,4 +1,4 @@
-import { Card } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -6,9 +6,7 @@ import { useTranslation } from "react-i18next";
 const ApplicationLinks = ({ isMobile, data }) => {
   const { t } = useTranslation();
 
-  const allLinks = [
-    { text: "ES_PGR_NEW_COMPLAINT", link: "/upyog-ui/employee/pgrai/complaint/create", accessTo: ["CSR"] },
-  ];
+  const allLinks = [{ text: "ES_PGR_NEW_COMPLAINT", link: "/upyog-ui/employee/pgrai/complaint/create", accessTo: ["CSR"] }];
 
   const [links, setLinks] = useState([]);
 

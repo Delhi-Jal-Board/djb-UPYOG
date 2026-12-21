@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FormStep, RadioOrSelect, RadioButtons } from "@egovernments/digit-ui-react-components";
+import { FormStep, RadioOrSelect, RadioButtons } from "@djb25/digit-ui-react-components";
 
 const IsAnyPartOfThisFloorUnOccupied = ({ t, config, onSelect, userType, formData }) => {
   let index = window.location.href.split("/").pop();
@@ -8,7 +8,7 @@ const IsAnyPartOfThisFloorUnOccupied = ({ t, config, onSelect, userType, formDat
   let IsAnyPartOfThisFloorUnOccupied, setSelfOccupied;
   if (!isNaN(index)) {
     [IsAnyPartOfThisFloorUnOccupied, setSelfOccupied] = useState(
-      formData.units && formData.units[index] && formData.units[index].IsAnyPartOfThisFloorUnOccupied
+      formData.units && formData.units[index] && formData.units[index].IsAnyPartOfThisFloorUnOccupied,
     );
   } else {
     [IsAnyPartOfThisFloorUnOccupied, setSelfOccupied] = useState(formData?.IsAnyPartOfThisFloorUnOccupied);

@@ -1,2 +1,2 @@
-// for upyog ui path
-export const APPLICATION_PATH = "/upyog-ui";
+// for digit ui path
+export const APPLICATION_PATH = "/digit-ui";

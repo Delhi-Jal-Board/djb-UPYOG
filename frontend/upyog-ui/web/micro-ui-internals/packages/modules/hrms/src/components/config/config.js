@@ -62,16 +62,16 @@ export const newConfig = [
         withoutLabel: true,
       },
 
-      {
-        type: "component",
-        component: "Banner",
-        key: "Banner1",
-        withoutLabel: true,
-        texts: {
-          headerCaption: "Info",
-          header: "HR_EMP_ID_MESSAGE",
-        },
-      },
+      // {
+      //   type: "component",
+      //   component: "Banner",
+      //   key: "Banner1",
+      //   withoutLabel: true,
+      //   texts: {
+      //     headerCaption: "Info",
+      //     header: "HR_EMP_ID_MESSAGE",
+      //   },
+      // },
     ],
   },
   {
@@ -83,6 +83,7 @@ export const newConfig = [
         component: "Jurisdictions",
         key: "Jurisdictions",
         withoutLabel: true,
+        colSpan: "span 2",
       },
     ],
   },
@@ -96,16 +97,18 @@ export const newConfig = [
         key: "Banner2",
         withoutLabel: true,
         texts: {
-          nosideText:true,
+          nosideText: true,
           headerCaption: "Info",
           header: "HR_ASSIGN_DET_SUB_HEADER",
         },
+        colSpan: "span 2",
       },
       {
         type: "component",
         component: "Assignments",
         key: "Assignments",
         withoutLabel: true,
+        colSpan: "span 2",
       },
     ],
   },

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@egovernments/digit-ui-react-components";
-import { FilterAction } from "@egovernments/digit-ui-react-components";
+import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@djb25/digit-ui-react-components";
+import { FilterAction } from "@djb25/digit-ui-react-components";
 import Filter from "../InboxFilter";
 import SearchApplication from "./search";
 
@@ -38,7 +38,7 @@ export const ApplicationCard = ({
     onFilterChange({ ...params, ...param });
     setType("");
     setPopup(false);
-    onSearch()
+    onSearch();
   };
 
   useEffect(() => {
@@ -83,7 +83,7 @@ export const ApplicationCard = ({
       <DetailsCard
         data={data}
         serviceRequestIdKey={serviceRequestIdKey}
-        linkPrefix={linkPrefix ? linkPrefix : DSO ? "/upyog-ui/employee/fsm/application-details/" : "/upyog-ui/employee/fsm/"}
+        linkPrefix={linkPrefix ? linkPrefix : DSO ? "/digit-ui/employee/fsm/application-details/" : "/digit-ui/employee/fsm/"}
       />
     );
   }

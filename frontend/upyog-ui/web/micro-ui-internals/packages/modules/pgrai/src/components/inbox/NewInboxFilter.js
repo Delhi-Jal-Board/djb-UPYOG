@@ -1,22 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { Dropdown, CloseSvg, SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import { Dropdown, CloseSvg, SubmitBar } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import _ from "lodash";
 
 /**
  * Filter Component
- * 
+ *
  * This component renders a set of filter options (Assignee, Sub complaint type, Locality) for filtering application data.
  * It's used in the PGR AI module and allows users to apply and clear filters.
  * The component handles syncing local filter state with parent state via callbacks.
  */
 
-
 const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, moduleCode, ...props }) => {
   const { t } = useTranslation();
   let { uuid } = Digit.UserService.getUser().info;
   const [_searchParams, setSearchParams] = useState(() => ({ ...searchParams, services: [] }));
-  const [app_status, setAppStatus] = useState()
+  const [app_status, setAppStatus] = useState();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [selectAssigned, setSelectedAssigned] = useState();
   const [selectedLocality, setSelectedLocality] = useState();
@@ -24,12 +23,10 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
   const serviceDefs = Digit.Hooks.pgr.useServiceDefs(tenantId, "PGR");
   const [selectedComplaintType, setSelectedComplaintType] = useState();
 
-
-
-    const assignedToOptions =  [
-      { code: "ASSIGNED_TO_ME", name: t("ASSIGNED_TO_ME"), i18nKey:"ASSIGNED_TO_ME" },
-      { code: "ASSIGNED_TO_ALL", name: t("ASSIGNED_TO_ALL"), i18nKey:"ASSIGNED_TO_ALL" },
-    ];
+  const assignedToOptions = [
+    { code: "ASSIGNED_TO_ME", name: t("ASSIGNED_TO_ME"), i18nKey: "ASSIGNED_TO_ME" },
+    { code: "ASSIGNED_TO_ALL", name: t("ASSIGNED_TO_ALL"), i18nKey: "ASSIGNED_TO_ALL" },
+  ];
 
   const ApplicationTypeMenu = [
     {
@@ -40,36 +37,35 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
 
   let StatusFields = [
     {
-      i18nKey: "PENDINGFORASSIGNMENT"
+      i18nKey: "PENDINGFORASSIGNMENT",
     },
     {
-      i18nKey: "PENDINGFORREASSIGNMENT"
+      i18nKey: "PENDINGFORREASSIGNMENT",
     },
     {
-      i18nKey: "PENDINGATLME"
+      i18nKey: "PENDINGATLME",
     },
     {
-      i18nKey: "RESOLVED"
+      i18nKey: "RESOLVED",
     },
     {
-      i18nKey: "REJECTED"
+      i18nKey: "REJECTED",
     },
     {
-      i18nKey: "CLOSEDAFTERREJECTION"
+      i18nKey: "CLOSEDAFTERREJECTION",
     },
     {
-      i18nKey: "CLOSEDAFTERRESOLUTION"
+      i18nKey: "CLOSEDAFTERRESOLUTION",
     },
   ];
 
-
- /**
+  /**
    * Updates local filter state and removes any keys listed in `filterParam.delete`
    */
   const localParamChange = (filterParam) => {
     let keys_to_delete = filterParam.delete;
     let _new = { ..._searchParams, ...filterParam };
-    
+
     // Remove keys that should be deleted
     if (keys_to_delete) keys_to_delete.forEach((key) => delete _new[key]);
     delete filterParam.delete;
@@ -81,8 +77,7 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
    */
   const applyFilters = () => {
     if (_searchParams.services.length === 0) onFilterChange({ ..._searchParams, services: ApplicationTypeMenu.map((e) => e.value) });
-    else 
-    onFilterChange(_searchParams);
+    else onFilterChange(_searchParams);
   };
 
   /**
@@ -91,29 +86,29 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
   const clearAll = () => {
     setSearchParams({ ...defaultSearchParams, services: [] });
     onFilterChange({ ...defaultSearchParams });
-    setAppStatus(null)
-    setSelectedAssigned(null)
-    setSelectedComplaintType(null)
-    setSelectedLocality(null)
+    setAppStatus(null);
+    setSelectedAssigned(null);
+    setSelectedComplaintType(null);
+    setSelectedLocality(null);
   };
 
   // Sync selected filters to local param state
   useEffect(() => {
-    if(selectedLocality) localParamChange({ locality: selectedLocality?.code || "" });
-    if(selectAssigned?.code==="ASSIGNED_TO_ME") localParamChange({ assignee: uuid });
-    if(app_status) localParamChange({ status: app_status?.i18nKey || "" });
-    if(selectedLocality) localParamChange({ locality: selectedLocality?.code || "" });
+    if (selectedLocality) localParamChange({ locality: selectedLocality?.code || "" });
+    if (selectAssigned?.code === "ASSIGNED_TO_ME") localParamChange({ assignee: uuid });
+    if (app_status) localParamChange({ status: app_status?.i18nKey || "" });
+    if (selectedLocality) localParamChange({ locality: selectedLocality?.code || "" });
     if (selectedComplaintType) {
       localParamChange({ serviceCode: selectedComplaintType.serviceCode });
     }
-  }, [selectedLocality, selectAssigned, app_status, selectedComplaintType])
+  }, [selectedLocality, selectAssigned, app_status, selectedComplaintType]);
 
   return (
     <React.Fragment>
       <div className="filter">
         <div className="filter-card">
-          <div className="heading" style={{ alignItems: "center" }}>
-            <div className="filter-label" style={{ display: "flex", alignItems: "center" }}>
+          <div className="heading pgrai-new-inbox-filter-wrapper">
+            <div className="filter-label pgrai-document-flex-row">
               <span>
                 <svg width="17" height="17" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
@@ -122,13 +117,13 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
                   />
                 </svg>
               </span>
-              <span style={{ marginLeft: "8px", fontWeight: "normal" }}>{t("ES_COMMON_FILTER_BY")}:</span>
+              <span className="pgrai-new-inbox-filter-spacing">{t("ES_COMMON_FILTER_BY")}:</span>
             </div>
             <div className="clearAll" onClick={clearAll}>
               {t("ES_COMMON_CLEAR_ALL")}
             </div>
             {props.type === "desktop" && (
-              <span className="clear-search" onClick={clearAll} style={{ border: "1px solid #e0e0e0", padding: "6px" }}>
+              <span className="clear-search pgrai-new-inbox-filter-container-padding" onClick={clearAll}>
                 <svg width="17" height="17" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M8 5V8L12 4L8 0V3C3.58 3 0 6.58 0 11C0 12.57 0.46 14.03 1.24 15.26L2.7 13.8C2.25 12.97 2 12.01 2 11C2 7.69 4.69 5 8 5ZM14.76 6.74L13.3 8.2C13.74 9.04 14 9.99 14 11C14 14.31 11.31 17 8 17V14L4 18L8 22V19C12.42 19 16 15.42 16 11C16 9.43 15.54 7.97 14.76 6.74Z"
@@ -144,11 +139,8 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
             )}
           </div>
           <div>
-
-          <div>
-              <div className="filter-label" style={{ fontWeight: "normal" }}>
-                {t("PGR_AI_ASSIGNES")}:
-              </div>
+            <div>
+              <div className="filter-label pgrai-new-inbox-filter-text-style">{t("PGR_AI_ASSIGNES")}:</div>
               <div>
                 <Dropdown
                   selected={selectAssigned}
@@ -158,32 +150,18 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
                   t={t}
                   placeholder={"Select"}
                 />
-
               </div>
-
             </div>
 
-
             <div>
-              <div className="filter-label" style={{ fontWeight: "normal" }}>
-                {t("PGR_AI_STATUS")}:
-              </div>
+              <div className="filter-label pgrai-new-inbox-filter-text-style">{t("PGR_AI_STATUS")}:</div>
               <div>
-                <Dropdown
-                  selected={app_status}
-                  select={setAppStatus}
-                  option={StatusFields}
-                  optionKey="i18nKey"
-                  t={t}
-                  placeholder={"Select"}
-                />
+                <Dropdown selected={app_status} select={setAppStatus} option={StatusFields} optionKey="i18nKey" t={t} placeholder={"Select"} />
               </div>
             </div>
 
             <div>
-              <div className="filter-label" style={{ fontWeight: "normal" }}>
-                {t("CS_PGR_LOCALITY")}:
-              </div>
+              <div className="filter-label pgrai-new-inbox-filter-text-style">{t("CS_PGR_LOCALITY")}:</div>
               <div>
                 <Dropdown
                   selected={selectedLocality}
@@ -196,9 +174,7 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
               </div>
             </div>
             <div>
-              <div className="filter-label" style={{ fontWeight: "normal" }}>
-                {t("CS_COMPLAINT_DETAILS_COMPLAINT_SUBTYPE")}:
-              </div>
+              <div className="filter-label pgrai-new-inbox-filter-text-style">{t("CS_COMPLAINT_DETAILS_COMPLAINT_SUBTYPE")}:</div>
               <div>
                 <Dropdown
                   selected={selectedComplaintType}
@@ -210,8 +186,7 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
                 />
               </div>
             </div>
-            <div>
-            </div>
+            <div></div>
             <div>
               <SubmitBar onSubmit={() => applyFilters()} label={t("ES_COMMON_APPLY")} />
             </div>
@@ -223,4 +198,3 @@ const Filter = ({ searchParams, onFilterChange, defaultSearchParams, statusMap, 
 };
 
 export default Filter;
-

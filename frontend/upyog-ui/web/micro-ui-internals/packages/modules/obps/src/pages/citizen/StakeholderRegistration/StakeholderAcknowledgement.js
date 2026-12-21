@@ -1,13 +1,17 @@
-import { BackButton, Banner, Card, CardText, LinkButton, Loader, SubmitBar } from "@egovernments/digit-ui-react-components";
-import React, { useEffect } from "react";
+import { BackButton, Banner, Card, CardText, LinkButton, Loader, SubmitBar } from "@djb25/digit-ui-react-components";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { convertToStakeholderObject } from "../../../utils/index";
-
+import getAcknowledgementData from "../../../../getAcknowlegment";
 const GetActionMessage = (props) => {
+  const LicenseType = props?.data?.Licenses?.[0]?.tradeLicenseDetail?.tradeUnits?.[0]?.tradeType?.split(".")[0] || "ARCHITECT";
   const { t } = useTranslation();
   if (props.isSuccess) {
-    return !window.location.href.includes("edit-application") ? t("CS_STAKEHOLDER_APPLICATION_SUCCESS") : t("CS_PROPERTY_UPDATE_APPLICATION_SUCCESS");
+    return !window.location.href.includes("edit-application")
+      ? `${t(`TRADELICENSE_TRADETYPE_${LicenseType}`)}${t(`CS_STAKEHOLDER_APPLICATION_SUCCESS`)}`
+      : t("CS_PROPERTY_UPDATE_APPLICATION_SUCCESS");
   } else if (props.isLoading) {
     return !window.location.href.includes("edit-application") ? t("CS_STAKEHOLDER_APPLICATION_PENDING") : t("CS_PROPERTY_UPDATE_APPLICATION_PENDING");
   } else if (!props.isSuccess) {
@@ -21,13 +25,14 @@ const rowContainerStyle = {
 };
 
 const BannerPicker = (props) => {
+  const LicenseType = props?.data?.Licenses?.[0]?.tradeLicenseDetail?.tradeUnits?.[0]?.tradeType?.split(".")[0] || "ARCHITECT";
   return (
     <Banner
       message={GetActionMessage(props)}
       applicationNumber={props.data?.Licenses[0].applicationNumber}
-      info={props.isSuccess ? props.t("BPA_NEW_STAKEHOLDER_REGISTRATION_APP_LABEL") : ""}
+      info={props.isSuccess ? `${props.t(`TRADELICENSE_TRADETYPE_${LicenseType}`)} ${props.t("BPA_NEW_STAKEHOLDER_REGISTRATION_APP_LABEL")}` : ""}
       successful={props.isSuccess}
-      style={{ padding: "10px" }}
+      className="obps-acknowledgement-container-padding"
       headerStyles={{ fontSize: "32px" }}
     />
   );
@@ -35,6 +40,7 @@ const BannerPicker = (props) => {
 
 const StakeholderAcknowledgement = ({ data, onSuccess }) => {
   const { t } = useTranslation();
+  const { id } = useParams();
   //const isPropertyMutation = window.location.href.includes("property-mutation");
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const mutation = Digit.Hooks.obps.useStakeholderAPI(data?.address?.city ? data.address?.city?.code : tenantId, true);
@@ -53,39 +59,48 @@ const StakeholderAcknowledgement = ({ data, onSuccess }) => {
       mutation.mutate(formdata, {
         onSuccess,
       });
-    } catch (err) {
-    }
+    } catch (err) {}
   }, []);
-
+  const state = tenantId?.split(".")[0];
+  const workflowDetails = Digit.Hooks.useWorkflowDetails({
+    tenantId: tenantId?.split(".")[0],
+    id: id,
+    moduleCode: "BPAREG",
+  });
+  const { data: applicationDetails } = Digit.Hooks.obps.useLicenseDetails(state, { applicationNumber: id, tenantId: state }, {});
   const handleDownloadPdf = async () => {
-    // const { Properties = [] } = mutation.data;
-    // const Property = (Properties && Properties[0]) || {};
-    // const tenantInfo = tenants.find((tenant) => tenant.code === Property.tenantId);
-    // const data = await getPTAcknowledgementData({ ...Property }, tenantInfo, t);
-    // Digit.Utils.pdf.generate(data);
+    const Property = applicationDetails;
+    const tenantInfo = tenants.find((tenant) => tenant.code === Property.tenantId);
+
+    const acknowledgementData = await getAcknowledgementData(Property, tenantInfo, t);
+
+    Digit.Utils.pdf.generate(acknowledgementData);
   };
 
-  return mutation.isLoading || mutation.isIdle ? (
+  return mutation.isPending || mutation.isIdle ? (
     <Loader />
   ) : (
     <div>
       <div className={isOpenLinkFlow ? "OpenlinkContainer" : ""}>
         {/* {isOpenLinkFlow &&<OpenLinkContainer />}
     <div style={isOpenLinkFlow?{marginTop:"60px", width:isCitizenUrl?"100%":"70%", marginLeft:"auto",marginRight:"auto"}:{}}> */}
-        {isOpenLinkFlow && <BackButton style={{ border: "none" }}>{t("CS_COMMON_BACK")}</BackButton>}
+        {isOpenLinkFlow && <BackButton className="obps-corrospondence-address-action-btn">{t("CS_COMMON_BACK")}</BackButton>}
         <Card>
           <BannerPicker t={t} data={mutation.data} isSuccess={mutation.isSuccess} isLoading={mutation.isIdle || mutation.isLoading} />
           {mutation.isSuccess && <CardText>{`${t(`TRADELICENSE_TRADETYPE_${licenseType}`)}${t(`CS_FILE_STAKEHOLDER_RESPONSE`)}`}</CardText>}
           {!mutation.isSuccess && <CardText>{t("CS_FILE_PROPERTY_FAILED_RESPONSE")}</CardText>}
           {mutation.isSuccess && !isOpenLinkFlow && (
             <Link
-              to={{
-                pathname: `/upyog-ui/citizen/payment/collect/${mutation.data.Licenses[0].businessService}/${mutation.data.Licenses[0].applicationNumber}/${mutation.data.Licenses[0].tenantId}?tenantId=${mutation.data.Licenses[0].tenantId}`,
-                state: { tenantId: mutation.data.Licenses[0].tenantId },
-              }}
+              to={`/upyog-ui/citizen/payment/collect/${mutation.data.Licenses[0].businessService}/${mutation.data.Licenses[0].applicationNumber}?tenantId=${mutation.data.Licenses[0].tenantId}`}
+              state={{ tenantId: mutation.data.Licenses[0].tenantId }}
             >
               <SubmitBar label={t("COMMON_MAKE_PAYMENT")} />
             </Link>
+          )}
+          {mutation.isSuccess && (
+            <div className="obps-building-plan-scrutiny-top-spacing">
+              <SubmitBar label={t("CS_COMMON_DOWNLOAD")} onSubmit={handleDownloadPdf} />
+            </div>
           )}
           {!isOpenLinkFlow && (
             <Link to={`/upyog-ui/citizen`}>

@@ -1,17 +1,17 @@
 import React, { useEffect, useState, useContext } from "react";
 import { useLocation } from "react-router-dom";
 // Importing required components and hooks from React and digit-ui
-import { CardLabel, Dropdown, UploadFile, Toast, Loader, FormStep, LabelFieldPair, ImageUploadHandler } from "@nudmcdgnpm/digit-ui-react-components";
+import { CardLabel, Dropdown, UploadFile, Toast, Loader, FormStep, LabelFieldPair, ImageUploadHandler } from "@djb25/digit-ui-react-components";
 // Importing Timeline component
 import Timeline from "../components/PTRTimeline";
 
 const PTRSelectProofIdentity = ({ t, config, onSelect, formData, renewApplication }) => {
   // Initialize state for documents, error, enabling submit, and tracking required fields
-  const [documents, setDocuments] = useState( formData?.documents?.documents || []);
+  const [documents, setDocuments] = useState(formData?.documents?.documents || []);
   const [error, setError] = useState(null);
   const [enableSubmit, setEnableSubmit] = useState(true);
   const [checkRequiredFields, setCheckRequiredFields] = useState(false);
-  const {pathname} = useLocation();
+  const { pathname } = useLocation();
   const user = Digit.UserService.getUser().info;
   // Get the state ID (tenant) from Digit service
   const stateId = Digit.ULBService.getStateId();
@@ -34,8 +34,8 @@ const PTRSelectProofIdentity = ({ t, config, onSelect, formData, renewApplicatio
     if (ids.length > 0) {
       // Save the image in the same structure as other documents
       const imageDoc = {
-        documentType: "PET.PETPHOTO",  
-        filestoreId: ids[0],  // filestoreId of the uploaded image
+        documentType: "PET.PETPHOTO",
+        filestoreId: ids[0], // filestoreId of the uploaded image
         documentUid: ids[0],
       };
 
@@ -43,7 +43,7 @@ const PTRSelectProofIdentity = ({ t, config, onSelect, formData, renewApplicatio
       setDocuments((prevDocuments) => {
         // Remove any previous PET.PETPHOTO document if it exists
         const filteredDocs = prevDocuments.filter((doc) => doc.documentType !== "PET.PETPHOTO");
-        return [...filteredDocs, imageDoc];  // Add the new image doc
+        return [...filteredDocs, imageDoc]; // Add the new image doc
       });
     }
   };
@@ -61,9 +61,9 @@ const PTRSelectProofIdentity = ({ t, config, onSelect, formData, renewApplicatio
 
     // Enable or disable submit button based on whether required documents and image are selected
     if (count === 0 && documents.length > 0 && documents.some((doc) => doc.documentType === "PET.PETPHOTO")) {
-      setEnableSubmit(true);  // Enable submit when all required docs and image are present
+      setEnableSubmit(true); // Enable submit when all required docs and image are present
     } else {
-      setEnableSubmit(false);  // Disable submit otherwise
+      setEnableSubmit(false); // Disable submit otherwise
     }
   }, [documents, checkRequiredFields]);
 
@@ -81,18 +81,21 @@ const PTRSelectProofIdentity = ({ t, config, onSelect, formData, renewApplicatio
             if (document?.code === "PET.PETPHOTO" && !pathname.includes("revised-application")) {
               return (
                 <div key={index}>
-                  <CardLabel className="card-label-smaller" style={{display: "inline"}}>{t("PET_PETPHOTO")}<span style={{color: "#b0242c"}}>{t("PET_ONLY_PNG_ALLOWED")} </span></CardLabel>
-                  <div style={{marginLeft: user?.type==="EMPLOYEE"?"37%":""}}>
-                  <ImageUploadHandler
-                    tenantId={stateId}
-                    uploadedImages={documents.filter((doc) => doc.documentType === "PET.PETPHOTO").map((doc) => doc.filestoreId)}
-                    onPhotoChange={handleImageUpload}
-                    t={t}
-                    error={error}
-                    setError={setError}
-                    maxImages={1}  // Restrict to one image
+                  <CardLabel className="card-label-smaller ptr-ptrselect-proof-identity-card">
+                    {t("PET_PETPHOTO")}
+                    <span className="ptr-ptrselect-proof-identity-wrapper">{t("PET_ONLY_PNG_ALLOWED")} </span>
+                  </CardLabel>
+                  <div className={user?.type === "EMPLOYEE" ? "margin-left-37" : ""}>
+                    <ImageUploadHandler
+                      tenantId={stateId}
+                      uploadedImages={documents.filter((doc) => doc.documentType === "PET.PETPHOTO").map((doc) => doc.filestoreId)}
+                      onPhotoChange={handleImageUpload}
+                      t={t}
+                      error={error}
+                      setError={setError}
+                      maxImages={1} // Restrict to one image
                     />
-                    </div>
+                  </div>
                 </div>
               );
             } else {
@@ -124,21 +127,7 @@ const PTRSelectProofIdentity = ({ t, config, onSelect, formData, renewApplicatio
   );
 };
 
-
-
-
-function PTRSelectDocument({
-  t,
-  document: doc,
-  setDocuments,
-  setError,
-  documents,
-  action,
-  formData,
-  id,
-  renewApplication,
-  user
-}) {
+function PTRSelectDocument({ t, document: doc, setDocuments, setError, documents, action, formData, id, renewApplication, user }) {
   // Filter documents to find the one matching the current document code
   const filteredDocument = documents?.filter((item) => item?.documentType?.includes(doc?.code))[0];
   const previousDocument = renewApplication?.documents?.find((item) => item?.documentType?.includes(doc?.code));
@@ -146,22 +135,22 @@ function PTRSelectDocument({
   // Initialize state for selected document and file to upload
   const [selectedDocument, setSelectedDocument] = useState(
     previousDocument
-    ?{ ...previousDocument, active: doc?.active === true, code: previousDocument?.documentType, i18nKey: previousDocument?.documentType}
-    : doc?.dropdownData?.length === 1
-    ? doc?.dropdownData[0]
-    : {}
-    ||
-    filteredDocument
-      ? { ...filteredDocument, active: doc?.active === true, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType.replaceAll(".", "_")  }
+      ? { ...previousDocument, active: doc?.active === true, code: previousDocument?.documentType, i18nKey: previousDocument?.documentType }
       : doc?.dropdownData?.length === 1
         ? doc?.dropdownData[0]
-        : {}
+        : {} || filteredDocument
+          ? {
+              ...filteredDocument,
+              active: doc?.active === true,
+              code: filteredDocument?.documentType,
+              i18nKey: filteredDocument?.documentType.replaceAll(".", "_"),
+            }
+          : doc?.dropdownData?.length === 1
+            ? doc?.dropdownData[0]
+            : {},
   );
 
-  const LoadingSpinner = () => (
-    <div className="loading-spinner"
-    />
-  );
+  const LoadingSpinner = () => <div className="loading-spinner" />;
 
   // State for handling file and uploaded file ID
   const [file, setFile] = useState(null);
@@ -187,8 +176,8 @@ function PTRSelectDocument({
   useEffect(() => {
     renewApplication?.documents?.map((row, index) => {
       row?.documentType.includes(doc?.code) ? setUploadedFile(row) : null;
-    } )
-  }, [renewApplication?.documents])
+    });
+  }, [renewApplication?.documents]);
 
   // Effect to update documents when selected document or file changes
   useEffect(() => {
@@ -211,8 +200,7 @@ function PTRSelectDocument({
           },
         ];
       });
-    }
-    else if (selectedDocument?.code) {
+    } else if (selectedDocument?.code) {
       setDocuments((prev) => {
         const filteredDocumentsByDocumentType = prev?.filter((item) => item?.documentType !== selectedDocument?.code);
 
@@ -255,8 +243,9 @@ function PTRSelectDocument({
             }
           } catch (err) {
             setError(t("CS_FILE_UPLOAD_ERROR"));
+          } finally {
+            setIsUploading(false);
           }
-          finally {setIsUploading(false)};
         }
       }
     })();
@@ -268,15 +257,16 @@ function PTRSelectDocument({
   }, [isHidden]);
 
   return (
-    <div style={{ marginBottom: "24px" }}>
+    <div className="ptr-ptrselect-proof-identity-bottom-spacing">
       {/* Render document dropdown if the document has dropdown */}
       {doc?.hasDropdown ? (
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller">{t(doc?.code.replaceAll(".", "_"))} <span className="astericColor">*</span></CardLabel>
+          <CardLabel className="card-label-smaller">
+            {t(doc?.code.replaceAll(".", "_"))} <span className="astericColor">*</span>
+          </CardLabel>
           <Dropdown
-            className="form-field"
+            className={`form-field ${user?.type === "EMPLOYEE" ? "field-width--employee-50" : "field-width--full"}`}
             selected={selectedDocument}
-            style={{width: user?.type==="EMPLOYEE"?"50%":"100%"}}
             option={dropDownData.map((e) => ({ ...e, i18nKey: e.code?.replaceAll(".", "_") }))}
             select={handlePTRSelectDocument}
             optionKey="i18nKey"
@@ -285,10 +275,11 @@ function PTRSelectDocument({
         </LabelFieldPair>
       ) : (
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller">{t(doc?.code.replaceAll(".", "_"))} <span className="astericColor">*</span></CardLabel>
+          <CardLabel className="card-label-smaller">
+            {t(doc?.code.replaceAll(".", "_"))} <span className="astericColor">*</span>
+          </CardLabel>
         </LabelFieldPair>
-      )
-      }
+      )}
       {/* Render file upload field */}
       <LabelFieldPair>
         <CardLabel className="card-label-smaller"></CardLabel>
@@ -299,15 +290,21 @@ function PTRSelectDocument({
               setUploadedFile(null);
             }}
             id={id}
-            message={isUploading ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <LoadingSpinner />
-                <span>Uploading...</span>
-              </div>
-            ) : uploadedFile ? "1 File Uploaded" : "No File Uploaded"}
+            message={
+              isUploading ? (
+                <div className="ptr-ptrselect-proof-identity-flex-row">
+                  <LoadingSpinner />
+                  <span>Uploading...</span>
+                </div>
+              ) : uploadedFile ? (
+                "1 File Uploaded"
+              ) : (
+                "No File Uploaded"
+              )
+            }
             textStyles={{ width: "100%" }}
             inputStyles={{ width: "280px" }}
-            accept=".pdf, .jpeg, .jpg, .png"   // Acceptable file formats
+            accept=".pdf, .jpeg, .jpg, .png" // Acceptable file formats
             buttonType="button"
             error={!uploadedFile}
           />

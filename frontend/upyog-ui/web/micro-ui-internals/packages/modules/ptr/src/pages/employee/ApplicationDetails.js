@@ -1,41 +1,40 @@
 /**
  * @file ApplicationDetails.js
- * 
+ *
  * @description
- * This component displays the details of a pet registration application. It allows employees to view, download, 
- * and print various documents related to the application, such as the application details, fee receipt, 
- * and pet registration certificate. 
- * 
+ * This component displays the details of a pet registration application. It allows employees to view, download,
+ * and print various documents related to the application, such as the application details, fee receipt,
+ * and pet registration certificate.
+ *
  * @features
  * - Displays pet application details using the `ApplicationDetailsTemplate` component.
  * - Retrieves workflow details and handles business service changes dynamically.
  * - Provides download options for PDF documents (application details, receipt, certificate).
  * - Supports audit data retrieval and error handling.
  * - Displays a renewal link for expired applications.
- * 
+ *
  * @dependencies
  * - React: Component rendering and state management.
  * - Digit: For hooks, PDF generation, and payment services.
  * - Lodash: For deep cloning application data.
  * - React Router: For navigation and parameter handling.
- * 
+ *
  * @hooks used:
  * - `useEffect`: Handles side effects such as setting application details and updating business service.
  * - `useState`: Manages local state variables (showToast, appDetailsToShow, etc.).
  * - `useHistory`: For navigation.
- * 
+ *
  * @author Kunal Gaurav
  * @date 2025-03-31
  */
 
-import { Header, MultiLink, SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import { Header, MultiLink, SubmitBar } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, Link, useHistory } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import ApplicationDetailsTemplate from "../../../../templates/ApplicationDetails";
 import getPetAcknowledgementData from "../../getPetAcknowledgementData";
-
 
 const ApplicationDetails = () => {
   const { t } = useTranslation();
@@ -49,14 +48,13 @@ const ApplicationDetails = () => {
   const [enableAudit, setEnableAudit] = useState(false);
   const [businessService, setBusinessService] = useState("ptr");
 
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
 
   // isAction is added to enable or disable the actionbar
   let isAction = false;
   if (window.location.href.includes("applicationsearch")) {
     isAction = true;
   }
-
 
   sessionStorage.setItem("applicationNoinAppDetails", applicationNumber);
   const { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ptr.usePtrApplicationDetail(t, tenantId, applicationNumber);
@@ -76,13 +74,14 @@ const ApplicationDetails = () => {
     role: "PTR_CEMP",
   });
 
-
-  const { isLoading: auditDataLoading, isError: isAuditError, data: auditData } = Digit.Hooks.ptr.usePTRSearch(
-    {
-      tenantId,
-      filters: { applicationNumber: applicationNumber, audit: true },
-    },
-  );
+  const {
+    isLoading: auditDataLoading,
+    isError: isAuditError,
+    data: auditData,
+  } = Digit.Hooks.ptr.usePTRSearch({
+    tenantId,
+    filters: { applicationNumber: applicationNumber, audit: true },
+  });
 
   const closeToast = () => {
     setShowToast(null);
@@ -91,18 +90,17 @@ const ApplicationDetails = () => {
   useEffect(() => {
     if (applicationDetails) {
       setAppDetailsToShow(_.cloneDeep(applicationDetails));
-
     }
   }, [applicationDetails]);
 
-
   useEffect(() => {
-
-    if (workflowDetails?.data?.applicationBusinessService && !(workflowDetails?.data?.applicationBusinessService === "ptr" && businessService === "ptr")) {
+    if (
+      workflowDetails?.data?.applicationBusinessService &&
+      !(workflowDetails?.data?.applicationBusinessService === "ptr" && businessService === "ptr")
+    ) {
       setBusinessService(workflowDetails?.data?.applicationBusinessService);
     }
   }, [workflowDetails.data]);
-
 
   const PTR_CEMP = Digit.UserService.hasAccess(["PTR_CEMP"]) || false;
   if (
@@ -115,7 +113,9 @@ const ApplicationDetails = () => {
         return {
           action: "PAY",
           forcedName: "WF_PAY_APPLICATION",
-          redirectionUrl: { pathname: `/upyog-ui/employee/payment/collect/pet-services/${appDetailsToShow?.applicationData?.applicationData?.applicationNumber}` },
+          redirectionUrl: {
+            pathname: `/upyog-ui/employee/payment/collect/pet-services/${appDetailsToShow?.applicationData?.applicationData?.applicationNumber}`,
+          },
         };
       }
       return act;
@@ -143,54 +143,57 @@ const ApplicationDetails = () => {
       consumerCodes: appDetailsToShow?.applicationData?.applicationData?.applicationNumber,
       isEmployee: false,
     },
-    { enabled: appDetailsToShow?.applicationData?.applicationData?.applicationNumber ? true : false }
+    { enabled: appDetailsToShow?.applicationData?.applicationData?.applicationNumber ? true : false },
   );
-  
 
   async function getRecieptSearch({ tenantId, payments, ...params }) {
     let response = { filestoreIds: [payments?.fileStoreId] };
     response = await Digit.PaymentService.generatePdf(tenantId, { Payments: [{ ...payments }] }, "petservice-receipt");
     const fileStore = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
-  };
+  }
 
   if (reciept_data && reciept_data?.Payments.length > 0 && recieptDataLoading == false)
-  dowloadOptions.push({
-    label: t("PTR_FEE_RECIEPT"),
-    onClick: () => getRecieptSearch({ tenantId: reciept_data?.Payments[0]?.tenantId, payments: reciept_data?.Payments[0] }),
-  });
+    dowloadOptions.push({
+      label: t("PTR_FEE_RECIEPT"),
+      onClick: () => getRecieptSearch({ tenantId: reciept_data?.Payments[0]?.tenantId, payments: reciept_data?.Payments[0] }),
+    });
 
   const printCertificate = async () => {
-    let response = await Digit.PaymentService.generatePdf(tenantId, { PetRegistrationApplications: [applicationDetails?.applicationData?.applicationData] }, "petservicecertificate");
+    let response = await Digit.PaymentService.generatePdf(
+      tenantId,
+      { PetRegistrationApplications: [applicationDetails?.applicationData?.applicationData] },
+      "petservicecertificate",
+    );
     const fileStore = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
   };
 
   if (reciept_data && reciept_data?.Payments.length > 0 && recieptDataLoading == false)
-  dowloadOptions.push({
-    label: t("PTR_CERTIFICATE"),
-    onClick: () => printCertificate(),
-  });
+    dowloadOptions.push({
+      label: t("PTR_CERTIFICATE"),
+      onClick: () => printCertificate(),
+    });
 
-    return (
+  return (
     <div>
-      <div className={"employee-application-details"} style={{ marginBottom: "15px" }}>
+      <div className={`${"employee-application-details"} ptr-application-details-bottom-spacing`}>
         <Header styles={{ marginLeft: "0px", paddingTop: "10px", fontSize: "32px" }}>{t("PTR_PET_APPLICATION_DETAILS")}</Header>
-        <div style={{zIndex: "10",display:"flex",flexDirection:"row-reverse",alignItems:"center",marginTop:"-25px"}}> 
-        <div style={{zIndex: "10",  position: "relative"}}>
-        {dowloadOptions && dowloadOptions.length > 0 && (
-          <MultiLink
-            className="multilinkWrapper"
-            onHeadClick={() => setShowOptions(!showOptions)}
-            displayOptions={showOptions}
-            options={dowloadOptions}
-            downloadBtnClassName={"employee-download-btn-className"}
-            optionsClassName={"employee-options-btn-className"}
-          // ref={menuRef}
-          />
-        )}
-      </div>
-      </div>
+        <div className="ptr-application-details-flex-row">
+          <div className="ptr-application-details-wrapper">
+            {dowloadOptions && dowloadOptions.length > 0 && (
+              <MultiLink
+                className="multilinkWrapper"
+                onHeadClick={() => setShowOptions(!showOptions)}
+                displayOptions={showOptions}
+                options={dowloadOptions}
+                downloadBtnClassName={"employee-download-btn-className"}
+                optionsClassName={"employee-options-btn-className"}
+                // ref={menuRef}
+              />
+            )}
+          </div>
+        </div>
       </div>
 
       <ApplicationDetailsTemplate
@@ -213,10 +216,11 @@ const ApplicationDetails = () => {
       />
 
       {/* link added for the renewal application */}
-      {(appDetailsToShow?.applicationData?.applicationData?.status == "Expired") && <Link to={`/upyog-ui/employee/ptr/petservice/revised-application`}  >
-        <SubmitBar style={{ marginBottom: "5px" }} label={"Renewal"} />
-      </Link>}
-
+      {appDetailsToShow?.applicationData?.applicationData?.status == "Expired" && (
+        <Link to={`/upyog-ui/employee/ptr/petservice/revised-application`}>
+          <SubmitBar className="ptr-pet-application-bottom-spacing" label={"Renewal"} />
+        </Link>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const useInboxData = (searchParams) => {
   const client = useQueryClient();
@@ -23,18 +23,18 @@ const useInboxData = (searchParams) => {
     if (workflowInstances.ProcessInstances.length) {
       combinedRes = combineResponses(complaintDetailsResponse, workflowInstances).map((data) => ({
         ...data,
-        sla: Math.round(data.sla / (24 * 60 * 60 * 1000)),
+        sla: Math.round(data.sla / (24 * 60 * 60 * 1000))
       }));
     }
     return combinedRes;
   };
 
-  const result = useQuery(["fetchInboxData", 
-  ...Object.keys(searchParams).map(i =>
-      typeof searchParams[i] === "object" ? Object.keys(searchParams[i]).map(e => searchParams[i][e]) : searchParams[i]
-     )],
-  fetchInboxData,
-  { staleTime: Infinity }
+  const result = useQuery({ queryKey: ["fetchInboxData",
+    ...Object.keys(searchParams).map((i) =>
+    typeof searchParams[i] === "object" ? Object.keys(searchParams[i]).map((e) => searchParams[i][e]) : searchParams[i]
+    )], queryFn:
+    fetchInboxData,
+    staleTime: Infinity }
   );
   return { ...result, revalidate: () => client.refetchQueries(["fetchInboxData"]) };
 };
@@ -53,12 +53,13 @@ const combineResponses = (complaintDetailsResponse, workflowInstances) => {
       data.push({
         serviceRequestId: complaint.service.serviceRequestId,
         complaintSubType: complaint.service.serviceCode,
+        priorityLevel: complaint.service.priority,
         locality: complaint.service.address.locality.code,
         status: complaint.service.applicationStatus,
         taskOwner: wfMap[complaint.service.serviceRequestId]?.assignes?.[0]?.name || "-",
         sla: wfMap[complaint.service.serviceRequestId]?.businesssServiceSla,
-        tenantId: complaint.service.tenantId,
-      })
+        tenantId: complaint.service.tenantId
+      });
     }});
   return data;
 };

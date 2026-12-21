@@ -1,37 +1,26 @@
-import {
-  Card,
-  Header,
-  Row,
-  StatusTable,
-  SubmitBar,
-} from "@egovernments/digit-ui-react-components";
+import { Card, Header, Row, StatusTable, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 const PropertyLinkSuccess = ({ onSelect }) => {
   const { t } = useTranslation();
   const { propertyIds } = useParams();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const onSubmit = () => {
-    if(onSelect) {
-      onSelect('propertyId', propertyIds);
+    if (onSelect) {
+      onSelect("propertyId", propertyIds);
     }
-  }
+  };
 
-  const { 
-    isLoading,
-    isError,
-    error,
-    data
-  } = Digit.Hooks.pt.usePropertySearch({ filters: { propertyIds } }, { filters: { propertyIds } });
+  const { isLoading, isError, error, data } = Digit.Hooks.pt.usePropertySearch({ filters: { propertyIds } }, { filters: { propertyIds } });
 
-  const [property, setProperty] = useState(() => data?.Properties[0] || " ");
-  
+  const [property, setProperty] = useState(() => data?.Properties?.[0] || " ");
+
   useEffect(() => {
     if (data) {
-      setProperty(data?.Properties[0]);
+      setProperty(data?.Properties?.[0] || " ");
     }
   }, [data]);
 
@@ -41,21 +30,18 @@ const PropertyLinkSuccess = ({ onSelect }) => {
       <div>
         <Card>
           <StatusTable>
-            <Row label={t("PT_PROPERTY_PTUID")} text={`${property.propertyId || t("CS_NA")}`} textStyle={{ whiteSpace: "pre" }} />
+            <Row label={t("PT_PROPERTY_PTUID")} text={`${property?.propertyId || t("CS_NA")}`} textStyle={{ whiteSpace: "pre" }} />
           </StatusTable>
-          { onSelect ?
-            <SubmitBar
-              submit={false}
-              label={t("CS_COMMONS_NEXT")}
-              onSubmit={onSubmit}
-            />
-          : 
+
+          {onSelect ? (
+            <SubmitBar submit={false} label={t("CS_COMMONS_NEXT")} onSubmit={onSubmit} />
+          ) : (
             <SubmitBar
               submit={false}
               label={t("PT_PROPERTY_CREATE")}
-              onSubmit={() => history.push('/upyog-ui/citizen/commonPt/property/new-application')}
+              onSubmit={() => navigate("/digit-ui/citizen/commonPt/property/new-application")}
             />
-          }
+          )}
         </Card>
       </div>
     </React.Fragment>

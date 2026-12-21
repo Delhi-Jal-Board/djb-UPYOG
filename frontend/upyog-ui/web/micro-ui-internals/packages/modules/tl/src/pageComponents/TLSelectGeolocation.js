@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LocationSearchCard } from "@egovernments/digit-ui-react-components";
+import { LocationSearchCard } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/TLTimeline";
 
 const TLSelectGeolocation = ({ t, config, onSelect, formData = {} }) => {
@@ -7,7 +7,7 @@ const TLSelectGeolocation = ({ t, config, onSelect, formData = {} }) => {
   const [geoLocation, setGeoLocation] = useState(formData?.address?.geoLocation || {});
   const tenants = Digit.Hooks.tl.useTenants();
   const [pincodeServicability, setPincodeServicability] = useState(null);
-  let isEditProperty = window.location.href.includes("edit-application")||window.location.href.includes("renew-trade");
+  let isEditProperty = window.location.href.includes("edit-application") || window.location.href.includes("renew-trade");
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
   const { data: defaultConfig = {} } = Digit.Hooks.pt.usePropertyMDMS(stateId, "PropertyTax", "MapConfig");
@@ -29,22 +29,22 @@ const TLSelectGeolocation = ({ t, config, onSelect, formData = {} }) => {
 
   return (
     <React.Fragment>
-    {window.location.href.includes("/citizen") ? <Timeline currentStep={2}/> : null}
-    <LocationSearchCard
-      header={t("TL_GEOLOCATION_HEADER")}
-      cardText={t("TL_GEOLOCATION_TEXT")}
-      nextText={t("CS_COMMON_NEXT")}
-      skipAndContinueText={t("CORE_COMMON_SKIP_CONTINUE")}
-      skip={onSkip}
-      t={t}
-      position={geoLocation}
-      onSave={() => onSelect(config.key, { geoLocation, pincode })}
-      onChange={(code, location) => onChange(code, location)}
-      disabled={pincode === "" || isEditProperty}
-      forcedError={t(pincodeServicability)}
-      isPTDefault={true}
-      PTdefaultcoord={defaultcoord1}
-    />
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={2} /> : null}
+      <LocationSearchCard
+        header={t("TL_GEOLOCATION_HEADER")}
+        cardText={t("TL_GEOLOCATION_TEXT")}
+        nextText={t("CS_COMMON_NEXT")}
+        skipAndContinueText={t("CORE_COMMON_SKIP_CONTINUE")}
+        skip={onSkip}
+        t={t}
+        position={geoLocation}
+        onSave={() => onSelect(config.key, { geoLocation, pincode })}
+        onChange={(code, location) => onChange(code, location)}
+        disabled={pincode === "" || isEditProperty}
+        forcedError={t(pincodeServicability)}
+        isPTDefault={true}
+        PTdefaultcoord={defaultcoord1}
+      />
     </React.Fragment>
   );
 };

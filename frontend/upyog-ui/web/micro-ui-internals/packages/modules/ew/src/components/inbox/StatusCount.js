@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { CheckBox } from "@nudmcdgnpm/digit-ui-react-components";
+import { CheckBox } from "@djb25/digit-ui-react-components";
 
 /**
  * Renders a checkbox component for filtering applications by their status.
@@ -20,7 +20,6 @@ import { CheckBox } from "@nudmcdgnpm/digit-ui-react-components";
  */
 const StatusCount = ({ status, searchParams, onAssignmentChange, statusMap, businessServices }) => {
   const { t } = useTranslation();
-
 
   return (
     <CheckBox

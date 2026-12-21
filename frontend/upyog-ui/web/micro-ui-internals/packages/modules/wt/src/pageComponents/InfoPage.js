@@ -1,4 +1,4 @@
-import { Card, CardHeader, CardText, SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, CardHeader, CardText, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import BookingPopup from "../components/BookingPopup";
 
@@ -29,12 +29,12 @@ const InfoPage = ({ t, onSelect, formData, config, userType }) => {
 
   return (
     <React.Fragment>
-      <Card>
+      <Card className="search-form-wrapper" style={{ flexDirection: "column", gap: "12px", justifyContent: "flex-start" }}>
         {moduleKey && <CardHeader>{t(moduleKey)}</CardHeader>}
         <div>
-          <CardText className="primaryColor">{t("SV_DOC_REQ_SCREEN_SUB_HEADER")}</CardText>
-          <CardText className="primaryColor">{t("SV_DOC_REQ_SCREEN_TEXT")}</CardText>
-          <CardText className="primaryColor">{t("SV_DOC_REQ_SCREEN_SUB_TEXT")}</CardText>
+          <p className="primaryColor">{t("SV_DOC_REQ_SCREEN_SUB_HEADER")}</p>
+          <p className="primaryColor">{t("SV_DOC_REQ_SCREEN_TEXT")}</p>
+          <p className="primaryColor">{t("SV_DOC_REQ_SCREEN_SUB_TEXT")}</p>
         </div>
         <span>
           <SubmitBar label={t("COMMON_NEXT")} onSubmit={handleOpenModal} />

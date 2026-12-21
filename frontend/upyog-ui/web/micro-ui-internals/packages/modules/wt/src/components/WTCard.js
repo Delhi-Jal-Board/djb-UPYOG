@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { EmployeeModuleCard,CHBIcon } from "@nudmcdgnpm/digit-ui-react-components";
+import { EmployeeModuleCard, CHBIcon } from "@djb25/digit-ui-react-components";
 import { APPLICATION_PATH } from "../utils";
 
 /**
@@ -9,38 +9,58 @@ import { APPLICATION_PATH } from "../utils";
  * The component provides links for navigating to various WT-related pages such as the inbox, request tanker, and application search.
  * It conditionally renders the links based on the user's role (WT_CEMP). If the user doesn't have access to the WT service, the component returns null.
  * The component uses React's `useEffect` hook to update the total count once data is successfully fetched.
- * 
+ *
  * @returns {JSX.Element} A module card displaying WT-related KPIs and links.
  */
 const WTCard = () => {
   const { t } = useTranslation();
-
-  const [total, setTotal] = useState("-");
-  const { data, isLoading, isFetching, isSuccess } = Digit.Hooks.useNewInboxGeneral({
-    tenantId: Digit.ULBService.getCurrentTenantId(),
+  if (!Digit.Utils.wtAccess()) {
+    return null;
+  }
+  const tenantId = Digit.ULBService.getCurrentTenantId();
+  const emergencyRequestLabel =
+    t("WT_EMERGENCY_WATER_TANKER_REQUEST") !== "WT_EMERGENCY_WATER_TANKER_REQUEST"
+      ? t("WT_EMERGENCY_WATER_TANKER_REQUEST")
+      : "Emergency Water Tanker Request";
+  const { data: citizenInboxData, isLoading: isCitizenInboxLoading } = Digit.Hooks.useNewInboxGeneral({
+    tenantId,
     ModuleCode: "WT",
     filters: { limit: 10, offset: 0, services: ["watertanker"] },
-
     config: {
       select: (data) => {
-        return {totalCount:data?.totalCount,nearingSlaCount:data?.nearingSlaCount} || "-";
+        return { totalCount: data?.totalCount, nearingSlaCount: data?.nearingSlaCount } || "-";
       },
       enabled: Digit.Utils.wtAccess(),
     },
   });
 
-  useEffect(() => {
-    if (!isFetching && isSuccess) setTotal(data);
-  }, [isFetching]);
+  const { data: fixedPointInboxData, isLoading: isFixedPointInboxLoading } = Digit.Hooks.useNewInboxGeneral({
+    tenantId,
+    ModuleCode: "WT",
+    filters: { limit: 10, offset: 0, services: ["watertanker-fixedpoint"] },
+    config: {
+      select: (data) => {
+        return { totalCount: data?.totalCount, nearingSlaCount: data?.nearingSlaCount } || "-";
+      },
+      enabled: Digit.Utils.wtAccess(),
+    },
+  });
 
-  if (!Digit.Utils.wtAccess()) {
-    return null;
-  }
-  const links=[
+  const citizenInboxCount = isCitizenInboxLoading ? "-" : (citizenInboxData?.totalCount ?? 0);
+  const fixedPointInboxCount = isFixedPointInboxLoading ? "-" : (fixedPointInboxData?.totalCount ?? 0);
+
+  const links = [
     {
-      count: isLoading ? "-" : total?.totalCount,
-      label: t("ES_COMMON_INBOX"),
+      count: citizenInboxCount,
+      label: t("ES_COMMON_INBOX_CITIZEN"),
+      // subLabel: t("CITIZEN"),
       link: `${APPLICATION_PATH}/employee/wt/inbox`,
+    },
+    {
+      count: fixedPointInboxCount,
+      label: t("ES_COMMON_INBOX_FIXED_POINT"),
+      // subLabel: t("FIXED_POINT"),
+      link: `${APPLICATION_PATH}/employee/wt/fixed-point/inbox`,
     },
     {
       label: t("ES_COMMON_APPLICATION_SEARCH"),
@@ -49,34 +69,51 @@ const WTCard = () => {
     {
       label: t("WT_APPLICATION_CREATE"),
       link: `${APPLICATION_PATH}/employee/wt/request-service`,
-    }
-  ]
+    },
+    {
+      label: emergencyRequestLabel,
+      link: `${APPLICATION_PATH}/employee/wt/fixed-point/request-service`,
+    },
+    {
+      label: t("WT_FIXED_POINT_SCHEDULE_MANAGEMENT"),
+      link: `${APPLICATION_PATH}/employee/wt/fixed-point-schedule`,
+    },
+    {
+      label: t("WT_LIVE_TRACKING_SYSTEM"),
+      link: `${APPLICATION_PATH}/employee/wt/live-tracking`,
+    },
+    {
+      label: t("WT_SEARCH_FIX_POINT"),
+      link: `${APPLICATION_PATH}/employee/wt/search-filling-fix-point`,
+    },
+    {
+      label: t("Vendor_Assign"),
+      link: `${APPLICATION_PATH}/employee/wt/vendor-assignment`,
+    },
+    // Water Tanker Report Link uncomment this when apis for this will be completed
+    // {
+    //   label: t("WT_REPORTS"),
+    //   link: `${APPLICATION_PATH}/employee/wt/reports`,
+    // },
+  ];
   const WT_CEMP = Digit.UserService.hasAccess(["WT_CEMP"]) || false;
 
-   /**
- * Configuration object for the Module Card component.
- * 
- * - `Icon`: The icon to be displayed on the module card.
- * - `moduleName`: The name of the module displayed on the card, translated using the `t` function.
- * - `kpis`: An array of Key Performance Indicators (KPIs) to display on the card.
- *    - Each KPI includes:
- *      - `count`: The total count of items (e.g., applications or requests).
- *      - `label`: The label for the KPI, translated using the `t` function.
- *      - `link`: The URL to navigate to when the KPI is clicked.
- * - `links`: An array of links to be displayed on the card, filtered based on roles or conditions.
- */
-
   const propsForModuleCard = {
-    Icon: <CHBIcon/>,
+    Icon: <CHBIcon />,
     moduleName: t("WT_MODULE_NAME"),
     kpis: [
       {
-        count: total?.totalCount,
-        label: t("ES_TITLE_INBOX"),
+        count: isCitizenInboxLoading ? "-" : citizenInboxCount,
+        label: t("WT_ONLINE_INBOX") !== "WT_ONLINE_INBOX" ? t("WT_ONLINE_INBOX") : "General Inbox",
         link: `${APPLICATION_PATH}/employee/wt/inbox`,
       },
+      {
+        count: isFixedPointInboxLoading ? "-" : fixedPointInboxCount,
+        label: t("WT_EMERGENCY_INBOX") !== "WT_EMERGENCY_INBOX" ? t("WT_EMERGENCY_INBOX") : "Emergency Inbox",
+        link: `${APPLICATION_PATH}/employee/wt/fixed-point/inbox`,
+      },
     ],
-    links:links.filter(link=>!link?.role||WT_CEMP),
+    links: links.filter((link) => !link?.role || WT_CEMP),
   };
 
   return <EmployeeModuleCard {...propsForModuleCard} />;

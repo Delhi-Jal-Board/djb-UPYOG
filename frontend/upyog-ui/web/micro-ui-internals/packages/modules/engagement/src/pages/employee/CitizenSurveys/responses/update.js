@@ -1,14 +1,10 @@
-import { Banner, Card, Loader, ActionBar, SubmitBar } from "@egovernments/digit-ui-react-components";
-import { useQueryClient } from "react-query";
-import React, { useEffect } from "react";
+import { Banner, Card, ActionBar, SubmitBar } from "@djb25/digit-ui-react-components";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
-const getMessage = (mutation) => {
-  if (mutation.isSuccess && mutation?.data?.Surveys?.[0]?.uuid){
-    return mutation?.data?.Surveys?.[0]?.uuid
-  }
-  if (mutation.isSuccess) return mutation.data?.Documents?.[0]?.uuid;
+const getMessage = (isSuccess, data) => {
+  if (isSuccess) return data?.ServiceDefinition?.[0]?.id || data?.ServiceDefinition?.[0]?.code || "";
   return "";
 };
 
@@ -17,7 +13,7 @@ const BannerPicker = (props) => {
   return (
     <Banner
       message={props.isSuccess ? t(`ENGAGEMENT_SURVEY_UPDATED`) : t("ENGAGEMENT_SURVEY_UPDATE_FAILURE")}
-      applicationNumber={getMessage(props.mutation)}
+      applicationNumber={getMessage(props.isSuccess, props.data)}
       info={props.isSuccess ? t("SURVEY_FORM_ID") : ""}
       successful={props.isSuccess}
     />
@@ -25,33 +21,16 @@ const BannerPicker = (props) => {
 };
 
 const Response = (props) => {
-  const queryClient = useQueryClient();
   const { t } = useTranslation();
-  const tenantId = Digit.ULBService.getCurrentTenantId();
-  const mutation = Digit.Hooks.survey.useUpdate();
-  const { state } = props.location;
+  const { state } = useLocation();
 
-  useEffect(() => {
-    const onSuccess = () => {
-      queryClient.clear();
-      window.history.replaceState(null, 'UPDATE_SURVEY_STATE')
-    };
-    if(!!state){
-      mutation.mutate(state, {
-        onSuccess,
-      });
-    }
-  }, []);
-
-  if (mutation.isLoading || mutation.isIdle) {
-    return <Loader />;
-  }
+  const isSuccess = state?.isSuccess;
+  const data = state?.data;
 
   return (
     <div>
-
       <Card>
-        <BannerPicker t={t} data={mutation.data} mutation={mutation} isSuccess={mutation.isSuccess} isLoading={mutation.isIdle || mutation.isLoading} />
+        <BannerPicker t={t} data={data} isSuccess={isSuccess} />
       </Card>
       <ActionBar>
         <Link to={"/upyog-ui/employee"}>

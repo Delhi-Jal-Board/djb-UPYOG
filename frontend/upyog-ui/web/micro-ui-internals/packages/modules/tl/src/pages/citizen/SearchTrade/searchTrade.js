@@ -1,22 +1,17 @@
-import { FormComposer,Dropdown } from "@egovernments/digit-ui-react-components";
+import { FormComposer, Dropdown } from "@djb25/digit-ui-react-components";
 import PropTypes from "prop-types";
 import React, { useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
 
 const SearchTrade = ({ config: propsConfig, onSelect }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const [canSubmit, setCanSubmit] = useState(false);
-  const userInfo =  Digit.UserService.getUser(); 
+  const userInfo = Digit.UserService.getUser();
   let user = userInfo?.info;
   let defaultMobileno = user.mobileNumber;
-
   const allCities = Digit.Hooks.tl.useTenants()?.sort((a, b) => a?.i18nKey?.localeCompare?.(b?.i18nKey));
-
   const [cityCode, setCityCode] = useState();
-
-
   useLayoutEffect(() => {
     const getActionBar = () => {
       let el = document.querySelector("div.action-bar-wrap");
@@ -33,21 +28,16 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
     };
     getActionBar();
   }, []);
-
-
   const onTradeSearch = async (data) => {
     if (!data.mobileNumber && !data.LicenseNum) {
       alert(t("TL_ERROR_NEED_ONE_PARAM"));
-    }
-    else {
-      history.push(
-        `/upyog-ui/citizen/tl/tradelicence/renewal-list?mobileNumber=${data?.mobileNumber ? data?.mobileNumber : ``}&LicenseNumber=${data?.LicenseNum ? data?.LicenseNum : ``}&tenantId=${cityCode?cityCode:``}`
+    } else {
+      navigate(
+        `/upyog-ui/citizen/tl/tradelicence/renewal-list?mobileNumber=${data?.mobileNumber ? data?.mobileNumber : ``}&LicenseNumber=${data?.LicenseNum ? data?.LicenseNum : ``}&tenantId=${cityCode ? cityCode : ``}`,
       );
     }
   };
-
   const [mobileNumber, tradelicense] = propsConfig.inputs;
-
   const config = [
     {
       body: [
@@ -58,8 +48,15 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
           populators: {
             name: "city",
             defaultValue: null,
-            rules: { required: true },
-            customProps: { t, isMendatory: true, option: [...allCities], optionKey: "i18nKey" },
+            rules: {
+              required: true,
+            },
+            customProps: {
+              t,
+              isMendatory: true,
+              option: [...allCities],
+              optionKey: "i18nKey",
+            },
             component: (props, customProps) => (
               <Dropdown
                 {...customProps}
@@ -77,7 +74,9 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
           type: mobileNumber.type,
           populators: {
             name: mobileNumber.name,
-            validation: { pattern: /^[6-9]{1}[0-9]{9}$ / },
+            validation: {
+              pattern: /^[6-9]{1}[0-9]{9}$ /,
+            },
           },
           disable: true,
           isMandatory: false,
@@ -93,7 +92,6 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
       ],
     },
   ];
-
   const onFormValueChange = (setValue, data, formState) => {
     const mobileNumberLength = data?.[mobileNumber.name]?.length;
     const Licenseno = data?.[tradelicense.name];
@@ -118,7 +116,7 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
     // }
 
     if (mobileNumberLength > 0 && mobileNumberLength < 10) setCanSubmit(false);
-    else if(!city) setCanSubmit(false);
+    else if (!city) setCanSubmit(false);
     else if (!Licenseno && !mobileNumberLength && !city) setCanSubmit(false);
     else setCanSubmit(true);
   };
@@ -128,7 +126,7 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
   //   }
 
   return (
-    <div style={{ marginTop: "16px" }}>
+    <div className="tl-search-trade-mt-md">
       <FormComposer
         onSubmit={onTradeSearch}
         noBoxShadow
@@ -137,22 +135,27 @@ const SearchTrade = ({ config: propsConfig, onSelect }) => {
         label={propsConfig.texts.submitButtonLabel}
         heading={propsConfig.texts.header}
         text={propsConfig.texts.text}
-        cardStyle={{ margin: "auto" }}
-        headingStyle={{ fontSize: "32px", marginBottom: "16px", fontFamily: "Roboto Condensed,sans-serif" }}
+        cardStyle={{
+          margin: "auto",
+        }}
+        headingStyle={{
+          fontSize: "32px",
+          marginBottom: "16px",
+          fontFamily: "Roboto Condensed,sans-serif",
+        }}
         isDisabled={!canSubmit}
-        defaultValues={{mobileNumber:defaultMobileno}}
+        defaultValues={{
+          mobileNumber: defaultMobileno,
+        }}
         onFormValueChange={onFormValueChange}
       ></FormComposer>
     </div>
   );
 };
-
 SearchTrade.propTypes = {
   loginParams: PropTypes.any,
 };
-
 SearchTrade.defaultProps = {
   loginParams: null,
 };
-
 export default SearchTrade;

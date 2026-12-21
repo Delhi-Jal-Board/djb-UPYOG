@@ -1,4 +1,4 @@
-import { EmployeeModuleCard, PTIcon } from "@egovernments/digit-ui-react-components";
+import { EmployeeModuleCard, PTIcon } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -16,26 +16,25 @@ const MCollectCard = () => {
     kpis: [
       {
         count: isLoading ? "-" : data?.ChallanCount?.totalChallan,
-        label: t("TOTAL_CHALLANS")
+        label: t("TOTAL_CHALLANS"),
       },
       // {
       //     label: t(""),
       //     link: `/upyog-ui/employee/receipts/inbox`
-      // }  
+      // }
     ],
     links: [
       {
         label: t("UC_SEARCH_CHALLAN_LABEL"),
-        link: `/upyog-ui/employee/mcollect/inbox`
+        link: `/upyog-ui/employee/mcollect/inbox`,
       },
       {
         label: t("UC_GENERATE_NEW_CHALLAN"),
-        link: `/upyog-ui/employee/mcollect/new-application`
+        link: `/upyog-ui/employee/mcollect/new-application`,
       },
-    ]
-  }
-  return <EmployeeModuleCard {...propsForModuleCard} />
+    ],
+  };
+  return <EmployeeModuleCard {...propsForModuleCard} />;
 };
 
 export default MCollectCard;
-

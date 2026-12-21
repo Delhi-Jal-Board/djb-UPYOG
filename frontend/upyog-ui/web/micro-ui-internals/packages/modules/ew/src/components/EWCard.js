@@ -1,12 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { EmployeeModuleCard, PropertyHouse } from "@nudmcdgnpm/digit-ui-react-components";
+import { EmployeeModuleCard, PropertyHouse } from "@djb25/digit-ui-react-components";
 
 /**
  * Renders the E-Waste module card for employee dashboard.
  * Displays navigation links and module information based on user permissions.
  * The card is only rendered if the user has access to the E-Waste module.
- * 
+ *
  * @returns {JSX.Element|null} Module card component or null if user lacks access
  */
 const EWCard = () => {
@@ -37,7 +37,7 @@ const EWCard = () => {
 
   const propsForModuleCard = {
     Icon: <PropertyHouse />,
-    moduleName: <div style={{ width: "200px", wordWrap: "break-word" }}>{t("TITLE_E_WASTE")}</div>,
+    moduleName: <div className="ew-ewcard-wrapper">{t("TITLE_E_WASTE")}</div>,
     kpis: [],
     links: links.filter((link) => !link?.role || EW_CEMP),
   };

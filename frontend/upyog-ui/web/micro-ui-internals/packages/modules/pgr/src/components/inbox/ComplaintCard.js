@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-import { FilterAction, Card, DetailsCard, PopUp, SearchAction } from "@egovernments/digit-ui-react-components";
+import { FilterAction, Card, DetailsCard, PopUp, SearchAction } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import Filter from "./Filter";
 import SearchComplaint from "./search";
@@ -17,7 +17,7 @@ export const ComplaintCard = ({ data, onFilterChange, onSearch, serviceRequestId
       setSelectedComponent(<SearchComplaint type="mobile" onClose={handlePopupClose} onSearch={onSearch} searchParams={searchParams} />);
     } else if (type === "FILTER") {
       setSelectedComponent(
-        <Filter complaints={data} onFilterChange={onFilterChange} onClose={handlePopupClose} type="mobile" searchParams={searchParams} />
+        <Filter complaints={data} onFilterChange={onFilterChange} onClose={handlePopupClose} type="mobile" searchParams={searchParams} />,
       );
     }
     setPopup(true);
@@ -31,11 +31,11 @@ export const ComplaintCard = ({ data, onFilterChange, onSearch, serviceRequestId
   let result;
   if (data && data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="pgr-desktop-inbox-card">
         {t(LOCALE.NO_COMPLAINTS_EMPLOYEE)
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="pgr-desktop-inbox-centered">
               {text}
             </p>
           ))}
@@ -45,11 +45,11 @@ export const ComplaintCard = ({ data, onFilterChange, onSearch, serviceRequestId
     result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={"/upyog-ui/employee/pgr/complaint/details/"} />;
   } else {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="pgr-desktop-inbox-card">
         {t(LOCALE.ERROR_LOADING_RESULTS)
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="pgr-desktop-inbox-centered">
               {text}
             </p>
           ))}

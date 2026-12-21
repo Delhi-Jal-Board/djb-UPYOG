@@ -1,4 +1,4 @@
-import { Loader, Modal, FormComposer } from "@egovernments/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
 const Heading = (props) => {
@@ -39,7 +39,7 @@ const ConnectionDetailsModal = ({
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
 
   const [config, setConfig] = useState({});

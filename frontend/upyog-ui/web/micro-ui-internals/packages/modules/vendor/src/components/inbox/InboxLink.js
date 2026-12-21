@@ -1,14 +1,10 @@
-import { Card, PropertyHouse } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, PropertyHouse } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
 const InboxLinks = () => {
   const { t } = useTranslation();
 
-
-  
-
- 
   const GetLogo = () => (
     <div className="header">
       <span className="logo">

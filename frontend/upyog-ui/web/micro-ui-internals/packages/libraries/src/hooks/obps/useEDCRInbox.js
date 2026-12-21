@@ -1,10 +1,10 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { OBPSService } from "../../services/elements/OBPS";
 
 const useInbox = ({ tenantId, filters, config }) =>
-  useQuery(["INBOX_DATA", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e])], () => OBPSService.scrutinyDetails(tenantId, { ...filters }), {
-    ...config,
-  });
+useQuery({ queryKey: ["INBOX_DATA", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e])], queryFn: () => OBPSService.scrutinyDetails(tenantId, { ...filters }),
+  ...config }
+);
 
 const useEDCRInbox = ({ tenantId, filters, config = { retry: false, retryOnMount: false, staleTime: Infinity } }) => {
   const { filterForm, searchForm, tableForm } = filters;
@@ -18,9 +18,9 @@ const useEDCRInbox = ({ tenantId, filters, config = { retry: false, retryOnMount
     ...(status ? { status } : {}),
     ...(sortOrder ? { orderBy: sortOrder } : {}),
     // ...(sortBy ? { sortBy } : {}),
-    ...(appliactionType ? { appliactionType} : {}),
+    ...(appliactionType ? { appliactionType } : {}),
     limit,
-    offset,
+    offset
   };
 
 
@@ -40,13 +40,13 @@ const useEDCRInbox = ({ tenantId, filters, config = { retry: false, retryOnMount
           state: application?.status,
           owner: application?.planDetail?.planInformation?.applicantName,
           planReportUrl: application?.planReport,
-          dxfFileurl: application?.dxfFile,
-          sla: "NA",
+          dxfFileurl: application?.updatedDxfFile,
+          sla: "NA"
         })) || [],
-        totalCount: data?.count||0,
+        totalCount: data?.count || 0
       }),
-      ...config,
-    },
+      ...config
+    }
   });
 };
 

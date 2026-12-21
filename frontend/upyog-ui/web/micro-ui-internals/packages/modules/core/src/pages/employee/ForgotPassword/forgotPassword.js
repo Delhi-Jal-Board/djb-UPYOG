@@ -1,27 +1,32 @@
-import { BackButton, Dropdown, FormComposer, Loader, Toast } from "@egovernments/digit-ui-react-components";
+import { BackButton, Dropdown, FormComposer, Loader, Toast } from "@djb25/digit-ui-react-components";
 import PropTypes from "prop-types";
-import React, { useEffect, useState } from "react";
-import { useHistory } from "react-router-dom";
+import React, { useEffect, useState, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import Background from "../../../components/Background";
 import Header from "../../../components/Header";
 
 const ForgotPassword = ({ config: propsConfig, t }) => {
   const { data: cities, isLoading } = Digit.Hooks.useTenants();
   const [user, setUser] = useState(null);
-  const history = useHistory();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [showToast, setShowToast] = useState(null);
   const getUserType = () => Digit.UserService.getType();
   let sourceUrl = "https://s3.ap-south-1.amazonaws.com/egov-qa-assets";
   const pdfUrl = "https://pg-egov-assets.s3.ap-south-1.amazonaws.com/Upyog+Code+and+Copyright+License_v1.pdf";
-  
+
+  const defaultCity = useMemo(() => {
+    return cities?.find((c) => c.code === "dl.mcd") || null;
+  }, [cities]);
+
   useEffect(() => {
     if (!user) {
       Digit.UserService.setType("employee");
       return;
     }
     Digit.UserService.setUser(user);
-    const redirectPath = location.state?.from || "/upyog-ui/employee";
-    history.replace(redirectPath);
+    const redirectPath = location.state?.from || "/digit-ui/employee";
+    navigate(redirectPath, { replace: true });
   }, [user]);
 
   const closeToast = () => {
@@ -36,14 +41,14 @@ const ForgotPassword = ({ config: propsConfig, t }) => {
     const requestData = {
       otp: {
         mobileNumber: data.mobileNumber,
-        userType: getUserType().toUpperCase(),
+        userType: "citizen",
         type: "passwordreset",
         tenantId: data.city.code,
       },
     };
     try {
       await Digit.UserService.sendOtp(requestData, data.city.code);
-      history.push(`/upyog-ui/employee/user/change-password?mobile_number=${data.mobileNumber}&tenantId=${data.city.code}`);
+      navigate(`/digit-ui/employee/user/change-password?mobile_number=${data.mobileNumber}&tenantId=${data.city.code}`);
     } catch (err) {
       setShowToast(err?.response?.data?.error?.fields?.[0]?.message || "Invalid login credentials!");
       setTimeout(closeToast, 5000);
@@ -51,7 +56,7 @@ const ForgotPassword = ({ config: propsConfig, t }) => {
   };
 
   const navigateToLogin = () => {
-    history.replace("/upyog-ui/employee/login");
+    navigate("/digit-ui/employee/login", { replace: true });
   };
 
   const [userId, city] = propsConfig.inputs;
@@ -68,17 +73,21 @@ const ForgotPassword = ({ config: propsConfig, t }) => {
           isMandatory: true,
         },
         {
-          label: t(city.label),
+          // label: t(city.label),
           type: city.type,
           populators: {
             name: city.name,
             customProps: {},
             component: (props, customProps) => (
               <Dropdown
+                disable
                 option={cities}
+                defaultProps={{ name: "i18nKey", value: "code" }}
                 optionKey="name"
                 id={city.name}
+                selected={props.value || defaultCity}
                 className="login-city-dd"
+                style={{ display: "none" }}
                 select={(d) => {
                   props.onChange(d);
                 }}
@@ -86,7 +95,7 @@ const ForgotPassword = ({ config: propsConfig, t }) => {
               />
             ),
           },
-          isMandatory: true,
+          // isMandatory: true,
         },
       ],
     },
@@ -98,15 +107,13 @@ const ForgotPassword = ({ config: propsConfig, t }) => {
 
   return (
     <Background>
-      <div className="employeeBackbuttonAlign">
-        <BackButton variant="white" style={{ borderBottom: "none" }} />
-      </div>
       <FormComposer
         onSubmit={onForgotPassword}
         noBoxShadow
         inline
         submitInForm
         config={config}
+        defaultValues={{ city: defaultCity }}
         label={propsConfig.texts.submitButtonLabel}
         secondaryActionLabel={propsConfig.texts.secondaryButtonLabel}
         onSecondayActionClick={navigateToLogin}
@@ -116,25 +123,50 @@ const ForgotPassword = ({ config: propsConfig, t }) => {
         cardStyle={{ maxWidth: "408px", margin: "auto" }}
         className="employeeForgotPassword"
       >
+        <BackButton />
         <Header />
       </FormComposer>
+
       {showToast && <Toast error={true} label={t(showToast)} onClose={closeToast} />}
 
-      <div style={{ width: '100%', position: 'fixed', bottom: 0,backgroundColor:"white",textAlign:"center" }}>
-        <div style={{ display: 'flex', justifyContent: 'center', color:"black" }}>
-          <span style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile()?"12px":"12px", fontWeight: "400"}} onClick={() => { window.open('https://www.digit.org/', '_blank').focus();}} >Powered by DIGIT</span>
-          <span style={{ margin: "0 10px" ,fontSize: window.Digit.Utils.browser.isMobile()?"12px":"12px"}}>|</span>
-          <a style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile()?"12px":"12px", fontWeight: "400"}} href="#" target='_blank'>UPYOG License</a>
+      <div style={{ width: "100%", position: "fixed", bottom: 0, backgroundColor: "white", textAlign: "center" }}>
+        <div style={{ display: "flex", justifyContent: "center", color: "black" }}>
+          {/* <span style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile()?"12px":"12px", fontWeight: "400"}} onClick={() => { window.open('https://www.digit.org/', '_blank').focus();}} >Powered by DIGIT</span>
+          <span style={{ margin: "0 10px" ,fontSize: window.Digit.Utils.browser.isMobile()?"12px":"12px"}}>|</span> */}
+          <a
+            style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "12px", fontWeight: "400" }}
+            href="#"
+            target="_blank"
+          >
+            UPYOG License
+          </a>
 
-          <span  className="upyog-copyright-footer" style={{ margin: "0 10px",fontSize:"12px" }} >|</span>
-          <span  className="upyog-copyright-footer" style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile()?"12px":"12px", fontWeight: "400"}} onClick={() => { window.open('https://niua.in/', '_blank').focus();}} >Copyright © 2022 National Institute of Urban Affairs</span>
-          
+          <span className="upyog-copyright-footer" style={{ margin: "0 10px", fontSize: "12px" }}>
+            |
+          </span>
+          <span
+            className="upyog-copyright-footer"
+            style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "12px", fontWeight: "400" }}
+            onClick={() => {
+              window.open("https://niua.in/", "_blank").focus();
+            }}
+          >
+            Copyright © 2022 National Institute of Urban Affairs
+          </span>
+
           {/* <a style={{ cursor: "pointer", fontSize: "16px", fontWeight: "400"}} href="#" target='_blank'>UPYOG License</a> */}
-
         </div>
         <div className="upyog-copyright-footer-web">
-          <span className="" style={{ cursor: "pointer", fontSize:  window.Digit.Utils.browser.isMobile()?"14px":"16px", fontWeight: "400"}} onClick={() => { window.open('https://niua.in/', '_blank').focus();}} >Copyright © 2022 National Institute of Urban Affairs</span>
-          </div>
+          <span
+            className=""
+            style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "14px" : "16px", fontWeight: "400" }}
+            onClick={() => {
+              window.open("https://niua.in/", "_blank").focus();
+            }}
+          >
+            Copyright © 2022 National Institute of Urban Affairs
+          </span>
+        </div>
       </div>
     </Background>
   );

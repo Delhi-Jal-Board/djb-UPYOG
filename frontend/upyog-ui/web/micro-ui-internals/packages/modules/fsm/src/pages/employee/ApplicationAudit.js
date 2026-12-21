@@ -1,4 +1,4 @@
-import { Header, LinkButton, Loader, Table } from "@egovernments/digit-ui-react-components";
+import { Header, LinkButton, Loader, Table } from "@djb25/digit-ui-react-components";
 import { Link, useParams } from "react-router-dom";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,19 +25,13 @@ const ApplicationAudit = ({ parentRoute }) => {
         accessor: "what",
       },
     ],
-    []
+    [],
   );
 
   const whenList = auditResponse?.fsmAudit?.map((e) => new Date(e.when).toLocaleString());
   const uuids = auditResponse?.fsmAudit?.map((e) => e.who);
 
-  const userList = Digit.Hooks.useUserSearch(
-    // tenantId.includes(".") ? tenantId.split(".")[0] : tenantId,
-    null,
-    { uuid: uuids },
-    {},
-    { enabled: uuids ? true : false }
-  );
+  const userList = Digit.Hooks.useUserSearch(null, { uuid: uuids }, {}, { enabled: uuids ? true : false });
 
   const getUserFromUUID = (uuid) => {
     let fetchedUsers = userList?.data?.user;
@@ -63,7 +57,7 @@ const ApplicationAudit = ({ parentRoute }) => {
         index === 0 ? (
           <p>
             New Request{" "}
-            <Link to={`/upyog-ui/employee/fsm/application-details/${id}`}>
+            <Link to={`/digit-ui/employee/fsm/application-details/${id}`}>
               <LinkButton label={t("ES_VIEW_APPLICATION")} style={{ color: "#1671ba", marginLeft: "8px" }} />
             </Link>
           </p>

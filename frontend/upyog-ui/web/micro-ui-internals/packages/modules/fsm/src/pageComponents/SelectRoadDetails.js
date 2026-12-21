@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { TextInput, LabelFieldPair, CardLabel, WrapUnMaskComponent, FormStep } from "@nudmcdgnpm/digit-ui-react-components";
-//import FormStep from "../../../../react-components/src/molecules/FormStep";
+import { TextInput, LabelFieldPair, CardLabel, WrapUnMaskComponent } from "@djb25/digit-ui-react-components";
+import FormStep from "../../../../react-components/src/molecules/FormStep";
 import { useForm, Controller } from "react-hook-form";
 import _ from "lodash";
 import Timeline from "../components/TLTimelineInFSM";
@@ -9,13 +9,10 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
   const onSkip = () => onSelect();
 
   const [focusIndex, setFocusIndex] = useState({ index: -1, type: "" });
-  const {
-    watch,
-    trigger,
-  } = useForm();
+  const { watch, trigger } = useForm();
   const formValue = watch();
-  const [distance, setDistance]=useState(formData?.roadWidth?.distancefromroad|| "");
-  const [roadWidth, setRoadWidth]=useState(formData?.roadWidth?.roadWidth|| "");
+  const [distance, setDistance] = useState(formData?.roadWidth?.distancefromroad || "");
+  const [roadWidth, setRoadWidth] = useState(formData?.roadWidth?.roadWidth || "");
   let inputs;
   if (window.location.href.includes("tl")) {
     inputs = config.inputs;
@@ -30,9 +27,9 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
         type: "text",
         name: "roadWidth",
         isMandatory: true,
-        placeholder:"Enter road width in meters",
+        placeholder: "Enter road width in meters",
         validation: {
-            maxlength: 256,
+          maxlength: 256,
           title: t("CORE_COMMON_ROADWIDTH_INVALID"),
         },
       },
@@ -40,10 +37,10 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
         label: "ES_NEW_APPLICATION_DISTANCE_FROM_ROAD",
         type: "text",
         name: "distancefromroad",
-        isMandatory:true,
-        placeholder:"Enter distance of pit from road",
+        isMandatory: true,
+        placeholder: "Enter distance of pit from road",
         validation: {
-           maxlength: 256,
+          maxlength: 256,
           title: t("CORE_COMMON_DISTANCE_INVALID"),
         },
       },
@@ -52,8 +49,8 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
 
   const convertValidationToRules = ({ validation, name, messages }) => {
     if (validation) {
-      let {  maxlength, minlength, required: valReq } = validation || {};
-   
+      let { maxlength, minlength, required: valReq } = validation || {};
+
       let maxLength = (value) => (maxlength ? (value?.length <= maxlength ? true : messages?.maxlength || `${name.toUpperCase()}_MAXLENGTH`) : true);
       let minLength = (value) => (minlength ? (value?.length >= minlength ? true : messages?.minlength || `${name.toUpperCase()}_MINLENGTH`) : true);
       let required = (value) => (valReq ? (!!value ? true : messages?.required || `${name.toUpperCase()}_REQUIRED`) : true);
@@ -63,17 +60,14 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
     return {};
   };
 
-
-  
   useEffect(() => {
     trigger();
   }, []);
 
   useEffect(() => {
-    if (formData?.roadCharges?.distance) setDistance(formData?.roadCharges?.distance)
-    if (formData?.roadCharges?.roadWidth) setRoadWidth(formData?.roadCharges?.roadWidth)
-  }, [formData?.roadCharges])
-
+    if (formData?.roadCharges?.distance) setDistance(formData?.roadCharges?.distance);
+    if (formData?.roadCharges?.roadWidth) setRoadWidth(formData?.roadCharges?.roadWidth);
+  }, [formData?.roadCharges]);
 
   useEffect(() => {
     const keys = Object.keys(formValue);
@@ -85,7 +79,6 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
       trigger();
     }
   }, [formValue]);
-
 
   const handleSkip = (data) => {
     let { name } = data.target;
@@ -99,7 +92,7 @@ const SelectRoadDetails = ({ t, config, onSelect, userType, formData, formState,
       <FormStep
         config={{ ...config, inputs }}
         isMandatory={true}
-        _defaultValues={{ roadWidth: formData?.roadWidth?.roadWidth || "", distancefromroad: formData?.roadWidth?.distancefromroad || ""}}
+        _defaultValues={{ roadWidth: formData?.roadWidth?.roadWidth || "", distancefromroad: formData?.roadWidth?.distancefromroad || "" }}
         onChange={handleSkip}
         onSelect={(data) => onSelect(config.key, data)}
         isDisabled={roadWidth && distance ? false : true}

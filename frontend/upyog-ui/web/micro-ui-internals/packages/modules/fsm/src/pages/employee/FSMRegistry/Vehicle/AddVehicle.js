@@ -1,24 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FormComposer, Toast, Header } from "@egovernments/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { FormComposer, Toast, InfoIcon } from "@djb25/digit-ui-react-components";
+import { useNavigate } from "react-router-dom";
 import VehicleConfig from "../../configs/VehicleConfig";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
-const AddVehicle = ({ parentUrl, heading }) => {
+const AddVehicle = ({ parentUrl, parentRoute, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
+
   const [showToast, setShowToast] = useState(null);
-  const history = useHistory();
+  const [canSubmit, setSubmitValve] = useState(false);
+
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("FSM_MUTATION_HAPPENED", false);
   const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("FSM_ERROR_DATA", false);
   const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("FSM_MUTATION_SUCCESS_DATA", false);
 
-  const { isLoading: isLoading, isError: vendorCreateError, data: updateResponse, error: updateError, mutate } = Digit.Hooks.fsm.useVehicleCreate(
-    tenantId
-  );
+  const {
+    isLoading: isLoading,
+    isError: vendorCreateError,
+    data: updateResponse,
+    error: updateError,
+    mutate,
+  } = Digit.Hooks.fsm.useVehicleCreate(tenantId);
 
   useEffect(() => {
     setMutationHappened(false);
@@ -30,7 +37,18 @@ const AddVehicle = ({ parentUrl, heading }) => {
 
   const Config = VehicleConfig(t);
 
-  const [canSubmit, setSubmitValve] = useState(false);
+  Config[0].body.forEach((item) => {
+    if (item.label === "ES_FSM_REGISTRY_VEHICLE_NUMBER") {
+      item.labelChildren = (
+        <div className="tooltip" style={{ paddingLeft: "10px", marginBottom: "-3px" }}>
+          <InfoIcon />
+          <span className="tooltiptext" style={{ width: "150px", left: "230%", fontSize: "14px" }}>
+            {t(item.populators.validation.title)}
+          </span>
+        </div>
+      );
+    }
+  });
 
   const defaultValues = {
     tripData: {
@@ -41,7 +59,14 @@ const AddVehicle = ({ parentUrl, heading }) => {
   };
 
   const onFormValueChange = (setValue, formData) => {
-    if (formData?.registrationNumber && formData?.ownerName && formData?.phone && formData?.vehicle?.modal && formData?.vehicle?.type) {
+    if (
+      formData?.registrationNumber &&
+      formData?.ownerName &&
+      formData?.phone &&
+      formData?.vehicle?.modal &&
+      formData?.vehicle?.type &&
+      formData?.selectGender
+    ) {
       setSubmitValve(true);
     } else {
       setSubmitValve(false);
@@ -64,6 +89,10 @@ const AddVehicle = ({ parentUrl, heading }) => {
     const ownerName = data?.ownerName;
     const phone = data?.phone;
     const additionalDetails = data?.additionalDetails;
+    const gender = data?.selectGender?.code;
+    const emailId = data?.emailId;
+    const dob = new Date(`${data.dob}`).getTime() || new Date(`1/1/1970`).getTime();
+
     const formData = {
       vehicle: {
         tenantId: tenantId,
@@ -83,9 +112,9 @@ const AddVehicle = ({ parentUrl, heading }) => {
           name: ownerName,
           fatherOrHusbandName: ownerName,
           relationship: "OTHER",
-          gender: "OTHERS",
-          dob: new Date(`1/1/1970`).getTime(),
-          emailId: "abc@egov.com",
+          gender: gender || "OTHERS",
+          dob: dob,
+          emailId: emailId || "abc@egov.com",
           correspondenceAddress: "",
           mobileNumber: phone,
         },
@@ -103,45 +132,46 @@ const AddVehicle = ({ parentUrl, heading }) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "ADD_VEHICLE" });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+
+        queryClient.invalidateQueries({
+          queryKey: ["FSM_VEICLES_SEARCH"],
+        });
+
         setTimeout(() => {
           closeToast();
-          history.push(`/upyog-ui/employee/fsm/registry`);
+          navigate(`${parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=VEHICLE`);
         }, 5000);
       },
     });
   };
-  const isMobile = window.Digit.Utils.browser.isMobile();
 
   return (
     <React.Fragment>
-      <div>
-        <Header>{t("ES_FSM_REGISTRY_TITLE_NEW_VEHICLE")}</Header>
-      </div>
-      <div style={!isMobile ? { marginLeft: "-15px" } : {}}>
-        <FormComposer
-          isDisabled={!canSubmit}
-          label={t("ES_COMMON_APPLICATION_SUBMIT")}
-          config={Config.filter((i) => !i.hideInEmployee).map((config) => {
-            return {
-              ...config,
-              body: config.body.filter((a) => !a.hideInEmployee),
-            };
-          })}
-          fieldStyle={{ marginRight: 0 }}
-          onSubmit={onSubmit}
-          defaultValues={defaultValues}
-          onFormValueChange={onFormValueChange}
-          noBreakLine={true}
+      <FormComposer
+        heading={t("ES_FSM_REGISTRY_TITLE_NEW_VEHICLE")}
+        isDisabled={!canSubmit}
+        label={t("ES_COMMON_APPLICATION_SUBMIT")}
+        config={Config.filter((i) => !i.hideInEmployee).map((config) => {
+          return {
+            ...config,
+            body: config.body.filter((a) => !a.hideInEmployee),
+          };
+        })}
+        fieldStyle={{ marginRight: 0 }}
+        onSubmit={onSubmit}
+        defaultValues={defaultValues}
+        onFormValueChange={onFormValueChange}
+        noBreakLine={true}
+        formClassName="vehicle-details-card"
+      />
+
+      {showToast && (
+        <Toast
+          error={showToast.key === "error" ? true : false}
+          label={t(showToast.key === "success" ? `ES_FSM_REGISTRY_${showToast.action}_SUCCESS` : showToast.action)}
+          onClose={closeToast}
         />
-        {showToast && (
-          <Toast
-            error={showToast.key === "error" ? true : false}
-            label={t(showToast.key === "success" ? `ES_FSM_REGISTRY_${showToast.action}_SUCCESS` : showToast.action)}
-            onClose={closeToast}
-          />
-        )}
-      </div>
+      )}
     </React.Fragment>
   );
 };

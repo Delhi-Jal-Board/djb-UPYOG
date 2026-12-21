@@ -1,8 +1,8 @@
 import { WSService } from "../../services/elements/WS";
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 
 const useWSUpdateAPI = (businessService = "WATER") => {
-    return useMutation((data) =>  WSService.update(data, businessService));
+    return useMutation({ mutationFn: (data) =>  WSService.update(data, businessService) });
 };
 
 export default useWSUpdateAPI;

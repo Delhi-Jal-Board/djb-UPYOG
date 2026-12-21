@@ -18,14 +18,18 @@ import {
   BirthIcon,
   DeathIcon,
   FirenocIcon,
-  LoginIcon
-} from "@egovernments/digit-ui-react-components";
+  LoginIcon,
+  CHBIcon,
+  LocationIcon,
+  GridIcon,
+  CollapseIcon,
+} from "@djb25/digit-ui-react-components";
 import { Link, useLocation } from "react-router-dom";
 import SideBarMenu from "../../../config/sidebar-menu";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
-import LogoutDialog from "../../Dialog/LogoutDialog";
+import { useNavigate } from "react-router-dom";
 import ChangeCity from "../../ChangeCity";
+import { APPLICATION_PATH } from "../../../pages/citizen/Home/EDCR/utils";
 
 const defaultImage =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAO4AAADUCAMAAACs0e/bAAAAM1BMVEXK0eL" +
@@ -52,28 +56,41 @@ const defaultImage =
 /* 
 Feature :: Citizen Webview sidebar
 */
-const Profile = ({ info, stateName, t }) => (
-  <div className="profile-section">
-    <div className="imageloader imageloader-loaded">
-      <img className="img-responsive img-circle img-Profile" src={defaultImage} />
-    </div>
-    <div id="profile-name" className="label-container name-Profile">
-      <div className="label-text"> {info?.name} </div>
-    </div>
-    <div id="profile-location" className="label-container loc-Profile">
-      <div className="label-text"> {info?.mobileNumber} </div>
-    </div>
-    {info?.emailId && (
-      <div id="profile-emailid" className="label-container loc-Profile">
-        <div className="label-text"> {info.emailId} </div>
+
+// static side bar shows user profile and menu items and redirects to the user profile on click
+const Profile = ({ info, stateName, t }) => {
+  const navigate = useNavigate();
+
+  const redirectToProfile = () => {
+    navigate(`${APPLICATION_PATH}/citizen/user/profile`);
+  };
+  return (
+    <div className="profile-section">
+      <div
+        className="imageloader imageloader-loaded"
+        onClick={redirectToProfile} // Redirects to the profile page when clicked
+        style={{ cursor: "pointer" }}
+      >
+        <img className="img-responsive img-circle img-Profile" src={info?.photo ? info?.photo : defaultImage} alt="" />
       </div>
-    )}
-    <div className="profile-divider"></div>
-    {window.location.href.includes("/employee") &&
-      !window.location.href.includes("/employee/user/login") &&
-      !window.location.href.includes("employee/user/language-selection") && <ChangeCity t={t} mobileView={true} />}
-  </div>
-);
+      <div id="profile-location" className="label-container loc-Profile" onClick={redirectToProfile} style={{ cursor: "pointer" }}>
+        <div className="label-text"> {info?.name} </div>
+      </div>
+      <div id="profile-location" className="label-container loc-Profile" onClick={redirectToProfile} style={{ cursor: "pointer" }}>
+        <div className="label-text"> {info?.mobileNumber} </div>
+      </div>
+      {info?.emailId && (
+        <div id="profile-emailid" className="label-container loc-Profile" onClick={redirectToProfile} style={{ cursor: "pointer" }}>
+          <div className="label-text"> {info.emailId} </div>
+        </div>
+      )}
+      <div className="profile-divider"></div>
+      {window.location.href.includes("/employee") &&
+        !window.location.href.includes("/employee/user/login") &&
+        !window.location.href.includes("employee/user/language-selection") && <ChangeCity t={t} mobileView={true} />}
+    </div>
+  );
+};
 const IconsObject = {
   CommonPTIcon: <PTIcon className="icon" />,
   OBPSIcon: <OBPSIcon className="icon" />,
@@ -83,6 +100,7 @@ const IconsObject = {
   FSMIcon: <FSMIcon className="icon" />,
   WSIcon: <WSICon className="icon" />,
   MCollectIcon: <MCollectIcon className="icon" />,
+  CHBIcon: <CHBIcon className="icon" />,
   BillsIcon: <CollectionIcon className="icon" />,
   BirthIcon: <BirthIcon className="icon" />,
   DeathIcon: <DeathIcon className="icon" />,
@@ -92,32 +110,35 @@ const IconsObject = {
   LogoutIcon: <LogoutIcon className="icon" />,
   Phone: <Phone className="icon" />,
   LoginIcon: <LoginIcon className="icon" />,
+  AddressBookIcon: <AddressBookIcon className="icon" />,
+  LocationIcon: <LocationIcon className="icon" />,
 };
-const StaticCitizenSideBar = ({ linkData, islinkDataLoading }) => {
+const StaticCitizenSideBar = ({ linkData, islinkDataLoading, logout }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
   const { data: storeData, isFetched } = Digit.Hooks.useStore.getInitData();
   const { stateInfo } = storeData || {};
   const user = Digit.UserService.getUser();
-  let isMobile = window.Digit.Utils.browser.isMobile();
+  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  const [isEmployee, setisEmployee] = useState(false);
-  const [isSidebarOpen, toggleSidebar] = useState(false);
-  const [showDialog, setShowDialog] = useState(false);
+  useEffect(() => {
+    setIsMobileOpen(false);
+  }, [pathname]);
 
-  const handleLogout = () => {
-    toggleSidebar(false);
-    setShowDialog(true);
-  };
-  const handleOnSubmit = () => {
-    Digit.UserService.logout();
-    setShowDialog(false);
-  };
-  const handleOnCancel = () => {
-    setShowDialog(false);
-  };
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      const sidebar = document.getElementById("citizen-static-sidebar-id");
+      const toggleBtn = document.getElementById("citizen-mobile-toggle");
+      if (isMobileOpen && sidebar && !sidebar.contains(event.target) && toggleBtn && !toggleBtn.contains(event.target)) {
+        setIsMobileOpen(false);
+      }
+    };
+    if (isMobileOpen) document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isMobileOpen]);
 
   if (islinkDataLoading || !isFetched) {
     return <Loader />;
@@ -126,16 +147,24 @@ const StaticCitizenSideBar = ({ linkData, islinkDataLoading }) => {
   const redirectToLoginPage = () => {
     // localStorage.clear();
     // sessionStorage.clear();
-    history.push("/upyog-ui/citizen/login");
+    navigate(`${APPLICATION_PATH}/citizen/login`);
+  };
+  // Function to redirect the user to the EDCR scrutiny page
+  const redirectToScrutinyPage = () => {
+    // localStorage.clear();
+    // sessionStorage.clear();
+    navigate(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny`);
+  };
+  const redirectToRegisterPage = () => {
+    navigate(`${APPLICATION_PATH}/citizen/register/mobile-number`);
   };
   const showProfilePage = () => {
-    history.push("/upyog-ui/citizen/user/profile");
+    navigate(`${APPLICATION_PATH}/citizen/user/profile`);
   };
   const tenantId = Digit.ULBService.getCitizenCurrentTenant();
-  const filteredTenantContact = storeData?.tenants.filter((e) => e.code === tenantId)[0]?.contactNumber || storeData?.tenants[0]?.contactNumber;
+  const filteredTenantContact = storeData?.tenants?.filter((e) => e.code === tenantId)[0]?.contactNumber || storeData?.tenants?.[0]?.contactNumber;
 
-  let menuItems = [...SideBarMenu(t, showProfilePage, redirectToLoginPage, isEmployee, storeData, tenantId)];
-  console.log("menuItems",menuItems)
+  let menuItems = [...SideBarMenu(t, showProfilePage, redirectToLoginPage, redirectToRegisterPage, redirectToScrutinyPage, storeData, tenantId)];
 
   menuItems = menuItems.filter((item) => item.element !== "LANGUAGE");
 
@@ -172,10 +201,11 @@ const StaticCitizenSideBar = ({ linkData, islinkDataLoading }) => {
     return <Item />;
   };
   let profileItem;
+  const kc = window.keycloak;
 
-  if (isFetched && user && user.access_token) {
+  if (isFetched && user && kc.authenticated) {
     profileItem = <Profile info={user?.info} stateName={stateInfo?.name} t={t} />;
-    menuItems = menuItems.filter((item) => item?.id !== "login-btn" && item?.id !== "help-line");
+    menuItems = menuItems.filter((item) => item?.id !== "login-btn" && item?.id !== "register-btn" && item?.id !== "help-line");
     menuItems = [
       ...menuItems,
       {
@@ -190,13 +220,13 @@ const StaticCitizenSideBar = ({ linkData, islinkDataLoading }) => {
         text: t("CORE_COMMON_LOGOUT"),
         element: "LOGOUT",
         icon: "LogoutIcon",
-        populators: { onClick: handleLogout },
+        populators: { onClick: logout },
       },
       {
         text: (
           <React.Fragment>
             {t("CS_COMMON_HELPLINE")}
-            <div className="telephone" style={{ marginTop: "-10%" }}>
+            <div className="telephone">
               <div className="link">
                 <a href={`tel:${filteredTenantContact}`}>{filteredTenantContact}</a>
               </div>
@@ -209,54 +239,61 @@ const StaticCitizenSideBar = ({ linkData, islinkDataLoading }) => {
     ];
   }
   Object.keys(linkData)
-    ?.sort((x, y) => y.localeCompare(x))
-    ?.map((key) => {
-      if (linkData[key][0]?.sidebar === "digit-ui-links") {
+    .filter((key) => !linkData[key][0]?.sidebarURL?.includes("wt-home"))
+    .sort((a, b) => b.localeCompare(a))
+    .forEach((key) => {
+      const item = linkData[key][0];
+
+      if (item?.sidebar === "digit-ui-links") {
         menuItems.splice(1, 0, {
-          type: linkData[key][0]?.sidebarURL?.includes("digit-ui") ? "link" : "external-link",
+          type: item?.sidebarURL?.includes("digit-ui") ? "link" : "external-link",
           text: t(`ACTION_TEST_${Digit.Utils.locale.getTransformedLocale(key)}`),
           links: linkData[key],
-          icon: linkData[key][0]?.leftIcon,
-          link: linkData[key][0]?.sidebarURL,
+          icon: item?.leftIcon,
+          link: item?.sidebarURL,
         });
       }
     });
-     menuItems= menuItems.map((item,index) =>{
-      console.log("item",item)
-      if(item.hasOwnProperty("link"))
-      {
-        console.log("itemee",item,index)
-        item.link = item.link.replace("digit-ui", "upyog-ui");
-      }
-      
-      
-      return item
-      
-    })
-
 
   return (
     <React.Fragment>
-      <div>
-        <div
-          style={{
-            height: "100%",
-            width: "100%",
-            top: "0px",
-            backgroundColor: "rgba(0, 0, 0, 0.54)",
-            pointerzevents: "auto",
-          }}
-        ></div>
+      <button id="citizen-mobile-toggle" className={`citizen-mobile-toggle ${isMobileOpen ? "hidden" : ""}`} onClick={() => setIsMobileOpen(true)}>
+        <GridIcon />
+        <span className="toggle-label">Dash</span>
+      </button>
+
+      <div className={`citizen-sidebar-backdrop ${isMobileOpen ? "visible" : ""}`} onClick={() => setIsMobileOpen(false)} />
+
+      <div
+        id="citizen-static-sidebar-id"
+        className={`citizen-static-sidebar ${isCollapsed ? "collapsed" : "expanded"} ${isMobileOpen ? "mobile-open" : ""}`}
+      >
+        <div className="citizen-sidebar-header">
+          <div className="citizen-sidebar-brand">
+            <span className="citizen-sidebar-brand-dot" aria-hidden="true"></span>
+            <span className="citizen-sidebar-brand-text">{t("MENU")}</span>
+          </div>
+          <button
+            type="button"
+            className="citizen-sidebar-toggle"
+            onClick={() => setIsCollapsed((prev) => !prev)}
+            aria-label="Toggle sidebar"
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <CollapseIcon isCollapsed={isCollapsed} />
+          </button>
+        </div>
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            height: isMobile ? "calc(100vh - 56px)" : "auto",
-            zIndex: "99",
+            zIndex: 99,
+            flex: 1,
+            minHeight: 0,
           }}
         >
           {profileItem}
-          <div className="drawer-desktop" style={{"backgroundColor":"white"}}>
+          <div className="drawer-desktop no-scrollbar">
             {menuItems?.map((item, index) => (
               <div className={`sidebar-list ${pathname === item?.link || pathname === item?.sidebarURL ? "active" : ""}`} key={index}>
                 <MenuItem item={item} />
@@ -264,7 +301,6 @@ const StaticCitizenSideBar = ({ linkData, islinkDataLoading }) => {
             ))}
           </div>
         </div>
-        <div>{showDialog && <LogoutDialog onSelect={handleOnSubmit} onCancel={handleOnCancel} onDismiss={handleOnCancel}></LogoutDialog>}</div>
       </div>
     </React.Fragment>
   );

@@ -1,4 +1,4 @@
-import { CardLabel, CardLabelError, Dropdown, FormStep, LabelFieldPair, RadioOrSelect } from "@nudmcdgnpm/digit-ui-react-components";
+import { CardLabel, CardLabelError, Dropdown, FormStep, LabelFieldPair, RadioOrSelect } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -6,17 +6,21 @@ import { useLocation } from "react-router-dom";
 import Timeline from "../components/VENDORTimeline";
 
 const VendorAddress = ({ t, config, onSelect, userType, formData, setError, clearErrors, formState }) => {
-  const allCities = Digit.Hooks.ew.useTenants();  
+  const allCities = Digit.Hooks.ew.useTenants();
   let tenantId = Digit.ULBService.getCurrentTenantId();
   const { pathname } = useLocation();
   const presentInModifyApplication = pathname.includes("modify");
-  
- 
+
   let isEditAddress = formData?.isEditAddress || false;
   if (presentInModifyApplication) isEditAddress = true;
-  
+
   const { pincode, city } = formData?.address || "";
-  const cities = userType === "employee" ? allCities.filter((city) => city.code === tenantId) : pincode  ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode)) : allCities;
+  const cities =
+    userType === "employee"
+      ? allCities.filter((city) => city.code === tenantId)
+      : pincode
+        ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
+        : allCities;
 
   const [selectedCity, setSelectedCity] = useState(() => {
     return formData?.address?.city || null;
@@ -24,11 +28,11 @@ const VendorAddress = ({ t, config, onSelect, userType, formData, setError, clea
 
   const { data: fetchedLocalities } = Digit.Hooks.useBoundaryLocalities(
     selectedCity?.code,
-     "revenue",
+    "revenue",
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
 
   const [localities, setLocalities] = useState();
@@ -75,8 +79,6 @@ const VendorAddress = ({ t, config, onSelect, userType, formData, setError, clea
     }
   }, [selectedCity, formData?.address?.pincode, fetchedLocalities]);
 
-  
-
   function selectCity(city) {
     setSelectedLocality(null);
     setLocalities(null);
@@ -120,8 +122,8 @@ const VendorAddress = ({ t, config, onSelect, userType, formData, setError, clea
   useEffect(() => {
     if (userType === "employee") {
       const errorsPresent = !!Object.keys(localFormState.errors).lengtha;
-      if (errorsPresent && !formState.errors?.[config.key]) /*setError(config.key, { type: "required" })*/;
-      else if (!errorsPresent && formState.errors?.[config.key]) /*clearErrors(config.key)*/;
+      if (errorsPresent && !formState.errors?.[config.key]) /*setError(config.key, { type: "required" })*/ ;
+      else if (!errorsPresent && formState.errors?.[config.key]) /*clearErrors(config.key)*/ ;
     }
   }, [localFormState]);
 
@@ -176,9 +178,7 @@ const VendorAddress = ({ t, config, onSelect, userType, formData, setError, clea
   return (
     <React.Fragment>
       <Timeline currentStep={3} />
-      <FormStep config={config} onSelect={onSubmit} t={t}
-       isDisabled={selectedLocality ? false : true}
-       >
+      <FormStep config={config} onSelect={onSubmit} t={t} isDisabled={selectedLocality ? false : true}>
         <div>
           <CardLabel>{`${t("MYCITY_CODE_LABEL")} `}</CardLabel>
           <span className={"form-ptr-dropdown-only"}>

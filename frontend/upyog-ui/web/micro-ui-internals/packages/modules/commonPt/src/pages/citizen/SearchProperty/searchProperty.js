@@ -1,552 +1,575 @@
-import { Dropdown, FormComposer, InfoBannerIcon, Loader, Localities, RadioButtons, Toast } from "@egovernments/digit-ui-react-components";
-import _ from "lodash";
+import React, { useEffect, useRef, useState } from "react";
+import { Header, ResponseComposer, Loader, Modal, Card, KeyNote, SubmitBar, CitizenInfoLabel, Table } from "@djb25/digit-ui-react-components";
 import PropTypes from "prop-types";
-import React, { useEffect, useLayoutEffect, useState } from "react";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useHistory ,Link} from "react-router-dom";
+import _ from "lodash";
+import WaterConnectionDetailsModal from "../../../components/WaterConnectionDetailsModal";
 
-const description = {
-  description: "PT_SEARCH_OR_DESC",
-  descriptionStyles: {
-    fontWeight: "300",
-    color: "#505A5F",
-    marginTop: "0px",
-    textAlign: "center",
-    marginBottom: "20px",
-    maxWidth: "540px",
-  },
-};
+const TYPE_REGISTER = { type: "register" };
+const TYPE_LOGIN = { type: "login" };
+const DEFAULT_USER = "digit-user";
+const DEFAULT_REDIRECT_URL = "/digit-ui/citizen";
 
-const SearchProperty = ({ config: propsConfig, onSelect, redirectToUrl }) => {
+const PropertySearchResults = ({
+  template,
+  header,
+  actionButtonLabel,
+  isMutation,
+  onSelect,
+  config,
+  clearParams = () => {},
+  stateCode,
+  redirectToUrl,
+  searchQuery,
+}) => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const { action = 0 } = Digit.Hooks.useQueryParams();
-  const [searchData, setSearchData] = useState({});
-  const [showToast, setShowToast] = useState(null);
-  sessionStorage.setItem("VisitedCommonPTSearch",true);
-  sessionStorage.setItem("VisitedLightCreate",false);
-  let allCities = Digit.Hooks.pt.useTenants()?.sort((a, b) => a?.i18nKey?.localeCompare?.(b?.i18nKey));
-  // if called from tl module get tenants from tl usetenants
-  allCities = allCities ? allCities : Digit.Hooks.tl.useTenants()?.sort((a, b) => a?.i18nKey?.localeCompare?.(b?.i18nKey));  
-  const [cityCode, setCityCode] = useState();
-  const [formValue, setFormValue] = useState();
-  const [errorShown, seterrorShown] = useState(false);
-  let isMobile = window.Digit.Utils.browser.isMobile();
-  const { data: propertyData, isLoading: propertyDataLoading, error, isSuccess, billData } = Digit.Hooks.pt.usePropertySearchWithDue({
-    tenantId: searchData?.city,
-    filters: searchData?.filters,
-    auth: true /*  to enable open search set false  */,
-    configs: { enabled: Object.keys(searchData).length > 0, retry: false, retryOnMount: false, staleTime: Infinity },
-  });
+  const modalRef = useRef();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const { mobileNumber, propertyIds, oldPropertyIds, locality, city, tenantId: tId, doorNo, name, PToffset } = Digit.Hooks.useQueryParams();
+
+  const filters = {};
+
+  const [modalData, setShowModal] = useState(false);
+  const [showWaterModal, setShowWaterModal] = useState(false);
+  const [waterConnectionModalData, setWaterConnectionModalData] = useState(null);
+
+  const PrivacyInfoLabel = Digit.ComponentRegistryService.getComponent("WSInfoLabel");
+
+  let OfsetForSearch = PToffset;
+  let t1;
+  let off;
+
+  if (!isNaN(parseInt(OfsetForSearch))) {
+    off = OfsetForSearch;
+    t1 = parseInt(OfsetForSearch) + 5;
+  } else {
+    t1 = 5;
+  }
+
+  let filter1 = !isNaN(parseInt(OfsetForSearch))
+    ? { sortOrder: "ASC", sortBy: "createdTime", offset: off }
+    : { sortOrder: "ASC", sortBy: "createdTime", offset: "0" };
+
+  const closeModal = () => {
+    setShowModal(false);
+  };
+
+  Digit.Hooks.useClickOutside(modalRef, closeModal, modalData);
+
+  const sbm = searchQuery?.mobileNumber || searchQuery?.mobileNo;
+  const spi = searchQuery?.propertyIds || searchQuery?.propertyId;
+  const sop = searchQuery?.oldPropertyIds || searchQuery?.oldPropertyId;
+
+  const sanitizeParam = (param) => (param && param !== "undefined" ? param : null);
+
+  const finalMobileNumber = sanitizeParam(mobileNumber) || sanitizeParam(sbm);
+  if (finalMobileNumber) filters.mobileNumber = finalMobileNumber;
+
+  const finalPropertyIds = sanitizeParam(propertyIds) || sanitizeParam(spi);
+  if (finalPropertyIds) filters.propertyIds = finalPropertyIds;
+
+  const finalOldPropertyIds = sanitizeParam(oldPropertyIds) || sanitizeParam(sop);
+  if (finalOldPropertyIds) filters.oldPropertyIds = finalOldPropertyIds;
+
+  const finalLocality = sanitizeParam(locality) || sanitizeParam(searchQuery?.locality);
+  if (finalLocality) filters.locality = finalLocality;
+
+  const finalDoorNo = sanitizeParam(doorNo) || sanitizeParam(searchQuery?.doorNo);
+  if (finalDoorNo) filters.doorNo = finalDoorNo;
+
+  const finalName = sanitizeParam(name) || sanitizeParam(searchQuery?.name);
+  if (finalName) filters.name = finalName;
+
+  filters.limit = filter1.limit;
+  filters.sortOrder = filter1.sortOrder;
+  filters.sortBy = filter1.sortBy;
+  filters.offset = filter1.offset;
+
+  if (!filters.status) {
+    filters.status = "ACTIVE,INWORKFLOW";
+  }
+
+  const [owners, setOwners, clearOwners] = Digit.Hooks.useSessionStorage("PT_MUTATE_MULTIPLE_OWNERS", null);
+  // const [params, setParams, ] = Digit.Hooks.useSessionStorage("PT_MUTATE_PROPERTY");
+  const [lastPath, setLastPath, clearLastPath] = Digit.Hooks.useSessionStorage("PT_MUTATE_MULTIPLE_OWNERS_LAST_PATH", null);
+
+  const searchParams = Digit.Hooks.useQueryParams();
 
   useEffect(() => {
-    if ( !(searchData?.filters?.mobileNumber && Object.values(searchData?.filters)?.filter(ob => ob !== undefined)?.length == 1) && 
-      propertyData?.Properties.length > 0 &&
-      ptSearchConfig.maxResultValidation &&
-      propertyData?.Properties.length > ptSearchConfig.maxPropertyResult &&
-      !errorShown
-    ) {
-      setShowToast({ error: true, warning: true, label: "ERR_PLEASE_REFINED_UR_SEARCH" });
-    }
-  }, [propertyData]);
-
-  useEffect(() => {
-    showToast && showToast?.label !== "ERR_PLEASE_REFINED_UR_SEARCH" && showToast?.label !== "NO_PROPERTIES_FOUND" && setShowToast(null);
-  }, [action, propertyDataLoading]);
-
-  useEffect(() => {
-    if(!propertyDataLoading && propertyData && searchData && propertyData?.Properties?.length <= 0)
-    {
-      setShowToast({ error: true, warning: true, label: "NO_PROPERTIES_FOUND" });
-    }
-  },[propertyData?.Properties?.[0]?.propertyId, propertyDataLoading])
-
-  useLayoutEffect(() => {
-    //Why do we need this? !!!!!
-    const getActionBar = () => {
-      let el = document.querySelector("div.action-bar-wrap");
-      if (el) {
-        el.style.position = "static";
-        el.style.padding = "8px 0";
-        el.style.boxShadow = "none";
-        el.style.marginBottom = "16px";
-        el.style.textAlign = "left";
-        el.style.zIndex = "0";
-      } else {
-        setTimeout(() => {
-          getActionBar();
-        }, 100);
-      }
-    };
-    getActionBar();
+    setOwners([]);
+    clearParams();
+    setLastPath("");
   }, []);
 
-  const { data: ptSearchConfig, isLoading } = Digit.Hooks.pt.useMDMS(Digit.ULBService.getStateId(), "DIGIT-UI", "HelpText", {
-    select: (data) => {
-      return data?.["DIGIT-UI"]?.["HelpText"]?.[0]?.PT;
-    },
+  // const auth = !!isMutation;    /*  to enable open search set false  */
+  const auth = false;
+
+  const tenantId = Digit.ULBService.getCurrentTenantId();
+  const scity = city || tId || searchQuery?.city || tenantId;
+
+  const searchArgs = scity ? { tenantId: scity, filters, auth } : { filters, auth };
+
+  const result = Digit.Hooks.pt.usePropertySearch(searchArgs, {
+    privacy: Digit.Utils.getPrivacyObject(),
   });
 
-  const [mobileNumber, property, oldProperty, name, doorNumber] = propsConfig.inputs;
+  const properties = result?.data?.Properties || result?.data?.properties || (Array.isArray(result?.data) ? result?.data : []);
 
-  const config = [
+  const consumerCode = properties
+    ?.map?.((a) => a.propertyId || a.id)
+    .filter((id) => id)
+    .join(",");
+
+  if (result.isSuccess && (!properties || properties.length === 0)) {
+    console.warn("Property Search: No properties found in result.data", result.data);
+  }
+
+  const fetchBillParams = mobileNumber ? { mobileNumber, consumerCode } : { consumerCode };
+
+  const paymentDetails = Digit.Hooks.useFetchBillsForBuissnessService(
     {
-      body: [
-        {
-          type: "custom",
-          populators: {
-            name: "addParam",
-            defaultValue: { code: 0, name: t('PT_KNOW_PTID') },
-            customProps: {
-              t,
-              isMandatory: true,
-              optionsKey: "name",
-              options: [
-                { code: 0, name: t('PT_KNOW_PTID') },
-                { code: 1, name: t('PT_SEARCH_DOOR_NO') },
-              ],
-            },
-            component: (props, customProps) => (
-              <RadioButtons
-                {...customProps}
-                selectedOption={props.value}
-                onSelect={(d) => {
-                  props?.setValue("city", {});
-                  props?.setValue("locality", {});
-                  props?.setValue("mobileNumber", "");
-                  props?.setValue("propertyIds", "");
-                  props?.setValue("doorNumber", "");
-                  props?.setValue("oldPropertyId", "");
-                  props?.setValue("name", "");
-                  history.replace(`${history.location.pathname}?action=${action == 0 ? 1 : 0}`);
-                }}
-              />
-            ),
-          },
-        },
-        {
-          label: "PT_SELECT_CITY",
-          isMandatory: true,
-          type: "custom",
-          populators: {
-            name: "city",
-            defaultValue: null,
-            rules: { required: true },
-            customProps: { t, isMandatory: true, option: [...allCities], optionKey: "i18nKey" },
-            component: (props, customProps) => (
-              <Dropdown
-                {...customProps}
-                selected={props.value}
-                select={(d) => {
-                  Digit.LocalizationService.getLocale({
-                    modules: [`rainmaker-${props?.value?.code}`],
-                    locale: Digit.StoreData.getCurrentLanguage(),
-                    tenantId: `${props?.value?.code}`,
-                  });
-                  if (d.code !== cityCode) props.setValue("locality", null);
-                  props.onChange(d);
-                }}
-              />
-            ),
-          },
-        },
-        {
-          label: t("PT_PROVIDE_ONE_MORE_PARAM"),
-          isInsideBox: true,
-          placementinbox: 0,
-          isSectionText : true,
-        },
-        {
-          label: mobileNumber.label,
-          type: mobileNumber.type,
-          populators: {
-            defaultValue: "",
-            name: mobileNumber.name,
-            validation: mobileNumber?.validation,
-          },
-          ...description,
-          isMandatory: false,
-          isInsideBox: true,
-          placementinbox: 1
-        },
-        {
-          label: "",
-          labelChildren: (
-            <div className="tooltip" /* style={{position:"relative"}} */>
-              <div style={{display: "flex", /* alignItems: "center", */ gap: "0 4px"}}>
-              <h2>{t(property.label)}</h2>
-              <InfoBannerIcon fill="#0b0c0c" />
-              <span className="tooltiptext" style={{ position:"absolute",width:"72%", marginLeft:"50%", fontSize:"medium" }}>
-              {t(property.description) + " " + ptSearchConfig?.propertyIdFormat}
-              </span>
-              </div>
-            </div>
-          ),
-          type: property.type,
-          populators: {
-            name: property.name,
-            defaultValue: "",
-            validation: property?.validation,
-          },
-          ...description,
-          isMandatory: false,
-          isInsideBox: true,
-          placementinbox: 1
-        },
-        {
-          label: oldProperty.label,
-          type: oldProperty.type,
-          populators: {
-            name: oldProperty.name,
-            defaultValue: "",
-            validation: oldProperty?.validation,
-          },
-          isMandatory: false,
-          isInsideBox: true,
-          placementinbox: 2
-        },
-      ],
-      body1: [
-        {
-          type: "custom",
-          populators: {
-            name: "addParam1",
-            defaultValue: { code: 1, name: t('PT_SEARCH_DOOR_NO') },
-            customProps: {
-              t,
-              isMandatory: true,
-              optionsKey: "name",
-              options: [
-                { code: 0, name: t('PT_KNOW_PTID') },
-                { code: 1, name: t('PT_SEARCH_DOOR_NO') },
-              ],
-            },
-            component: (props, customProps) => (
-              <RadioButtons
-                {...customProps}
-                selectedOption={props.value}
-                onSelect={(d) => {
-                  props?.setValue("city", {});
-                  props?.setValue("locality", {});
-                  props?.setValue("mobileNumber", "");
-                  props?.setValue("propertyIds", "");
-                  props?.setValue("doorNumber", "");
-                  props?.setValue("oldPropertyId", "");
-                  props?.setValue("name", "");
-                  history.replace(`${history.location.pathname}?action=${action == 0 ? 1 : 0}`);
-                }}
-              />
-            ),
-          },
-        },
-        {
-          label: "PT_SELECT_CITY",
-          isMandatory: true,
-          type: "custom",
-          populators: {
-            name: "city",
-            defaultValue: null,
-            rules: { required: true },
-            customProps: { t, isMandatory: true, option: [...allCities], optionKey: "i18nKey" },
-            component: (props, customProps) => (
-              <Dropdown
-                {...customProps}
-                selected={props.value}
-                select={(d) => {
-                  Digit.LocalizationService.getLocale({
-                    modules: [`rainmaker-${props?.value?.code}`],
-                    locale: Digit.StoreData.getCurrentLanguage(),
-                    tenantId: `${props?.value?.code}`,
-                  });
-                  if (d.code !== cityCode) props.setValue("locality", null);
-                  props.onChange(d);
-                }}
-              />
-            ),
-          },
-        },
-        {
-          label: "PT_SELECT_LOCALITY",
-          type: "custom",
-          isMandatory: true,
-          populators: {
-            name: "locality",
-            defaultValue: "",
-            rules: { required: true },
-            customProps: {},
-            component: (props, customProps) => (
-              <Localities
-                selectLocality={(d) => {
-                  props.onChange(d);
-                }}
-                tenantId={cityCode}
-                boundaryType="revenue"
-                keepNull={false}
-                optionCardStyles={{ height: "600px", overflow: "auto", zIndex: "10", maxHeight: "300px" }}
-                selected={formValue?.locality}
-                disable={!cityCode}
-                disableLoader={true}
-              />
-            ),
-          },
-        },
-        {
-          label: t("PT_PROVIDE_ONE_MORE_PARAM"),
-          isInsideBox: true,
-          placementinbox: 0,
-          isSectionText : true,
-        },
-        {
-          label: doorNumber.label,
-          type: doorNumber.type,
-          populators: {
-            defaultValue: "",
-            name: doorNumber.name,
-            validation: doorNumber?.validation,
-          },
-          isMandatory: false,
-          isInsideBox: true,
-          placementinbox: 1,
-        },
-        {
-          label: name.label,
-          type: name.type,
-          populators: {
-            defaultValue: "",
-            name: name.name,
-            validation: name?.validation,
-          },
-          isMandatory: false,
-          isInsideBox: true,
-          placementinbox: 2,
-        },
-      ],
+      businessService: "PT",
+      ...fetchBillParams,
+      tenantId: scity,
     },
-  ];
-
-  const onPropertySearch = async (data) => {
-    if (
-      ptSearchConfig.maxResultValidation &&
-      propertyData?.Properties.length > 0 &&
-      propertyData?.Properties.length > ptSearchConfig.maxPropertyResult &&
-      errorShown
-    ) {
-      seterrorShown(true);
-      return;
-    }
-    if (!data?.city?.code) {
-      setShowToast({ error: true, label: "ERR_PT_FILL_VALID_FIELDS" });
-      return;
-    }
-   
-    if (action == 0) {
-      if (!(data?.mobileNumber || data?.propertyIds || data?.oldPropertyId)) {
-        setShowToast({ error: true, label: "ERR_PT_FILL_VALID_FIELDS" });
-        return;
-      }
-      if (data?.mobileNumber && !data.mobileNumber?.match(mobileNumber?.validation?.pattern?.value)) {
-        setShowToast({ error: true, label: mobileNumber?.validation?.pattern?.message });
-        return;
-      }
-      if (data?.propertyIds && !data.propertyIds?.match(property?.validation?.pattern?.value)) {
-        setShowToast({ error: true, label: property?.validation?.pattern?.message });
-        return;
-      }
-      if (data?.oldPropertyId && !data.oldPropertyId?.match(oldProperty?.validation?.pattern?.value)) {
-        setShowToast({ error: true, label: oldProperty?.validation?.pattern?.message });
-        return;
-      }
-    } else {
-      if (!data?.locality?.code) {
-        setShowToast({ error: true, label: "ERR_PT_FILL_VALID_FIELDS" });
-        return;
-      }
-      if (!(data?.doorNumber || data?.name)) {
-        setShowToast({ error: true, label: "ERR_PT_FILL_VALID_FIELDS" });
-        return;
-      }
-
-      if (data?.name && !data.name?.match(name?.validation?.pattern?.value)) {
-        setShowToast({ error: true, label: name?.validation?.pattern?.message });
-        return;
-      }
-      if (data?.doorNumber && !data.doorNumber?.match(doorNumber?.validation?.pattern?.value)) {
-        setShowToast({ error: true, label: doorNumber?.validation?.pattern?.message });
-        return;
-      }
-    }
-
-
-    if (showToast?.label !== "ERR_PLEASE_REFINED_UR_SEARCH" || showToast?.label !== "NO_PROPERTIES_FOUND") setShowToast(null);
-    if (data?.doorNumber && data?.doorNumber !== "" && data?.propertyIds !== "") {
-      data["propertyIds"] = "";
-    }
-
-    let tempObject = Object.keys(data)
-      .filter((k) => data[k])
-      .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {});
-    let city = tempObject.city;
-    tempObject.doorNo = tempObject.doorNumber || tempObject?.doorNo;
-    delete tempObject.addParam;
-    delete tempObject.addParam1;
-    delete tempObject.city;
-    if(action === "0")
     {
-      tempObject = { 
-        oldPropertyId : tempObject?.oldPropertyId,
-        mobileNumber : tempObject?.mobileNumber,
-        propertyIds : tempObject?.propertyIds,
-      }
-    }
-    else if(action === "1")
-    {
-      tempObject = {
-        name : tempObject?.name,
-        doorNo : tempObject?.doorNumber || tempObject?.doorNo,
-        locality : tempObject?.locality,
-      }
-    }
-    setSearchData({ city: city, filters: tempObject });
+      enabled: !!(consumerCode && scity),
+      retry: false,
+    },
+  );
 
-    return;
-  };
- const onFormValueChange = (setValue, data, formState) => {
-    const mobileNumberLength = data?.[mobileNumber.name]?.length;
-    const oldPropId = data?.[oldProperty.name];
-    const propId = data?.[property.name];
-    const city = data?.city;
-
-    // if ((city!=null && Object.keys(city).length !=0) && !(mobileNumberLength > 0 || oldPropId!="" || propId!="")){
-    //   setShowToast({ warning: true, label: "ERR_PT_FILL_VALID_FIELDS" });
-    // }
-
-    // if (mobileNumberLength > 0 || oldPropId!="" || propId!="") {
-    // setShowToast(null);
-    // }
-    // if (city!=null && Object.keys(city).length !=0 && (mobileNumberLength > 0 || oldPropId!="" || propId!="")){
-    //   setShowToast(null)
-    // }
-    const locality = data?.locality;
-    if (city?.code !== cityCode) {
-      setCityCode(city?.code);
-    }
-
-    if (!_.isEqual(data, formValue)) {
-      setFormValue(data);
-    }
-
-    if (!locality || !city) {
-      return;
-    }
+  const proceedToPay = (data) => {
+    navigate(`/digit-ui/citizen/payment/my-bills/PT/${data.property_id}`, {
+      state: { tenantId },
+    });
   };
 
-  if (isLoading) {
+  if (paymentDetails.isLoading || result.isLoading) {
     return <Loader />;
   }
 
-  let validation = ptSearchConfig.maxResultValidation && !(searchData?.filters?.mobileNumber && Object.values(searchData?.filters)?.filter(ob => ob !== undefined)?.length == 1)   ? propertyData?.Properties.length<ptSearchConfig.maxPropertyResult && (showToast == null || (showToast !== null && !showToast?.error)) : true;
+  if (result.error || (result.isSuccess && (!properties || properties.length === 0))) {
+    return (
+      <div style={{ height: "150px" }}>
+        <Card
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: "100%",
+          }}
+        >
+          {t("CS_PT_NO_PROPERTIES_FOUND")}
+        </Card>
+      </div>
+    );
+  }
 
-  if (propertyData && !propertyDataLoading && !error && validation) {
-    let qs = {};
-    qs = { ...searchData.filters, city: searchData.city };
+  const onSubmit = (data) => {
+    if (isMutation) {
+      let property = result?.data?.Properties?.filter?.((e) => e.propertyId === data.property_id)[0];
 
-    if ( !(searchData?.filters?.mobileNumber && Object.values(searchData?.filters)?.filter(ob => ob !== undefined)?.length == 1) && 
-      ptSearchConfig?.ptSearchCount &&
-      searchData?.filters?.locality &&
-      propertyDataLoading &&
-      propertyDataLoading?.Properties?.length &&
-      propertyDataLoading.Properties.length > ptSearchConfig.ptSearchCount
-    ) {
-      !showToast && setShowToast({ error: true, label: "PT_MODIFY_SEARCH_CRITERIA" });
-    } else if (propsConfig.action === "MUTATION") {
-      onSelect(propsConfig.key, qs, null, null, null, {
-        queryParams: { ...qs },
-      });
-    } else {
-      // beacuse of this commit 
-      // https://github.com/egovernments/DIGIT-Dev/commit/2bae1c36dd1f8242bca30366da80c88d46b6aaaa#diff-3c34510e8b422f53eb9633d014f50024496ad79f952849e1b42fd61877562c4cR385
-      // am adding one more condtion for this. 
-      if(redirectToUrl || window.location.href.includes("upyog-ui/citizen/commonpt/property/citizen-search")) {
-        history.push(
-          `/upyog-ui/citizen/commonPt/property/search-results?${Object.keys(qs)
-            .map((key) => `${key}=${qs[key]}`)
-            .join("&")}${redirectToUrl ? `&redirectToUrl=${redirectToUrl}` : ''}`
-        );
+      if (Number(data.total_due) > 0) {
+        setShowModal(data);
       } else {
-        let SearchParams = {};
-        if(action == 0)
-        SearchParams = {
-            city : qs?.city,
-            mobileNumber : qs?.mobileNumber || "",
-            propertyIds : qs?.propertyIds || "",
-            oldPropertyIds : qs?.oldPropertyIds || "", 
-            locality : "",
-            doorNo : "",
-            name : "",
+        onSelect(config.key, { data, property });
+      }
+    } else {
+      navigate(`/digit-ui/citizen/payment/my-bills/PT/${data.property_id}`, {
+        state: { tenantId },
+      });
+    }
+  };
+
+  const payment = {};
+
+  paymentDetails?.data?.Bill?.forEach((element) => {
+    if (element?.consumerCode) {
+      payment[element?.consumerCode] = {
+        total_due: element?.totalAmount,
+        bil_due__date: new Date(element?.billDate).toDateString(),
+      };
+    }
+  });
+
+  const searchResults = (properties || [])
+    ?.map((property) => {
+      let addr = property?.address || {};
+
+      return {
+        property_id: property?.propertyId,
+        owner_name: (property?.owners || []).sort(
+          (a, b) => (a?.additionalDetails?.ownerSequence || 0) - (b?.additionalDetails?.ownerSequence || 0),
+        )?.[0]?.name,
+
+        property_address: [
+          addr.doorNo || "",
+          addr.buildingName || "",
+          addr.street || "",
+          t(`TENANTS_MOHALLA_${addr.locality?.code}`) !== `TENANTS_MOHALLA_${addr.locality?.code}`
+            ? t(`TENANTS_MOHALLA_${addr.locality?.code}`)
+            : addr.locality?.name || "",
+        ]
+          .filter((a) => a)
+          .join(", "),
+
+        zroLocation: property?.address?.zroLocation || property?.address?.zone || "NA",
+        total_due: payment[property?.propertyId]?.total_due || 0,
+        bil_due__date: payment[property?.propertyId]?.bil_due__date || t("N/A"),
+        status: t(property.status),
+        owner_mobile: (property?.owners || [])[0]?.mobileNumber,
+        address: property?.address,
+        owners: property.owners,
+        propertyDetails: property,
+        waterConnectionDetails: property?.waterConnectionDetails || property?.additionalDetails?.waterConnectionDetails,
+
+        privacy: {
+          property_address: {
+            uuid: property?.owners?.[0]?.uuid,
+            fieldName: ["doorNo", "street", "landmark"],
+            model: "Property",
+            showValue: true,
+            loadData: {
+              serviceName: "/property-services/property/_search",
+              requestBody: {},
+              requestParam: {
+                tenantId: property?.tenantId,
+                propertyIds: property?.propertyId,
+              },
+              jsonPath: "Properties[0].address.street",
+              isArray: false,
+              d: (res) => {
+                let resultString =
+                  (_.get(res, "Properties[0].address.doorNo") ? `${_.get(res, "Properties[0].address.doorNo")}, ` : "") +
+                  (_.get(res, "Properties[0].address.street") ? `${_.get(res, "Properties[0].address.street")}, ` : "") +
+                  (_.get(res, "Properties[0].address.landmark") ? `${_.get(res, "Properties[0].address.landmark")}` : "");
+
+                return resultString;
+              },
+            },
+          },
+        },
+      };
+    })
+    ?.sort((a, b) => {
+      if (a.property_id && b.property_id) {
+        return a.property_id.localeCompare(b.property_id);
+      }
+      return 0;
+    });
+
+  const getUserType = () => Digit.UserService.getType();
+
+  const getFromLocation = (state, searchParams) => {
+    return state?.from || searchParams?.from || DEFAULT_REDIRECT_URL;
+  };
+
+  const sendOtpToUser = async (record) => {
+    sessionStorage.setItem("Digit_OBPS_PT", JSON.stringify(record));
+    sessionStorage.setItem("Digit_FSM_PT", JSON.stringify(record));
+
+    if (onSelect) {
+      onSelect("cptId", { id: record.property_id });
+    } else {
+      const data = {
+        mobileNumber: record?.owner_mobile,
+        tenantId: stateCode,
+        userType: getUserType(),
+      };
+
+      const [res, err] = await sendOtp({ otp: { ...data, ...TYPE_LOGIN } });
+
+      if (!err) {
+        // Redirect to props redirect url if exists else to link success page
+        let redirectUrl = "/digit-ui/citizen/commonPt/property/link-success/" + record.property_id;
+
+        if (redirectToUrl) {
+          redirectUrl = redirectToUrl + "?propertyId=" + record.property_id + "&tenantId=" + tenantId;
         }
-        else
-        SearchParams = {
-          city : qs?.city,
-          locality : qs?.locality || "",
-          doorNo : qs?.doorNumber || qs?.doorNo || "",
-          name : qs?.name || "",
-          mobileNumber : "",
-          propertyIds : "",
-          oldPropertyIds : "", 
-        }
-        //onSelect('cptSearchQuery',{...SearchParams});
-        !propertyDataLoading && propertyData?.Properties?.length > 0 && onSelect('cptSearchQuery', SearchParams, null, null, null, {
-          queryParams: { ...SearchParams },
+
+        navigate(`/digit-ui/citizen/commonPt/property/citizen-otp`, {
+          replace: true,
+          state: {
+            from: getFromLocation(location.state, searchParams),
+            mobileNumber: record.owner_mobile,
+            redirectBackTo: redirectUrl,
+          },
+        });
+
+        return;
+      } else {
+        navigate(`/digit-ui/citizen/`, {
+          state: {
+            from: getFromLocation(location.state, searchParams),
+            data,
+          },
         });
       }
     }
-  }
+  };
 
-  if (error) {
-    !showToast && setShowToast({ error: true, label: error?.response?.data?.Errors?.[0]?.code || error });
-  }
-  if (action == 1) {
-    config[0].body = [...config[0].body1];
-  }
+  const handleContinueWithNewApplication = (item) => {
+    const prop = item?.propertyDetails || item;
+
+    const waterDetails = item?.waterConnectionDetails || prop?.waterConnectionDetails || prop?.additionalDetails?.waterConnectionDetails;
+
+    if (waterDetails && waterDetails.canApply === false) {
+      setWaterConnectionModalData(waterDetails);
+      setShowWaterModal(true);
+      return;
+    }
+
+    const propId = item?.property_id || prop?.propertyId || prop?.id;
+    const mobileNo = item?.owner_mobile || prop?.owners?.[0]?.mobileNumber;
+
+    const targetUrl = `/digit-ui/citizen/ws/info?hasProperty=YES&propertyId=${propId || ""}`;
+
+    navigate(targetUrl, {
+      state: {
+        property: prop,
+        propertyId: propId,
+        mobileNumber: mobileNo,
+        hasProperty: "YES",
+        fromPropertyCreate: true,
+      },
+    });
+  };
+
+  const sendOtp = async (data) => {
+    try {
+      const res = await Digit.UserService.sendOtp(data, stateCode);
+      return [res, null];
+    } catch (err) {
+      return [null, err];
+    }
+  };
 
   return (
-    <div style={{ marginTop: "16px", marginBottom: "16px" ,backgroundColor:"white", maxWidth:"960px"}}>
-      <FormComposer
-        onSubmit={onPropertySearch}
-        noBoxShadow
-        inline
-        config={config}
-        label={propsConfig.texts.submitButtonLabel}
-        heading={t(propsConfig.texts.header)}
-        text={t(propsConfig.texts.text)}
-        headingStyle={{ fontSize: "32px", marginBottom: "16px", fontFamily: "Roboto Condensed,sans-serif" }}
-        onFormValueChange={onFormValueChange}
-        cardStyle={{marginBottom:"0",maxWidth:"960px"}}
-      ></FormComposer>
-      <span className="link" style={isMobile ? {display:"flex", justifyContent:"center",paddingBottom:"16px"} : {display:"flex", justifyContent:"left",paddingBottom:"16px", marginLeft: "45px"}}>
-        <Link to={window.location.href.includes("/ws/")?"/upyog-ui/citizen/ws/create-application/create-property" : (window.location.href.includes("/tl/tradelicence/") ? "/upyog-ui/citizen/tl/tradelicence/new-application/create-property" : "/upyog-ui/citizen/commonpt/property/new-application")}>{t("CPT_REG_NEW_PROPERTY")}</Link>
-      </span>
-      {showToast && (
-        <Toast
-          isDleteBtn={true}
-          error={showToast.error}
-          warning={showToast.warning}
-          label={t(showToast.label)}
-          onClose={() => {
-            setShowToast(null);
+    <div style={{ marginTop: "16px" }}>
+      <div>
+        {header && (
+          <Header style={{ marginLeft: "8px" }}>
+            {t(header)} ({searchResults?.length})
+          </Header>
+        )}
+
+        {PrivacyInfoLabel && <PrivacyInfoLabel t={t} />}
+
+        {window.Digit.Utils.browser.isMobile() ? (
+          <ResponseComposer data={searchResults} template={template} actionButtonLabel={actionButtonLabel} onSubmit={sendOtpToUser} />
+        ) : (
+          <Table
+            t={t}
+            data={searchResults}
+            totalCount={searchResults?.length}
+            totalRecords={searchResults?.length}
+            manualPagination={false}
+            disableSort={true}
+            columns={[
+              /* {
+                Header: t("PT_PROPERTY_PTUID"),
+                disableSortBy: true,
+                accessor: "property_id",
+                Cell: ({ row }) => {
+                  return (
+                    <div>
+                      <span>{row.original.property_id}</span>
+                    </div>
+                  );
+                },
+              }, */
+              {
+                Header: t("PT_OWNER_NAME"),
+                disableSortBy: true,
+                accessor: "owner_name",
+              },
+              {
+                Header: t("PT_PROPERTY_ADDRESS_SUB_HEADER"),
+                disableSortBy: true,
+                accessor: "property_address",
+              },
+              {
+                Header: t("zroLocation"),
+                disableSortBy: true,
+                accessor: "zroLocation",
+              },
+              {
+                Header: t("ACTION") && t("ACTION") !== "ACTION" ? t("ACTION") : "ACTION",
+                disableSortBy: true,
+                Cell: ({ row }) => {
+                  const viewLabel =
+                    t("CS_COMMON_VIEW") && t("CS_COMMON_VIEW") !== "CS_COMMON_VIEW"
+                      ? t("CS_COMMON_VIEW")
+                      : t("VIEW") && t("VIEW") !== "VIEW"
+                        ? t("VIEW")
+                        : "View";
+
+                  const continueLabel =
+                    t("WS_CONTINUE_WITH_NEW_APPLICATION") && t("WS_CONTINUE_WITH_NEW_APPLICATION") !== "WS_CONTINUE_WITH_NEW_APPLICATION"
+                      ? t("WS_CONTINUE_WITH_NEW_APPLICATION")
+                      : "Continue with New Application";
+
+                  return (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                        padding: "4px 0",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate(
+                            {
+                              pathname: `/digit-ui/citizen/commonpt/view-property`,
+                              search: `?propertyId=${row.original.property_id}&tenantId=${tenantId}`,
+                            },
+                            {
+                              state: {
+                                fromSearch: true,
+                                property: row.original.propertyDetails,
+                                waterConnectionDetails:
+                                  row.original.waterConnectionDetails ||
+                                  row.original.propertyDetails?.waterConnectionDetails ||
+                                  row.original.propertyDetails?.additionalDetails?.waterConnectionDetails,
+                              },
+                            },
+                          );
+                        }}
+                        style={{
+                          padding: "6px 14px",
+                          fontSize: "13px",
+                          fontWeight: "600",
+                          color: "#ffffff",
+                          backgroundColor: "#1a67a3",
+                          border: "1px solid #1a67a3",
+                          borderRadius: "4px",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                          lineHeight: "1.4",
+                          boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                        }}
+                      >
+                        {viewLabel}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleContinueWithNewApplication(row.original)}
+                        style={{
+                          padding: "6px 14px",
+                          fontSize: "13px",
+                          fontWeight: "600",
+                          color: "#ffffff",
+                          backgroundColor: "#1a67a3",
+                          border: "1px solid #1a67a3",
+                          borderRadius: "4px",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                          lineHeight: "1.4",
+                          boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                        }}
+                      >
+                        {continueLabel}
+                      </button>
+                    </div>
+                  );
+                },
+              },
+            ]}
+          />
+        )}
+      </div>
+
+      {modalData ? (
+        <Modal
+          hideSubmit={true}
+          isDisabled={false}
+          popupStyles={{
+            width: "min(319px, 95vw)",
+            height: "auto",
+            minHeight: "250px",
+            margin: "auto",
           }}
-        />
-      )}
+          formId="modal-action"
+        >
+          <div ref={modalRef}>
+            <KeyNote
+              keyValue={t("PT_AMOUNT_DUE")}
+              note={`₹ ${modalData?.total_due?.toLocaleString("en-IN")}`}
+              noteStyle={{ fontSize: "24px", fontWeight: "bold" }}
+            />
+
+            <p>
+              {t("PT_YOU_HAVE") +
+                " " +
+                "₹" +
+                " " +
+                modalData?.total_due.toLocaleString("en-IN") +
+                " " +
+                t("PT_PENDING_AMOUNT") +
+                " " +
+                t("PT_INORDER_TO_TRANSFER")}
+            </p>
+
+            <SubmitBar
+              submit={false}
+              onSubmit={() => proceedToPay(modalData)}
+              style={{ marginTop: "14px", width: "100%" }}
+              label={t("PT_PROCEED_PAYMENT")}
+            />
+          </div>
+        </Modal>
+      ) : null}
+
+      <WaterConnectionDetailsModal isOpen={showWaterModal} onClose={() => setShowWaterModal(false)} details={waterConnectionModalData} t={t} />
+
+      {searchResults?.length === 0 && <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("PT_NO_PROP_FOUND_MSG")}</p>}
+
+      {searchResults?.length !== 0 &&
+        (searchResults?.length == 5 || searchResults?.length == 50) &&
+        (locality || (searchQuery && searchQuery.locality)) && (
+          <div>
+            <p style={{ marginLeft: "16px", marginTop: "16px" }}>
+              {t("PT_LOAD_MORE_MSG")}{" "}
+              <span className="link">
+                {
+                  <Link
+                    to={`/digit-ui/citizen/pt/property/search-results?mobileNumber=${
+                      mobileNumber || searchQuery.mobileNumber ? mobileNumber || searchQuery?.mobileNumber : ""
+                    }&propertyIds=${propertyIds || searchQuery?.propertyIds ? propertyIds || searchQuery?.propertyIds : ""}&oldPropertyIds=${
+                      oldPropertyIds || searchQuery?.oldPropertyIds ? oldPropertyIds || searchQuery?.oldPropertyIds : ""
+                    }&doorNo=${doorNo || searchQuery?.doorNo ? doorNo || searchQuery?.doorNo : ""}&name=${
+                      name || searchQuery?.name ? name || searchQuery?.name : ""
+                    }&city=${city ? city : ""}&locality=${locality || searchQuery?.locality ? locality || searchQuery?.locality : ""}&PToffset=${t1}`}
+                  >
+                    {t("PT_COMMON_CLICK_HERE")}
+                  </Link>
+                }
+              </span>
+            </p>
+          </div>
+        )}
     </div>
   );
 };
 
-SearchProperty.propTypes = {
-  loginParams: PropTypes.any,
+PropertySearchResults.propTypes = {
+  template: PropTypes.any,
+  header: PropTypes.string,
+  actionButtonLabel: PropTypes.string,
 };
 
-SearchProperty.defaultProps = {
-  loginParams: null,
+PropertySearchResults.defaultProps = {
+  template: [],
+  header: null,
+  actionButtonLabel: null,
 };
 
-export default SearchProperty;
+export default PropertySearchResults;

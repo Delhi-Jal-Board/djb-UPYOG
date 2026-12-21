@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { ASSETService } from"../../services/elements/ASSET"
 
 
@@ -12,6 +12,7 @@ export const useMaintenanceAPI = (tenantId, type = true) => {
   } 
   else {
     return useMutation((data)  => {
+      console.log('false -->' , data)
       return ASSETService.edit_maintenance(data, tenantId)
     });
   }

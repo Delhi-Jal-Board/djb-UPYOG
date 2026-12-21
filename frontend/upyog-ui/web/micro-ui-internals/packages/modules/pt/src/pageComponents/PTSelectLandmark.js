@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FormStep, TextArea, LabelFieldPair, CardLabel } from "@egovernments/digit-ui-react-components";
+import { FormStep, TextArea, LabelFieldPair, CardLabel } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/TLTimeline";
 
 const PTSelectLandmark = ({ t, config, onSelect, formData, userType }) => {
@@ -53,7 +53,7 @@ const PTSelectLandmark = ({ t, config, onSelect, formData, userType }) => {
 
   return (
     <React.Fragment>
-      {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
       <FormStep
         config={{ ...config, inputs }}
         value={landmark}

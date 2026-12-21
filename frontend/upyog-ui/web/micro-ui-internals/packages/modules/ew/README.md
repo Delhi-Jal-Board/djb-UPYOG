@@ -1,4 +1,4 @@
-# upyog-ui-module-ew
+# digit-ui-module-ew
 
 ## E-Waste Module
 
@@ -10,11 +10,10 @@ The E-Waste module is a part of the UPYOG platform designed to manage and stream
 - **Tracking**: Monitor the status of e-waste collection requests in real-time.
 - **Reporting**: Generate reports for e-waste collection and disposal activities.
 
-
 ## Installation
 
 ```bash
-npm install --save @nudmcdgnpm/upyog-ui-module-ew
+npm install --save @djb25/digit-ui-module-ew
 ```
 
 ## Usage
@@ -26,7 +25,7 @@ frontend/micro-ui/web/package.json
 ```
 
 ```json
-"@nudmcdgnpm/upyog-ui-module-ew": "^1.2.6",
+"@djb25/digit-ui-module-ew": "^1.2.6",
 ```
 
 then navigate to App.js
@@ -34,15 +33,16 @@ then navigate to App.js
 ```bash
  frontend/micro-ui/web/src/App.js
 ```
+
 and index.js
+
 ```bash
  frontend/micro-ui/web/micro-ui-internals/example/src/index.js
 ```
 
 ```jsx
-
 /** add this import **/
-import { EWModule, EWLinks, EWComponents } from "@nudmcdgnpm/upyog-ui-module-ew";
+import { EWModule, EWLinks, EWComponents } from "@djb25/digit-ui-module-ew";
 
 /** inside enabledModules add this new module key **/
 const enabledModules = ["EW"];
@@ -53,10 +53,7 @@ window.Digit.ComponentRegistryService.setupRegistry({
   EWLinks,
   ...EWComponents,
 });
-
 ```
-
-
 
 ## Contributors
 

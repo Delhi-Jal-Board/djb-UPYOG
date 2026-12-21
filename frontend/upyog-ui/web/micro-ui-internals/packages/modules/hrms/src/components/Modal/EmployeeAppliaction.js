@@ -1,5 +1,5 @@
 import React from "react";
-import { UploadFile, Dropdown } from "@egovernments/digit-ui-react-components";
+import { UploadFile, Dropdown } from "@djb25/digit-ui-react-components";
 import { convertEpochToDate } from "../Utils/index";
 
 export const configEmployeeApplication = ({ t, action, selectFile, uploadedFile, setUploadedFile, selectedReason, Reasons, selectReason }) => {
@@ -22,7 +22,7 @@ export const configEmployeeApplication = ({ t, action, selectFile, uploadedFile,
             label: t("HR_ORDER_NO"),
             type: "text",
             populators: {
-             name: "orderNo",
+              name: "orderNo",
             },
           },
 
@@ -30,7 +30,7 @@ export const configEmployeeApplication = ({ t, action, selectFile, uploadedFile,
             label: t("HR_EFFECTIVE_DATE"),
             type: "date",
             isMandatory: true,
-            disable:true,   /* Disabled date and set defaultvalue */
+            disable: true /* Disabled date and set defaultvalue */,
             populators: {
               error: t("HR_EFFECTIVE_DATE_INVALID"),
               name: "effectiveFrom",
@@ -42,10 +42,10 @@ export const configEmployeeApplication = ({ t, action, selectFile, uploadedFile,
           {
             label: t("HR_APPROVAL_UPLOAD_HEAD"),
             populators: (
-              <div style={{ marginBottom: "2rem" }}>
+              <div>
                 <span>{t("TL_APPROVAL_UPLOAD_SUBHEAD")}</span>
                 <UploadFile
-                id={"hrms-deactivation-doc"}
+                  id={"hrms-deactivation-doc"}
                   onUpload={selectFile}
                   onDelete={() => {
                     setUploadedFile(null);

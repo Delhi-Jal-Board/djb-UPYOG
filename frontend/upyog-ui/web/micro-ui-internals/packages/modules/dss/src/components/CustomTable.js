@@ -1,4 +1,4 @@
-import { DownwardArrow, Loader, Rating, RemoveableTag, Table, UpwardArrow } from "@egovernments/digit-ui-react-components";
+import { DownwardArrow, Loader, Rating, RemoveableTag, UpwardArrow, Table } from "@djb25/digit-ui-react-components";
 import { differenceInCalendarDays, subYears } from "date-fns";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,12 +14,14 @@ const InsightView = ({ rowValue, insight, t, isFinance }) => {
   return (
     <span>
       {rowValue}
-      {!(isFinance) && <div>
-      {` `}
-      {insight >= 0 ? ArrowUpwardElement() : ArrowDownwardElement()}
-      {` `}
-      {isNaN(insight) ? `0%` : `${Digit.Utils.dss.formatter(Math.abs(insight), "number", "Lac", true, t)}%`}
-      </div>}
+      {!isFinance && (
+        <div>
+          {` `}
+          {/* {insight >= 0 ? ArrowUpwardElement() : ArrowDownwardElement()} */}
+          {` `}
+          {/* {isNaN(insight) ? `0%` : `${Digit.Utils.dss.formatter(Math.abs(insight), "number", "Lac", true, t)}%`} */}
+        </div>
+      )}
     </span>
   );
 };
@@ -68,41 +70,71 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
     addlFilter: filterStack[filterStack.length - 1]?.addlFilter,
     moduleLevel: value?.moduleLevel || moduleCode,
   });
+  const addMissingFinancialYears = (data) => {
+    // Get the current year and calculate the last three financial years dynamically
+    const currentYear = new Date().getFullYear();
+    const lastThreeYears = [
+      `${currentYear - 1}-${currentYear}`, // 2023-2024
+      `${currentYear - 2}-${currentYear - 1}`, // 2022-2023
+      `${currentYear}-${currentYear + 1}`, // 2024-2025
+    ];
+
+    // Iterate over the data array
+    data.forEach((item) => {
+      lastThreeYears.forEach((year) => {
+        // Check if the year is missing in the object, if so, add it with value 0
+        if (!item[year]) {
+          item[year] = 0;
+        }
+      });
+    });
+
+    return data;
+  };
+
   useEffect(() => {
     const { id } = data;
     setChartKey(id);
     setFilterStack([{ id: id }]);
   }, [data, value]);
+
+  useEffect(() => {
+    if (response?.responseData?.data?.[0]?.headerSymbol && setChartDenomination) {
+      setChartDenomination(response?.responseData?.data?.[0]?.headerSymbol);
+    }
+  }, [response?.responseData?.data?.[0]?.headerSymbol, setChartDenomination]);
+
   const tableData = useMemo(() => {
     if (!response || !lastYearResponse) return;
-    setChartDenomination(response?.responseData?.data?.[0]?.headerSymbol);
     return response?.responseData?.data?.map((rows, id) => {
       const lyData = lastYearResponse?.responseData?.data?.find((lyRow) => lyRow?.headerName === rows?.headerName);
       return rows?.plots?.reduce((acc, row, currentIndex) => {
-        let cellValue = row?.value !== null ? row?.value : row?.label || "";
+        let cellValue = row?.value !== null ? row?.value : row?.label || 0;
         if (row?.strValue && row?.symbol === "string" && !row?.label) {
           cellValue = row?.strValue;
         }
         let prevData = lyData?.plots?.[currentIndex]?.value;
         let insight = null;
-        if (row?.name === "CapacityUtilization" && chartKey !== "fsmVehicleLogReportByVehicleNo") {
-          const { range } = value;
-          const { startDate, endDate } = range;
-          const numberOfDays = differenceInCalendarDays(endDate, startDate) + 1;
-          const ulbs = dssTenants
-            .filter((tenant) => tenant?.city?.ddrName === rows?.headerName || tenant?.code === rows?.headerName)
-            .map((tenant) => tenant?.code);
-          const totalCapacity = fstpMdmsData
-            ?.filter((plant) => ulbs.find((ulb) => plant?.ULBS?.includes(ulb)))
-            .reduce((acc, plant) => acc + Number(plant?.PlantOperationalCapacityKLD), 0);
-          cellValue = calculateFSTPCapacityUtilization(cellValue, totalCapacity, numberOfDays);
-          prevData = calculateFSTPCapacityUtilization(prevData, totalCapacity, numberOfDays);
-        }
-        if (row?.name === "CapacityUtilization" && chartKey === "fsmVehicleLogReportByVehicleNo") {
-          const tankCapcity = rows?.plots.find((plot) => plot?.name === "TankCapacity");
-          cellValue = calculateFSTPCapacityUtilization(cellValue, tankCapcity?.value);
-          prevData = calculateFSTPCapacityUtilization(prevData, tankCapcity?.value);
-        }
+        //Commented since it was causing mismatch data for the Capacity FSM: SM-1282
+        // if (row?.name === "CapacityUtilization" && chartKey !== "fsmVehicleLogReportByVehicleNo") {
+        //   const { range } = value;
+        //   const { startDate, endDate } = range;
+        //   const numberOfDays = differenceInCalendarDays(endDate, startDate) + 1;
+        //   const ulbs = dssTenants
+        //     .filter((tenant) => tenant?.city?.ddrName === rows?.headerName || tenant?.code === rows?.headerName)
+        //     .map((tenant) => tenant?.code);
+        //   const totalCapacity = fstpMdmsData
+        //     ?.filter((plant) => ulbs.find((ulb) => plant?.ULBS?.includes(ulb)))
+        //     .reduce((acc, plant) => acc + Number(plant?.PlantOperationalCapacityKLD), 0);
+        //   cellValue = calculateFSTPCapacityUtilization(cellValue, totalCapacity, numberOfDays);
+        //   prevData = calculateFSTPCapacityUtilization(prevData, totalCapacity, numberOfDays);
+        // }
+        // if (row?.name === "CapacityUtilization" && chartKey === "fsmVehicleLogReportByVehicleNo") {
+        //   const tankCapcity = rows?.plots.find((plot) => plot?.name === "TankCapacity");
+        //   cellValue = calculateFSTPCapacityUtilization(cellValue, tankCapcity?.value);
+        //   prevData = calculateFSTPCapacityUtilization(prevData, tankCapcity?.value);
+
+        // }
         if (
           (row?.symbol === "number" || row?.symbol === "percentage" || row?.symbol === "amount") &&
           row?.name !== "CitizenAverageRating" &&
@@ -121,6 +153,7 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
         acc[t(`DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(row?.name)}`)] =
           insight !== null ? { value: cellValue, insight } : row?.name === "S.N." ? id + 1 : cellValue;
         acc["key"] = rows?.headerName;
+        console.log("accacc", acc);
         return acc;
       }, {});
     });
@@ -128,14 +161,28 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
 
   useEffect(() => {
     if (tableData) {
-      const result = tableData?.map((row) => {
-        return Object.keys(row).reduce((acc, key) => {
-          if (key === "key") return acc;
-          acc[key] = typeof row?.[key] === "object" ? row?.[key]?.value : row?.[key];
-          return acc;
-        }, {});
-      });
-      setChartData(result);
+      if (window.location.href.includes("national-propertytax") && tableData?.[0]?.State == "Jharkhand") {
+        const updatedData = addMissingFinancialYears(tableData);
+
+        const result = updatedData?.map((row) => {
+          console.log("tableDatatableData", tableData);
+          return Object.keys(row).reduce((acc, key) => {
+            if (key === "key") return acc;
+            acc[key] = typeof row?.[key] === "object" ? row?.[key]?.value : row?.[key];
+            return acc;
+          }, {});
+        });
+        setChartData(result);
+      } else {
+        const result = tableData?.map((row) => {
+          return Object.keys(row).reduce((acc, key) => {
+            if (key === "key") return acc;
+            acc[key] = typeof row?.[key] === "object" ? row?.[key]?.value : row?.[key];
+            return acc;
+          }, {});
+        });
+        setChartData(result);
+      }
     } else {
       const result = [];
       setChartData(result);
@@ -242,8 +289,11 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
       const cellValue = originalRow?.[name];
       if (plot?.symbol === "amount") {
         return typeof cellValue === "object"
-          ? { value: Digit.Utils.dss.formatter(convertDenomination(cellValue?.value), "number", "Lac", true, t, isFinance ? true : false), insight: cellValue?.insight }
-          : String(Digit.Utils.dss.formatter(convertDenomination(cellValue), "number", "Lac", true, t, isFinance ? true : false));
+          ? {
+              value: Digit.Utils.dss.formatter(convertDenomination(cellValue?.value), "number", "Lac", true, t, isFinance ? true : true),
+              insight: cellValue?.insight,
+            }
+          : String(Digit.Utils.dss.formatter(convertDenomination(cellValue), "number", "Lac", true, t, isFinance ? true : true));
       } else if (plot?.symbol === "number" || plot?.symbol === "percentage") {
         return typeof cellValue === "object"
           ? { value: Digit.Utils.dss.formatter(cellValue?.value, "number", "Lac", true, t), insight: cellValue?.insight }
@@ -279,35 +329,158 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
   };
 
   const tableColumns = useMemo(() => {
-    const columns = response?.responseData?.data?.find((row) => !!row);
+    // const columns = response?.responseData?.data?.find((row) =>!!row);
+    let columns = [];
+    if (chartKey == "xptFyByStatesv3") {
+      columns = {
+        headerName: "",
+        headerValue: 5,
+        headerSymbol: null,
+        insight: null,
+        plots: [
+          {
+            label: "5",
+            name: "S.N.",
+            value: null,
+            strValue: null,
+            symbol: "text",
+          },
+          {
+            label: "",
+            name: "State",
+            value: null,
+            strValue: null,
+            symbol: "text",
+          },
+
+          {
+            label: null,
+            name: "2022-23",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+          {
+            label: null,
+            name: "2023-24",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+          {
+            label: null,
+            name: "2024-25",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+        ],
+      };
+    } else if (chartKey == "xptFyByUlbv3") {
+      columns = {
+        headerName: "",
+        headerValue: 5,
+        headerSymbol: null,
+        insight: null,
+        plots: [
+          {
+            label: "5",
+            name: "S.N.",
+            value: null,
+            strValue: null,
+            symbol: "text",
+          },
+          {
+            label: "",
+            name: "Ulb",
+            value: null,
+            strValue: null,
+            symbol: "text",
+          },
+
+          {
+            label: null,
+            name: "2022-23",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+          {
+            label: null,
+            name: "2023-24",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+          {
+            label: null,
+            name: "2024-25",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+        ],
+      };
+    } else if (chartKey == "xptFyByWardv3") {
+      columns = {
+        headerName: "",
+        headerValue: 5,
+        headerSymbol: null,
+        insight: null,
+        plots: [
+          {
+            label: "5",
+            name: "S.N.",
+            value: null,
+            strValue: null,
+            symbol: "text",
+          },
+          {
+            label: "",
+            name: "Ward",
+            value: null,
+            strValue: null,
+            symbol: "text",
+          },
+          {
+            label: null,
+            name: "2022-23",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+          {
+            label: null,
+            name: "2023-24",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+          {
+            label: null,
+            name: "2024-25",
+            value: "",
+            strValue: null,
+            symbol: "number",
+          },
+        ],
+      };
+    } else {
+      columns = response?.responseData?.data?.find((row) => !!row);
+      if (columns?.plots?.length == 13) {
+        columns?.plots?.splice(3, 6);
+      }
+    }
     return columns?.plots
       ?.filter((plot) => plot?.name !== "TankCapacity")
       .map((plot, index) => ({
         Header: (
-          <span className="tooltip" data-tip="React-tooltip" data-for={`jk-table-${index}`}>
+          <span className="tooltip" data-tip data-for={`jk-table-${index}`}>
             {renderHeader(plot)}
 
-            <ReactTooltip textColor="#fff" backgroundColor="#555" place="bottom" type="info" effect="solid" id={`jk-table-${index}`}>
+            <ReactTooltip id={`jk-table-${index}`} place="bottom" effect="solid">
               {t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`)}
             </ReactTooltip>
-            {/* <span
-              className="tooltiptext"
-              style={{
-                fontSize: "14px",
-                marginLeft:
-                  t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`).length < 10 ? -40 : tableData?.length > 2 ? -100 : -160,
-                height: "35px",
-                bottom: "0%",
-                top: "100%",
-                background: "none",
-                width:
-                  tableData?.length > 2 || t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`).length < 42 ? "150px" : "250px",
-              }}
-            >
-              <div style={getTooltipStyles(t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`))}>
-                {t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`)}
-              </div>
-            </span> **/}
           </span>
         ),
         accessor: accessData(plot),
@@ -323,13 +496,13 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
           if (response?.responseData?.drillDownChartId !== "none" && filter !== undefined) {
             return (
               <span
-                style={{ color: "#a82227", cursor: "pointer" }}
+                className="dss-custom-table-clickable"
                 onClick={() =>
                   getDrilldownCharts(
                     cellValue?.includes("DSS_TB_") ? row?.original?.key : cellValue,
                     filter?.key,
                     t(`DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`),
-                    response?.responseData?.filter
+                    response?.responseData?.filter,
                   )
                 }
               >
@@ -376,13 +549,11 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
     return <Loader />;
   }
   return (
-    <div style={{ width: "100%" }}>
-      { !(isFinance) && <span className={"dss-table-subheader"} style={{ position: "sticky", left: 0 }}>
-        {t("DSS_CMN_TABLE_INFO")}
-      </span> }
+    <div className="dss-custom-table-fullwidth">
+      {!isFinance && <span className={`${"dss-table-subheader"} dss-custom-pie-chart-wrapper`}>{t("DSS_CMN_TABLE_INFO")}</span>}
       {filterStack?.length > 1 && (
         <div className="tag-container">
-          <span style={{ marginTop: "20px" }}>{t("DSS_FILTERS_APPLIED")}: </span>
+          <span className="dss-custom-pie-chart-top-spacing">{t("DSS_FILTERS_APPLIED")}: </span>
           {filterStack.map((filter, id) =>
             id > 0 ? (
               <RemoveableTag
@@ -390,9 +561,12 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
                 text={`${filter?.label}: ${t(`DSS_TB_${Digit.Utils.locale.getTransformedLocale(filter?.name)}`)}`}
                 onClick={() => removeULB(id)}
               />
-            ) : null
+            ) : null,
           )}
         </div>
+      )}
+      {filterStack?.length > 2 && data?.showOptionalInfo && (
+        <span className={`${"dss-table-subheader"} dss-custom-table-required-asterisk`}>{t(data?.optionalInfo)}</span>
       )}
 
       {!tableColumns || !tableData ? (

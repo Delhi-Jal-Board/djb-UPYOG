@@ -1,29 +1,49 @@
 import React from "react";
-import { Route, Redirect } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 
-export const PrivateRoute = ({ component: Component, roles, ...rest }) => {
-  return (
-    <Route
-      {...rest}
-      render={(props) => {
-        const user = Digit.UserService.getUser();
-        const userType = Digit.UserService.getType();
-        function getLoginRedirectionLink (){
-          if(userType === "employee"){
-            return "/upyog-ui/employee/user/language-selection"
-          }
-          else{
-            return "/upyog-ui/citizen/login"
-          }
-        }
-        if (!user || !user.access_token) {
-          // not logged in so redirect to login page with the return url
-          return <Redirect to={{ pathname: getLoginRedirectionLink(), state: { from: props.location.pathname + props.location.search } }} />;
-        }
+const PrivateRoute = ({ children }) => {
+  const kc = window.keycloak;
+  const location = useLocation();
 
-        // logged in so return component
-        return <Component {...props} />;
-      }}
-    />
-  );
+  const userInfo = Digit.SessionStorage.get("User");
+  const userType = userInfo?.info?.type?.toLowerCase();
+
+  const currentPath = location.pathname.toLowerCase();
+
+  const isEmployeeRoute = currentPath.includes("/employee");
+  const isCitizenRoute = currentPath.includes("/citizen");
+
+  const getLoginRedirectionLink = () => {
+    if (isEmployeeRoute) {
+      return "/digit-ui/employee/user/login";
+    }
+
+    return "/digit-ui/citizen/login";
+  };
+
+  // Check authentication
+  if (!userInfo || kc?.authenticated !== true) {
+    return (
+      <Navigate
+        to={getLoginRedirectionLink()}
+        state={{
+          from: location.pathname + location.search,
+        }}
+        replace
+      />
+    );
+  }
+
+  // Prevent cross-portal access
+  const isUnauthorized =
+    (isEmployeeRoute && userType === "citizen") ||
+    (isCitizenRoute && userType === "employee");
+
+  if (isUnauthorized) {
+    return <Navigate to="/digit-ui/access-denied" replace />;
+  }
+
+  return children;
 };
+
+export default PrivateRoute;

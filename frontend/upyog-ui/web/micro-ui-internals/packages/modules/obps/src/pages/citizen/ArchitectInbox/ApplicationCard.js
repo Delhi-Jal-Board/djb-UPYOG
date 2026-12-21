@@ -1,25 +1,13 @@
-import { Card, DetailsCard, FilterAction, Loader, PopUp, SearchAction } from "@egovernments/digit-ui-react-components";
+import { Card, DetailsCard, FilterAction, Loader, PopUp, SearchAction } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
-import { useHistory } from "react-router-dom";
+
 import Filter from "./Filter";
 import Search from "./Search";
 import SortBy from "./SortBy";
 
-const ApplicationCard = ({
-  searchFields,
-  searchParams,
-  statusMap,
-  sortParams = {},
-  onSort,
-  onFilterChange,
-  onSearch,
-  t,
-  data,
-  idKey,
-  isLoading
-}) => {
+const ApplicationCard = ({ searchFields, searchParams, statusMap, sortParams = {}, onSort, onFilterChange, onSearch, t, data, idKey, isLoading }) => {
   const [type, setType] = useState("");
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const [popup, setPopup] = useState(false);
   const [params, setParams] = useState(searchParams);
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -38,24 +26,31 @@ const ApplicationCard = ({
   };
 
   let result;
-  if(isLoading){
-    return <Loader/>
+  if (isLoading) {
+    return <Loader />;
   }
   if (data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="obps-index-card">
         {t("BPA_NO_APPLICATION_PRESENT")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="obps-index-centered">
               {text}
             </p>
           ))}
       </Card>
     );
-  }
-  else if (data && data?.length > 0) {
-    result = <DetailsCard data={data} handleSelect={(e) => {}} handleDetailCardClick={(e) => { history.push(`/upyog-ui/citizen/obps/bpa/${e?.[idKey]}`); }} />
+  } else if (data && data?.length > 0) {
+    result = (
+      <DetailsCard
+        data={data}
+        handleSelect={(e) => {}}
+        handleDetailCardClick={(e) => {
+          navigate(`/upyog-ui/citizen/obps/bpa/${e?.[idKey]}`);
+        }}
+      />
+    );
   }
 
   return (
@@ -90,14 +85,7 @@ const ApplicationCard = ({
         <PopUp>
           {type === "SEARCH" && (
             <div className="popup-module w-fullwidth">
-              <Search
-                t={t}
-                type="mobile"
-                onClose={handlePopupClose}
-                onSearch={onSearch}
-                searchParams={searchParams}
-                searchFields={searchFields}
-              />
+              <Search t={t} type="mobile" onClose={handlePopupClose} onSearch={onSearch} searchParams={searchParams} searchFields={searchFields} />
             </div>
           )}
           {type === "FILTER" && (
@@ -110,20 +98,20 @@ const ApplicationCard = ({
                   type="mobile"
                   searchParams={searchParams}
                   statuses={statusMap}
-                // removeParam={removeParam}
+                  // removeParam={removeParam}
                 />
               }
             </div>
           )}
           {type === "SORT" && (
             <div className="popup-module w-fullwidth">
-              {<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} type="mobile" onSort={onSort} />}
+              {<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}
             </div>
           )}
         </PopUp>
       )}
     </React.Fragment>
-  )
-}
+  );
+};
 
 export default ApplicationCard;

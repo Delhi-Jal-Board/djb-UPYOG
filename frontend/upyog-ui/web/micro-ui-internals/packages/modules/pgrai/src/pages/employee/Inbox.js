@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Header } from "@nudmcdgnpm/digit-ui-react-components";
+import { Header } from "@djb25/digit-ui-react-components";
 
 import MobileInbox from "../../components/MobileInbox";
 import DesktopInbox from "../../components/DesktopInbox";
 /**
  * The Inbox component serves as a controller for application inbox views, handling data fetching, filtering, searching, sorting, and pagination.
  * It conditionally renders either a mobile or desktop view based on the user's device.
- * 
+ *
  * Key features:
  * Adapts between mobile and desktop views based on screen size
  * Uses a data hook to fetch inbox data with configurable parameters
@@ -47,7 +47,14 @@ const Inbox = ({
     ? { limit: 100, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = useNewInboxAPI
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = useNewInboxAPI
     ? Digit.Hooks.useNewInboxGeneral({
         tenantId,
         ModuleCode: moduleCode,
@@ -66,10 +73,6 @@ const Inbox = ({
         middlewaresWf,
         middlewareSearch,
       });
-
-
-
-
 
   useEffect(() => {
     setPageOffset(0);
@@ -101,7 +104,6 @@ const Inbox = ({
     setPageSize(Number(e.target.value));
   };
 
-
   if (rest?.data?.length !== null) {
     if (isMobile) {
       return (
@@ -117,7 +119,7 @@ const Inbox = ({
           searchParams={searchParams}
           sortParams={sortParams}
           linkPrefix={`${parentRoute}/complaint-details/`}
-          tableConfig={rest?.tableConfig ? rest?.tableConfig:TableConfig(t)["PGRAI"]}
+          tableConfig={rest?.tableConfig ? rest?.tableConfig : TableConfig(t)["PGRAI"]}
           filterComponent={filterComponent}
           EmptyResultInboxComp={EmptyResultInboxComp}
           useNewInboxAPI={useNewInboxAPI}
@@ -160,4 +162,3 @@ const Inbox = ({
 };
 
 export default Inbox;
-

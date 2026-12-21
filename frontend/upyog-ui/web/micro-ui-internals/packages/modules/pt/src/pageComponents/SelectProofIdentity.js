@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { FormStep, UploadFile, CardLabelDesc, Dropdown, CardLabel } from "@egovernments/digit-ui-react-components";
+import { UploadFile, CardLabelDesc, Dropdown, CardLabel, FormStep } from "@djb25/digit-ui-react-components";
 import { stringReplaceAll } from "../utils";
 import { useLocation } from "react-router-dom";
 import Timeline from "../components/TLTimeline";
 
-const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerIndex = 0, addNewOwner }) => {
+const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerIndex = 0, addNewOwner, isMandatory }) => {
   const { pathname: url } = useLocation();
   // const editScreen = url.includes("/modify-application/");
   const isMutation = url.includes("property-mutation");
-
   let index = isMutation ? ownerIndex : window.location.href.charAt(window.location.href.length - 1);
-
   const [uploadedFile, setUploadedFile] = useState(() => formData?.owners[index]?.documents?.proofIdentity?.fileStoreId || null);
   const [file, setFile] = useState(formData?.owners[index]?.documents?.proofIdentity);
   const [error, setError] = useState(null);
@@ -18,7 +16,6 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
   const onSkip = () => onSelect();
   const isUpdateProperty = formData?.isUpdateProperty || false;
   let isEditProperty = formData?.isEditProperty || false;
-
   const [dropdownValue, setDropdownValue] = useState(formData?.owners[index]?.documents?.proofIdentity?.documentType);
   let dropdownData = [];
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -32,15 +29,12 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
       data.i18nKey = stringReplaceAll(data.code, ".", "_");
     });
   }
-
   function setTypeOfDropdownValue(dropdownValue) {
     setDropdownValue(dropdownValue);
   }
-
   function selectfile(e) {
     setFile(e.target.files[0]);
   }
-
   useEffect(() => {
     (async () => {
       setError(null);
@@ -61,9 +55,7 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
       }
     })();
   }, [file]);
-
   const [multipleownererror, setmultipleownererror] = useState(null);
-
   const handleSubmit = () => {
     setmultipleownererror(null);
     if (formData?.ownershipCategory?.code === "INDIVIDUAL.MULTIPLEOWNERS" && formData?.owners?.length <= 1 && index == "0" && !isMutation) {
@@ -80,22 +72,27 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
       let ownerDetails = formData.owners && formData.owners[index];
       if (ownerDetails && ownerDetails.documents) {
         if (!isMutation) ownerDetails.documents["proofIdentity"] = fileDetails;
-        else ownerDetails.documents["proofIdentity"] = { documentType: dropdownValue, fileStoreId };
+        else
+          ownerDetails.documents["proofIdentity"] = {
+            documentType: dropdownValue,
+            fileStoreId,
+          };
       } else {
         if (!isMutation) {
           ownerDetails["documents"] = [];
           ownerDetails.documents["proofIdentity"] = fileDetails;
         } else {
           ownerDetails["documents"] = {};
-          ownerDetails.documents["proofIdentity"] = { documentType: dropdownValue, fileStoreId };
+          ownerDetails.documents["proofIdentity"] = {
+            documentType: dropdownValue,
+            fileStoreId,
+          };
         }
       }
-
       onSelect(config.key, isMutation ? [ownerDetails] : ownerDetails, "", index);
     }
     // onSelect(config.key, { specialProofIdentity: fileDetails }, "", index);
   };
-
   function onAdd() {
     if (isMutation) {
       if (!uploadedFile || !dropdownValue) {
@@ -104,15 +101,20 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
       }
       let ownerDetails = formData.owners && formData.owners[index];
       if (ownerDetails && ownerDetails.documents) {
-        ownerDetails.documents["proofIdentity"] = { documentType: dropdownValue, fileStoreId: uploadedFile };
+        ownerDetails.documents["proofIdentity"] = {
+          documentType: dropdownValue,
+          fileStoreId: uploadedFile,
+        };
       } else {
         ownerDetails["documents"] = {};
-        ownerDetails.documents["proofIdentity"] = { documentType: dropdownValue, fileStoreId: uploadedFile };
+        ownerDetails.documents["proofIdentity"] = {
+          documentType: dropdownValue,
+          fileStoreId: uploadedFile,
+        };
       }
       addNewOwner(ownerDetails);
       return;
     }
-
     let newIndex = parseInt(index) + 1;
     let fileStoreId = uploadedFile;
     let fileDetails = file;
@@ -129,7 +131,6 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
     }
     onSelect("owner-details", {}, false, newIndex, true);
   }
-
   const checkMutatePT = window.location.href.includes("citizen/pt/property/property-mutation/") ? (
     <Timeline currentStep={1} flow="PT_MUTATE" />
   ) : (
@@ -137,12 +138,13 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
   );
   return (
     <React.Fragment>
-     {window.location.href.includes("/citizen") ? checkMutatePT : null}
+      {window.location.href.includes("/citizen") ? checkMutatePT : null}
       <FormStep
         t={t}
         config={config}
         onSelect={handleSubmit}
         onSkip={onSkip}
+        isMandatory={isMandatory}
         forcedError={t(multipleownererror)}
         isDisabled={isUpdateProperty || isEditProperty ? false : multipleownererror || !uploadedFile || !dropdownValue || error}
         onAdd={onAdd}
@@ -150,7 +152,10 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
       >
         <CardLabelDesc>{t(`PT_UPLOAD_RESTRICTIONS_TYPES`)}</CardLabelDesc>
         <CardLabelDesc>{t(`PT_UPLOAD_RESTRICTIONS_SIZE`)}</CardLabelDesc>
-        <CardLabel>{`${t("PT_CATEGORY_DOCUMENT_TYPE")}`}</CardLabel>
+        <CardLabel>
+          {`${t("PT_CATEGORY_DOCUMENT_TYPE")}`}
+          <span className="check-page-link-button"> *</span>
+        </CardLabel>
         <Dropdown
           t={t}
           isMandatory={false}
@@ -171,11 +176,10 @@ const SelectProofIdentity = ({ t, config, onSelect, userType, formData, ownerInd
           message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
           error={error}
         />
-        {error ? <div style={{ height: "20px", width: "100%", fontSize: "20px", color: "red", marginTop: "5px" }}>{error}</div> : ""}
-        <div style={{ disabled: "true", height: "20px", width: "100%" }}></div>
+        {error ? <div className="pt-select-proof-identity-full-width-title-md">{error}</div> : ""}
+        <div className="pt-select-proof-identity-full-width"></div>
       </FormStep>
     </React.Fragment>
   );
 };
-
 export default SelectProofIdentity;

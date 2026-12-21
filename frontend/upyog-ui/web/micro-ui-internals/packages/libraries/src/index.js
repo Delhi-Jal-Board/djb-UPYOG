@@ -1,4 +1,3 @@
-import i18next from "i18next";
 import Enums from "./enums/index";
 import mergeConfig from "./config/mergeConfig";
 import { useStore } from "./services/index";
@@ -29,6 +28,7 @@ import { ReportsService } from "./services/elements/Reports";
 import HrmsService from "./services/elements/HRMS";
 import { InboxGeneral } from "./services/elements/InboxService";
 import EventsServices from "./services/elements/Events";
+import { DigiLockerService } from "./services/elements/DigiLocker";
 
 import ShareFiles from "./services/molecules/ShareFiles";
 import { GetServiceDefinitions } from "./services/molecules/ServiceDefinitions";
@@ -49,8 +49,21 @@ import { NOCSearch } from "./services/molecules/NOC/Search";
 import AccessControlService from "./services/elements/Access";
 import BillServices from "./services/elements/Bill";
 import { CFService } from "./services/elements/CF";
-
-import {CustomService} from "./services/elements/CustomService";
+import { PTRService } from "./services/elements/PTR";
+import { ASSETService } from "./services/elements/ASSET";
+import { CHBServices } from "./services/elements/CHB";
+import { ADSServices } from "./services/elements/ADS";
+import { SVService } from "./services/elements/SV";
+import { EwService } from "./services/elements/EW";
+import { EmployeeDashboardService } from "./services/elements/EMPDASHBOARD";
+import { CustomService } from "./services/elements/CustomService";
+import { CMServices } from "./services/elements/CM";
+import { WTService } from "./services/elements/WT";
+import { VendorService } from "./services/elements/EmpVendor";
+import { MTService } from "./services/elements/MT";
+import { EkycService } from "./services/elements/Ekyc";
+import { AddressService } from "./services/address";
+import useAddress from "./hooks/useAddress";
 
 const setupLibraries = (Library, props) => {
   window.Digit = window.Digit || {};
@@ -63,7 +76,6 @@ const initLibraries = () => {
   setupLibraries("PersistantStorage", PersistantStorage);
   setupLibraries("UserService", UserService);
   setupLibraries("ULBService", ULBService);
-
   setupLibraries("Config", { mergeConfig });
   setupLibraries("Services", { useStore });
   setupLibraries("Enums", Enums);
@@ -77,11 +89,12 @@ const initLibraries = () => {
   setupLibraries("CFService", CFService);
   setupLibraries("CustomService", CustomService);
   setupLibraries("TLService", TLService);
+  setupLibraries("DigiLockerService", DigiLockerService);
   setupLibraries("Surveys", Surveys);
   setupLibraries("HRMSService", HrmsService);
   setupLibraries("ReceiptsService", ReceiptsService);
   setupLibraries("MCollectService", MCollectService);
-  setupLibraries("ReportsService", ReportsService)
+  setupLibraries("ReportsService", ReportsService);
   setupLibraries("PaymentService", PaymentService);
   setupLibraries("EDCRService", EDCRService);
   setupLibraries("OBPSService", OBPSService);
@@ -97,11 +110,13 @@ const initLibraries = () => {
   setupLibraries("StoreData", StoreData);
   setupLibraries("EventsServices", EventsServices);
   setupLibraries("WSService", WSService);
+  setupLibraries("EkycService", EkycService);
+  setupLibraries("AddressService", AddressService);
 
   setupLibraries("InboxGeneral", InboxGeneral);
   setupLibraries("ShareFiles", ShareFiles);
   setupLibraries("Contexts", Contexts);
-  setupLibraries("Hooks", Hooks);
+  setupLibraries("Hooks", { ...Hooks, useAddress });
   setupLibraries("Customizations", {});
   setupLibraries("Utils", Utils);
   setupLibraries("Download", Download);
@@ -110,7 +125,19 @@ const initLibraries = () => {
   setupLibraries("NOCSearch", NOCSearch);
   setupLibraries("AccessControlService", AccessControlService);
   setupLibraries("BillServices", BillServices);
-  setupLibraries("AuditService",AuditService);
+  setupLibraries("AuditService", AuditService);
+  setupLibraries("PTRService", PTRService);
+  setupLibraries("ASSETService", ASSETService);
+  setupLibraries("CHBServices", CHBServices);
+  setupLibraries("ADSServices", ADSServices);
+  setupLibraries("EwService", EwService);
+  setupLibraries("SVService", SVService);
+  setupLibraries("CMServices", CMServices);
+  setupLibraries("EmployeeDashboardService", EmployeeDashboardService);
+  setupLibraries("WTService", WTService);
+  setupLibraries("VendorService", VendorService);
+  setupLibraries("MTService", MTService);
+
   return new Promise((resolve) => {
     initI18n(resolve);
   });

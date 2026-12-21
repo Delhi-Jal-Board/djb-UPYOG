@@ -1,11 +1,13 @@
 const Urls = {
   MDMS: `/egov-mdms-service/v1/_search`,
+  MDMSV2: `/mdms-v2/v1/_search`,
   WorkFlow: `/egov-workflow-v2/egov-wf/businessservice/_search`,
   WorkFlowProcessSearch: `/egov-workflow-v2/egov-wf/process/_search`,
   localization: `/localization/messages/v1/_search`,
   location: {
     localities: `/egov-location/location/v11/boundarys/_search?hierarchyTypeCode=ADMIN&boundaryType=Locality`,
     revenue_localities: `/egov-location/location/v11/boundarys/_search?hierarchyTypeCode=REVENUE&boundaryType=Locality`,
+    gramPanchayats: `/egov-location/location/v11/boundarys/_search?hierarchyTypeCode=REVENUE&boundaryType=GP`,
   },
 
   pgr_search: `/pgr-services/v2/request/_search`,
@@ -14,23 +16,31 @@ const Urls = {
   FileStore: "/filestore/v1/files",
 
   FileFetch: "/filestore/v1/files/url",
+  FileFetchById: "/filestore/v1/files/id",
   PGR_Create: `/pgr-services/v2/request/_create`,
   pgr_count: `/pgr-services/v2/request/_count`,
 
   OTP_Send: "/user-otp/v1/_send",
+  OTP_Validate: "/otp/v1/_validate",
   Authenticate: "/user/oauth/token",
   RegisterUser: "/user/citizen/_create",
   ChangePassword: "/user/password/nologin/_update",
   ChangePassword1: "/user/password/_update",
   UserProfileUpdate: "/user/profile/_update",
+  UserCreateAddressV2: "/user/_createAddress", //create address in user profile
+  UserUpdateAddressV2: "/user/_updateAddress",
+  UserSearchNewV2: "/user/users/v2/_search", // search  user address
   EmployeeSearch: "/egov-hrms/employees/_search",
 
   InboxSearch: "/inbox/v1/_search",
 
   UserSearch: "/user/_search",
   UserLogout: "/user/_logout",
+  UserCaptcha: "/user/api/captcha/image",
+  UserDetails: "/user/_details",
 
   Shortener: "/egov-url-shortening/shortener",
+  employeeDashboardSearch: "/employee-dashboard/_search",
 
   fsm: {
     search: "/fsm/v1/_search",
@@ -49,8 +59,15 @@ const Urls = {
     driverSearch: "/vendor/driver/v1/_search",
     createDriver: "/vendor/driver/v1/_create",
     updateDriver: "/vendor/driver/v1/_update",
+    workerSearch: "/vendor/worker/v1/_search",
     vehicleTripCreate: "/vehicle/trip/v1/_create",
     advanceBalanceCalculate: "/fsm-calculator/v1/_advancebalancecalculate",
+    createSupervisor: "/vendor/supervisor/v1/_create",
+    updateSupervisor: "/vendor/supervisor/v1/_update",
+    supervisorSearch: "/vendor/supervisor/v1/_search",
+    createSurveyor: "/vendor/surveyor/v1/_create",
+    updateSurveyor: "/vendor/surveyor/v1/_update",
+    surveyorSearch: "/vendor/surveyor/v1/_search",
   },
 
   payment: {
@@ -76,12 +93,23 @@ const Urls = {
     update: "/property-services/property/_update",
     pt_calculation_estimate: "/pt-calculator-v2/propertytax/v2/_estimate",
     assessment_create: "/property-services/assessment/_create",
+    assessment_createUlb: "/pt-calculator-v2/assessment/_jobscheduler",
     assessment_search: "/property-services/assessment/_search",
     payment_search: "/collection-services/payments/PT/_search",
     pt_calculate_mutation: "/pt-calculator-v2/propertytax/mutation/_calculate",
     cfcreate: "/service-request/service/v1/_create",
     cfdefinitionsearch: "/service-request/service/definition/v1/_search",
     cfsearch: "/service-request/service/v1/_search",
+    defaulterNotice: "/egov-pdf/download/PT/ptdefaulternotice",
+    getDefaulterNoticeStatus: "/pdf-service/v1/_getBulkDefaulterNoticeRecordsDetails",
+  },
+
+  ptr: {
+    create: "/pet-services/pet-registration/_create",
+    search: "/pet-services/pet-registration/_search",
+    update: "/pet-services/pet-registration/_update",
+    fetch_payment_details: "/billing-service/bill/v2/_fetchbill",
+    payment_search: "/collection-services/payments/pet-services/_search",
   },
 
   dss: {
@@ -136,9 +164,9 @@ const Urls = {
     edcrreportdownload: "/bpa-services/v1/bpa/_permitorderedcr",
     getSearchDetails: "/inbox/v1/dss/_search",
   },
-
   edcr: {
     create: "/edcr/rest/dcr/scrutinize",
+    anonymousCreate: "/edcr/rest/dcr/anonymousScrutinize",
   },
 
   events: {
@@ -155,6 +183,10 @@ const Urls = {
     sewarage_create: "/sw-services/swc/_create",
     water_search: "/ws-services/wc/_search",
     sewarage_search: "/sw-services/swc/_search",
+    wsDemandSearch: "/ws-calculator/waterCalculator/_getConnectionForDemand",
+    swDemandSearch: "/sw-calculator/sewerageCalculator/_getConnectionForDemand",
+    wsDemandSearchGen: "/ws-calculator/waterCalculator/_generateDemand",
+    swDemandSearchGen: "/sw-calculator/sewerageCalculator/_generateDemand",
     water_update: "/ws-services/wc/_update",
     sewarage_update: "/sw-services/swc/_update",
     ws_calculation_estimate: "/ws-calculator/waterCalculator/_estimate",
@@ -165,6 +197,7 @@ const Urls = {
     billAmendmentCreate: "/billing-service/amendment/_create",
     billAmendmentUpdate: "/billing-service/amendment/_update",
     ws_meter_conncetion_create: "/ws-calculator/meterConnection/_create",
+    ws_meter_conncetion_bulk_create: "/ws-calculator/meterConnection/_bulkReading",
     sw_meter_conncetion_create: "/sw-calculator/meterConnection/_create",
     wns_group_bill: "/egov-pdf/download/WNS/wnsgroupbill",
     cancel_group_bill: "/pdf-service/v1/_cancelProcess",
@@ -173,8 +206,107 @@ const Urls = {
     sewerage_applyAdhocTax: "/sw-calculator/sewerageCalculator/_applyAdhocTax",
     getSearchDetails: "/inbox/v1/dss/_search",
     disconnection_notice: "/pdf-service/v1/_createnosave",
+    meter_search: "/ws-calculator/meterConnection/_search",
+    calculatercharges: "/ws-calculator/waterCalculator/_calculator",
+    ws_monthly_billing_search: "/ws-calculator/monthly-billing/_search",
+    sw_monthly_billing_search: "/sw-calculator/monthly-billing/_search",
+    due_verification: "/ws-services/wc/due-verification/_search",
+    zro_verification_search: "/ws-calculator/zro-verification/_search",
+    zro_verification_update: "/ws-calculator/zro-verification/_update",
+    site_inspection_submit: "/ws-services/wc/site-inspection/_submit",
   },
 
+  asset: {
+    create: "/asset-services/v1/assets/_create",
+    search: "/asset-services/v1/assets/_search",
+    update: "/asset-services/v1/assets/_update",
+    assign: "/asset-services/v1/assets/assignment/_create",
+    depriciationProcess: "/asset-services/v1/assets/depreciation/_process",
+    maintenance: "/asset-services/maintenance/v1/_create",
+    edit_maintenance: "/asset-services/maintenance/v1/_update",
+    assets_Reciept_Search: "/asset-services/v1/assets/_search",
+    assetDisposedCreate: "/asset-services/v1/disposal/_create",
+    depriciationList: "/asset-services/v1/assets/depreciation/list",
+    maintenanceList: "/asset-services/maintenance/v1/_search",
+    return_asset: "/asset-services/v1/assets/assignment/_update",
+    disposalList: "/asset-services/v1/disposal/_search",
+    assetAssignable: "/asset-services/v1/assets/assignment/_search",
+  },
+  ew: {
+    create: "/ewaste-services/ewaste-request/_create",
+    search: "/ewaste-services/ewaste-request/_search",
+    update: "/ewaste-services/ewaste-request/_update",
+  },
+
+  sv: {
+    create: "/sv-services/street-vending/_create",
+    search: "/sv-services/street-vending/_search",
+    update: "/sv-services/street-vending/_update",
+    deleteDraft: "/sv-services/street-vending/_deletedraft",
+    demandCreate: "/sv-services/street-vending/_createdemand",
+  },
+
+  chb: {
+    create: "/chb-services/booking/v1/_create",
+    search: "/chb-services/booking/v1/_search",
+    update: "/chb-services/booking/v1/_update",
+    slot_search: "/chb-services/booking/v1/_slot-search",
+    estimateCreate: "/chb-services/booking/v1/_estimate",
+  },
+  // urls for making api calls for advertisement module
+  ads: {
+    create: "/adv-services/booking/v1/_create",
+    search: "/adv-services/booking/v1/_search",
+    update: "/adv-services/booking/v1/_update",
+    slot_search: "/adv-services/booking/v1/_slot-search",
+    estimateCreate: "/adv-services/booking/v1/_estimate",
+  },
+
+  cm: {
+    search: "/verification-service/validity/_search",
+  },
+
+  wt: {
+    create: "/request-service/water-tanker/v1/_create",
+    update: "/request-service/water-tanker/v1/_update",
+    search: "/request-service/water-tanker/v1/_search",
+    updateEmergency: "/request-service/water-tanker/v1/emergency/_update",
+    createfixedpoint: "/request-service/water-tanker/fixed-point/v1/_create",
+    updatefixedpoint: "/request-service/water-tanker/fixed-point/v1/_update",
+    searchfixedpoint: "/request-service/water-tanker/fixed-point/v1/_search",
+    createfixedpointschedule: "/request-service/water-tanked/fixed/time/v1/_create",
+    updatefixedpointschedule: "/request-service/water-tanked/fixed/time/v1/_update",
+    searchfixedpointschedule: "/request-service/water-tanked/fixed/time/v1/_search",
+    createfillpoint: "/request-service/wt/filling-point/_create",
+    updatefillpoint: "/request-service/wt/filling-point/_update",
+    searchfillpoint: "/request-service/wt/filling-point/_search",
+    createfillpointlocality: "/request-service/filling-point/locality/v1/_create",
+    updatefillpointlocality: "/request-service/filling-point/locality/v1/_update",
+    mapping: "/request-service/water-tanker/fixed-filling/v1/_mapping",
+    workOrderCreate: "/vendor-management/api/v1/work-order/_create",
+    vendorMapping: "/request-service/wt/filling-point/vendor/_map",
+    driverTripReportSearch: "/request-service/v1/driver-trip-report/_search",
+  },
+  mt: {
+    create: "/request-service/mobile-toilet/v1/_create",
+    update: "/request-service/mobile-toilet/v1/_update",
+    search: "/request-service/mobile-toilet/v1/_search",
+  },
+
+  vendor: {
+    create: "/vendor-services/vendor/_create",
+    search: "/vendor-services/vendor/_search",
+    additionaldetailsCreate: "/vendor-management/api/v1/_create",
+    vendorcommonSearch: "/vendor-management/api/v1/vendorPlusAdditional/_search",
+  },
+
+  digiLocker: {
+    authorization: "/requester-services-dx/digilocker/authorization/url",
+    register: "/requester-services-dx/digilocker/authorization/url/citizen",
+    token: "/requester-services-dx/digilocker/token/citizen",
+    issueDoc: "/requester-services-dx/digilocker/issuedfiles",
+    uri: "/requester-services-dx/digilocker/file",
+  },
   engagement: {
     document: {
       search: "/egov-document-uploader/egov-du/document/_search",
@@ -189,6 +321,11 @@ const Urls = {
       delete: "/egov-survey-services/egov-ss/survey/_delete",
       submitResponse: "/egov-survey-services/egov-ss/survey/response/_submit",
       showResults: "/egov-survey-services/egov-ss/survey/response/_results",
+      createSurvey: "/service-request/service/definition/v1/_create",
+      cfdefinitionsearch: "/service-request/service/definition/v1/_search",
+      submitSurveyResponse: "/service-request/service/v1/_create",
+      selectedSurveySearch: "/service-request/service/v1/_search",
+      updateSurvey: "/service-request/service/definition/v1/_update",
     },
   },
 
@@ -203,6 +340,23 @@ const Urls = {
   },
   access_control: "/access/v1/actions/mdms/_get",
   billgenie: "/egov-searcher",
+  ekyc: {
+    create: "/ekyc-services/ekyc/v1/_create",
+    application_search: "/ekyc-service/user/application/_search",
+    application_list: "/ekyc-service/user/application/_list",
+    application_update: "/ekyc-service/user/application/_update",
+    connection_type: "/egov-mdms-service/v1/_search",
+    dashboard: "/ekyc-service/user/surveyor/_dashboard",
+    application_review: "/ekyc-service/user/_application-review",
+    application_approve: "/ekyc-service/user/application/_approve",
+    // dashboard_summary: "/analytics-service/v1/_summary",
+    // agency_search: "/analytics-service/v1/agency/_search",
+    // cluster_heatmap: "/analytics-service/v1/cluster/_heatmap",
+    // workflow_tracking: "/analytics-service/v1/workflow/_tracking",
+    assignment_create: "/ekyc-service/assignment/_assign",
+    assignment_progress: "/ekyc-service/assignment/_progress",
+    assignment_reassign: "/ekyc-service/assignment/_reassign",
+  },
   audit: "/inbox/v1/elastic/_search",
 };
 

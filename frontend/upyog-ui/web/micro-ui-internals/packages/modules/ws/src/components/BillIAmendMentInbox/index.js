@@ -1,5 +1,5 @@
 import React, { Fragment, useCallback, useMemo, useReducer } from "react";
-import { InboxComposer, ComplaintIcon, Header, CollectionIcon } from "@egovernments/digit-ui-react-components";
+import { InboxComposer, ComplaintIcon, Header, CollectionIcon } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import SearchFormFieldsComponents from "./SearchFormFieldsComponent";
 import FilterFormFieldsComponent from "./FilterFormFieldsComponent";
@@ -109,29 +109,31 @@ const Inbox = ({ parentRoute }) => {
     tenantId,
     "revenue",
     {},
-    t
+    t,
   );
   const { isLoading: isInboxLoading, data: { table, statuses, totalCount } = {} } = Digit.Hooks.useBillAmendmentInbox({
     tenantId,
     filters: { ...formState },
-    config : { cacheTime : 0}
+    config: { gcTime: 0 },
   });
 
-  const { data: statusData, isLoading } = Digit.Hooks.useApplicationStatusGeneral({ businessServices: ["WS.AMENDMENT","SW.AMENDMENT"], tenantId }, { enabled: statuses?.length>0});
-  
-  statuses?.map(status => {
-    statusData?.otherRoleStates?.map(state=>{
-      if(state?.uuid===status?.statusid){
-        status["applicationstatus"] = t(state?.state)
-      }
-    })
-    statusData?.userRoleStates?.map(state => {
-      if (state?.uuid === status?.statusid) {
-        status["applicationstatus"] = t(state?.state)
-      }
-    })
-  } )
+  const { data: statusData, isLoading } = Digit.Hooks.useApplicationStatusGeneral(
+    { businessServices: ["WS.AMENDMENT", "SW.AMENDMENT"], tenantId },
+    { enabled: statuses?.length > 0 },
+  );
 
+  statuses?.map((status) => {
+    statusData?.otherRoleStates?.map((state) => {
+      if (state?.uuid === status?.statusid) {
+        status["applicationstatus"] = t(state?.state);
+      }
+    });
+    statusData?.userRoleStates?.map((state) => {
+      if (state?.uuid === status?.statusid) {
+        status["applicationstatus"] = t(state?.state);
+      }
+    });
+  });
 
   const PropsForInboxLinks = {
     logoIcon: <CollectionIcon />,
@@ -140,18 +142,18 @@ const Inbox = ({ parentRoute }) => {
       //UM-5603 As requested by PO
       // {
       //   text: t("ACTION_TEST_REPORTS"),
-      //   link: "/upyog-ui/employee/ws/reports",
+      //   link: "/digit-ui/employee/ws/reports",
       // },
       // {
       //   text: t("ACTION_TEST_DASHBOARD"),
-      //   link: "/upyog-ui/employee/ws/dashboards",
+      //   link: "/digit-ui/employee/ws/dashboards",
       // },
     ],
   };
 
   const SearchFormFields = useCallback(
     ({ registerRef, searchFormState }) => <SearchFormFieldsComponents {...{ registerRef, searchFormState }} className="search" />,
-    []
+    [],
   );
 
   const FilterFormFields = useCallback(
@@ -170,7 +172,7 @@ const Inbox = ({ parentRoute }) => {
         }}
       />
     ),
-    [statuses, isInboxLoading, localitiesForEmployeesCurrentTenant, loadingLocalitiesForEmployeesCurrentTenant,statusData]
+    [statuses, isInboxLoading, localitiesForEmployeesCurrentTenant, loadingLocalitiesForEmployeesCurrentTenant, statusData],
   );
 
   const onSearchFormSubmit = (data) => {
@@ -202,7 +204,19 @@ const Inbox = ({ parentRoute }) => {
     onFilterFormReset,
   };
 
-  const propsForInboxTable = useInboxTableConfig({ ...{ parentRoute, onPageSizeChange, formState, totalCount, table, dispatch, onSortingByData, inboxStyles:{overflowX:"scroll", overflowY:"hidden"}, tableStyle:{width:"70%"} } });
+  const propsForInboxTable = useInboxTableConfig({
+    ...{
+      parentRoute,
+      onPageSizeChange,
+      formState,
+      totalCount,
+      table,
+      dispatch,
+      onSortingByData,
+      inboxStyles: { overflowX: "scroll", overflowY: "hidden" },
+      tableStyle: { width: "70%" },
+    },
+  });
 
   const propsForInboxMobileCards = useInboxMobileCardsData({ parentRoute, table });
 

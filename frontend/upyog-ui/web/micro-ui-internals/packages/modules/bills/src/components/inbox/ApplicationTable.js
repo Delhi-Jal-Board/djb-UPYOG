@@ -1,4 +1,4 @@
-import { Table } from "@egovernments/digit-ui-react-components";
+import { Table } from "@djb25/digit-ui-react-components";
 import React from "react";
 
 const ApplicationTable = ({

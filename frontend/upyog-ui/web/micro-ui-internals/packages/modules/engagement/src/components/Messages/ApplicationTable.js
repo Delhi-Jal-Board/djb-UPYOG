@@ -1,5 +1,5 @@
 import React from "react";
-import { Table } from "@egovernments/digit-ui-react-components";
+import { Table } from "@djb25/digit-ui-react-components";
 
 const ApplicationTable = ({
   t,
@@ -14,7 +14,6 @@ const ApplicationTable = ({
   onNextPage,
   onPrevPage,
   onPageSizeChange,
-
 }) => {
   return (
     <Table
@@ -32,9 +31,8 @@ const ApplicationTable = ({
       onNextPage={onNextPage}
       onPrevPage={onPrevPage}
       onPageSizeChange={onPageSizeChange}
-
     />
-  )
-}
+  );
+};
 
 export default ApplicationTable;

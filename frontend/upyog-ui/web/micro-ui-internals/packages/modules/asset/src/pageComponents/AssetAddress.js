@@ -1,4 +1,4 @@
-import { CardLabel, CardLabelError, Dropdown, FormStep, LabelFieldPair, RadioOrSelect } from "@nudmcdgnpm/digit-ui-react-components";
+import { CardLabel, CardLabelError, Dropdown, FormStep, LabelFieldPair, RadioOrSelect } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -16,7 +16,12 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
   let isEditAddress = formData?.isEditAddress || false;
   if (presentInModifyApplication) isEditAddress = true;
   const { pincode, city } = formData?.address || "";
-  const cities = user.type === "EMPLOYEE" ? allCities.filter((city) => city.code === tenantId) : pincode  ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode)) : allCities;
+  const cities =
+    user.type === "EMPLOYEE"
+      ? allCities.filter((city) => city.code === tenantId)
+      : pincode
+        ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
+        : allCities;
 
   const [selectedCity, setSelectedCity] = useState(() => {
     return formData?.address?.city || null;
@@ -24,15 +29,15 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
 
   const { data: fetchedLocalities } = Digit.Hooks.useBoundaryLocalities(
     selectedCity?.code,
-     "revenue",
+    "revenue",
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
 
   const [localities, setLocalities] = useState();
- const [selectedLocality, setSelectedLocality] = useState();
+  const [selectedLocality, setSelectedLocality] = useState();
 
   useEffect(() => {
     if (userType === "employee" && presentInModifyApplication && localities?.length) {
@@ -49,7 +54,6 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
       }
     }
   }, [cities]);
-
 
   useEffect(() => {
     if (selectedCity && fetchedLocalities) {
@@ -75,8 +79,6 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
     }
   }, [selectedCity, formData?.address?.pincode, fetchedLocalities]);
 
-  
-
   function selectCity(city) {
     setSelectedLocality(null);
     setLocalities(null);
@@ -100,7 +102,6 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
   const { control, formState: localFormState, watch, /*setError: setLocalError, clearErrors: clearLocalErrors,*/ setValue } = useForm();
   const formValue = watch();
   const { errors } = localFormState;
-  const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
 
   useEffect(() => {
     if (userType === "employee") {
@@ -121,8 +122,8 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
   useEffect(() => {
     if (userType === "employee") {
       const errorsPresent = !!Object.keys(localFormState.errors).lengtha;
-      if (errorsPresent && !formState.errors?.[config.key]) /*setError(config.key, { type: "required" })*/;
-      else if (!errorsPresent && formState.errors?.[config.key]) /*clearErrors(config.key)*/;
+      if (errorsPresent && !formState.errors?.[config.key]) /*setError(config.key, { type: "required" })*/ ;
+      else if (!errorsPresent && formState.errors?.[config.key]) /*clearErrors(config.key)*/ ;
     }
   }, [localFormState]);
 
@@ -149,7 +150,7 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
             )}
           />
         </LabelFieldPair>
-        <CardLabelError style={errorStyle}>{localFormState.touched.city ? errors?.city?.message : ""}</CardLabelError>
+        <CardLabelError className="error-message"> {localFormState.touched.city ? errors?.city?.message : ""}</CardLabelError>
         <LabelFieldPair>
           <CardLabel className="card-label-smaller">{t("AST_LOCALITY") + " *"}</CardLabel>
           <Controller
@@ -170,7 +171,7 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
             )}
           />
         </LabelFieldPair>
-        <CardLabelError style={errorStyle}>{localFormState.touched.locality ? errors?.locality?.message : ""}</CardLabelError>
+        <CardLabelError className="error-message">{localFormState.touched.locality ? errors?.locality?.message : ""}</CardLabelError>
       </div>
     );
   }
@@ -188,23 +189,8 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
               onSelect={selectCity}
               t={t}
               isPTFlow={true}
-              //isDependent={true}
-              //labelKey="TENANT_TENANTS"
               disabled={isEditAddress}
             />
-            {/* <Dropdown
-            options={tenantId}
-            selectedOption={selectedCity}
-            optionKey="i18nKey"
-            onSelect={selectCity}
-            t={t}
-            isPTFlow={true}
-            //isDependent={true}
-            //labelKey="TENANT_TENANTS"
-            disabled={isEditAddress}
-            /> */}
-
-    
           </span>
           {selectedCity && localities && <CardLabel>{`${t("AST_LOCALITY")} `}</CardLabel>}
           {selectedCity && localities && (
@@ -217,7 +203,6 @@ const AssetAddress = ({ t, config, onSelect, userType, formData, formState }) =>
                 optionKey="i18nkey"
                 onSelect={selectLocality}
                 t={t}
-                //isDependent={true}
                 labelKey=""
                 disabled={isEditAddress}
               />

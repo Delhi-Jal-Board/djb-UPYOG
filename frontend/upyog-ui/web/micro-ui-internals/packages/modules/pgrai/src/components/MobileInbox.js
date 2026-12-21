@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Loader } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader } from "@djb25/digit-ui-react-components";
 import { ApplicationCard } from "./inbox/ApplicationCard";
 import ApplicationLinks from "./inbox/ApplicationLinks";
 import PropTypes from "prop-types";
@@ -21,12 +21,12 @@ import PropTypes from "prop-types";
 
 const MobileInbox = ({ data, onFilterChange, onSearch, isLoading, searchParams }) => {
   const { t } = useTranslation();
-  const localizedData = data?.map((items) => (
-    {
-
+  const localizedData = data?.map((items) => ({
     [t("CS_COMMON_COMPLAINT_NO")]: items?.searchData?.service?.serviceRequestId,
     [t("CS_ADDCOMPLAINT_COMPLAINT_SUB_TYPE")]: t(`SERVICEDEFS.${items?.searchData?.service?.serviceCode.toUpperCase()}`),
-    [t("WF_INBOX_HEADER_LOCALITY")]: t(Digit.Utils.locale.getLocalityCode(items?.searchData?.service?.address?.locality, items?.searchData?.service?.tenantId)),
+    [t("WF_INBOX_HEADER_LOCALITY")]: t(
+      Digit.Utils.locale.getLocalityCode(items?.searchData?.service?.address?.locality, items?.searchData?.service?.tenantId),
+    ),
     [t("CS_COMPLAINT_DETAILS_CURRENT_STATUS")]: t(`CS_COMMON_${items?.searchData?.service?.applicationStatus}`),
   }));
 
@@ -46,7 +46,7 @@ const MobileInbox = ({ data, onFilterChange, onSearch, isLoading, searchParams }
   }
 
   return (
-    <div style={{ padding: 0 }}>
+    <div className="pgrai-mobile-inbox-container-padding">
       <div className="inbox-container">
         <div className="filters-container">
           <ApplicationLinks isMobile={true} />

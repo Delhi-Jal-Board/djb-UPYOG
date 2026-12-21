@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { EmployeeModuleCard, PropertyHouse } from "@egovernments/digit-ui-react-components";
+import { EmployeeModuleCard, PropertyHouse } from "@djb25/digit-ui-react-components";
 
 const PTCard = () => {
   const { t } = useTranslation();
@@ -13,7 +13,7 @@ const PTCard = () => {
     filters: { limit: 10, offset: 0, services: ["PT.CREATE", "PT.MUTATION", "PT.UPDATE"] },
     config: {
       select: (data) => {
-        return {totalCount:data?.totalCount,nearingSlaCount:data?.nearingSlaCount} || "-";
+        return { totalCount: data?.totalCount, nearingSlaCount: data?.nearingSlaCount } || "-";
       },
       enabled: Digit.Utils.ptAccess(),
     },
@@ -21,12 +21,12 @@ const PTCard = () => {
 
   useEffect(() => {
     if (!isFetching && isSuccess) setTotal(data);
-  }, [isFetching]);
+  }, [isFetching, isSuccess, data]);
 
   if (!Digit.Utils.ptAccess()) {
     return null;
   }
-  const links=[
+  const links = [
     {
       count: isLoading ? "-" : total?.totalCount,
       label: t("ES_COMMON_INBOX"),
@@ -35,7 +35,7 @@ const PTCard = () => {
     {
       label: t("ES_TITLE_NEW_REGISTRATION"),
       link: `/upyog-ui/employee/pt/new-application`,
-      role: "PT_CEMP"
+      role: "PT_CEMP",
     },
     {
       label: t("SEARCH_PROPERTY"),
@@ -45,7 +45,7 @@ const PTCard = () => {
       label: t("ES_COMMON_APPLICATION_SEARCH"),
       link: `/upyog-ui/employee/pt/application-search`,
     },
-  ]
+  ];
   const PT_CEMP = Digit.UserService.hasAccess(["PT_CEMP"]) || false;
   const propsForModuleCard = {
     Icon: <PropertyHouse />,
@@ -57,13 +57,12 @@ const PTCard = () => {
         link: `/upyog-ui/employee/pt/inbox`,
       },
       {
-        
         count: total?.nearingSlaCount,
         label: t("TOTAL_NEARING_SLA"),
         link: `/upyog-ui/employee/pt/inbox`,
-      }
+      },
     ],
-    links:links.filter(link=>!link?.role||PT_CEMP),
+    links: links.filter((link) => !link?.role || PT_CEMP),
   };
 
   return <EmployeeModuleCard {...propsForModuleCard} />;

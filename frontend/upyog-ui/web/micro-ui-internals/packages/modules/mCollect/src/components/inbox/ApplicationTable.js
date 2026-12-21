@@ -1,5 +1,5 @@
 import React from "react";
-import { Table } from "@egovernments/digit-ui-react-components";
+import { Table } from "@djb25/digit-ui-react-components";
 
 const ApplicationTable = ({
   t,
@@ -17,7 +17,7 @@ const ApplicationTable = ({
   pageSizeLimit,
   sortParams,
   totalRecords,
-  isPaginationRequired
+  isPaginationRequired,
 }) => {
   return (
     <Table

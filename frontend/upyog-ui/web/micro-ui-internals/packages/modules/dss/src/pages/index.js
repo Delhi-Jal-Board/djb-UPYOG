@@ -8,7 +8,7 @@ import {
   RemoveableTag,
   ShareIcon,
   WhatsappIcon,
-} from "@egovernments/digit-ui-react-components";
+} from "@djb25/digit-ui-react-components";
 import { format } from "date-fns";
 import React, { useEffect, Fragment, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -121,7 +121,7 @@ const DashBoard = ({ stateCode }) => {
       fstpMdmsData: mdmsData,
       screenConfig: screenConfig,
     }),
-    [filters, isUlbLoading, isMdmsLoading, isServicesLoading]
+    [filters, isUlbLoading, isMdmsLoading, isServicesLoading],
   );
 
   const mobileView = window.Digit.Utils.browser.isMobile();
@@ -465,8 +465,12 @@ const DashBoard = ({ stateCode }) => {
           {tabArray && tabArray?.length > 1 && (
             <div className="dss-switch-tabs chart-row">
               <div className="dss-switch-tab-wrapper">
-                {tabArray?.map((key) => (
-                  <div className={tabState === key ? "dss-switch-tab-selected" : "dss-switch-tab-unselected"} onClick={() => setTabState(key)}>
+                {tabArray?.map((key, index) => (
+                  <div
+                    key={index}
+                    className={tabState === key ? "dss-switch-tab-selected" : "dss-switch-tab-unselected"}
+                    onClick={() => setTabState(key)}
+                  >
                     {t(key)}
                   </div>
                 ))}

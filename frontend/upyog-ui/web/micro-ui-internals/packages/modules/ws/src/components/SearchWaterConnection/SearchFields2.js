@@ -1,6 +1,6 @@
 import React, { Fragment } from "react";
 import { Controller, useWatch } from "react-hook-form";
-import { TextInput, SubmitBar, DatePicker, SearchField, Dropdown, Loader, MobileNumber } from "@nudmcdgnpm/digit-ui-react-components";
+import { TextInput, SubmitBar, DatePicker, SearchField, Dropdown, Loader, MobileNumber } from "@djb25/digit-ui-react-components";
 
 const SearchFields = ({ register, control, reset, tenantId, t }) => {
   const propsForMobileNumber = {
@@ -11,7 +11,7 @@ const SearchFields = ({ register, control, reset, tenantId, t }) => {
   };
 
   const propsForOldConnectionNumberNpropertyId = {
-    pattern:  {
+    pattern: {
       value: "",
     },
     title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
@@ -19,7 +19,7 @@ const SearchFields = ({ register, control, reset, tenantId, t }) => {
 
   return (
     <>
-      <SearchField style={{width:"100%"}}>
+      <SearchField style={{ width: "100%" }}>
         <label>{t("WS_PROPERTY_ID_LABEL")}</label>
         <TextInput name="propertyId" inputRef={register({})} />
       </SearchField>
@@ -29,7 +29,7 @@ const SearchFields = ({ register, control, reset, tenantId, t }) => {
         <p
           onClick={() => {
             reset({
-              searchType:"CONNECTION",
+              searchType: "CONNECTION",
               mobileNumber: "",
               offset: 0,
               limit: 10,

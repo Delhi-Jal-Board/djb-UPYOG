@@ -1,6 +1,7 @@
-import { Loader, Modal, FormComposer, Toast } from "@egovernments/digit-ui-react-components";
+import { Loader, Modal, FormComposer, Toast } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
 import { configAssignDso, configCompleteApplication, configReassignDSO, configAcceptDso, configRejectApplication } from "../config";
 
@@ -23,9 +24,29 @@ const CloseBtn = (props) => {
   );
 };
 
-const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData }) => {
+const ActionModal = ({
+  t,
+  action,
+  tenantId,
+  state,
+  id,
+  closeModal,
+  submitAction,
+  actionData,
+  cardClassName,
+  cardFormWrapperClassName,
+  cardFormClassName,
+  formClassName,
+}) => {
+  const navigate = useNavigate();
   const { data: dsoData, isLoading: isDsoLoading, isSuccess: isDsoSuccess, error: dsoError } = Digit.Hooks.fsm.useDsoSearch(tenantId);
-  const { isLoading, isSuccess, isError, data: applicationData, error } = Digit.Hooks.fsm.useSearch(
+  const {
+    isLoading,
+    isSuccess,
+    isError,
+    data: applicationData,
+    error,
+  } = Digit.Hooks.fsm.useSearch(
     tenantId,
     { applicationNos: id },
     {
@@ -41,16 +62,15 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         additionalDetails = parseTillObject(additionalDetails);
         return { ...details, additionalDetails };
       },
-    }
+    },
   );
   const client = useQueryClient();
   const stateCode = Digit.ULBService.getStateId();
-  const { data: vehicleList, isLoading: isVehicleData, isSuccess: isVehicleDataLoaded } = Digit.Hooks.fsm.useMDMS(
-    stateCode,
-    "Vehicle",
-    "VehicleType",
-    { staleTime: Infinity }
-  );
+  const {
+    data: vehicleList,
+    isLoading: isVehicleData,
+    isSuccess: isVehicleDataLoaded,
+  } = Digit.Hooks.fsm.useMDMS(stateCode, "Vehicle", "VehicleType", { staleTime: Infinity });
   const [dsoList, setDsoList] = useState([]);
   const [vehicleNoList, setVehicleNoList] = useState([]);
   const [config, setConfig] = useState({});
@@ -172,7 +192,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             vehicleNoList,
             selectVehicleNo,
             action,
-          })
+          }),
         );
 
       case "ASSIGN":
@@ -189,7 +209,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             vehicle,
             selectVehicle,
             action,
-          })
+          }),
         );
       case "REASSIGN":
       case "REASSING":
@@ -211,7 +231,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             selectReassignReason,
             action,
             showReassignReason: actionData && actionData[0] && actionData[0].comment?.length > 0 ? false : true,
-          })
+          }),
         );
       case "COMPLETE":
       case "COMPLETED":
@@ -219,7 +239,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         return setConfig(configCompleteApplication({ t, vehicle, applicationCreatedTime: applicationData?.auditDetails?.createdTime, action }));
       case "SUBMIT":
       case "FSM_SUBMIT":
-        return history.push("/upyog-ui/employee/fsm/modify-application/" + applicationNumber);
+        return navigate("/digit-ui/employee/fsm/modify-application/" + id);
       case "DECLINE":
       case "DSO_REJECT":
         //declinereason
@@ -231,7 +251,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             setReason: setDeclineReason,
             reason: declineReason,
             action,
-          })
+          }),
         );
       case "REJECT":
       case "SENDBACK":
@@ -244,7 +264,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             setReason: setRejectionReason,
             reason: rejectionReason,
             action,
-          })
+          }),
         );
       case "CANCEL":
         ///cancellreason
@@ -256,13 +276,13 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             setReason: selectCancelReason,
             reason: cancelReason,
             action,
-          })
+          }),
         );
 
       case "PAY":
       case "ADDITIONAL_PAY_REQUEST":
       case "FSM_PAY":
-        return history.push(`/upyog-ui/employee/payment/collect/FSM.TRIP_CHARGES/${applicationNumber}`);
+        return navigate(`/digit-ui/employee/payment/collect/FSM.TRIP_CHARGES/${id}`);
       default:
         break;
     }
@@ -287,6 +307,10 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         onSubmit={submit}
         defaultValues={defaultValues}
         formId="modal-action"
+        cardFormClassName={cardFormClassName}
+        cardFormWrapperClassName={cardFormWrapperClassName}
+        cardClassName={cardClassName}
+        formClassName={formClassName}
       />
       {/* {toastError && <Toast {...toastError} />} */}
     </Modal>

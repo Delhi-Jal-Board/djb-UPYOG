@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Loader } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import StatusCount from "./StatusCount";
 
@@ -17,7 +17,7 @@ import StatusCount from "./StatusCount";
  */
 const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap, moduleCode }) => {
   const { t } = useTranslation();
-  
+
   /**
    * State to control visibility of additional status options
    * @type {[boolean, Function]}
@@ -51,9 +51,7 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
   // Only render if there are non-terminated states
   return userRoleStates?.filter((e) => !e.isTerminateState).length ? (
     <div className="status-container">
-      <div className="filter-label" style={{ fontWeight: "normal" }}>
-        {t("ES_INBOX_STATUS")}
-      </div>
+      <div className="filter-label ew-new-inbox-filter-text-style">{t("ES_INBOX_STATUS")}</div>
       {/* Display first 4 status options */}
       {userRoleStates
         ?.filter((e) => !e.isTerminateState)

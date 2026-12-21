@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@nudmcdgnpm/digit-ui-react-components";
-import { FilterAction } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@djb25/digit-ui-react-components";
+import { FilterAction } from "@djb25/digit-ui-react-components";
 import SearchApplication from "./search";
 import SortBy from "./SortBy";
 
@@ -81,21 +81,20 @@ export const ApplicationCard = ({
    */
   if (!data || data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="ew-ewdesktop-inbox-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="ew-ewdesktop-inbox-centered">
               {text}
             </p>
           ))}
       </Card>
     );
-  } 
+  } else if (data && data?.length > 0) {
   /**
    * Displays the application details when data is available.
    */
-  else if (data && data?.length > 0) {
     result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/upyog-ui/employee/ew/"} />;
   }
 
@@ -137,9 +136,7 @@ export const ApplicationCard = ({
             </div>
           )}
           {type === "SORT" && (
-            <div className="popup-module">
-              {<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}
-            </div>
+            <div className="popup-module">{<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}</div>
           )}
           {type === "SEARCH" && (
             <div className="popup-module">

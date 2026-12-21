@@ -1,17 +1,47 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ApplicationTable from "../inbox/ApplicationTable";
-import { Card, Loader } from "@egovernments/digit-ui-react-components";
+import { Card, Loader } from "@djb25/digit-ui-react-components";
 import InboxLinks from "../inbox/ApplicationLinks";
 import SearchApplication from "./search";
 import { Link } from "react-router-dom";
 
-const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
+const getPrimaryAssignment = (assignments = []) =>
+  [...(Array.isArray(assignments) ? assignments : [])].sort((a, b) => new Date(a?.fromDate || 0) - new Date(b?.fromDate || 0))[0];
+
+const getEmployeeZone = (employee) => {
+  const jurisdictions = employee?.jurisdictions;
+  if (!jurisdictions || !Array.isArray(jurisdictions) || jurisdictions.length === 0) return "N/A";
+
+  for (const j of jurisdictions) {
+    if (j?.zone && j.zone !== "null") return j.zone;
+    if (Array.isArray(j?.zones) && j.zones.length > 0) {
+      const z = j.zones[0];
+      const zCode = typeof z === "object" ? z?.code || z?.name : z;
+      if (zCode && zCode !== "null") return zCode;
+    }
+    if (j?.zones && typeof j.zones === "string" && j.zones !== "null") return j.zones;
+  }
+
+  for (const j of jurisdictions) {
+    if (j?.boundary && j.boundary !== "null" && j.boundary !== employee?.tenantId && j.boundary !== "dl.djb" && j?.boundaryType !== "City") {
+      return j.boundary;
+    }
+  }
+
+  return "N/A";
+};
+
+const DesktopInbox = ({ tableConfig, filterComponent, getCSVExportData: getCSVExportDataProp, ...props }) => {
   const { t } = useTranslation();
   const tenantIds = Digit.SessionStorage.get("HRMS_TENANTS");
   const GetCell = (value) => <span className="cell-text">{t(value)}</span>;
   const GetSlaCell = (value) => {
-    return value == "INACTIVE" ? <span className="sla-cell-error">{ t(value )|| ""}</span> : <span className="sla-cell-success">{ t(value) || ""}</span>;
+    return value === "INACTIVE" ? (
+      <span className="sla-cell-error">{t(value) || ""}</span>
+    ) : (
+      <span className="sla-cell-success">{t(value) || ""}</span>
+    );
   };
   const data = props?.data?.Employees;
 
@@ -21,32 +51,36 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     return [
       {
         Header: t("HR_EMP_ID_LABEL"),
-        disableSortBy: true,
+        id: "employeeCode",
+        accessor: (row) => row?.code || "",
         Cell: ({ row }) => {
           return (
             <span className="link">
-              <Link to={`/upyog-ui/employee/hrms/details/${row.original.tenantId}/${row.original.code}`}>{row.original.code}</Link>
+              <Link to={`/digit-ui/employee/hrms/details/${row.original.tenantId}/${row.original.code}`}>{row.original.code}</Link>
             </span>
           );
         },
       },
       {
         Header: t("HR_EMP_NAME_LABEL"),
-        disableSortBy: true,
+        id: "employeeName",
+        accessor: (row) => row?.user?.name || "",
         Cell: ({ row }) => {
           return GetCell(`${row.original?.user?.name}`);
         },
       },
       {
         Header: t("HR_ROLE_NO_LABEL"),
+        id: "roleCount",
+        accessor: (row) => row?.user?.roles?.length || 0,
         Cell: ({ row }) => {
           return (
             <div className="tooltip">
               {" "}
               {GetCell(`${row.original?.user?.roles.length}`)}
-              <span className="tooltiptext" style={{whiteSpace: "nowrap"}}>
+              <span className="tooltiptext" style={{ whiteSpace: "nowrap" }}>
                 {row.original?.user?.roles.map((ele, index) => (
-                  <span>
+                  <span key={ele.code || index}>
                     {`${index + 1}. ` + t(`ACCESSCONTROL_ROLES_ROLES_${ele.code}`)} <br />{" "}
                   </span>
                 ))}
@@ -54,43 +88,115 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
             </div>
           );
         },
-        disableSortBy: true,
       },
       {
         Header: t("HR_DESG_LABEL"),
-        disableSortBy: true,
+        id: "designation",
+        accessor: (row) => {
+          const assignment = getPrimaryAssignment(row?.assignments);
+          return assignment?.designation ? t(`COMMON_MASTERS_DESIGNATION_${assignment?.designation}`) : "";
+        },
         Cell: ({ row }) => {
           return GetCell(
             `${
               t(
-                "COMMON_MASTERS_DESIGNATION_" + row.original?.assignments?.sort((a, b) => new Date(a.fromDate) - new Date(b.fromDate))[0]?.designation
+                "COMMON_MASTERS_DESIGNATION_" +
+                  row.original?.assignments?.sort((a, b) => new Date(a.fromDate) - new Date(b.fromDate))[0]?.designation,
               ) || ""
-            }`
+            }`,
           );
         },
       },
       {
         Header: t("HR_DEPT_LABEL"),
-        disableSortBy: true,
+        id: "department",
+        accessor: (row) => {
+          const assignment = getPrimaryAssignment(row?.assignments);
+          return assignment?.department ? t(`COMMON_MASTERS_DEPARTMENT_${assignment?.department}`) : "";
+        },
         Cell: ({ row }) => {
           return GetCell(
             `${
               t(
-                "COMMON_MASTERS_DEPARTMENT_" + row.original?.assignments?.sort((a, b) => new Date(a.fromDate) - new Date(b.fromDate))[0]?.department
+                "COMMON_MASTERS_DEPARTMENT_" + row.original?.assignments?.sort((a, b) => new Date(a.fromDate) - new Date(b.fromDate))[0]?.department,
               ) || ""
-            }`
+            }`,
           );
         },
       },
       {
+        Header: t("HR_ZONE_LABEL"),
+        id: "zone",
+        accessor: (row) => {
+          const zoneVal = getEmployeeZone(row);
+          return zoneVal !== "N/A" ? t(zoneVal) || zoneVal : "N/A";
+        },
+        Cell: ({ row }) => {
+          const zoneVal = getEmployeeZone(row?.original);
+          return GetCell(zoneVal !== "N/A" ? zoneVal : "N/A");
+        },
+      },
+      {
         Header: t("HR_STATUS_LABEL"),
-        disableSortBy: true,
+        id: "status",
+        accessor: (row) => (row?.isActive ? "ACTIVE" : "INACTIVE"),
         Cell: ({ row }) => {
           return GetSlaCell(`${row.original?.isActive ? "ACTIVE" : "INACTIVE"}`);
         },
       },
     ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const csvExportColumns = React.useMemo(
+    () => [
+      {
+        Header: t("HR_EMP_ID_LABEL"),
+        exportAccessor: (row) => row?.code || "",
+      },
+      {
+        Header: t("HR_EMP_NAME_LABEL"),
+        exportAccessor: (row) => row?.user?.name || "",
+      },
+      {
+        Header: t("HR_ROLE_NO_LABEL"),
+        exportAccessor: (row) => row?.user?.roles?.length || 0,
+      },
+      {
+        Header: t("HR_DESG_LABEL"),
+        exportAccessor: (row) => {
+          const assignment = getPrimaryAssignment(row?.assignments);
+          return assignment?.designation ? t(`COMMON_MASTERS_DESIGNATION_${assignment?.designation}`) : "";
+        },
+      },
+      {
+        Header: t("HR_DEPT_LABEL"),
+        exportAccessor: (row) => {
+          const assignment = getPrimaryAssignment(row?.assignments);
+          return assignment?.department ? t(`COMMON_MASTERS_DEPARTMENT_${assignment?.department}`) : "";
+        },
+      },
+      {
+        Header: t("HR_ZONE_LABEL") || t("HR_DEPT_ZONE_LABEL") || "Zone",
+        exportAccessor: (row) => {
+          const zoneVal = getEmployeeZone(row);
+          return zoneVal !== "N/A" ? t(zoneVal) || zoneVal : "N/A";
+        },
+      },
+      {
+        Header: t("HR_STATUS_LABEL"),
+        exportAccessor: (row) => (row?.isActive ? "ACTIVE" : "INACTIVE"),
+      },
+    ],
+    [t],
+  );
+
+  const getCSVExportData = React.useCallback(async () => {
+    if (typeof getCSVExportDataProp === "function") {
+      return getCSVExportDataProp();
+    }
+    return data || [];
+  }, [getCSVExportDataProp, data]);
 
   let result;
   if (props.isLoading) {
@@ -117,9 +223,7 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
         getCellProps={(cellInfo) => {
           return {
             style: {
-              maxWidth: cellInfo.column.Header == t("HR_EMP_ID_LABEL") ? "150px" : "",
-              padding: "20px 18px",
-              fontSize: "16px",
+              maxWidth: cellInfo.column.Header === t("HR_EMP_ID_LABEL") ? "150px" : "",
               minWidth: "150px",
             },
           };
@@ -131,55 +235,61 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
         pageSizeLimit={props.pageSizeLimit}
         onSort={props.onSort}
         disableSort={props.disableSort}
-        onPageSizeChange={props.onPageSizeChange}
         sortParams={props.sortParams}
+        autoSort={false}
         totalRecords={props.totalRecords}
+        showCSVExport={true}
+        getCSVExportData={getCSVExportData}
+        csvExportColumns={csvExportColumns}
+        csvExportFileName="hrms-inbox"
       />
     );
   }
 
   return (
-    <div className="inbox-container">
-      {!props.isSearch && (
-        <div className="filters-container">
-          <InboxLinks
-            parentRoute={props.parentRoute}
-            allLinks={[
+    <div className="app-container">
+      <div className="inbox-container">
+        {!props.isSearch && (
+          <div className="filters-container">
+            <InboxLinks
+              parentRoute={props.parentRoute}
+              allLinks={[
+                {
+                  text: "HR_COMMON_CREATE_EMPLOYEE_HEADER",
+                  link: "/digit-ui/employee/hrms/create",
+                  businessService: "hrms",
+                  roles: ["HRMS_ADMIN"],
+                },
+              ]}
+              headerText={"HRMS"}
+              businessService={props.businessService}
+            />
+            <div>
               {
-                text: "HR_COMMON_CREATE_EMPLOYEE_HEADER",
-                link: "/upyog-ui/employee/hrms/create",
-                businessService: "hrms",
-                roles: ["HRMS_ADMIN"],
-              },
-            ]}
-            headerText={"HRMS"}
-            businessService={props.businessService}
-          />
-          <div>
-            {
-              <FilterComponent
-                defaultSearchParams={props.defaultSearchParams}
-                onFilterChange={props.onFilterChange}
-                searchParams={props.searchParams}
-                type="desktop"
-                tenantIds={tenantIds}
-              />
-            }
+                <FilterComponent
+                  defaultSearchParams={props.defaultSearchParams}
+                  onFilterChange={props.onFilterChange}
+                  searchParams={props.searchParams}
+                  type="desktop"
+                  tenantIds={tenantIds}
+                />
+              }
+            </div>
           </div>
-        </div>
-      )}
-      <div style={{ flex: 1 }}>
-        <SearchApplication
-          defaultSearchParams={props.defaultSearchParams}
-          onSearch={props.onSearch}
-          type="desktop"
-          tenantIds={tenantIds}
-          searchFields={props.searchFields}
-          isInboxPage={!props?.isSearch}
-          searchParams={props.searchParams}
-        />
-        <div className="result" style={{ marginLeft: !props?.isSearch ? "24px" : "", flex: 1 }}>
-          {result}
+        )}
+        <div className="form-search-wrapper employee-form-content">
+          <SearchApplication
+            defaultSearchParams={props.defaultSearchParams}
+            onSearch={props.onSearch}
+            type="desktop"
+            tenantIds={tenantIds}
+            searchFields={props.searchFields}
+            isInboxPage={!props?.isSearch}
+            searchParams={props.searchParams}
+          />
+          <div className="result" style={{ flex: 1 }}>
+            {result}
+          </div>
         </div>
       </div>
     </div>

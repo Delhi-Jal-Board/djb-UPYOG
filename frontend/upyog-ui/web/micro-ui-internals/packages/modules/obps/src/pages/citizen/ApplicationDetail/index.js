@@ -1,8 +1,19 @@
-import { StatusTable, Header, Card, CardHeader, Row, PDFSvg, CardSectionHeader, MultiLink, Loader } from "@egovernments/digit-ui-react-components";
+import {
+  StatusTable,
+  Header,
+  Card,
+  CardHeader,
+  Row,
+  PDFSvg,
+  CardSectionHeader,
+  MultiLink,
+  Loader,
+  LinkButton,
+} from "@djb25/digit-ui-react-components";
 import React, { Fragment, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { pdfDocumentName, pdfDownloadLink, stringReplaceAll } from "../../../utils";
+import { pdfDownloadLink, stringReplaceAll } from "../../../utils";
 import ApplicationTimeline from "../../../components/ApplicationTimeline";
 import { downloadAndPrintReciept } from "../../../utils";
 const ApplicationDetails = () => {
@@ -26,19 +37,20 @@ const ApplicationDetails = () => {
       consumerCodes: id,
       isEmployee: false,
     },
-    {}
+    {},
   );
-
+  const [viewTimeline, setViewTimeline] = useState(false);
   useEffect(() => {
     if (License?.tradeLicenseDetail?.applicationDocuments?.length) {
       const fileStoresIds = License?.tradeLicenseDetail?.applicationDocuments?.map((document) => document?.fileStoreId);
-      Digit.UploadServices.Filefetch(fileStoresIds, tenantId.split(".")[0]).then((res) => setDocuments(res?.data));
+      Digit.UploadServices.Filefetch(fileStoresIds, stateCode).then((res) => setDocuments(res?.data));
     }
   }, [License]);
 
   useEffect(() => {
     if (License) {
       if (reciept_data?.Payments?.length > 0) {
+        //console.log("reciept_data?.Payments",reciept_data?.Payments)
         setDowloadOptions([
           {
             label: t("TL_RECEIPT"),
@@ -46,7 +58,8 @@ const ApplicationDetails = () => {
               downloadAndPrintReciept(
                 reciept_data?.Payments?.[0]?.paymentDetails?.[0]?.businessService || "BPAREG",
                 License?.applicationNumber,
-                License?.tenantId
+                License?.tenantId,
+                reciept_data?.Payments,
               ),
           },
         ]);
@@ -66,23 +79,33 @@ const ApplicationDetails = () => {
       }
     });
   }
-
+  const handleViewTimeline = () => {
+    setViewTimeline(true);
+    const timelineSection = document.getElementById("timeline");
+    if (timelineSection) {
+      timelineSection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
   if (isLoading) return <Loader />;
 
   return (
     <Fragment>
-      <div className="cardHeaderWithOptions" style={isMobile ? {} : {maxWidth:"980px"}}>
+      <div className="cardHeaderWithOptions" style={isMobile ? {} : { maxWidth: "980px" }}>
+        {/* <div className="custom-style"> */}
         <Header styles={{ fontSize: "32px", marginLeft: isMobile ? "0px" : "10px" }}>{t("BPA_TASK_DETAILS_HEADER")}</Header>
-        {reciept_data?.Payments?.length > 0 && (
-          // <div style={{right: "3%", top: "20px", position: "absolute"}}>
-          <MultiLink
-            className="multilinkWrapper"
-            onHeadClick={() => setShowOptions(!showOptions)}
-            displayOptions={showOptions}
-            options={dowloadOptions}
-            style={{ top: "90px" }}
-          />
-        )}
+        <div className="obps-index-flex-row">
+          {reciept_data?.Payments?.length > 0 && (
+            // <div className="custom-style">
+            <MultiLink
+              className="multilinkWrapper obps-index-wrapper"
+              onHeadClick={() => setShowOptions(!showOptions)}
+              displayOptions={showOptions}
+              options={dowloadOptions}
+            />
+          )}
+          <LinkButton label={t("VIEW_TIMELINE")} className="obps-index-action-btn" onClick={handleViewTimeline}></LinkButton>
+          {/* </div> */}
+        </div>
       </div>
       <div>
         <Card>
@@ -139,30 +162,28 @@ const ApplicationDetails = () => {
                     <CardSectionHeader styles={{ fontSize: "18px" }}>
                       {t(`BPAREG_HEADER_${stringReplaceAll(document?.documentType?.toUpperCase(), ".", "_")}`)}
                     </CardSectionHeader>
-                    {document?.info ? (
-                      <div style={{ fontSize: "12px", color: "#505A5F", fontWeight: 400, lineHeight: "15px", margin: "10px 0px" }}>{`${t(
-                        document?.info
-                      )}`}</div>
-                    ) : null}
+                    {document?.info ? <div className="obps-index-spacing-2">{`${t(document?.info)}`}</div> : null}
                     <a target="_blank" href={documents[document.fileStoreId]?.split(",")[0]}>
                       <PDFSvg />
                     </a>
-                    <p style={{ marginTop: "8px", fontWeight: "bold", fontSize: "16px", lineHeight: "19px", color: "#505A5F", fontWeight: "400" }}>
+                    <p className="obps-index-top-spacing">
                       {t(`BPAREG_HEADER_${stringReplaceAll(document?.documentType?.toUpperCase(), ".", "_")}`)}
                     </p>
-                    {/* <p style={{ marginTop: "8px", fontWeight: "bold", fontSize: "16px", lineHeight: "19px", color: "#505A5F", fontWeight: "400" }}>{decodeURIComponent( documents[document.fileStoreId]?.split(",")[0]?.split("?")[0]?.split("/")?.pop()?.slice(13))}</p> */}
+                    {/* <p className="custom-style">{decodeURIComponent( documents[document.fileStoreId]?.split(",")[0]?.split("?")[0]?.split("/")?.pop()?.slice(13))}</p> */}
                   </div>
                   {License?.tradeLicenseDetail?.applicationDocuments?.length != index + 1 ? (
-                    <hr style={{ color: "#cccccc", backgroundColor: "#cccccc", height: "2px", marginTop: "20px", marginBottom: "20px" }} />
+                    <hr className="obps-obpsdocuments-holder-top-spacing" />
                   ) : null}
                 </Fragment>
               );
             })}
           </Card>
         )}
-        <Card>
-          <ApplicationTimeline id={id} tenantId={License?.tenantId} />
-        </Card>
+        <div id="timeline">
+          <Card>
+            <ApplicationTimeline id={id} tenantId={License?.tenantId} />
+          </Card>
+        </div>
       </div>
     </Fragment>
   );

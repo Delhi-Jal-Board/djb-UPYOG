@@ -17,7 +17,7 @@ import {
   Loader,
   CardText,
   Header,
-} from "@nudmcdgnpm/digit-ui-react-components";
+} from "@djb25/digit-ui-react-components";
 import { Link } from "react-router-dom";
 
 const VendorSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, setShowToast, vendorData }) => {
@@ -45,9 +45,8 @@ const VendorSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count
     register("sortOrder", "DESC");
     setValue("fromDate", fromDateFormatted);
     setValue("toDate", today);
-  }, [register, handleSubmit, setValue, today, fromDateFormatted],);
+  }, [register, handleSubmit, setValue, today, fromDateFormatted]);
 
-  
   //Getting Vendor Data from SearchApp through props
   useEffect(() => {
     console.log("Fetched Vendor Data:");
@@ -57,10 +56,7 @@ const VendorSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count
     }
   }, [vendorData]);
 
-
- 
   const GetCell = (value) => <span className="cell-text">{value}</span>;
- 
 
   const columns = useMemo(
     () => [
@@ -110,7 +106,7 @@ const VendorSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count
         },
       },
     ],
-    []
+    [],
   );
 
   const onSort = useCallback((args) => {
@@ -145,22 +141,20 @@ const VendorSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count
               control={control}
               name="vendorName"
               render={(field) => (
-
-                  <Dropdown
-                    selected={field.value || ""}
-                    select={field.onChange} 
-                    onBlur={field.onBlur} 
-                    option={
-                      vendorData?.vendor?.map((vendor) => ({
-                        name: vendor.name,
-                        i18nKey: vendor.name,
-                      })) || []
-                    } // Default to an empty array
-                    optionKey="i18nKey"
-                    t={t}
-                    disable={false}
-                  />
-                
+                <Dropdown
+                  selected={field.value || ""}
+                  select={field.onChange}
+                  onBlur={field.onBlur}
+                  option={
+                    vendorData?.vendor?.map((vendor) => ({
+                      name: vendor.name,
+                      i18nKey: vendor.name,
+                    })) || []
+                  } // Default to an empty array
+                  optionKey="i18nKey"
+                  t={t}
+                  disable={false}
+                />
               )}
             />
           </SearchField>

@@ -1,6 +1,6 @@
 import React from "react";
-import { ActionBar, CloseSvg } from "@egovernments/digit-ui-react-components";
-import { ApplyFilterBar } from "@egovernments/digit-ui-react-components";
+import { ActionBar, CloseSvg } from "@djb25/digit-ui-react-components";
+import { ApplyFilterBar } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import Status from "./Status";
 import ServiceCategory from "./ServiceCategory";
@@ -67,7 +67,7 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
               if (props.type === "mobile") onSearch({ delete: ["applicationNos"] });
               else onSearch();
             }}
-            style={{ flex: 1 }}
+            className="mc-desktop-inbox-wrapper-2"
           />
         </ActionBar>
       )}

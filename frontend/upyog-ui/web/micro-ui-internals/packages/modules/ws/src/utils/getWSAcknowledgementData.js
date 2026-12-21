@@ -18,7 +18,7 @@ const getOwnerDetails = (application, t) => {
         { title: t("WS_OWNER_S_MOBILE_NUM_LABEL"), value: application?.tradeLicenseDetail?.owners[0]?.mobileNumber || t("CS_NA") },
         { title: t("WS_NEW_OWNER_DETAILS_GENDER_LABEL"), value: t(application?.tradeLicenseDetail?.owners[0]?.gender) || t("CS_NA") },
         { title: t("WS_NEW_OWNER_DETAILS_EMAIL_LABEL"), value: application?.tradeLicenseDetail?.owners[0]?.emailId || t("CS_NA") },
-        { title: t("WS_OWNER_SPECIAL_CATEGORY"), value: application?.tradeLicenseDetail?.owners[0]?.ownerType ? t(`COMMON_MASTERS_OWNERTYPE_${application?.tradeLicenseDetail?.owners[0]?.ownerType}`) : t("CS_NA") },
+        // { title: t("WS_OWNER_SPECIAL_CATEGORY"), value: application?.tradeLicenseDetail?.owners[0]?.ownerType ? t(`COMMON_MASTERS_OWNERTYPE_${application?.tradeLicenseDetail?.owners[0]?.ownerType}`) : t("CS_NA") },
         { title: t("WS_NEW_OWNER_DETAILS_ADDR_LABEL"), value: application?.tradeLicenseDetail?.owners[0]?.permanentAddress || t("CS_NA") },
       ],
     };
@@ -30,7 +30,7 @@ const getOwnerDetails = (application, t) => {
         { title: t("CORE_COMMON_MOBILE_NUMBER"), value: owner?.mobileNumber || t("CS_NA") },
         { title: t("WS_OWN_DETAIL_GENDER_LABEL"), value: t(owner?.gender) || t("CS_NA") },
         { title: t("CS_PROFILE_EMAIL"), value: owner?.emailId || t("CS_NA") },
-        { title: t("WS_OWNER_SPECIAL_CATEGORY"), value: owner?.ownerType ? t(`COMMON_MASTERS_OWNERTYPE_${owner?.ownerType}`) : t("CS_NA") },
+        // { title: t("WS_OWNER_SPECIAL_CATEGORY"), value: owner?.ownerType ? t(`COMMON_MASTERS_OWNERTYPE_${owner?.ownerType}`) : t("CS_NA") },
         { title: t("WS_NEW_OWNER_DETAILS_ADDR_LABEL"), value: owner?.permanentAddress || t("CS_NA") },
       ];
       values.push(...indOwner);
@@ -54,7 +54,7 @@ const getPropertyAddress = (property) => {
 
 const getPropertyDetails = (application, t) => {
   const owners = application?.owners?.filter((owner) => owner.active == true) || [];
-  const names = owners?.map(owner => owner.name)?.join(",");
+  const names = owners.sort((a,b)=>a?.additionalDetails?.ownerSequence-b?.additionalDetails?.ownerSequence)?.map(owner => owner.name)?.join(",");
   return {
     title: t("WS_COMMON_PROPERTY_DETAILS"),
     values: [
@@ -85,10 +85,16 @@ const getConnectionDetails = (application, t) => {
   return {
     title: t("WS_COMMON_CONNECTION_DETAILS"),
     values: application?.applicationType == "NEW_WATER_CONNECTION" ? [
+      { title: t("WS_DIVYANGJAN"), value: application?.additionalDetails?.isDivyangjan ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO") },
+      { title: t("WS_RAIN_WATER_HARVESTING_CERTIFICATE") || "Rain Water Harvesting Certificate", value: application?.additionalDetails?.hasRainWaterHarvestingCertificate || application?.additionalDetails?.isRainwaterHarvesting ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO") },
+      ...(Digit.UserService.getUser()?.info?.type !== "CITIZEN" ? [{ title: t("WS_DJB_EMPLOYEE_LABEL"), value: application?.additionalDetails?.isDjbEmployee ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO") }] : []),
       { title: t("WS_APPLY_FOR"), value: t(application?.applicationType) || t("CS_NA") },
       { title: t("WS_TASK_DETAILS_CONN_DETAIL_NO_OF_TAPS_PROPOSED"), value: application?.proposedTaps || t("CS_NA") },
       { title: t("WS_TASK_DETAILS_CONN_DETAIL_PIPE_SIZE_PROPOSED"), value: application?.proposedPipeSize || t("CS_NA") },
     ] : [
+      { title: t("WS_DIVYANGJAN"), value: application?.additionalDetails?.isDivyangjan ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO") },
+      { title: t("WS_RAIN_WATER_HARVESTING_CERTIFICATE") || "Rain Water Harvesting Certificate", value: application?.additionalDetails?.hasRainWaterHarvestingCertificate || application?.additionalDetails?.isRainwaterHarvesting ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO") },
+      ...(Digit.UserService.getUser()?.info?.type !== "CITIZEN" ? [{ title: t("WS_DJB_EMPLOYEE_LABEL"), value: application?.additionalDetails?.isDjbEmployee ? t("CORE_COMMON_YES") : t("CORE_COMMON_NO") }] : []),
       { title: t("WS_APPLY_FOR"), value: t(application?.applicationType) || t("CS_NA") },
       { title: t("WS_NO_WATER_CLOSETS_LABEL"), value: application?.proposedWaterClosets || t("CS_NA") },
       { title: t("WS_SERV_DETAIL_NO_OF_TOILETS"), value: application?.proposedToilets || t("CS_NA") },
@@ -107,6 +113,7 @@ const getConnectionHolderDetails = (owner, t) => {
       //{ title: t("WS_CONN_HOLDER_OWN_DETAIL_RELATION_LABEL"), value: t(owner?.connectionHolders?.[0]?.relationship) || t("CS_NA") },
       //{ title: t("WS_OWNER_SPECIAL_CATEGORY"), value: owner?.connectionHolders?.[0]?.ownerType ? t(`COMMON_MASTERS_OWNERTYPE_${owner?.ownerType}`) : t("CS_NA") },
       { title: t("WS_CORRESPONDANCE_ADDRESS_LABEL"), value: owner?.connectionHolders?.[0]?.correspondenceAddress || t("CS_NA") },
+      { title: t("WS_EMAIL_ID"), value: owner?.connectionHolders?.[0]?.emailId || t("CS_NA") },
     ] : [
       { title: t("WS_CONN_HOLDER_SAME_AS_OWNER_DETAILS"), value: t("SCORE_YES") || t("CS_NA") }
     ],

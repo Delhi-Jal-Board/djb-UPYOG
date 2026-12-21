@@ -1,4 +1,4 @@
-import { Card, Loader } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, Loader } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ApplicationTable from "./inbox/ApplicationTable";
@@ -8,7 +8,7 @@ import SearchApplication from "./inbox/search";
 /**
  * Renders the desktop inbox interface for the E-Waste module.
  * Provides filtering, searching, and display of E-Waste applications.
- * 
+ *
  * @param {Object} props - Component properties
  * @param {Object} props.tableConfig - Configuration for the applications table
  * @param {string} props.filterComponent - Name of filter component to load
@@ -38,7 +38,7 @@ const EWDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     const com = Digit.ComponentRegistryService?.getComponent(props.EmptyResultInboxComp);
     return com;
   });
- 
+
   const [clearSearchCalled, setClearSearchCalled] = useState(false);
 
   const columns = React.useMemo(() => (props.isSearch ? tableConfig.searchColumns(props) : tableConfig.inboxColumns(props) || []), []);
@@ -52,11 +52,11 @@ const EWDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     result =
       (EmptyInboxComp && <EmptyInboxComp data={data} />) ||
       (data?.length === 0 || (useNewInboxAPI && data?.[0].dataEmpty) ? (
-        <Card style={{ marginTop: 20 }}>
+        <Card className="ew-ewdesktop-inbox-card">
           {t("CS_MYAPPLICATIONS_NO_APPLICATION")
             .split("\\n")
             .map((text, index) => (
-              <p key={index} style={{ textAlign: "center" }}>
+              <p key={index} className="ew-ewdesktop-inbox-centered">
                 {text}
               </p>
             ))}
@@ -110,7 +110,7 @@ const EWDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           </div>
         </div>
       )}
-      <div style={{ flex: 1 }}>
+      <div className="ew-ewdesktop-inbox-wrapper">
         <SearchApplication
           defaultSearchParams={props.defaultSearchParams}
           onSearch={(d) => {
@@ -123,9 +123,7 @@ const EWDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           searchParams={props.searchParams}
           clearSearch={() => setClearSearchCalled(true)}
         />
-        <div className="result" style={{ marginLeft: !props?.isSearch ? "24px" : "", flex: 1 }}>
-          {result}
-        </div>
+        <div className={`result ${!props?.isSearch ? "inbox-result--with-margin" : "inbox-result--no-margin"}`}>{result}</div>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
-import { Loader, Modal, FormComposer } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
-import { useHistory } from "react-router-dom";
 
 import { configWTApproverApplication } from "../config/WTApproverApplication";
 /*
@@ -39,61 +38,88 @@ const CloseBtn = (props) => {
   );
 };
 
-const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData, applicationData, businessService, moduleCode }) => {
-
+const ActionModal = ({
+  t,
+  action,
+  tenantId,
+  state,
+  id,
+  closeModal,
+  submitAction,
+  actionData,
+  applicationData,
+  businessService,
+  moduleCode,
+  cardClassName,
+  cardFormWrapperClassName,
+  cardFormClassName,
+  formClassName,
+}) => {
   const { data: approverData, isLoading: PTALoading } = Digit.Hooks.useEmployeeSearch(
     tenantId,
     {
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
-  /* 
-   We have used this hook as it is already defined in FSM, 
+
+  /* We have used this hook as it is already defined in FSM, 
    and we have used it here to fetch vendor data when the state is "PENDING_FOR_VEHICLE_DRIVER_ASSIGN". */
-  
-  const { data: dsoData, isLoading: isLoading, isSuccess: isDsoSuccess, error: dsoError, refetch } = Digit.Hooks.fsm.useVendorSearch({
+
+  const {
+    data: dsoData,
+    isLoading: isLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+    refetch,
+  } = Digit.Hooks.fsm.useVendorSearch({
     tenantId,
-    config: { enabled: action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN" },
+    config: { enabled: action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN" || action?.action === "ASSIGN_VEHICLE_DRIVER" },
   });
-  
-  /*  
-   This is used to filter vendors from `dsoData` that have an additional 
-   description field with the value "WT".The filtered vendors are then stored in the `vendorDescription` array with their names 
-   as code, name, and i18nKey */
-  
+
+  /* This is used to filter vendors from `dsoData` that have an additional 
+   description field with the value "WT". The filtered vendors are then stored 
+   in the `vendorDescription` array with their name and mobile number. 
+  */
+
   let vendorDescription = [];
-  dsoData?.vendor?.map((item) => {
-    if (item?.additionalDetails?.serviceType === applicationData?.bookingNo.split("-")[0]) {
-      vendorDescription.push({ code: item?.name, name: item?.name, i18nKey: item?.name, vendorId: item?.id, uuid:item?.owner?.uuid });
+  dsoData?.vendor?.forEach((item) => {
+    if (item?.additionalDetails?.description === "WT" || item?.additionalDetails?.serviceType === "WT") {
+      // Combine the Name and Mobile Number for the dropdown display
+      const displayLabel = `${item?.name} (${item?.owner?.mobileNumber})`;
+
+      vendorDescription.push({
+        code: item?.name,
+        name: displayLabel,
+        i18nKey: displayLabel,
+        vendorId: item?.id,
+      });
     }
   });
 
-/* 
-   We have used this hook as it is already defined in FSM,
-   and we have used it here to fetch vehicle data when the system state is "DELIVERY_PENDING". */
-  
-  const { data:vehicleData,isSuccess } = Digit.Hooks.fsm.useVehiclesSearch({
+  const { data: vehicleData, isSuccess } = Digit.Hooks.fsm.useVehiclesSearch({
     tenantId,
-    config: { enabled: action?.state === "DELIVERY_PENDING" },
+    filters: { vendorId: applicationData?.vendorId },
+    config: { enabled: action?.state === "DELIVERY_PENDING" || action?.action === "ASSIGN_VEHICLE_DRIVER" },
   });
 
-/*  
-   This is used to extract vehicle details from `vehicleData` and store them in the `vehicleDescription` array. 
-   Each entry contains the vehicle's registration number and tanker capacity.  */
-  
+  /* This is used to extract vehicle details from `vehicleData` and store them in the `vehicleDescription` array. 
+     Each entry contains the vehicle's registration number and tanker capacity.  */
+
   let vehicleDescription = [];
-  vehicleData?.vehicle?.map((item) => {
-    vehicleDescription.push({
-      code: item?.registrationNumber,
-      name: item?.registrationNumber,
-      i18nKey: item?.registrationNumber,
-      tankerCapacity: item?.tankCapacity,
-      vehicleId: item?.id,
-      uuid: item?.owner?.uuid,
+  vehicleData?.vehicle
+    ?.filter((item) => item?.driverData?.id || item?.driver?.id || item?.owner?.id)
+    ?.map((item) => {
+      vehicleDescription.push({
+        code: item?.registrationNumber,
+        name: item?.registrationNumber,
+        i18nKey: item?.registrationNumber,
+        tankerCapacity: item?.tankCapacity,
+        vehicleId: item?.id,
+        driverId: item?.driverData?.ownerId || item?.driver?.ownerId || item?.ownerId || item?.owner?.uuid,
+      });
     });
-  });
 
   const [config, setConfig] = useState({});
   const [defaultValues, setDefaultValues] = useState({});
@@ -103,9 +129,6 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
   const [error, setError] = useState(null);
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [selectVehicle, setSelectVehicle] = useState(null);
-  const [comment, setComment] = useState("");
-  const history = useHistory();
-
 
   useEffect(() => {
     setApprovers(approverData?.Employees?.map((employee) => ({ uuid: employee?.uuid, name: employee?.user?.name })));
@@ -136,10 +159,9 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       }
     })();
   }, [file]);
-  
 
   function submit(data) {
-      let workflow = { action: action?.action, comments: data?.comments, businessService, moduleName: moduleCode };
+    let workflow = { action: action?.action, comments: data?.comments, businessService, moduleName: moduleCode };
     if (uploadedFile)
       workflow["documents"] = [
         {
@@ -149,53 +171,37 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         },
       ];
     if (action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN") {
-      workflow.assignes =[selectedVendor?.uuid];
       applicationData.vendorId = selectedVendor?.vendorId;
-    };
+    }
 
     if (action?.state === "DELIVERY_PENDING") {
       applicationData.vehicleId = selectVehicle?.vehicleId;
-    };
-   /*  
- * Constructs the request payload based on the business service type.  
- * If `businessService` is "watertanker", wraps `applicationData` in `waterTankerBookingDetail`.  
- * Otherwise, wraps it in `mobileToiletBookingDetail`.  
- *  
- * The payload is then passed to `submitAction` for processing.  
- */
-   let requestPayload;
-   if (businessService === "watertanker") {
-     requestPayload = { waterTankerBookingDetail: { ...applicationData, workflow } };
-   } else if (businessService === "treePruning") {
-     requestPayload = { treePruningBookingDetail: { ...applicationData, workflow } };
-   } else {
-     requestPayload = { mobileToiletBookingDetail: { ...applicationData, workflow } };
-   }
-     submitAction(requestPayload);
-      }
+    }
+
+    if (action?.action === "ASSIGN_VEHICLE_DRIVER") {
+      applicationData.vehicleId = selectVehicle?.vehicleId;
+      applicationData.driverId = selectVehicle?.driverId;
+    }
+
+    if (businessService === "watertanker-fixedpoint") {
+      workflow.moduleName = "request-service.water_tanker";
+      workflow.businessService = "watertanker-fixedpoint";
+    }
+
+    /* * Constructs the request payload based on the business service type.
+     * If `businessService` is "watertanker", wraps `applicationData` in `waterTankerBookingDetail`.
+     * Otherwise, wraps it in `mobileToiletBookingDetail`.
+     * * The payload is then passed to `submitAction` for processing.
+     */
+    let requestPayload =
+      businessService === "watertanker" || businessService === "watertanker-fixedpoint"
+        ? { waterTankerBookingDetail: { ...applicationData, workflow } }
+        : { mobileToiletBookingDetail: { ...applicationData, workflow } };
+    submitAction(requestPayload);
+  }
 
   useEffect(() => {
     if (action) {
-      if (action.action === "PAY") {
-        const bookingPrefix = applicationData.bookingNo?.split("-")[0];
-        let servicePath = "";
-        switch (bookingPrefix) {
-          case "WT":
-            servicePath = "request-service.water_tanker";
-            break;
-          case "MT":
-            servicePath = "request-service.mobile_toilet";
-            break;
-          case "TP":
-            servicePath = "request-service.tree_pruning";
-            break;
-          default:
-            console.error("Unknown booking prefix:", bookingPrefix);
-            return; // Or handle as needed
-        }
-      
-        return history.push(`/upyog-ui/employee/payment/collect/${servicePath}/${applicationData.bookingNo}`);
-      }
       setConfig(
         configWTApproverApplication({
           t,
@@ -206,14 +212,13 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
           selectedVendor,
           setSelectedVendor,
           vendorDescription: dsoData ? vendorDescription : undefined,
-          vehicleDescription: vehicleData ? vehicleDescription : undefined, 
+          vehicleDescription: vehicleData || action?.action === "ASSIGN_VEHICLE_DRIVER" ? vehicleDescription : undefined,
           selectVehicle,
           setSelectVehicle,
-        })
+        }),
       );
-      
     }
-  },[action, approvers, uploadedFile, dsoData,selectVehicle,vehicleData]);
+  }, [action, approvers, uploadedFile, dsoData, selectVehicle, vehicleData]);
 
   return action && config.form ? (
     <Modal
@@ -224,14 +229,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       actionSaveLabel={t(config.label.submit)}
       actionSaveOnSubmit={() => {}}
       formId="modal-action"
-      isDisabled={
-        (action?.docUploadRequired && !uploadedFile && !comment) ||
-        (action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN" && !selectedVendor && !comment) ||
-        (action?.state === "DELIVERY_PENDING" && !selectVehicle && !comment) ||
-        !comment
-      }
     >
-       
       <FormComposer
         config={config.form}
         noBoxShadow
@@ -240,11 +238,11 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         onSubmit={submit}
         defaultValues={defaultValues}
         formId="modal-action"
-        onFormValueChange={(setValue, values) => {
-          setComment(values?.comments);
-        }}
+        cardFormClassName={cardFormClassName}
+        cardFormWrapperClassName={cardFormWrapperClassName}
+        cardClassName={cardClassName}
+        formClassName={formClassName}
       />
-      
     </Modal>
   ) : (
     <Loader />

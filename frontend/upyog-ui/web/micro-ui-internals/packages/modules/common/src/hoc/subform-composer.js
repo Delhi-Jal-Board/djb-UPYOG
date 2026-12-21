@@ -1,7 +1,7 @@
-import { Card, CardHeader } from "@egovernments/digit-ui-react-components";
+import { Card, CardHeader } from "@djb25/digit-ui-react-components";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { subFormRegistry } from "@egovernments/digit-ui-libraries";
+import { subFormRegistry } from "@djb25/digit-ui-libraries";
 
 export const SubformComposer = ({ _key, ...props }) => {
   const config = subFormRegistry._registry[_key];
@@ -59,7 +59,7 @@ export const SubformComposer = ({ _key, ...props }) => {
                     defaultValue={_defaultValue}
                     name={name}
                     control={control}
-                    render={(props) => component({ ...props, setState: _setState, setValue, setError, state, getValues }, _customProps)}
+                    render={({ field }) => component({ ...field, setState: _setState, setValue, setError, state, getValues }, _customProps)}
                   />
                 </div>
               </div>

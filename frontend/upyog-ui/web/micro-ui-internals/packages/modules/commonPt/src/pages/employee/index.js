@@ -1,8 +1,9 @@
-import { BreadCrumb, PrivateRoute } from "@egovernments/digit-ui-react-components";
+import { AppContainer, ArrowLeft, BreadCrumb, HomeIcon, LayoutWrapper, ModuleHeader } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Switch, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { CommonPTLinks } from "../../Module";
+import EditProperty from "../citizen/EditProperty";
 import ViewProperty from "../pageComponents/ViewProperty";
 import NewApplication from "./NewApplication";
 import Search from "./Search";
@@ -10,85 +11,63 @@ import Search from "./Search";
 const EmployeeApp = ({ path, url, userType }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const urlpropertyId = new URLSearchParams(useLocation().search).get("propertyId");
-  const urltenantId = new URLSearchParams(useLocation().search).get("tenantId");
+  const navigate = useNavigate();
+
+  const urlpropertyId = new URLSearchParams(location.search).get("propertyId");
+  const urltenantId = new URLSearchParams(location.search).get("tenantId");
   const mobileView = innerWidth <= 640;
 
-  const breadcrumbObj = {
-    ["/upyog-ui/employee/pt/inbox"]: "ES_TITLE_INBOX",
-    ["/upyog-ui/employee/pt/new-application"]: "ES_TITLE_NEW_PROPERTY_APPLICATION",
-    ["/upyog-ui/employee/pt/search"]: "ES_COMMON_SEARCH",
-    ["/upyog-ui/employee/pt/application-search"]: "ES_COMMON_APPLICATION_SEARCH",
+  const getBreadcrumbLabel = () => {
+    const pathname = location.pathname;
+
+    if (pathname.includes("/commonpt/new-application")) return "PT_CREATE_PROPERTY";
+    else if (pathname.includes("/commonpt/search")) return "SEARCH_PROPERTY";
+    else if (pathname.includes("/view-property")) return "PT_PROPERTY_INFORMATION";
+    else if (pathname.includes("/edit-property")) return "PT_UPDATE_PROPERTY_BUTTON";
+
+    return "ES_COMMON_INBOX";
   };
 
-  const getBreadCrumb = () => {
-    if (location.pathname.includes("/commonpt/search")) return t("SEARCH_PROPERTY");
-    else if (location.pathname.includes("/view-property")) return t("PT_PROPERTY_INFORMATION");
-    else return t("PT_NEW_PROPERTY");
-  };
-  const getRedirectBreadCrumb = (redirectUrl) => {
-    // switch(redirectUrl) {
-    //   case !!redirectUrl.includes("employee/tl/new-application"):
-    //     return t("ES_TITLE_NEW_TRADE_LICESE_APPLICATION")
-    //   case !!redirectUrl.includes("employee/ws/new-application"):
-    //     return t("ES_NEW_CONNECTION")
-    //   case !!(!redirectUrl.includes("employee/tl/new-application")):
-    //     return t("WF_EMPLOYEE_NEWTL_RENEWAL_SUBMIT_BUTTON")
-    //   default:
-    //     return null
-    //}
-    if (redirectUrl.includes("employee/tl/new-application")) return t("ES_TITLE_NEW_TRADE_LICESE_APPLICATION");
-    else if (redirectUrl.includes("employee/ws/new-application")) return t("ES_COMMON_WS_NEW_CONNECTION");
-    else if (redirectUrl.includes("employee/ws/modify-application")) return t("WS_WATER_AND_SEWERAGE_MODIFY_CONNECTION_LABEL");
-    else return t("WF_EMPLOYEE_NEWTL_RENEWAL_SUBMIT_BUTTON");
-  };
-  const search = useLocation().search;
-
-  const redirectUrl = new URLSearchParams(search).get("redirectToUrl");
-  const fromScreen = new URLSearchParams(search).get("from") || "";
-
-  const crumbs = [
-    {
-      path: "/upyog-ui/employee",
-      content: t("ES_COMMON_HOME"),
-      show: true,
-    },
-    {
-      path: { pathname: urlpropertyId ? `${redirectUrl}?propertyId=${urlpropertyId}&tenantId=${urltenantId}` : redirectUrl, state: { ...location.state } },
-      content: redirectUrl ? getRedirectBreadCrumb(redirectUrl) : (fromScreen && t(fromScreen)) || "NONE",
-      show: (redirectUrl || fromScreen) && true,
-      isBack: fromScreen && true,
-      isredirected: true,
-    },
-    {
-      path: "/upyog-ui/employee/dss/drilldown",
-      content: getBreadCrumb(),
-      show: true,
-    },
-  ];
-
-  const locationCheck = window.location.href.includes("/employee/commonpt/new-application");
+  const breadcrumbs = [{ icon: HomeIcon, path: "/digit-ui/employee" }, { label: t(getBreadcrumbLabel()) }];
 
   return (
-    <Switch>
-      <React.Fragment>
-        <div className="ground-container">
-          {/* <p className="breadcrumb" style={{ marginLeft: mobileView ? "2vw" : "12px" }}>
-            <Link to="/upyog-ui/employee" style={{ cursor: "pointer", color: "#666" }}>
-              {t("ES_COMMON_HOME")}
-            </Link>{" "}
-            / <span>{getBreadCrumb()}</span>
-          </p> */}
-          <div style={locationCheck ? { marginLeft: "12px" } : {}}>
-            <BreadCrumb crumbs={crumbs} />
+    <AppContainer>
+      <div className="ground-container employee-app-container form-container">
+        <ModuleHeader
+          leftContent={
+            <React.Fragment>
+              <ArrowLeft className="icon" />
+              {t("CS_COMMON_BACK")}
+            </React.Fragment>
+          }
+          onLeftClick={() => navigate(-1)}
+          breadcrumbs={breadcrumbs}
+        />
+
+        <div className="employee-form">
+          <div className="employee-form-content">
+            <Routes>
+              <Route index element={<CommonPTLinks matchPath={path} userType={userType} />} />
+
+              <Route
+                path="new-application/*"
+                element={
+                  <LayoutWrapper layoutClass="action">
+                    <NewApplication />
+                  </LayoutWrapper>
+                }
+              />
+
+              <Route path="search" element={<Search />} />
+
+              <Route path="view-property" element={<ViewProperty />} />
+
+              <Route path="edit-property/:propertyId/*" element={<EditProperty />} />
+            </Routes>
           </div>
-          <PrivateRoute exact path={`${path}/`} component={() => <CommonPTLinks matchPath={path} userType={userType} />} />
-          <PrivateRoute path={`${path}/new-application`} component={() => <NewApplication parentUrl={url} />} />
-          <PrivateRoute path={`${path}/search`} component={() => <Search />} />
-          <PrivateRoute path={`${path}/view-property`} component={() => <ViewProperty />} />
         </div>
-      </React.Fragment>
-    </Switch>
+      </div>
+    </AppContainer>
   );
 };
 

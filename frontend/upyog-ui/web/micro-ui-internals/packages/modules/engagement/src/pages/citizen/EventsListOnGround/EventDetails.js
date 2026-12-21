@@ -1,12 +1,12 @@
-import { Clock, Header, Loader, MapMarker, OnGroundEventCard } from "@egovernments/digit-ui-react-components";
+import { Clock, Header, Loader, MapMarker, OnGroundEventCard } from "@djb25/digit-ui-react-components";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Redirect, useHistory, useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 
 const EventDetails = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const { id: EventId } = useParams();
 
   const tenantId = Digit.ULBService.getCitizenCurrentTenant();
@@ -16,7 +16,8 @@ const EventDetails = () => {
   if (!Digit.UserService?.getUser()?.access_token) {
     localStorage.clear();
     sessionStorage.clear();
-    return <Redirect to={{ pathname: `/upyog-ui/citizen/login`, state: { from: location.pathname + location.search } }} />;
+    navigate("/upyog-ui/citizen/login", { state: { from: location.pathname + location.search }, replace: true });
+    return null;
   }
 
   function onGroundEventCardPropsForEventDetails(DataParamsInEvent) {
@@ -24,10 +25,10 @@ const EventDetails = () => {
     return { eventCategory: t(eventCategory), showEventCatergory: true, name, onGroundEventDate, onGroundEventMonth, onGroundEventTimeRange };
   }
 
-  const FilteredEventForThisPage = useMemo(() => (!EventsDataLoading ? EventsData?.filter((i) => i.id === EventId)[0] : null), [
-    EventsDataLoading,
-    EventsData,
-  ]);
+  const FilteredEventForThisPage = useMemo(
+    () => (!EventsDataLoading ? EventsData?.filter((i) => i.id === EventId)[0] : null),
+    [EventsDataLoading, EventsData],
+  );
 
   if (EventsDataLoading) return <Loader />;
   return (

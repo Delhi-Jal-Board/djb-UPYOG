@@ -1,54 +1,35 @@
 import React, { useEffect, useState } from "react";
-import {
-  CardLabel,
-  LabelFieldPair,
-  Dropdown,
-  UploadFile,
-  Toast,
-  Loader,
-} from "@nudmcdgnpm/digit-ui-react-components";
+import { CardLabel, LabelFieldPair, Dropdown, UploadFile, Toast, Loader } from "@djb25/digit-ui-react-components";
 import { useParams } from "react-router-dom";
-
-
 import { useLocation } from "react-router-dom";
+
 const AssetDocuments = ({ t, config, onSelect, userType, formData, setError: setFormError, clearErrors: clearFormErrors, formState }) => {
   const stateId = Digit.ULBService.getStateId();
   const [documents, setDocuments] = useState(formData?.documents?.documents || []);
   const [error, setError] = useState(null);
-
   let action = "create";
-  const { id:applicationNo } = useParams();
+  const { id: applicationNo } = useParams();
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const { data: applicationDetails } = Digit.Hooks.asset.useAssetApplicationDetail(t,tenantId, applicationNo);
-  let comingDataFromAPI = applicationDetails?.applicationData?.applicationData?.documents
-
-
-
+  const { data: applicationDetails } = Digit.Hooks.asset.useAssetApplicationDetail(t, tenantId, applicationNo);
+  let comingDataFromAPI = applicationDetails?.applicationData?.applicationData?.documents;
   const { pathname } = useLocation();
-  
-
-  const { isLoading, data } = Digit.Hooks.asset.useAssetDocumentsMDMS(stateId, "ASSET", "Documents");   
-
-
-  const AssetsDocument = data?.ASSET?.Documents.map(document => ({
-  ...document,
-  hasDropdown: true
-}));
-
-
+  const { isLoading, data } = Digit.Hooks.asset.useAssetDocumentsMDMS(stateId, "ASSET", "Documents");
+  const AssetsDocument = data?.ASSET?.Documents.map((document) => ({
+    ...document,
+    hasDropdown: true,
+  }));
   const goNext = () => {
-    onSelect(config.key, { documents, AssetsDocumentLength: AssetsDocument?.length });
+    onSelect(config.key, {
+      documents,
+      AssetsDocumentLength: AssetsDocument?.length,
+    });
   };
-
-  
   useEffect(() => {
     goNext();
   }, [documents]);
-
   if (isLoading) {
     return <Loader />;
   }
-
   return (
     <div>
       {AssetsDocument?.map((document, index) => {
@@ -70,15 +51,12 @@ const AssetDocuments = ({ t, config, onSelect, userType, formData, setError: set
             config={config}
             formState={formState}
           />
-          
         );
-       
       })}
       {error && <Toast label={error} onClose={() => setError(null)} error />}
     </div>
   );
 };
-
 function AssetSelectDocument({
   t,
   document: doc,
@@ -90,43 +68,39 @@ function AssetSelectDocument({
   config,
   formState,
   comingDataFromAPI,
-  id
+  id,
 }) {
   const filteredDocument = documents?.filter((item) => item?.documentType?.includes(doc?.code))[0];
-
-  
   const [selectedDocument, setSelectedDocument] = useState(
     filteredDocument
-      ? { ...filteredDocument, active: filteredDocument?.status === "ACTIVE", code: filteredDocument?.documentType }
+      ? {
+          ...filteredDocument,
+          active: filteredDocument?.status === "ACTIVE",
+          code: filteredDocument?.documentType,
+        }
       : doc?.dropdownData?.length === 1
-      ? doc?.dropdownData[0]
-      : {}
+        ? doc?.dropdownData[0]
+        : {},
   );
-
- 
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(() => filteredDocument?.fileStoreId || null);
-
   const handleAssetSelectDocument = (value) => setSelectedDocument(value);
-  
-
   function selectfile(e) {
     setFile(e.target.files[0]);
   }
   const { dropdownData } = doc;
- 
   var dropDownData = dropdownData;
   const [isHidden, setHidden] = useState(false);
-
   const addError = () => {
     let type = formState.errors?.[config.key]?.type;
     if (!Array.isArray(type)) type = [];
     if (!type.includes(doc.code)) {
       type.push(doc.code);
-      setFormError(config.key, { type });
+      setFormError(config.key, {
+        type,
+      });
     }
   };
-
   const removeError = () => {
     let type = formState.errors?.[config.key]?.type;
     if (!Array.isArray(type)) type = [];
@@ -135,20 +109,19 @@ function AssetSelectDocument({
       if (!type.length) {
         clearFormErrors(config.key);
       } else {
-        setFormError(config.key, { type });
+        setFormError(config.key, {
+          type,
+        });
       }
     }
   };
-
   useEffect(() => {
     if (selectedDocument?.code) {
       setDocuments((prev) => {
         const filteredDocumentsByDocumentType = prev?.filter((item) => item?.documentType !== selectedDocument?.code);
-
         if (uploadedFile?.length === 0 || uploadedFile === null) {
           return filteredDocumentsByDocumentType;
         }
-
         const filteredDocumentsByFileStoreId = filteredDocumentsByDocumentType?.filter((item) => item?.fileStoreId !== uploadedFile);
         return [
           ...filteredDocumentsByFileStoreId,
@@ -170,9 +143,6 @@ function AssetSelectDocument({
       removeError();
     }
   }, [uploadedFile, selectedDocument, isHidden]);
-
- 
-
   useEffect(() => {
     (async () => {
       setError(null);
@@ -195,15 +165,11 @@ function AssetSelectDocument({
       }
     })();
   }, [file]);
-
   useEffect(() => {
     if (isHidden) setUploadedFile(null);
   }, [isHidden]);
-
-
-
   return (
-    <div style={{ marginBottom: "24px" }}>
+    <div className="asset-documents-mb-md">
       {doc?.hasDropdown ? (
         <LabelFieldPair>
           <CardLabel className="card-label-smaller">{t(doc?.code.replaceAll(".", "_")) + "  *"}</CardLabel>
@@ -214,7 +180,7 @@ function AssetSelectDocument({
             select={handleAssetSelectDocument}
             optionKey="i18nKey"
             t={t}
-          /> */}
+           /> */}
         </LabelFieldPair>
       ) : null}
       <LabelFieldPair>
@@ -228,9 +194,13 @@ function AssetSelectDocument({
             }}
             id={id}
             message={uploadedFile ? `1 ${t(`CS_ACTION_FILEUPLOADED`)}` : t(`CS_ACTION_NO_FILEUPLOADED`)}
-            textStyles={{ width: "100%" }}
-            inputStyles={{ width: "280px" }}
-            accept=".pdf, .jpeg, .jpg, .png"   //  to accept document of all kind
+            textStyles={{
+              width: "100%",
+            }}
+            inputStyles={{
+              width: "280px",
+            }}
+            accept=".pdf, .jpeg, .jpg, .png" //  to accept document of all kind
             buttonType="button"
             error={!uploadedFile}
           />
@@ -239,5 +209,4 @@ function AssetSelectDocument({
     </div>
   );
 }
-
 export default AssetDocuments;

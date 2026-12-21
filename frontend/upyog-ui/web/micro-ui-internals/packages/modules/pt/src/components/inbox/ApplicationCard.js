@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@egovernments/digit-ui-react-components";
-import { FilterAction } from "@egovernments/digit-ui-react-components";
+import { Card, DetailsCard, Loader, PopUp, SearchAction, FilterAction } from "@djb25/digit-ui-react-components";
 import SearchApplication from "./search";
 import SortBy from "./SortBy";
 
@@ -26,34 +25,29 @@ export const ApplicationCard = ({
   const [popup, setPopup] = useState(isSearch ? true : false);
   const [_sortparams, setSortParams] = useState(sortParams);
   const [FilterComp] = useState(() => Digit.ComponentRegistryService?.getComponent(filterComponent));
-
   const onSearchFilter = (params) => {
     onFilterChange(params);
     setPopup(false);
   };
-
   useEffect(() => {
     if (type) setPopup(true);
   }, [type]);
-
   const handlePopupClose = () => {
     setPopup(false);
     setType("");
     setSortParams(sortParams);
   };
-
   if (isLoading) {
     return <Loader />;
   }
-
   let result;
   if (!data || data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="pt-application-card-card-mt-md">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="pt-application-card-card-center-text">
               {text}
             </p>
           ))}
@@ -62,7 +56,6 @@ export const ApplicationCard = ({
   } else if (data && data?.length > 0) {
     result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/upyog-ui/employee/pt/"} />;
   }
-
   return (
     <React.Fragment>
       <div className="searchBox">
@@ -101,9 +94,7 @@ export const ApplicationCard = ({
             </div>
           )}
           {type === "SORT" && (
-            <div className="popup-module">
-              {<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}
-            </div>
+            <div className="popup-module">{<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}</div>
           )}
           {type === "SEARCH" && (
             <div className="popup-module">
