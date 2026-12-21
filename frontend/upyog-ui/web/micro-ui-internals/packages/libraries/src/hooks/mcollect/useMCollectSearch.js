@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const useMCollectSearch = ({ tenantId, filters, isMcollectAppChanged }, config = {}) => {
   if (filters.status && filters.status.length > 0) {
@@ -15,10 +15,10 @@ const useMCollectSearch = ({ tenantId, filters, isMcollectAppChanged }, config =
 
   const client = useQueryClient();
   const args = tenantId ? { tenantId, filters } : { filters };
-  const { isLoading, error, data } = useQuery(
-    ["mCollectSearchList", tenantId, filters, isMcollectAppChanged],
-    () => Digit.MCollectService.search(args),
-    config
+  const { isLoading, error, data } = useQuery({ queryKey:
+    ["mCollectSearchList", tenantId, filters, isMcollectAppChanged], queryFn:
+    () => Digit.MCollectService.search(args), ...
+    config }
   );
   return { isLoading, error, data, revalidate: () => client.invalidateQueries(["propertySearchList", tenantId, filters]) };
 };

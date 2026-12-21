@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { TickMark } from "@nudmcdgnpm/digit-ui-react-components";
+import { TickMark } from "@djb25/digit-ui-react-components";
 
 let actions = [];
 
@@ -10,7 +10,7 @@ const getAction = (flow) => {
       actions = [];
       break;
     default:
-      actions = ["ADS_APPLICANT_DETAILS","ADS_ADDRESS_DETAILS","ADS_UPLOAD_DOCUMENTS","ADS_SUMMARY"];
+      actions = ["ADS_APPLICANT_DETAILS", "ADS_ADDRESS_DETAILS", "ADS_UPLOAD_DOCUMENTS", "ADS_SUMMARY"];
   }
 };
 /*

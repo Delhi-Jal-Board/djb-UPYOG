@@ -1,4 +1,4 @@
-import { CardLabel, CitizenInfoLabel, FormStep, Loader, TextInput } from "@egovernments/digit-ui-react-components";
+import { CardLabel, CitizenInfoLabel, FormStep, Loader, TextInput } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 import Timeline from "../components/TLTimeline";
 import { currentFinancialYear } from "../utils";
@@ -11,17 +11,14 @@ const SelectTradeName = ({ t, config, onSelect, value, userType, formData }) => 
   const stateId = Digit.ULBService.getStateId();
   const isEdit = window.location.href.includes("/edit-application/") || window.location.href.includes("renew-trade");
   const { isLoading, data: fydata = {} } = Digit.Hooks.tl.useTradeLicenseMDMS(stateId, "egf-master", "FinancialYear");
-
-  let mdmsFinancialYear = fydata["egf-master"] ? fydata["egf-master"].FinancialYear.filter(y => y.module === "TL") : [];
+  let mdmsFinancialYear = fydata["egf-master"] ? fydata["egf-master"].FinancialYear.filter((y) => y.module === "TL") : [];
   let FY = mdmsFinancialYear && mdmsFinancialYear.length > 0 && mdmsFinancialYear.sort((x, y) => y.endingDate - x.endingDate)[0]?.code;
   function setSelectTradeName(e) {
     setTradeName(e.target.value);
   }
-
   useEffect(() => {
     localStorage.setItem("TLAppSubmitEnabled", "true");
   }, []);
-
   const goNext = () => {
     // const getCurrentFinancialYear = () => {
     //   var today = new Date();
@@ -40,23 +37,21 @@ const SelectTradeName = ({ t, config, onSelect, value, userType, formData }) => 
     // sessionStorage.setItem("CurrentFinancialYear", FY);
     // sessionStorage.setItem("CurrentFinancialYear", getCurrentFinancialYear());
     sessionStorage.setItem("CurrentFinancialYear", currentFinancialYear());
-    onSelect(config.key, { TradeName });
+    onSelect(config.key, {
+      TradeName,
+    });
   };
   if (isLoading) {
-    return <Loader></Loader>
+    return <Loader></Loader>;
   }
-
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? <Timeline /> : null}
-      <FormStep
-        config={config}
-        onSelect={goNext}
-        onSkip={onSkip}
-        t={t}
-        isDisabled={!TradeName}
-      >
-        <CardLabel>{`${t("TL_LOCALIZATION_TRADE_NAME")}`}</CardLabel>
+      <FormStep config={config} onSelect={goNext} onSkip={onSkip} t={t} isDisabled={!TradeName}>
+        <CardLabel>
+          {`${t("TL_LOCALIZATION_TRADE_NAME")}`}
+          <span className="tl-select-trade-name-link-red">*</span>
+        </CardLabel>
         <TextInput
           t={t}
           isMandatory={false}
@@ -66,12 +61,15 @@ const SelectTradeName = ({ t, config, onSelect, value, userType, formData }) => 
           value={TradeName}
           onChange={setSelectTradeName}
           disable={isEdit}
-          {...(validation = { pattern: "^[a-zA-Z-0-9_@/#&+-.`' ]*$", isRequired: true, title: t("TL_INVALID_TRADE_NAME") })}
+          {...(validation = {
+            pattern: ".*",
+            isRequired: true,
+            title: t("TL_INVALID_TRADE_NAME"),
+          })}
         />
       </FormStep>
       {<CitizenInfoLabel info={t("CS_FILE_APPLICATION_INFO_LABEL")} text={t("TL_LICENSE_ISSUE_YEAR_INFO_MSG") + FY} />}
     </React.Fragment>
   );
 };
-
 export default SelectTradeName;

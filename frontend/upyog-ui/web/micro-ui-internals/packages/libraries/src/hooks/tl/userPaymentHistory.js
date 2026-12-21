@@ -1,8 +1,8 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { PaymentService } from "../../services/elements/Payment";
 
 const useTLPaymentHistory = (tenantId, id, config = {}) => {
-  return useQuery(["PAYMENT_HISTORY", id], () => PaymentService.getReciept(tenantId, "", { consumerCodes: id }), { ...config });
+  return useQuery({ queryKey: ["PAYMENT_HISTORY", id], queryFn: () => PaymentService.getReciept(tenantId, "TL", { consumerCodes: id }), ...config });
 };
 
 export default useTLPaymentHistory;

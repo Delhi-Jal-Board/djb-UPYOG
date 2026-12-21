@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@egovernments/digit-ui-react-components";
-import { FilterAction } from "@egovernments/digit-ui-react-components";
+import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@djb25/digit-ui-react-components";
+import { FilterAction } from "@djb25/digit-ui-react-components";
 import Filter from "./Filter";
 import SearchApplication from "./search";
 import SortBy from "./SortBy";
@@ -33,17 +33,17 @@ export const ApplicationCard = ({
   const { data: roleStatuses, isFetched: isRoleStatusFetched } = Digit.Hooks.fsm.useMDMS(state, "DIGIT-UI", "RoleStatusMapping");
 
   const userInfo = Digit.UserService.getUser();
-  const userRoles = userInfo.info.roles.map((roleData) => roleData.code);
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code || roleData) || [];
 
-  const userRoleDetails = roleStatuses?.filter((roleDetails) => userRoles.filter((role) => role === roleDetails.userRole)[0]);
+  const userRoleDetails = roleStatuses?.filter((roleDetails) => userRoles?.filter((role) => role === roleDetails.userRole)?.[0]);
 
   const mergedRoleDetails = userRoleDetails?.reduce(
     (merged, details) => ({
       fixed: details?.fixed && merged?.fixed,
-      statuses: [...merged?.statuses, ...details?.statuses].filter((item, pos, self) => self.indexOf(item) == pos),
+      statuses: [...(merged?.statuses || []), ...(details?.statuses || [])].filter((item, pos, self) => self.indexOf(item) == pos),
       zeroCheck: details?.zeroCheck || merged?.zeroCheck,
     }),
-    { statuses: [] }
+    { statuses: [] },
   );
 
   const selectParams = (param) => {
@@ -102,7 +102,7 @@ export const ApplicationCard = ({
       <DetailsCard
         data={data}
         serviceRequestIdKey={serviceRequestIdKey}
-        linkPrefix={linkPrefix ? linkPrefix : DSO ? "/upyog-ui/employee/fsm/application-details/" : "/upyog-ui/employee/fsm/"}
+        linkPrefix={linkPrefix ? linkPrefix : DSO ? "/digit-ui/employee/fsm/application-details/" : "/digit-ui/employee/fsm/"}
       />
     );
   }
@@ -119,7 +119,7 @@ export const ApplicationCard = ({
             }}
           />
         )}
-        {!isSearch && onFilterChange && ((!DSO && !isFstpOperator && searchParams) || (mergedRoleDetails?.statuses?.length > 0)) && (
+        {!isSearch && onFilterChange && ((!DSO && !isFstpOperator && searchParams) || mergedRoleDetails?.statuses?.length > 0) && (
           <FilterAction
             text="FILTER"
             handleActionClick={() => {
@@ -128,13 +128,15 @@ export const ApplicationCard = ({
             }}
           />
         )}
-        {!isSearch && <FilterAction
-          text="SORT"
-          handleActionClick={() => {
-            setType("SORT");
-            setPopup(true);
-          }}
-        />}
+        {!isSearch && (
+          <FilterAction
+            text="SORT"
+            handleActionClick={() => {
+              setType("SORT");
+              setPopup(true);
+            }}
+          />
+        )}
       </div>
       {result}
       {popup && (
@@ -155,9 +157,7 @@ export const ApplicationCard = ({
             </div>
           )}
           {type === "SORT" && (
-            <div className="popup-module">
-              {<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}
-            </div>
+            <div className="popup-module">{<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}</div>
           )}
           {type === "SEARCH" && (
             <div className="popup-module">

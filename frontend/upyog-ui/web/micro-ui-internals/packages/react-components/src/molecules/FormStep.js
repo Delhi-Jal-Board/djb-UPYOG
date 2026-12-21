@@ -6,6 +6,7 @@ import CardLabel from "../atoms/CardLabel";
 import CardLabelError from "../atoms/CardLabelError";
 import TextInput from "../atoms/TextInput";
 import InputCard from "./InputCard";
+import CollapsibleCardPage from "../hoc/CollapsibleCardPage";
 
 const FormStep = ({
   t,
@@ -24,11 +25,16 @@ const FormStep = ({
   isMultipleAllow = false,
   showErrorBelowChildren = false,
   childrenAtTheBottom = true,
-  textInputStyle
+  textInputStyle,
+  className,
+  isCollapsible = true,
+  defaultOpen = true,
+  formClassName,
 }) => {
-  const { register, watch, errors, handleSubmit } = useForm({
+  const { register, handleSubmit, formState } = useForm({
     defaultValues: _defaultValues,
   });
+  const errors = formState?.errors || {};
 
   const goNext = (data) => {
     onSelect(data);
@@ -38,9 +44,10 @@ const FormStep = ({
 
   const inputs = config.inputs?.map((input, index) => {
     if (input.type === "text") {
+      const registration = register(input.name, input.validation);
       return (
         <React.Fragment key={index}>
-          <CardLabel>{t(input.label)} {input.labelChildren && input.labelChildren}</CardLabel>
+          <CardLabel>{t(input.label)}</CardLabel>
           {errors[input.name] && <CardLabelError>{t(input.error)}</CardLabelError>}
           <div className="field-container" style={{ justifyContent: "left" }}>
             {componentInFront ? <span className="citizen-card-input citizen-card-input--front">{componentInFront}</span> : null}
@@ -53,7 +60,8 @@ const FormStep = ({
               maxlength={input.validation.maxlength}
               pattern={input.validation?.pattern}
               title={input.validation?.title}
-              inputRef={register(input.validation)}
+              placeholder={input.placeholder}
+              inputRef={registration.ref}
               isMandatory={errors[input.name]}
               disable={input.disable ? input.disable : false}
               textInputStyle={textInputStyle}
@@ -62,31 +70,86 @@ const FormStep = ({
         </React.Fragment>
       );
     }
-    if (input.type === "textarea")
+    if (input.type === "textarea") {
+      const registration = register(input.name, input.validation);
       return (
         <React.Fragment key={index}>
           <CardLabel>{t(input.label)}</CardLabel>
-          <TextArea key={index} name={input.name} value={value} onChange={onChange} inputRef={register(input.validation)} maxLength="1024"></TextArea>
+          <TextArea key={index} name={input.name} value={value} onChange={onChange} inputRef={registration.ref} maxLength="1024"></TextArea>
         </React.Fragment>
       );
+    }
+    if (input.type === "date") {
+      const registration = register(input.name, input.validation);
+      return (
+        <React.Fragment key={index}>
+          <CardLabel>
+            {t(input.label)} {input.labelChildren && input.labelChildren}
+          </CardLabel>
+          {errors[input.name] && <CardLabelError>{t(input.error)}</CardLabelError>}
+          <div className="field-container" style={{ justifyContent: "left" }}>
+            <TextInput
+              key={index}
+              name={input.name}
+              value={value}
+              onChange={onChange}
+              pattern={input.validation?.pattern}
+              title={input.validation?.title}
+              inputRef={registration.ref}
+              isMandatory={errors[input.name]}
+              disable={input.disable ? input.disable : false}
+              textInputStyle={textInputStyle}
+              type={input.type}
+            />
+          </div>
+        </React.Fragment>
+      );
+    }
+    return null;
   });
 
+  const _isCollapsible = config.isCollapsible !== undefined ? config.isCollapsible : isCollapsible;
+  const _defaultOpen = config.defaultOpen !== undefined ? config.defaultOpen : defaultOpen;
+
   return (
-    <form onSubmit={handleSubmit(goNext)}>
-      <InputCard
-        {...{ isDisable: isDisable, isMultipleAllow: isMultipleAllow }}
-        {...config}
-        cardStyle={cardStyle}
-        submit
-        {...{ onSkip: onSkip, onAdd: onAdd }}
-        t={t}
-      >
-        {!childrenAtTheBottom && children}
-        {inputs}
-        {forcedError && !showErrorBelowChildren && <CardLabelError>{t(forcedError)}</CardLabelError>}
-        {childrenAtTheBottom && children}
-        {forcedError && showErrorBelowChildren && <CardLabelError>{t(forcedError)}</CardLabelError>}
-      </InputCard>
+    <form className={`${formClassName} no-scrollbar`} style={{ flex: "1" }} onSubmit={handleSubmit(goNext)}>
+      {_isCollapsible ? (
+        <CollapsibleCardPage title={t(config?.texts?.header)} defaultOpen={_defaultOpen}>
+          <InputCard
+            {...{ isDisable: isDisable, isMultipleAllow: isMultipleAllow }}
+            {...config}
+            texts={{ ...config.texts, header: null }}
+            cardStyle={cardStyle}
+            submit
+            {...{ onSkip: onSkip, onAdd: onAdd }}
+            t={t}
+            className={className || ""}
+            noGrid={config.noGrid || false}
+          >
+            {!childrenAtTheBottom && children}
+            {inputs}
+            {forcedError && !showErrorBelowChildren && <CardLabelError>{t(forcedError)}</CardLabelError>}
+            {childrenAtTheBottom && children}
+            {forcedError && showErrorBelowChildren && <CardLabelError>{t(forcedError)}</CardLabelError>}
+          </InputCard>
+        </CollapsibleCardPage>
+      ) : (
+        <InputCard
+          {...{ isDisable: isDisable, isMultipleAllow: isMultipleAllow }}
+          {...config}
+          cardStyle={cardStyle}
+          submit
+          {...{ onSkip: onSkip, onAdd: onAdd }}
+          t={t}
+          className={className || ""}
+        >
+          {!childrenAtTheBottom && children}
+          {inputs}
+          {forcedError && !showErrorBelowChildren && <CardLabelError>{t(forcedError)}</CardLabelError>}
+          {childrenAtTheBottom && children}
+          {forcedError && showErrorBelowChildren && <CardLabelError>{t(forcedError)}</CardLabelError>}
+        </InputCard>
+      )}
     </form>
   );
 };

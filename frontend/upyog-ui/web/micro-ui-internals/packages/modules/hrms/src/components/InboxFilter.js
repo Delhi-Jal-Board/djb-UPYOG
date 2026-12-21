@@ -1,4 +1,4 @@
-import { ActionBar, ApplyFilterBar, CloseSvg, Dropdown, RadioButtons, RemoveableTag, SubmitBar } from "@egovernments/digit-ui-react-components";
+import { ActionBar, ApplyFilterBar, CloseSvg, Dropdown, RadioButtons, RemoveableTag, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCityThatUserhasAccess } from "./Utils";
@@ -33,14 +33,16 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
   const [tenantId, settenantId] = useState(() => {
     return tenantIds.filter(
       (ele) =>
-        ele.code == (searchParams?.tenantId != undefined ? { code: searchParams?.tenantId } : { code: Digit.ULBService.getCurrentTenantId() })?.code
+        ele.code == (searchParams?.tenantId != undefined ? { code: searchParams?.tenantId } : { code: Digit.ULBService.getCurrentTenantId() })?.code,
     )[0];
   });
-  const { isLoading, isError, errors, data: data, ...rest } = Digit.Hooks.hrms.useHrmsMDMS(
-    tenantId ? tenantId.code : searchParams?.tenantId,
-    "egov-hrms",
-    "HRMSRolesandDesignation"
-  );
+  const {
+    isLoading,
+    isError,
+    errors,
+    data: data,
+    ...rest
+  } = Digit.Hooks.hrms.useHrmsMDMS(tenantId ? tenantId.code : searchParams?.tenantId, "egov-hrms", "HRMSRolesandDesignation");
   const [departments, setDepartments] = useState(() => {
     return { departments: null };
   });
@@ -161,7 +163,13 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
             <div>
               <div className="filter-label">{t("HR_ULB_LABEL")}</div>
               <Dropdown
-                option={[...getCityThatUserhasAccess(tenantIds)?.sort((x, y) => x?.name?.localeCompare(y?.name)).map(city => { return { ...city, i18text: Digit.Utils.locale.getCityLocale(city.code) } })]}
+                option={[
+                  ...getCityThatUserhasAccess(tenantIds)
+                    ?.sort((x, y) => x?.name?.localeCompare(y?.name))
+                    .map((city) => {
+                      return { ...city, i18text: Digit.Utils.locale.getCityLocale(city.code) };
+                    }),
+                ]}
                 selected={tenantId}
                 select={settenantId}
                 optionKey={"i18text"}
@@ -171,7 +179,7 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
             <div>
               <div className="filter-label">{t("HR_COMMON_TABLE_COL_DEPT")}</div>
               <Dropdown
-                option={Digit.Utils.locale.convertToLocaleData(data?.MdmsRes?.["common-masters"]?.Department, 'COMMON_MASTERS_DEPARTMENT')}
+                option={Digit.Utils.locale.convertToLocaleData(data?.MdmsRes?.["common-masters"]?.Department, "COMMON_MASTERS_DEPARTMENT")}
                 selected={departments}
                 select={setDepartments}
                 optionKey={"i18text"}
@@ -182,12 +190,12 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
               <div>
                 {GetSelectOptions(
                   t("HR_COMMON_TABLE_COL_ROLE"),
-                  Digit.Utils.locale.convertToLocaleData(data?.MdmsRes["ACCESSCONTROL-ROLES"]?.roles, 'ACCESSCONTROL_ROLES_ROLES', t),
+                  Digit.Utils.locale.convertToLocaleData(data?.MdmsRes["ACCESSCONTROL-ROLES"]?.roles, "ACCESSCONTROL_ROLES_ROLES", t),
                   selectedRoles,
                   onSelectRoles,
                   "i18text",
                   onRemove,
-                  "role"
+                  "role",
                 )}
               </div>
             </div>
@@ -203,9 +211,11 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
                   { code: false, name: t("HR_DEACTIVATE_HEAD") },
                 ]}
               />
-              {props.type !== "mobile" && <div>
-                <SubmitBar onSubmit={() => onFilterChange(_searchParams)} label={t("HR_COMMON_APPLY")} />
-              </div>}
+              {props.type !== "mobile" && (
+                <div>
+                  <SubmitBar onSubmit={() => onFilterChange(_searchParams)} label={t("HR_COMMON_APPLY")} />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -218,8 +228,8 @@ const Filter = ({ searchParams, onFilterChange, onSearch, removeParam, ...props 
             buttonLink={t("ES_COMMON_FILTER")}
             onClear={clearAll}
             onSubmit={() => {
-              onFilterChange(_searchParams)
-              props?.onClose?.()
+              onFilterChange(_searchParams);
+              props?.onClose?.();
             }}
             style={{ flex: 1 }}
           />

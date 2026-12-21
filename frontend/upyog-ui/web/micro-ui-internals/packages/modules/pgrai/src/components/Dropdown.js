@@ -1,18 +1,19 @@
 import PropTypes from "prop-types";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown } from "../../../../react-components/src/atoms/svgindex";
+import { ArrowDown } from "@djb25/digit-ui-react-components";
 
-// dropdown component for selecting options with a text input field 
+// dropdown component for selecting options with a text input field
 // rest file is same as Dropdown.js in react-components, just made it for styling purpose
 const TextField = (props) => {
   const [value, setValue] = useState(props.selectedVal ? props.selectedVal : "");
 
   useEffect(() => {
     if (!props.keepNull)
-      if( props.selectedVal)
-        setValue(props.selectedVal)
-      else
-      { setValue(""); props.setFilter("") } 
+      if (props.selectedVal) setValue(props.selectedVal);
+      else {
+        setValue("");
+        props.setFilter("");
+      }
     else setValue("");
   }, [props.selectedVal, props.forceSet]);
 
@@ -59,7 +60,7 @@ const TextField = (props) => {
   return (
     <input
       ref={props.inputRef}
-      className={`employee-select-wrap--elipses ${props.disable && "disabled"}`}
+      className={`employee-select-wrap--elipses ${props.disable ? "disabled" : ""} pgrai-dropdown-input`}
       type="text"
       value={value}
       onChange={inputChange}
@@ -79,15 +80,7 @@ const TextField = (props) => {
       autoFocus={props.autoFocus}
       placeholder={props.placeholder}
       autoComplete={"off"}
-      style={{
-        ...props.style, 
-        zIndex: "auto",
-        borderRadius: "8px",
-        border: "none",
-        padding: "8px",
-        height: "40px",
-        width: "40%",
-      }}
+      style={props.style}
     />
   );
 };
@@ -160,20 +153,15 @@ const Dropdown = (props) => {
   // if (props?.option?.[0]?.label == "PropertyType") {
   //   filteredOption = props.option
   // }
-  if(props.isBPAREG && selectedOption)
-  {
+  if (props.isBPAREG && selectedOption) {
     let isSelectedSameAsOptions = props.option?.filter((ob) => ob?.code === selectedOption?.code)?.length > 0;
-    if(!isSelectedSameAsOptions) setSelectedOption(null)
+    if (!isSelectedSameAsOptions) setSelectedOption(null);
   }
 
   return (
     <div
-      className={`${user_type === "employee" ? "employee-select-wrap" : "select-wrap"} ${props?.className ? props?.className : ""}`}
-      style={{ 
-        ...props.style,
-        borderRadius: "8px",
-        width: "44%"
-      }}
+      className={`${user_type === "employee" ? "employee-select-wrap" : "select-wrap"} ${props?.className ? props?.className : ""} pgrai-dropdown-wrap`}
+      style={props.style}
     >
       {hasCustomSelector && (
         <div className={props.showArrow ? "cp flex-right column-gap-5" : "cp"} onClick={dropdownSwitch}>
@@ -184,14 +172,15 @@ const Dropdown = (props) => {
       {!hasCustomSelector && (
         <div
           className={`${dropdownStatus ? "select-active" : "select"} ${props.disable && "disabled"}`}
-          style={props.errorStyle ? 
-            { border: "1px solid red" } : 
-            { 
-              borderRadius: "8px",
-              border: "1px solid #ccc",
-              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
-              transition: "all 0.3s ease"
-            }
+          style={
+            props.errorStyle
+              ? { border: "1px solid red" }
+              : {
+                  borderRadius: "8px",
+                  border: "1px solid #ccc",
+                  boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
+                  transition: "all 0.3s ease",
+                }
           }
         >
           <TextField
@@ -208,8 +197,8 @@ const Dropdown = (props) => {
                     ? `${selectedOption} ${t("BPA_SELECTED_TEXT")}`
                     : props.t(props.optionKey ? selectedOption[props.optionKey] : selectedOption)
                   : props.optionKey
-                  ? selectedOption[props.optionKey]
-                  : selectedOption
+                    ? selectedOption[props.optionKey]
+                    : selectedOption
                 : null
             }
             filterVal={filterVal}
@@ -230,12 +219,8 @@ const Dropdown = (props) => {
         props.optionKey ? (
           <div
             id="jk-dropdown-unique"
-            className={`${hasCustomSelector ? "margin-top-10 display: table" : ""} options-card`}
-            style={{ 
-              ...props.optionCardStyles,
-              borderRadius: "8px",
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)"
-            }}
+            className={`${hasCustomSelector ? "margin-top-10 display: table" : ""} options-card pgrai-dropdown-options`}
+            style={props.optionCardStyles}
             ref={optionRef}
           >
             {filteredOption &&
@@ -255,26 +240,22 @@ const Dropdown = (props) => {
                     onClick={() => onSelect(option)}
                   >
                     {option.icon && <span className="icon"> {option.icon} </span>}
-                    {props.isPropertyAssess? <div>{props.t ? props.t(option[props.optionKey]) : option[props.optionKey]}</div>:
-                    <span> {props.t ? props.t(option[props.optionKey]) : option[props.optionKey]}</span>} 
+                    {props.isPropertyAssess ? (
+                      <div>{props.t ? props.t(option[props.optionKey]) : option[props.optionKey]}</div>
+                    ) : (
+                      <span> {props.t ? props.t(option[props.optionKey]) : option[props.optionKey]}</span>
+                    )}
                   </div>
                 );
               })}
             {filteredOption && filteredOption.length === 0 && (
-              <div className={`cp profile-dropdown--item display: flex `} key={"-1"} onClick={()=>{
-                
-              }}>
+              <div className={`cp profile-dropdown--item display: flex `} key={"-1"} onClick={() => {}}>
                 {<span> {props.t ? props.t("CMN_NOOPTION") : "CMN_NOOPTION"}</span>}
               </div>
             )}
           </div>
         ) : (
-          <div
-            className="options-card"
-            style={{ ...props.optionCardStyles, overflow: "scroll", maxHeight: "350px" }}
-            id="jk-dropdown-unique"
-            ref={optionRef}
-          >
+          <div className="options-card options-card--scrollable" style={props?.optionCardStyles} id="jk-dropdown-unique" ref={optionRef}>
             {props.option
               .filter((option) => option?.toUpperCase().indexOf(filterVal?.toUpperCase()) > -1)
               .map((option, index) => {

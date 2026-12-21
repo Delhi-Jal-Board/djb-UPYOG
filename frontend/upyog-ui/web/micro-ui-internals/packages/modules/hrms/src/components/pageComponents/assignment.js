@@ -1,23 +1,25 @@
-import { CardLabel, CheckBox, DatePicker, Dropdown, LabelFieldPair, Loader } from "@egovernments/digit-ui-react-components";
+import { CardLabel, CheckBox, CloseSvg, DatePicker, Dropdown, LabelFieldPair, Loader } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import cleanup from "../Utils/cleanup";
 import { convertEpochToDate } from "../Utils/index";
 
-const Assignments = ({ t, config, onSelect, userType, formData }) => {
+const Assignments = ({ t, config, onSelect, userType, formData, style }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { data: data = {}, isLoading } = Digit.Hooks.hrms.useHrmsMDMS(tenantId, "egov-hrms", "HRMSRolesandDesignation") || {};
   const [currentassignemtDate, setCurrentAssiginmentDate] = useState(null);
   const [assignments, setassignments] = useState(
-    formData?.Assignments || [
-      {
-        key: 1,
-        fromDate: undefined,
-        toDate: undefined,
-        isCurrentAssignment: false,
-        department: null,
-        designation: null,
-      },
-    ]
+    Array.isArray(formData?.Assignments)
+      ? formData.Assignments
+      : [
+          {
+            key: 1,
+            fromDate: undefined,
+            toDate: undefined,
+            isCurrentAssignment: false,
+            department: null,
+            designation: null,
+          },
+        ],
   );
   const reviseIndexKeys = () => {
     setassignments((prev) => prev.map((unit, index) => ({ ...unit, key: index })));
@@ -49,24 +51,24 @@ const Assignments = ({ t, config, onSelect, userType, formData }) => {
     var promises = assignments?.map((assignment) => {
       return assignment
         ? cleanup({
-          id: assignment?.id,
-          position: assignment?.position,
-          govtOrderNumber: assignment?.govtOrderNumber,
-          tenantid: assignment?.tenantid,
-          auditDetails: assignment?.auditDetails,
-          fromDate: assignment?.fromDate ? new Date(assignment?.fromDate).getTime() : undefined,
-          toDate: assignment?.toDate ? new Date(assignment?.toDate).getTime() : undefined,
-          isCurrentAssignment: assignment?.isCurrentAssignment,
-          department: assignment?.department?.code,
-          designation: assignment?.designation?.code,
-        })
+            id: assignment?.id,
+            position: assignment?.position,
+            govtOrderNumber: assignment?.govtOrderNumber,
+            tenantid: assignment?.tenantid,
+            auditDetails: assignment?.auditDetails,
+            fromDate: assignment?.fromDate ? new Date(assignment?.fromDate).getTime() : undefined,
+            toDate: assignment?.toDate ? new Date(assignment?.toDate).getTime() : undefined,
+            isCurrentAssignment: assignment?.isCurrentAssignment,
+            department: assignment?.department?.code,
+            designation: assignment?.designation?.code,
+          })
         : [];
     });
 
     Promise.all(promises).then(function (results) {
       onSelect(
         config.key,
-        results.filter((value) => Object.keys(value).length !== 0)
+        results.filter((value) => Object.keys(value).length !== 0),
       );
     });
 
@@ -97,7 +99,7 @@ const Assignments = ({ t, config, onSelect, userType, formData }) => {
     return <Loader />;
   }
   return (
-    <div>
+    <div className="juridictions-wrapper" style={style}>
       {assignments?.map((assignment, index) => (
         <Assignment
           t={t}
@@ -151,18 +153,18 @@ function Assignment({
 
   const onAssignmentChange = (value) => {
     setassignments((pre) =>
-      pre.map((item) => (item.key === assignment.key ? { ...item, isCurrentAssignment: value } : { ...item, isCurrentAssignment: false }))
+      pre.map((item) => (item.key === assignment.key ? { ...item, isCurrentAssignment: value } : { ...item, isCurrentAssignment: false })),
     );
     if (value) {
       setassignments((pre) =>
         pre.map((item) =>
           item.key === assignment.key
             ? {
-              ...item,
-              toDate: null,
-            }
-            : item
-        )
+                ...item,
+                toDate: null,
+              }
+            : item,
+        ),
       );
       assignments.map((ele) => {
         if (ele.key == assignment.key) {
@@ -181,23 +183,24 @@ function Assignment({
     assignments;
   };
   return (
-    <div key={index + 1} style={{ marginBottom: "16px" }}>
-      <div style={{ border: "1px solid #E3E3E3", padding: "16px", marginTop: "8px" }}>
-        <LabelFieldPair>
-          <div className="label-field-pair" style={{ width: "100%" }}>
-            <h2 className="card-label card-label-smaller" style={{ color: "#505A5F" }}>
-              {t("HR_ASSIGNMENT")} {index + 1}
-            </h2>
+    <div key={index + 1} style={{ border: "1px solid #E3E3E3", borderRadius: "6px" }}>
+      <div className="" style={{ display: "flex", justifyContent: "space-between", padding: "16px", alignItems: "center" }}>
+        <div className="label-field-pair" style={{ width: "100%" }}>
+          <h2 className="card-label card-label-smaller" style={{ color: "#505A5F" }}>
+            {t("HR_ASSIGNMENT")} {index + 1}
+          </h2>
+        </div>
+        {assignments.length > 1 ? (
+          <div onClick={() => handleRemoveUnit(assignment)} style={{ cursor: "pointer", textAlign: "right" }}>
+            <CloseSvg />
           </div>
-          {assignments.length > 1 && !assignment?.id && !assignment?.isCurrentAssignment ? (
-            <div onClick={() => handleRemoveUnit(assignment)} style={{ marginBottom: "16px", padding: "5px", cursor: "pointer", textAlign: "right" }}>
-              X
-            </div>
-          ) : null}
-        </LabelFieldPair>
-
+        ) : null}
+      </div>
+      <div className="juridiction-form">
         <LabelFieldPair>
-          <CardLabel className={assignment?.id ? "card-label-smaller disabled" : "card-label-smaller"}> {`${t("HR_ASMT_FROM_DATE_LABEL")} * `} </CardLabel>
+          <CardLabel className={assignment?.id ? "card-label-smaller disabled-label" : "card-label-smaller"}>
+            {`${t("HR_ASMT_FROM_DATE_LABEL")} * `}
+          </CardLabel>
           <div className="field">
             <DatePicker
               type="date"
@@ -215,7 +218,7 @@ function Assignment({
           </div>
         </LabelFieldPair>
         <LabelFieldPair>
-          <CardLabel className={assignment?.isCurrentAssignment ? "card-label-smaller disabled" : "card-label-smaller"}>
+          <CardLabel className={assignment?.isCurrentAssignment ? "card-label-smaller disabled-label" : "card-label-smaller"}>
             {t("HR_ASMT_TO_DATE_LABEL")}
             {assignment?.isCurrentAssignment ? "" : " * "}{" "}
           </CardLabel>
@@ -237,9 +240,6 @@ function Assignment({
         </LabelFieldPair>
 
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller" style={{ color: "white" }}>
-            .
-          </CardLabel>
           <div className="field">
             <CheckBox
               onChange={(e) => onAssignmentChange(e.target.checked)}
@@ -249,7 +249,7 @@ function Assignment({
           </div>
         </LabelFieldPair>
         <LabelFieldPair>
-          <CardLabel className={assignment?.id ? "card-label-smaller disabled" : "card-label-smaller"}> {`${t("HR_DEPT_LABEL")} * `}</CardLabel>
+          <CardLabel className={assignment?.id ? "card-label-smaller disabled-label" : "card-label-smaller"}> {`${t("HR_DEPT_LABEL")} * `}</CardLabel>
           <Dropdown
             className="form-field"
             selected={assignment?.department}
@@ -262,7 +262,7 @@ function Assignment({
         </LabelFieldPair>
 
         <LabelFieldPair>
-          <CardLabel className={assignment?.id ? "card-label-smaller disabled" : "card-label-smaller"}>{`${t("HR_DESG_LABEL")} * `}</CardLabel>
+          <CardLabel className={assignment?.id ? "card-label-smaller disabled-label" : "card-label-smaller"}>{`${t("HR_DESG_LABEL")} * `}</CardLabel>
           <Dropdown
             className="form-field"
             selected={assignment?.designation}

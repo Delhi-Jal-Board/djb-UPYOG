@@ -1,14 +1,15 @@
-import { CitizenHomeCard, PTIcon } from "@egovernments/digit-ui-react-components";
+import { CitizenHomeCard, PTIcon } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch } from "react-router-dom";
+import { useMatch } from "react-router-dom";
 
 import CitizenApp from "./pages/citizen";
 import EmployeeApp from "./pages/employee";
 
 import CPTPropertyAssemblyDetails from "./pages/components/PropertyAssemblyDetails";
-import CPTPropertyLocationDetails from "./pages/components/PropertyLocationDetails";
+import PropertyLocationDetails from "./pages/components/PropertyLocationDetails";
 import CPTPropertyOwnerDetails from "./pages/components/PropertyOwnerDetails";
+import PropertyWaterConnection from "./pages/components/PropertyWaterConnection";
 import CPTSearchProperty from "./pages/citizen/SearchProperty";
 import CPTPropertySearchForm from "./components/search/CPTPropertySearchForm";
 import CPTPropertySearchResults from "./components/search/CPTPropertySearchResults";
@@ -17,61 +18,50 @@ import CPTPropertyDetails from "./pages/pageComponents/PropertyDetails";
 import CPTPropertySearchNSummary from "./pages/pageComponents/PropertySearchNSummary";
 import CPTSearchResults from "./pages/citizen/SearchResults";
 import CPTCreateProperty from "./pages/pageComponents/createForm";
+import CPTPropertyPreview from "./pages/pageComponents/PropertyPreview";
 import CPTAcknowledgement from "./pages/pageComponents/PTAcknowledgement";
 import CommonPTCard from "./components/CommonPTCard";
+import CPTEditPropertyForm from "./pages/pageComponents/editForm";
 
-const componentsToRegister = {
-  CPTPropertySearchForm,
-  CPTPropertySearchResults,
-  CPTSearchProperty,
-  CPTPropertyAssemblyDetails,
-  CPTPropertyLocationDetails,
-  PropertyLocationDetails: CPTPropertyLocationDetails, // alias — WS module getComponent("PropertyLocationDetails")
-  CPTPropertyOwnerDetails,
-  CPTKnowYourProperty,
-  CPTPropertyDetails,
-  CPTPropertySearchNSummary,
-  CPTSearchResults,
-  CPTCreateProperty,
-  CPTAcknowledgement,
-};
+export const CommonPTModule = ({ userType, tenants }) => {
+  const match = useMatch("/digit-ui/:userType/commonpt/*");
 
-const addComponentsToRegistry = () => {
-  Object.entries(componentsToRegister).forEach(([key, value]) => {
-    Digit.ComponentRegistryService.setComponent(key, value);
-  });
-};
+  const path = match?.pathnameBase || `/digit-ui/${userType}/commonpt`;
+  const url = path;
 
-export const CommonPTModule = ({ stateCode, userType, tenants }) => {
-  const { path, url } = useRouteMatch();
-
-  const moduleCode = "PT";
+  const moduleCode = ["PT", "ws"];
   const language = Digit.StoreData.getCurrentLanguage();
-  const { isLoading, data: store } = Digit.Services.useStore({ stateCode, moduleCode, language });
+  const stateCode = Digit.ULBService.getStateId();
 
-  addComponentsToRegistry();
+  Digit.Services.useStore({ stateCode, moduleCode, language });
 
   Digit.SessionStorage.set("PT_TENANTS", tenants);
 
+  useEffect(() => {
+    if (userType === "employee") {
+      Digit.LocalizationService.getLocale({
+        modules: [`rainmaker-${Digit.ULBService.getCurrentTenantId()}`],
+        locale: Digit.StoreData.getCurrentLanguage(),
+        tenantId: Digit.ULBService.getCurrentTenantId(),
+      });
+    }
+  }, [userType]);
+
   if (userType === "employee") {
-    return <EmployeeApp path={path} url={url} userType={userType} />;
-  } else return <CitizenApp stateCode={stateCode} />;
+    return <EmployeeApp path={path} url={url} userType={userType} tenants={tenants} />;
+  } else {
+    return <CitizenApp />;
+  }
 };
 
 export const CommonPTLinks = ({ matchPath, userType }) => {
   const { t } = useTranslation();
-  const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("CPT_CREATE_PROPERTY", {});
-
-  useEffect(() => {
-    clearParams();
-  }, []);
 
   const links = [
     {
       link: `${matchPath}/property/citizen-search`,
       i18nKey: t("PT_SEARCH_AND_PAY"),
     },
-
     {
       link: `${matchPath}/property/new-application`,
       i18nKey: t("PT_CREATE_PROPERTY"),
@@ -81,19 +71,35 @@ export const CommonPTLinks = ({ matchPath, userType }) => {
   return <CitizenHomeCard header={t("ACTION_TEST_COMMON_PROPERTY_TAX")} links={links} Icon={() => <PTIcon className="fill-path-primary-main" />} />;
 };
 
-/* 
-  CommonPTCardTemp name should be updated without temp keyword to see a card in employee home screen
-  CommonPTLinksTemp name should be updated without temp keyword to see a card in citizen home screen
-*/
 export const CommonPTComponents = {
-  CommonPTCardTemp: CommonPTCard,
+  CommonPTCard,
   CommonPTModule,
-  CommonPTLinksTemp: CommonPTLinks,
-  ...componentsToRegister,
+  CommonPTLinks,
+};
+
+const componentsToRegister = {
+  CommonPTModule,
+  CommonPTCard,
+  CommonPTLinks,
+  CPTPropertySearchForm,
+  CPTPropertySearchResults,
+  CPTSearchProperty,
+  CPTPropertyAssemblyDetails,
+  PropertyLocationDetails,
+  CPTPropertyOwnerDetails,
+  PropertyWaterConnection,
+  CPTKnowYourProperty,
+  CPTPropertyDetails,
+  CPTPropertySearchNSummary,
+  CPTSearchResults,
+  CPTCreateProperty,
+  CPTPropertyPreview,
+  CPTAcknowledgement,
+  CPTEditPropertyForm,
 };
 
 export const initCommonPTComponents = () => {
-  Object.entries(CommonPTComponents).forEach(([key, value]) => {
+  Object.entries(componentsToRegister).forEach(([key, value]) => {
     Digit.ComponentRegistryService.setComponent(key, value);
   });
 };

@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useCallback, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search } from "../../services/molecules/FSM/Search";
 
 const useInbox = (tenantId, filters, filterFsmFn, workFlowConfig = {}) => {
@@ -30,15 +31,15 @@ const useInbox = (tenantId, filters, filterFsmFn, workFlowConfig = {}) => {
     if (sortOrder) {
       filtersObj.sortOrder = sortOrder;
     }
-    if (!total) return { limit, offset, sortBy, sortOrder, ...filtersObj };
-    else return { limit: 100000, offset: 0, sortBy, sortOrder, ...filtersObj };
+    if (!total) return { limit, offset, sortBy, sortOrder, ...filtersObj };else
+    return { limit: 100000, offset: 0, sortBy, sortOrder, ...filtersObj };
   };
 
   const workflowFilters = fetchFilters().assignee ? { assignee: uuid } : {};
-  const workFlowInstances = useQuery(
-    ["WORKFLOW", workflowFilters],
+  const workFlowInstances = useQuery({ queryKey:
+    ["WORKFLOW", workflowFilters], queryFn:
     () => Digit.WorkflowService.getAllApplication(tenantId, { ...workflowFilters, businesssService: "FSM" }),
-    { ...workFlowConfig, select: (data) => data.ProcessInstances }
+    ...workFlowConfig, select: (data) => data.ProcessInstances }
   );
 
   const { data: processInstances, isLoading: workflowLoading, isFetching: wfFetching, isSuccess: wfSuccess } = workFlowInstances;
@@ -46,39 +47,44 @@ const useInbox = (tenantId, filters, filterFsmFn, workFlowConfig = {}) => {
   applicationNos = applicationNos?.applicationNos === "" ? { applicationNos: "xyz" } : applicationNos;
 
   if (!filterFsmFn)
-    filterFsmFn = (data) => {
-      const fsm = data.fsm
-        .filter((application) => processInstances.find((wfApp) => wfApp.businessId === application.applicationNo))
-        .map((e) => ({ ...e, totalCount: data.totalCount }));
-      return combineResponses(fsm, processInstances);
-    };
-
-  const appList = useQuery(
-    [
-      "FSM_SEARCH",
-      { ...fetchFilters(), applicationNos: fetchFilters().applicationNos ? fetchFilters().applicationNos : applicationNos.applicationNos },
-    ],
-    () =>
-      Search.all(tenantId, {
-        ...fetchFilters(),
-        applicationNos: fetchFilters().applicationNos ? fetchFilters().applicationNos : applicationNos.applicationNos,
-      }),
-    {
-      enabled: !wfFetching && wfSuccess,
-      select: filterFsmFn,
-    }
-  );
-
-  const revalidate = () => {
-    client.refetchQueries(["WORKFLOW"]);
-    client.refetchQueries(["FSM_SEARCH"]);
+  filterFsmFn = (data) => {
+    const fsm = data.fsm.
+    filter((application) => processInstances.find((wfApp) => wfApp.businessId === application.applicationNo)).
+    map((e) => ({ ...e, totalCount: data.totalCount }));
+    return combineResponses(fsm, processInstances);
   };
 
-  client.setQueryData("FUNCTION_RESET_INBOX", { revalidate });
+  const appList = useQuery({ queryKey:
+    [
+    "FSM_SEARCH",
+    { ...fetchFilters(), applicationNos: fetchFilters().applicationNos ? fetchFilters().applicationNos : applicationNos.applicationNos }], queryFn:
+
+    () =>
+    Search.all(tenantId, {
+      ...fetchFilters(),
+      applicationNos: fetchFilters().applicationNos ? fetchFilters().applicationNos : applicationNos.applicationNos
+    }),
+
+    enabled: !wfFetching && wfSuccess,
+    select: filterFsmFn }
+
+  );
+
+  const revalidate = useCallback(() => {
+    client.refetchQueries({ queryKey: ["WORKFLOW"] });
+    client.refetchQueries({ queryKey: ["FSM_SEARCH"] });
+  }, [client]);
+
+  useEffect(() => {
+    const resetInbox = client.getQueryData(["FUNCTION_RESET_INBOX"]);
+    if (resetInbox?.revalidate !== revalidate) {
+      client.setQueryData(["FUNCTION_RESET_INBOX"], { revalidate });
+    }
+  }, [client, revalidate]);
 
   return {
     ...appList,
-    revalidate,
+    revalidate
   };
 };
 
@@ -99,7 +105,7 @@ const combineResponses = (applicationDetails, workflowInstances) => {
     sla: Math.round(wfMap[application.applicationNo]?.businesssServiceSla / (24 * 60 * 60 * 1000)) || "-",
     mathsla: wfMap[application.applicationNo]?.businesssServiceSla,
     tenantId: application.tenantId,
-    totalCount: application.totalCount,
+    totalCount: application.totalCount
   }));
 
   return response;

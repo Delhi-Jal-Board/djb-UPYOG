@@ -1,4 +1,4 @@
-import { TypeSelectCard } from "@egovernments/digit-ui-react-components";
+import { TypeSelectCard } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 
 const SelectSubType = ({ t, config, onSelect, value }) => {
@@ -8,7 +8,6 @@ const SelectSubType = ({ t, config, onSelect, value }) => {
   });
   const { complaintType } = value;
   const menu = Digit.Hooks.pgr.useComplaintSubType(complaintType, t);
-
 
   const goNext = () => {
     // const serviceCode = subType.key;

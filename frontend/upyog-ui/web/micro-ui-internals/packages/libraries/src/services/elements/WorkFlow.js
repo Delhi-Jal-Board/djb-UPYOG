@@ -76,7 +76,7 @@ const makeCommentsSubsidariesOfPreviousActions = async (wf) => {
 
 const getAssignerDetails = (instance, nextStep, moduleCode) => {
   let assigner = instance?.assigner
-  if (moduleCode === "FSM" || moduleCode === "FSM_POST_PAY_SERVICE" || moduleCode === "FSM_ADVANCE_PAY_SERVICE" || moduleCode === "PAY_LATER_SERVICE" || moduleCode === "FSM_ZERO_PAY_SERVICE") {
+  if (moduleCode === "FSM" || moduleCode === "FSM_POST_PAY_SERVICE" || moduleCode === "FSM_ADVANCE_PAY_SERVICE" || moduleCode === "FSM_ADVANCE_PAY_SERVICE_V1"|| moduleCode === "PAY_LATER_SERVICE" || moduleCode === "FSM_ZERO_PAY_SERVICE") {
     if (instance.state.applicationStatus === "CREATED") {
       assigner = instance?.assigner
     } else {
@@ -90,11 +90,18 @@ const getAssignerDetails = (instance, nextStep, moduleCode) => {
 
 export const WorkflowService = {
   init: (stateCode, businessServices) => {
+    const isCitizen = typeof window !== "undefined" && window.location.href.includes("/citizen");
+    let mappedBusinessServices = businessServices;
+    if (isCitizen && businessServices === "WS") {
+      mappedBusinessServices = "NewWS1";
+    } else if (isCitizen && businessServices === "SW") {
+      mappedBusinessServices = "NewSW1";
+    }
     return Request({
-      url: Urls.WorkFlow,
+      url: `${Urls.WorkFlow}`,
       useCache: true,
       method: "POST",
-      params: { tenantId: stateCode, businessServices },
+      params: { tenantId: stateCode, businessServices: mappedBusinessServices },
       auth: true,
     });
   },
@@ -110,23 +117,28 @@ export const WorkflowService = {
   },
 
   getDetailsById: async ({ tenantId, id, moduleCode, role, getTripData }) => {
-    const workflow = await Digit.WorkflowService.getByBusinessId(tenantId, id);
+    const workflow = await Digit.WorkflowService.getByBusinessId(tenantId, id); 
     const applicationProcessInstance = cloneDeep(workflow?.ProcessInstances);
+    const isCitizen = typeof window !== "undefined" && window.location.href.includes("/citizen");
     const getLocationDetails = window.location.href.includes("/obps/") || window.location.href.includes("noc/inbox");
-    const moduleCodeData = getLocationDetails ? applicationProcessInstance?.[0]?.businessService : moduleCode;
+    let moduleCodeData = getLocationDetails ? applicationProcessInstance?.[0]?.businessService : moduleCode;
+    if (isCitizen && (moduleCodeData === "WS" || moduleCode === "WS")) {
+      moduleCodeData = applicationProcessInstance?.[0]?.businessService || "NewWS1";
+    } else if (isCitizen && (moduleCodeData === "SW" || moduleCode === "SW")) {
+      moduleCodeData = applicationProcessInstance?.[0]?.businessService || "NewSW1";
+    }
     const businessServiceResponse = (await Digit.WorkflowService.init(tenantId, moduleCodeData))?.BusinessServices[0]?.states;
     if (workflow && workflow.ProcessInstances) {
-      const processInstances = workflow.ProcessInstances;
-      const nextStates = processInstances[0]?.nextActions.map((action) => ({ action: action?.action, nextState: processInstances[0]?.state.uuid }));
+      const processInstances = workflow?.ProcessInstances || [];
+      const nextStates = processInstances[0]?.nextActions?.map((action) => ({ action: action?.action, nextState: processInstances[0]?.state?.uuid })) || [];
       const nextActions = nextStates.map((id) => ({
         action: id.action,
         state: businessServiceResponse?.find((state) => state.uuid === id.nextState),
       }));
-
       /* To check state is updatable and provide edit option*/
       const currentState = businessServiceResponse?.find((state) => state.uuid === processInstances[0]?.state.uuid);
       if (currentState && currentState?.isStateUpdatable) {
-        if (moduleCode === "FSM" || moduleCode === "FSM_POST_PAY_SERVICE" || moduleCode === "FSM_ADVANCE_PAY_SERVICE" || moduleCode === "FSM_ZERO_PAY_SERVICE" || moduleCode === "PAY_LATER_SERVICE" || moduleCode === "FSM_VEHICLE_TRIP" || moduleCode === "PGR" || moduleCode === "OBPS") null;
+        if (moduleCode === "FSM" || moduleCode === "FSM_POST_PAY_SERVICE" || moduleCode === "FSM_ADVANCE_PAY_SERVICE" || moduleCode === "FSM_ADVANCE_PAY_SERVICE_V1" || moduleCode === "FSM_ZERO_PAY_SERVICE" || moduleCode === "PAY_LATER_SERVICE" || moduleCode === "FSM_VEHICLE_TRIP" || moduleCode === "PGR" || moduleCode === "OBPS") null;
         else nextActions.push({ action: "EDIT", state: currentState });
       }
 
@@ -142,7 +154,7 @@ export const WorkflowService = {
             }, []);
             return { ...actionResultantState, assigneeRoles: assignees, action: ac.action, roles: ac.roles };
           });
-          return { ...state, nextActions: _nextActions, roles: state?.action, roles: state?.actions?.reduce((acc, el) => [...acc, ...el.roles], []) };
+          return { ...state, nextActions: _nextActions, roles: state?.actions?.reduce((acc, el) => [...acc, ...el.roles], []) };
         })?.[0];
 
       // HANDLING ACTION for NEW VEHICLE LOG FROM UI SIDE
@@ -282,7 +294,7 @@ export const WorkflowService = {
           });
         }
 
-        if (timeline[timeline.length - 1].status !== "CREATED" && (moduleCode === "FSM" || moduleCode === "FSM_POST_PAY_SERVICE" || moduleCode==="FSM_ADVANCE_PAY_SERVICE" || moduleCode==="FSM_ZERO_PAY_SERVICE" || moduleCode==="PAY_LATER_SERVICE" ))
+        if (timeline[timeline.length - 1].status !== "CREATED" && (moduleCode === "FSM" || moduleCode === "FSM_POST_PAY_SERVICE" || moduleCode==="FSM_ADVANCE_PAY_SERVICE" || moduleCode==="FSM_ADVANCE_PAY_SERVICE_V1"|| moduleCode==="FSM_ZERO_PAY_SERVICE" || moduleCode==="PAY_LATER_SERVICE" ))
           timeline.push({
             status: "CREATED",
           });

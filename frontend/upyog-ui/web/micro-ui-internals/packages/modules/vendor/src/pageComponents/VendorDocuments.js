@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CardLabel, UploadFile, Toast, FormStep, LabelFieldPair, SubmitBar, DeleteIcon } from "@nudmcdgnpm/digit-ui-react-components";
+import { CardLabel, UploadFile, Toast, FormStep, LabelFieldPair, VerticalTimeline } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/VENDORTimeline";
 
 const VendorDocuments = ({ t, config, onSelect, formData }) => {
@@ -7,6 +7,7 @@ const VendorDocuments = ({ t, config, onSelect, formData }) => {
   const [uploadedFiles, setUploadedFiles] = useState([null]);
   const [error, setError] = useState(null);
   const [ind, setInd] = useState(1);
+  const steps = ["VENDOR_ADDITIONAL_DETAILS", "VENDOR_DOCUMENT_DETAILS", "VENDOR_SUMMARY"];
 
   const tenantId = Digit.ULBService.getStateId();
   const stateId = Digit.ULBService.getStateId();
@@ -84,8 +85,16 @@ const VendorDocuments = ({ t, config, onSelect, formData }) => {
   };
 
   return (
-    <div>
-      <Timeline currentStep={2} />
+    <React.Fragment>
+      <VerticalTimeline
+        config={[
+          { timeLine: [{ actions: t("VENDOR_ADDITIONAL_DETAILS"), currentStep: 1 }] },
+          { timeLine: [{ actions: t("VENDOR_DOCUMENT_DETAILS"), currentStep: 2 }] },
+          { timeLine: [{ actions: t("VENDOR_SUMMARY"), currentStep: 3 }] },
+        ]}
+        currentActiveIndex={1}
+        showFinalStep={false}
+      />
       <FormStep
         t={t}
         config={config}
@@ -94,9 +103,9 @@ const VendorDocuments = ({ t, config, onSelect, formData }) => {
         isDisabled={uploadedFiles.some((file) => file === null) && files.some((file) => file === null)}
       >
         {files.map((file, index) => (
-          <LabelFieldPair key={index} style={{ marginBottom: "24px" }}>
+          <LabelFieldPair key={index}>
             <CardLabel className="card-label-smaller">{t("VENDOR_ID") + (index !== 0 ? index : "")}</CardLabel>
-            <div className="field" style={{ display: "flex", alignItems: "center" }}>
+            <div className="field" style={{ display: "flex", alignItems: "center", paddingBottom: "10px" }}>
               <UploadFile
                 onUpload={(e) => handleFileSelect(e, index)}
                 onDelete={() =>
@@ -123,12 +132,12 @@ const VendorDocuments = ({ t, config, onSelect, formData }) => {
             </div>
           </LabelFieldPair>
         ))}
-{/* this is for adding more than 1 file
+        {/* this is for adding more than 1 file
         <SubmitBar label={t("CS_COMMON_ADD")} style={{ marginBottom: "10px", marginLeft: "2px" }} onSubmit={addFileField} disabled={ind > 4} /> */}
 
         {error && <Toast label={error} onClose={() => setError(null)} error />}
       </FormStep>
-    </div>
+    </React.Fragment>
   );
 };
 

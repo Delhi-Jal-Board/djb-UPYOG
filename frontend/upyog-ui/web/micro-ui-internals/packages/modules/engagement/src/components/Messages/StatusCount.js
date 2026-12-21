@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { CheckBox } from "@egovernments/digit-ui-react-components";
+import { CheckBox } from "@djb25/digit-ui-react-components";
 
 const StatusCount = ({ status, onAssignmentChange, searchParams }) => {
   const { t } = useTranslation();
@@ -8,11 +8,11 @@ const StatusCount = ({ status, onAssignmentChange, searchParams }) => {
   return (
     <CheckBox
       onChange={(e) => onAssignmentChange(e, status)}
-      checked={searchParams?.eventStatus?.filter(event => event === status)?.length > 0 ? true : false}
+      checked={searchParams?.eventStatus?.filter((event) => event === status)?.length > 0 ? true : false}
       label={t(status)}
-      pageType={'employee'}
+      pageType={"employee"}
     />
-  )
-}
+  );
+};
 
-export default StatusCount; 
+export default StatusCount;

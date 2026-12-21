@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Header } from "@egovernments/digit-ui-react-components";
+import { Header } from "@djb25/digit-ui-react-components";
 
 import DesktopInbox from "../../components/DesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
@@ -53,7 +53,13 @@ const Inbox = ({
   //   middlewareSearch,
   // });
 
-  const { isLoading: hookLoading, isError, error, data, ...rest } = Digit.Hooks.mcollect.useMCollectSearch({
+  const {
+    isLoading: hookLoading,
+    isError,
+    error,
+    data,
+    ...rest
+  } = Digit.Hooks.mcollect.useMCollectSearch({
     tenantId,
     filters: { ...searchParams, ...paginationParams },
     isMcollectAppChanged,
@@ -116,7 +122,7 @@ const Inbox = ({
       totalAmount: businessIdToOwnerMappings[data.challanNo]?.totalAmount || 0,
       dueDate: businessIdToOwnerMappings[data.challanNo]?.dueDate || "NA",
       tenantId: data?.tenantId,
-      receiptNumber:data?.receiptNumber
+      receiptNumber: data?.receiptNumber,
     });
   });
 

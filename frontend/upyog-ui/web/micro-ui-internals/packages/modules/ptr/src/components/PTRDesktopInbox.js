@@ -1,7 +1,7 @@
 /**
- * @description 
- * This page renders the **desktop view** for the **PTR (Pet Registration)** module inbox. 
- * 
+ * @description
+ * This page renders the **desktop view** for the **PTR (Pet Registration)** module inbox.
+ *
  * @functionality
  * - **Filters and Search:** Allows users to filter and search for applications using dynamic filter components and a search bar.
  * - **Application Table:** Displays application data in a tabular format with pagination, sorting, and customizable columns.
@@ -11,8 +11,7 @@
  * - **Pagination and Sorting:** Supports navigation between pages and sorting of records.
  */
 
-
-import { Card, Loader } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, Loader } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ApplicationTable from "./inbox/ApplicationTable";
@@ -20,7 +19,6 @@ import InboxLinks from "./inbox/InboxLink";
 import SearchApplication from "./inbox/search";
 
 const PTRDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
-  
   const { data, useNewInboxAPI } = props;
   const { t } = useTranslation();
   const [FilterComponent, setComp] = useState(() => Digit.ComponentRegistryService?.getComponent(filterComponent));
@@ -42,11 +40,11 @@ const PTRDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     result =
       (EmptyInboxComp && <EmptyInboxComp data={data} />) ||
       (data?.length === 0 || (useNewInboxAPI && data?.[0].dataEmpty) ? (
-        <Card style={{ marginTop: 20 }}>
+        <Card className="ptr-ptrdesktop-inbox-card">
           {t("CS_MYAPPLICATIONS_NO_APPLICATION")
             .split("\\n")
             .map((text, index) => (
-              <p key={index} style={{ textAlign: "center" }}>
+              <p key={index} className="ptr-ptrdesktop-inbox-centered">
                 {text}
               </p>
             ))}
@@ -102,7 +100,7 @@ const PTRDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           </div>
         </div>
       )}
-      <div style={{ flex: 1 }}>
+      <div className="ptr-ptrdesktop-inbox-wrapper">
         <SearchApplication
           defaultSearchParams={props.defaultSearchParams}
           onSearch={(d) => {
@@ -115,9 +113,7 @@ const PTRDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           searchParams={props.searchParams}
           clearSearch={() => setClearSearchCalled(true)}
         />
-        <div className="result" style={{ marginLeft: !props?.isSearch ? "24px" : "", flex: 1 }}>
-          {result}
-        </div>
+        <div className={`result ${!props?.isSearch ? "inbox-result--with-margin" : "inbox-result--no-margin"}`}>{result}</div>
       </div>
     </div>
   );

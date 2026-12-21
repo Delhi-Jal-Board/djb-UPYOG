@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CardLabel, Dropdown, LabelFieldPair, TextInput } from "@egovernments/digit-ui-react-components";
+import { CardLabel, Dropdown, LabelFieldPair, TextInput } from "@djb25/digit-ui-react-components";
 
 const SelectVehicleType = ({ t, config, onSelect, userType, formData, setValue }) => {
   const stateId = Digit.ULBService.getStateId();
@@ -20,7 +20,7 @@ const SelectVehicleType = ({ t, config, onSelect, userType, formData, setValue }
       setSelectedType(...vehicleType);
       setSelectedCapacity(formData?.vehicle?.tankCapacity);
     }
-  }, [formData?.vehicle, vehicleData]);
+  }, [vehicleData]);
 
   useEffect(() => {
     if (selectedModal?.code && selectedModal?.code !== formData?.vehicle?.modal) {
@@ -37,6 +37,8 @@ const SelectVehicleType = ({ t, config, onSelect, userType, formData, setValue }
   useEffect(() => {
     if (vehicleData) {
       const vehicleModals = vehicleData.filter((vehicle) => vehicle.make === undefined);
+      const types = vehicleData.filter((vehicle) => formData?.vehicle?.modal != undefined && vehicle?.make === formData?.vehicle?.modal?.code);
+      setTypes(types);
       setModals(vehicleModals);
     }
   }, [vehicleData]);
@@ -55,36 +57,57 @@ const SelectVehicleType = ({ t, config, onSelect, userType, formData, setValue }
   };
 
   return (
-    <div>
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+        gap: "16px",
+        columnGap: "24px",
+        width: "100%",
+      }}
+    >
       <LabelFieldPair>
-        <CardLabel className="card-label-smaller">
+        <CardLabel>
           {t("ES_FSM_REGISTRY_VEHICLE_MODEL")}
-          {config.isMandatory ? " * " : null}
+          {config.isMandatory ? <span className="check-page-link-button"> * </span> : null}
         </CardLabel>
         <Dropdown
-          className="form-field"
-          isMandatory
+          className="payment-form-text-input-correction"
+          isMandatory={config.isMandatory}
           selected={selectedModal}
           disable={false}
-          option={modals}
+          option={modals?.sort((a, b) => a.name.localeCompare(b.name))}
           select={selectModal}
           optionKey="name"
           t={t}
         />
       </LabelFieldPair>
       <LabelFieldPair>
-        <CardLabel className="card-label-smaller">
+        <CardLabel>
           {t("ES_FSM_REGISTRY_VEHICLE_TYPE")}
-          {config.isMandatory ? " * " : null}
+          {config.isMandatory ? <span className="check-page-link-button"> * </span> : null}
         </CardLabel>
-        <Dropdown className="form-field" isMandatory selected={selectedType} option={types} select={selectType} optionKey="name" t={t} />
+        <Dropdown
+          className="payment-form-text-input-correction"
+          isMandatory={config.isMandatory}
+          selected={selectedType}
+          option={types?.sort((a, b) => a.name.localeCompare(b.name))}
+          select={selectType}
+          optionKey="name"
+          t={t}
+        />
       </LabelFieldPair>
       <LabelFieldPair>
-        <CardLabel className="card-label-smaller">
+        <CardLabel>
           {t("ES_FSM_REGISTRY_VEHICLE_CAPACITY")}
-          {config.isMandatory ? " * " : null}
+          {config.isMandatory ? <span className="check-page-link-button"> * </span> : null}
         </CardLabel>
-        <TextInput className="" textInputStyle={{ width: "50%" }} value={selectedCapacity} onChange={() => {}} disable={true} />
+        <TextInput
+          className="payment-form-text-input-correction"
+          value={selectedCapacity ? `${selectedCapacity} ${t("CS_COMMON_LITRES") || "KL"}` : ""}
+          onChange={() => {}}
+          disable={true}
+        />
       </LabelFieldPair>
     </div>
   );

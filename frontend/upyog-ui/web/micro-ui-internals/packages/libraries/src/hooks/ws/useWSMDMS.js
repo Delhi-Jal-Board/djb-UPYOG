@@ -1,19 +1,19 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { MdmsService } from "../../services/elements/MDMS";
 
 const useWSMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
   const queryConfig = { staleTime: Infinity, ...config };
   const useDocumentMapping = () => {
-    return useQuery('DOCUMENT_MAPPING', () => MdmsService.getDocumentTypes(tenantId, moduleCode, type), queryConfig);
-  }
+    return useQuery({ queryKey: 'DOCUMENT_MAPPING', queryFn: () => MdmsService.getDocumentTypes(tenantId, moduleCode, type), ...queryConfig });
+  };
   const useTradeTypetoRoleMapping = () => {
-    return useQuery('ROLE_DOCUMENT_MAPPING', () => MdmsService.getTradeTypeRoleTypes(tenantId, moduleCode, type), queryConfig);
-  }
+    return useQuery({ queryKey: 'ROLE_DOCUMENT_MAPPING', queryFn: () => MdmsService.getTradeTypeRoleTypes(tenantId, moduleCode, type), ...queryConfig });
+  };
   const useTaxHeadMasterMapping = () => {
-    return useQuery("TAX_HEAD_MASTER", ()=> MdmsService.getWSTaxHeadMaster(tenantId, moduleCode, type), queryConfig)
-  }
+    return useQuery({ queryKey: "TAX_HEAD_MASTER", queryFn: () => MdmsService.getWSTaxHeadMaster(tenantId, moduleCode, type), ...queryConfig });
+  };
   const _default = () => {
-    return useQuery([tenantId, moduleCode, type], () => MdmsService.getMultipleTypes(tenantId, moduleCode, type), config);
+    return useQuery({ queryKey: [tenantId, moduleCode, type], queryFn: () => MdmsService.getMultipleTypes(tenantId, moduleCode, type), ...config });
   };
 
   switch (type) {
@@ -22,10 +22,10 @@ const useWSMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
     case "TradeTypetoRoleMapping":
       return useTradeTypetoRoleMapping();
     case "TaxHeadMaster":
-      return useTaxHeadMasterMapping()
+      return useTaxHeadMasterMapping();
     default:
       return _default();
   }
-}
+};
 
-export default useWSMDMS; 
+export default useWSMDMS;

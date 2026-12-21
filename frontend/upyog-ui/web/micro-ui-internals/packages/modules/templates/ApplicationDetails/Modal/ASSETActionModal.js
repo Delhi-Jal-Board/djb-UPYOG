@@ -1,9 +1,8 @@
-import { Loader, Modal, FormComposer } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { configASSETApproverApplication } from "../config";
-
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
@@ -24,76 +23,72 @@ const CloseBtn = (props) => {
   );
 };
 
-const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData, applicationData, businessService, moduleCode }) => {
-  
+const ActionModal = ({
+  t,
+  action,
+  tenantId,
+  state,
+  id,
+  closeModal,
+  submitAction,
+  actionData,
+  applicationData,
+  businessService,
+  moduleCode,
+  cardClassName,
+  cardFormWrapperClassName,
+  cardFormClassName,
+  formClassName,
+}) => {
   const { data: approverData, isLoading: PTALoading } = Digit.Hooks.useEmployeeSearch(
-    
     tenantId,
     {
       roles: action?.roles?.[0]?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
 
-  const history = useHistory(); // Initialize useHistory
-
-
+  const navigate = useNavigate();
 
   const [config, setConfig] = useState({});
   const [defaultValues, setDefaultValues] = useState({});
   const [approvers, setApprovers] = useState([]);
   const [selectedApprover, setSelectedApprover] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
-  
-
-  
 
   useEffect(() => {
     setApprovers(approverData?.Employees?.map((employee) => ({ uuid: employee?.uuid, name: employee?.user?.name })));
   }, [approverData]);
 
-  
-  
-
   function submit(data) {
-   
-      let workflow = { action: action?.action, comment: data?.comments, businessService, moduleName: moduleCode };
-      if (uploadedFile)
-        workflow["documents"] = [
-          
-        ];
-      submitAction({
-        Asset: 
-          {
-            ...applicationData,
-            workflow,
-          },
-        
-      });
-     
-   
+    let workflow = { action: action?.action, comment: data?.comments, businessService, moduleName: moduleCode };
+    if (uploadedFile) workflow["documents"] = [];
+    submitAction({
+      Asset: {
+        ...applicationData,
+        workflow,
+      },
+    });
   }
 
   useEffect(() => {
-    if(action?.state==="INITIATED"){
-      history.push(`/upyog-ui/employee/asset/assetservice/edit/`+ `${applicationData?.applicationNo}`);
-    }
-    else {
+    if (action?.state === "INITIATED") {
+      navigate(`/digit-ui/employee/asset/assetservice/edit/` + `${applicationData?.applicationNo}`);
+    } else {
       setConfig(
         configASSETApproverApplication({
-            t,
-            action,
-            approvers,
-            selectedApprover,
-            setSelectedApprover,
-            // selectFile,
-            uploadedFile,
-            setUploadedFile,
-            businessService,
-          })
-        );
-      
+          t,
+          action,
+          approvers,
+          selectedApprover,
+          setSelectedApprover,
+          // selectFile,
+          uploadedFile,
+          setUploadedFile,
+          businessService,
+        }),
+      );
     }
   }, [action, approvers, uploadedFile]);
 
@@ -107,17 +102,19 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       actionSaveOnSubmit={() => {}}
       formId="modal-action"
     >
-       
-        <FormComposer
-          config={config.form}
-          noBoxShadow
-          inline
-          childrenAtTheBottom
-          onSubmit={submit}
-          defaultValues={defaultValues}
-          formId="modal-action"
-        />
-      
+      <FormComposer
+        config={config.form}
+        noBoxShadow
+        inline
+        childrenAtTheBottom
+        onSubmit={submit}
+        defaultValues={defaultValues}
+        formId="modal-action"
+        cardFormClassName={cardFormClassName}
+        cardFormWrapperClassName={cardFormWrapperClassName}
+        cardClassName={cardClassName}
+        formClassName={formClassName}
+      />
     </Modal>
   ) : (
     <Loader />

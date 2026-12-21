@@ -1,8 +1,9 @@
 import React, { Fragment, useCallback, useMemo, useReducer } from "react";
 import { Link } from "react-router-dom";
-import { CloseSvg, SearchForm, Table, Card, SearchAction, PopUp, DetailsCard, Loader, Toast } from "@egovernments/digit-ui-react-components";
+import { CloseSvg, SearchForm, Table, Card, SearchAction, PopUp, DetailsCard, Loader, Toast } from "@djb25/digit-ui-react-components";
 
 import SearchFormFields from "./SearchFields";
+import { formatPropertyAddress } from "../../utils";
 
 const MobileSearchWater = ({ Controller, register, control, t, reset, previousPage, handleSubmit, tenantId, data, onSubmit }) => {
   function activateModal(state, action) {
@@ -64,7 +65,7 @@ const MobileSearchWater = ({ Controller, register, control, t, reset, previousPa
   const CurrentMobileModalComponent = useCallback(
     ({ currentlyActiveMobileModal, searchFormFieldsComponentProps, tenantId, ...props }) =>
       MobileComponentDirectory({ currentlyActiveMobileModal, searchFormFieldsComponentProps, tenantId, ...props }),
-    [currentlyActiveMobileModal]
+    [currentlyActiveMobileModal],
   );
 
   const getActionItems = (status, data) => {
@@ -75,8 +76,8 @@ const MobileSearchWater = ({ Controller, register, control, t, reset, previousPa
             <span className="link">
               <Link
                 to={{
-                  pathname: `/upyog-ui/employee/payment/collect/${data?.["service"] == "WATER" ? "WS" : "SW"}/${encodeURIComponent(
-                    data?.["connectionNo"]
+                  pathname: `/digit-ui/employee/payment/collect/${data?.["service"] == "WATER" ? "WS" : "SW"}/${encodeURIComponent(
+                    data?.["connectionNo"],
                   )}/${data?.["tenantId"]}?tenantId=${data?.["tenantId"]}&ISWSCON`,
                 }}
               >
@@ -88,13 +89,12 @@ const MobileSearchWater = ({ Controller, register, control, t, reset, previousPa
     }
   };
   const GetStatusLinkCell = (value) => {
-
     //let service = "WATER";
     return (
       <div>
         <span className="link">
           <Link
-            to={`/upyog-ui/employee/ws/connection-details?applicationNumber=${value?.connectionNo}&tenantId=${
+            to={`/digit-ui/employee/ws/connection-details?applicationNumber=${value?.connectionNo}&tenantId=${
               value?.tenantId
             }&service=${value?.service}&connectionType=${value?.connectionType}&due=${value?.due || 0}`}
           >
@@ -115,8 +115,10 @@ const MobileSearchWater = ({ Controller, register, control, t, reset, previousPa
       [t("WS_COMMON_TABLE_COL_OWN_NAME_LABEL")]: data?.owner || t(`${"WS_NA"}`),
       [t("WS_COMMON_TABLE_COL_STATUS_LABEL")]: t(`WS_${data?.status?.toUpperCase()}`),
       [t("WS_COMMON_TABLE_COL_AMT_DUE_LABEL")]: data?.due || t(`${"WS_NA"}`),
-      [t("WS_COMMON_TABLE_COL_ADDRESS")]: data?.address || t(`${"WS_NA"}`),
-      [t("WS_COMMON_TABLE_COL_DUE_DATE_LABEL")]: data?.status?.toUpperCase() === "INACTIVE" ? t(`${"WS_NA"}`) : data?.dueDate ? convertEpochToDate(data?.dueDate) : t(`${"WS_NA"}`),
+      [t("WS_COMMON_TABLE_COL_ADDRESS")]:
+        formatPropertyAddress(data?.property?.address || data?.propertyAddress, t) || data?.address || t(`${"WS_NA"}`),
+      [t("WS_COMMON_TABLE_COL_DUE_DATE_LABEL")]:
+        data?.status?.toUpperCase() === "INACTIVE" ? t(`${"WS_NA"}`) : data?.dueDate ? convertEpochToDate(data?.dueDate) : t(`${"WS_NA"}`),
       [t("WS_COMMON_TABLE_COL_ACTION_LABEL")]: data?.due ? getActionItems(data?.status, data) : t(`${"WS_NA"}`),
     }));
   }, [data]);

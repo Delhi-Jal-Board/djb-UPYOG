@@ -1,4 +1,4 @@
-import { Card, CardSubHeader, Header, Loader } from "@egovernments/digit-ui-react-components";
+import { Card, CardSubHeader, Header, Loader } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { propertyCardBodyStyle, convertEpochToDate } from "../../../utils";
@@ -12,9 +12,11 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
   const audit = true;
   const { isLoading, isError, error, data } = Digit.Hooks.pt.usePropertySearch({
     tenantId,
-    filters: { propertyIds: userType === "employee" ? propertyIdFromProp : propertyIds, audit },
+    filters: {
+      propertyIds: userType === "employee" ? propertyIdFromProp : propertyIds,
+      audit,
+    },
   });
-
   let properties = data?.Properties || " ";
   let ownershipInfo = {};
   const getUniqueList = (list = []) => {
@@ -50,7 +52,7 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
           PT_FORM3_MOBILE_NUMBER: item.mobileNumber || t("CS_NA"),
           PT_FORM3_GUARDIAN_NAME: item.fatherOrHusbandName || t("CS_NA"),
           PT_FORM3_RELATIONSHIP: t(item.relationship) || t("CS_NA"),
-          PT_SPECIAL_OWNER_CATEGORY: t(item.ownerType === "NONE"?"CS_NA":item.ownerType) || t("CS_NA"),
+          PT_SPECIAL_OWNER_CATEGORY: t(item.ownerType === "NONE" ? "CS_NA" : item.ownerType) || t("CS_NA"),
           PT_MUTATION_AUTHORISED_EMAIL: item.emailId || t("CS_NA"),
           PT_OWNERSHIP_INFO_CORR_ADDR: item.permanentAddress || t("CS_NA"),
         };
@@ -59,7 +61,6 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
     });
     return itemKey;
   };
-
   if (properties && Array.isArray(properties) && properties.length > 0) {
     let ownerProperty = properties[0];
     properties = properties.filter((data) => data.status == "ACTIVE");
@@ -78,11 +79,9 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
         ownershipInfo[lastModifiedDate].push(...transformData(indProperty));
       });
   }
-
   if (isLoading) {
     return <Loader />;
   }
-
   if (propertyIdFromProp) {
     return (
       <React.Fragment>
@@ -92,7 +91,7 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
               const date = convertEpochToDate(Number(key));
               return (
                 <div className="historyContent">
-                  <div style={{ display: "flex" }}>
+                  <div className="pt-property-owner-history-flex">
                     <div className="historyCheckpoint zIndex"></div>
                     {index !== Object.keys(ownershipInfo).length - 1 ? (
                       <div className="rowContainerStyles">
@@ -115,7 +114,7 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
                       gridTemplateColumns: "repeat(5, minmax(100px, 1fr))",
                     }}
                   />
-                  {index !== arr.length - 1 && <div className="checkpoint-connect" style={{ marginLeft: 0, top: "4px" }}></div>}
+                  {index !== arr.length - 1 && <div className="checkpoint-connect pt-property-owner-history-item"></div>}
                 </div>
               );
             })}
@@ -124,7 +123,6 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
       </React.Fragment>
     );
   }
-
   return (
     <React.Fragment>
       <Card>
@@ -133,7 +131,7 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
           {Object.keys(ownershipInfo).map((key) => {
             const date = convertEpochToDate(Number(key));
             return (
-              <div style={{ padding: "10px" }}>
+              <div className="pt-property-owner-history-item-2">
                 <div className="historyCheckpoint"></div>
                 <CardSubHeader className="historyTableDateLabel smallText"> {t("PT_DATE_OF_TRANSFER")} </CardSubHeader>
                 <CardSubHeader className="historyTableDate smallText">&nbsp;-&nbsp;{date}</CardSubHeader>
@@ -146,5 +144,4 @@ const propertyOwnerHistory = ({ userType, propertyId: propertyIdFromProp }) => {
     </React.Fragment>
   );
 };
-
 export default propertyOwnerHistory;

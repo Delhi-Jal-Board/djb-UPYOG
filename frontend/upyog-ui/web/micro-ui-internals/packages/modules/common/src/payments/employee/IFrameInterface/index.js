@@ -1,8 +1,7 @@
-import { Header, Loader } from "@egovernments/digit-ui-react-components";
+import { Header, Loader } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
-
 
 const IFrameInterface = (props) => {
   const { stateCode } = props;

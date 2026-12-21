@@ -11,8 +11,7 @@ import {
   SearchForm,
   SearchField,
   Dropdown,
-} from "@egovernments/digit-ui-react-components";
-import { useForm, Controller } from "react-hook-form";
+} from "@djb25/digit-ui-react-components";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -22,7 +21,7 @@ const Search = ({ path }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [payload, setPayload] = useState({});
 
-  const Search = Digit.ComponentRegistryService.getComponent(variant === "license" ? "SearchLicense" : "SearchApplication");
+  const Search = Digit.ComponentRegistryService.getComponent(variant === "license" ? "SearchLicense" : "SearchLicenseApplication");
 
   function onSubmit(_data) {
     Digit.SessionStorage.set("SEARCH_APPLICATION_DETAIL", {
@@ -50,7 +49,7 @@ const Search = ({ path }) => {
     setPayload(
       Object.keys(data)
         .filter((k) => data[k])
-        .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {})
+        .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {}),
     );
   }
   useEffect(() => {
@@ -69,7 +68,7 @@ const Search = ({ path }) => {
       setPayload(
         Object.keys(data)
           .filter((k) => data[k])
-          .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {})
+          .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {}),
       );
     }
   }, []);
@@ -77,37 +76,56 @@ const Search = ({ path }) => {
     enabled: !!(payload && Object.keys(payload).length > 0),
   };
 
-  const { data: { Licenses: searchReult, Count: count } = {}, isLoading, isSuccess } = Digit.Hooks.tl.useSearch({
+  const {
+    data: { Licenses: searchReult, Count: count } = {},
+    isLoading,
+    isSuccess,
+  } = Digit.Hooks.tl.useSearch({
     tenantId,
     filters: payload,
     config,
   });
 
   const workFlowConfig = {
-    enabled: (payload && Object.keys(payload).length > 0 && !isLoading && isSuccess),
+    enabled: payload && Object.keys(payload).length > 0 && !isLoading && isSuccess,
   };
 
-  const { data: { ProcessInstances: assigneeResults } = {} , isLoading: isWorkflowLoading, isSuccess: isWorkflowSuccess } = Digit.Hooks.tl.useTLWorkflowData({
+  const {
+    data: { ProcessInstances: assigneeResults } = {},
+    isLoading: isWorkflowLoading,
+    isSuccess: isWorkflowSuccess,
+  } = Digit.Hooks.tl.useTLWorkflowData({
     tenantId,
-    filters: { businessIds: searchReult?.map((license) => license?.applicationNumber).join(",")},
-    config: { ...workFlowConfig }
+    filters: { businessIds: searchReult?.map((license) => license?.applicationNumber).join(",") },
+    config: { ...workFlowConfig },
   });
+
+  console.log("searcdddddddh");
 
   return (
     <Search
       t={t}
       tenantId={tenantId}
       onSubmit={onSubmit}
-      data={!isLoading && isSuccess && !isWorkflowLoading && isWorkflowSuccess ? (searchReult?.length > 0
-         ? searchReult.map((obj) => ({
-        ...obj,
-        CurrentOwners: assigneeResults?.length > 0 ? assigneeResults.filter((elem) => elem.businessId === obj.applicationNumber).map((item) => ({
-          currentOwner: item.assignes !== null && item.assignes[0].name !== null ?  item.assignes[0].name : "NA"
-        }))
-        : {
-            currentOwner: "NA"
-          }
-      })) : { display: "ES_COMMON_NO_DATA" }) : ""}
+      data={
+        !isLoading && isSuccess && !isWorkflowLoading && isWorkflowSuccess
+          ? searchReult?.length > 0
+            ? searchReult?.map((obj) => ({
+                ...obj,
+                CurrentOwners:
+                  assigneeResults?.length > 0
+                    ? assigneeResults
+                        ?.filter((elem) => elem.businessId === obj.applicationNumber)
+                        ?.map((item) => ({
+                          currentOwner: item.assignes !== null && item.assignes[0].name !== null ? item.assignes[0].name : "NA",
+                        }))
+                    : {
+                        currentOwner: "NA",
+                      },
+              }))
+            : { display: "ES_COMMON_NO_DATA" }
+          : ""
+      }
       count={count}
     />
   );

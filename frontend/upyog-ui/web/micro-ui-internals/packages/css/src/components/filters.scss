@@ -20,8 +20,8 @@
       display: none;
 
       &:checked ~ label {
-        border-color: #a82227;
-        color: #a82227;
+        border-color: theme(colors.primary.main);
+        color: theme(colors.primary.main);
       }
     }
 
@@ -50,7 +50,7 @@
 
   p {
     font-weight: bold;
-    font-size: 24px;
+    font-size: 1.5rem;
     line-height: 1;
     margin: 0 12px 20px 8px;
   }
@@ -73,7 +73,7 @@
   .clearText {
     display: block;
     text-align: right;
-    color: #a82227;
+    color: theme(colors.primary.main);
     margin-top: 20px;
     margin-left: 10px;
   }
@@ -95,4 +95,18 @@
   .rdrDefinedRangesWrapper {
     display: none;
   }
+}
+
+.rdrDefinedRangesWrapper{
+  width: 120px;
+  flex: 1;
+}
+
+.rdrDateRangePickerWrapper{
+  width: inherit;
+  margin-bottom: 16px;
+}
+
+.rdrDateDisplay{
+  margin: 0.5rem;
 }

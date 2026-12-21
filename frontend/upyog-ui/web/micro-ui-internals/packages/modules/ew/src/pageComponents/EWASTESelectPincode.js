@@ -1,4 +1,4 @@
-import { CardLabel, CardLabelError, FormStep, LabelFieldPair, TextInput } from "@nudmcdgnpm/digit-ui-react-components";
+import { CardLabel, CardLabelError, FormStep, LabelFieldPair, TextInput } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Timeline from "../components/EWASTETimeline";
@@ -6,7 +6,7 @@ import Timeline from "../components/EWASTETimeline";
 /**
  * Form component for capturing and validating pincodes in the E-Waste module.
  * Provides different interfaces for citizens and employees with real-time validation.
- * 
+ *
  * @param {Object} props Component properties
  * @param {Function} props.t Translation function
  * @param {Object} props.config Form configuration object
@@ -60,7 +60,7 @@ const EWASTESelectPincode = ({ t, config, onSelect, formData = {}, userType, reg
 
   /**
    * Handles pincode input changes with validation
-   * 
+   *
    * @param {Event} e Change event from input field
    */
   function onChange(e) {
@@ -81,7 +81,7 @@ const EWASTESelectPincode = ({ t, config, onSelect, formData = {}, userType, reg
 
   /**
    * Validates and processes form submission
-   * 
+   *
    * @param {Object} data Form data to validate
    */
   const goNext = async (data) => {
@@ -109,7 +109,7 @@ const EWASTESelectPincode = ({ t, config, onSelect, formData = {}, userType, reg
             />
           </div>
         </LabelFieldPair>
-        {error ? <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>{error}</CardLabelError> : null}
+        {error ? <CardLabelError className="ew-ewasteselect-pincode-card">{error}</CardLabelError> : null}
       </React.Fragment>
     ));
   }

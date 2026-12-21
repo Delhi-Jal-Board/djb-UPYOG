@@ -1,4 +1,4 @@
-import { Header, MultiLink } from "@nudmcdgnpm/digit-ui-react-components";
+import { Header, MultiLink } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import getEwAcknowledgementData from "../../utils/getEwAcknowledgementData";
  * Employee interface for viewing and managing E-Waste application details.
  * Provides functionality for viewing application status, downloading documents,
  * and processing workflow actions.
- * 
+ *
  * @component
  * @returns {JSX.Element} Application details interface for employees
  */
@@ -74,9 +74,9 @@ const EWApplicationDetails = () => {
    */
   const printCertificate = async () => {
     let response = await Digit.PaymentService.generatePdf(
-      tenantId, 
-      { EwasteApplication: [applicationDetails?.applicationData?.applicationData] }, 
-      "ewasteservicecertificate"
+      tenantId,
+      { EwasteApplication: [applicationDetails?.applicationData?.applicationData] },
+      "ewasteservicecertificate",
     );
     const fileStore = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
@@ -85,10 +85,12 @@ const EWApplicationDetails = () => {
   /**
    * Available document download options based on application status
    */
-  let downloadOptions = [{
-    label: t("EWASTE_DOWNLOAD_ACK_FORM"),
-    onClick: () => handleDownloadPdf(),
-  }];
+  let downloadOptions = [
+    {
+      label: t("EWASTE_DOWNLOAD_ACK_FORM"),
+      onClick: () => handleDownloadPdf(),
+    },
+  ];
 
   if (appDetailsToShow?.applicationData?.applicationData?.requestStatus === "REQUESTCOMPLETED") {
     downloadOptions.push({
@@ -101,12 +103,10 @@ const EWApplicationDetails = () => {
 
   return (
     <div>
-      <div className={"employee-application-details"} style={{ marginBottom: "15px" }}>
-        <Header styles={{ marginLeft: "0px", paddingTop: "10px", fontSize: "32px" }}>
-          {t("EW_APPLICATION_DETAILS")}
-        </Header>
-        <div style={{ zIndex: "10", display: "flex", flexDirection: "row-reverse", alignItems: "center", marginTop: "-25px" }}>
-          <div style={{ zIndex: "10", position: "relative" }}>
+      <div className={`${"employee-application-details"} ew-application-details-bottom-spacing`}>
+        <Header styles={{ marginLeft: "0px", paddingTop: "10px", fontSize: "32px" }}>{t("EW_APPLICATION_DETAILS")}</Header>
+        <div className="ew-application-details-flex-row">
+          <div className="ew-application-details-wrapper">
             {downloadOptions && downloadOptions.length > 0 && (
               <MultiLink
                 className="multilinkWrapper"

@@ -1,6 +1,6 @@
 import React from "react";
-import { ActionBar, RemoveableTag, CloseSvg, Loader, Localities } from "@egovernments/digit-ui-react-components";
-import { ApplyFilterBar } from "@egovernments/digit-ui-react-components";
+import { ActionBar, RemoveableTag, CloseSvg, Loader, Localities } from "@djb25/digit-ui-react-components";
+import { ApplyFilterBar } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import Status from "./Status";
 import AssignedTo from "./AssignedTo";
@@ -22,39 +22,43 @@ const Filter = ({ searchParams, paginationParms, onFilterChange, onSearch, remov
   const { data: roleStatuses, isFetched: isRoleStatusFetched } = Digit.Hooks.fsm.useMDMS(state, "DIGIT-UI", "RoleStatusMapping");
 
   const userInfo = Digit.UserService.getUser();
-  const userRoles = userInfo.info.roles.map((roleData) => roleData.code);
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code || roleData) || [];
 
-  const userRoleDetails = roleStatuses?.filter((roleDetails) => userRoles.filter((role) => role === roleDetails.userRole)[0]);
+  const userRoleDetails = roleStatuses?.filter((roleDetails) => userRoles?.filter((role) => role === roleDetails.userRole)?.[0]);
 
   const mergedRoleDetails = userRoleDetails?.reduce(
     (merged, details) => ({
       fixed: details?.fixed && merged?.fixed,
-      statuses: [...merged?.statuses, ...details?.statuses].filter((item, pos, self) => self.indexOf(item) == pos),
+      statuses: [...(merged?.statuses || []), ...(details?.statuses || [])].filter((item, pos, self) => self.indexOf(item) == pos),
       zeroCheck: details?.zeroCheck || merged?.zeroCheck,
     }),
-    { statuses: [] }
+    { statuses: [] },
   );
 
   const selectLocality = (d) => {
-    isFstpOperator ? onFilterChange({ locality: [d] }) : onFilterChange({ locality: [...searchParams?.locality, d] });
+    isFstpOperator ? onFilterChange({ locality: [d] }) : onFilterChange({ locality: [...(searchParams?.locality || []), d] });
   };
 
   const onStatusChange = (e, type) => {
-    if (e.target.checked) onFilterChange({ applicationStatus: [...searchParams?.applicationStatus, type] });
-    else onFilterChange({ applicationStatus: searchParams?.applicationStatus.filter((option) => type.name !== option.name) });
+    if (e.target.checked) onFilterChange({ applicationStatus: [...(searchParams?.applicationStatus || []), type] });
+    else onFilterChange({ applicationStatus: searchParams?.applicationStatus?.filter((option) => type.name !== option.name) || [] });
   };
 
   const clearAll = () => {
-    if (isFstpOperator) return onFilterChange();
-    onFilterChange({ applicationStatus: [], locality: [] });
-    // props?.onClose?.();
+    onFilterChange({
+      applicationStatus: [],
+      locality: [],
+      uuid: {
+        code: DSO || isFstpOperator ? "ASSIGNED_TO_ME" : "ASSIGNED_TO_ALL",
+        name: DSO || isFstpOperator ? t("ES_INBOX_ASSIGNED_TO_ME") : t("ES_INBOX_ASSIGNED_TO_ALL"),
+      },
+    });
+    props?.onClose?.();
   };
 
   return (
     <React.Fragment>
-      {((!DSO && !isFstpOperator && searchParams && (searchParams?.applicationStatus?.length > 0 || searchParams?.locality?.length > 0)) ||
-        mergedRoleDetails?.statuses?.length > 0 ||
-        isFstpOperatorRequest) && (
+      {((!DSO && !isFstpOperator && searchParams) || mergedRoleDetails?.statuses?.length > 0 || isFstpOperatorRequest) && (
         <div className="filter" style={{ marginTop: isFstpOperator ? "-0px" : "revert" }}>
           <div className="filter-card">
             <div className="heading">
@@ -73,15 +77,15 @@ const Filter = ({ searchParams, paginationParms, onFilterChange, onSearch, remov
                 </span>
               )}
             </div>
-            {/* <div>
-            {!DSO && !isFstpOperator && searchParams && (
-              <AssignedTo onFilterChange={onFilterChange} searchParams={searchParams} paginationParms={paginationParms} tenantId={tenantId} t={t} />
-            )}
-            <div> */}
-            {/* {GetSelectOptions(t("ES_INBOX_LOCALITY"), localities, selectedLocality, onSelectLocality, "code", onRemove, "locality", "name")} */}
-            {/* </div> */}
-            {/* <Status applications={props.applications} onAssignmentChange={handleAssignmentChange} fsmfilters={searchParams} /> */}
-            {/* </div> */}
+            <div>
+              {!DSO && !isFstpOperator && searchParams && (
+                <AssignedTo onFilterChange={onFilterChange} searchParams={searchParams} paginationParms={paginationParms} tenantId={tenantId} t={t} />
+              )}
+              <div>
+                {/* {GetSelectOptions(t("ES_INBOX_LOCALITY"), localities, selectedLocality, onSelectLocality, "code", onRemove, "locality", "name")} */}
+              </div>
+              {/* <Status applications={props.applications} onAssignmentChange={handleAssignmentChange} fsmfilters={searchParams} /> */}
+            </div>
 
             {mergedRoleDetails?.statuses?.length > 0 || isFstpOperatorRequest ? (
               <div>
@@ -89,13 +93,13 @@ const Filter = ({ searchParams, paginationParms, onFilterChange, onSearch, remov
                 {/* <Dropdown option={localities} keepNull={true} selected={null} select={selectLocality} optionKey={"name"} /> */}
                 <Localities selectLocality={selectLocality} tenantId={tenantId} boundaryType="revenue" />
                 <div className="tag-container">
-                  {searchParams?.locality.map((locality, index) => {
+                  {searchParams?.locality?.map((locality, index) => {
                     return (
                       <RemoveableTag
                         key={index}
                         text={locality.i18nkey}
                         onClick={() => {
-                          onFilterChange({ locality: searchParams?.locality.filter((loc) => loc.code !== locality.code) });
+                          onFilterChange({ locality: searchParams?.locality?.filter((loc) => loc.code !== locality.code) || [] });
                         }}
                       />
                     );
@@ -120,7 +124,7 @@ const Filter = ({ searchParams, paginationParms, onFilterChange, onSearch, remov
           </div>
         </div>
       )}
-      {props.type === "mobile" && (
+      {props.type === "mobile" && props.onClose && (
         <ActionBar>
           <ApplyFilterBar
             submit={false}
@@ -128,7 +132,8 @@ const Filter = ({ searchParams, paginationParms, onFilterChange, onSearch, remov
             buttonLink={t("ES_COMMON_FILTER")}
             onClear={clearAll}
             onSubmit={() => {
-              onSearch();
+              if (props.type === "mobile") onSearch({ delete: ["applicationNos"] });
+              else onSearch();
             }}
             style={{ flex: 1 }}
           />

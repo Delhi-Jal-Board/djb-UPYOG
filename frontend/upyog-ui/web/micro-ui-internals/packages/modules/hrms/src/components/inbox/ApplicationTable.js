@@ -1,7 +1,25 @@
 import React from "react";
-import { Table } from "@egovernments/digit-ui-react-components";
+import { Table } from "@djb25/digit-ui-react-components";
 
-const ApplicationTable = ({ t, columns, data, getCellProps, onNextPage, onPrevPage, currentPage, totalRecords, pageSizeLimit, onPageSizeChange }) => (
+const ApplicationTable = ({
+  t,
+  columns,
+  data,
+  getCellProps,
+  onNextPage,
+  onPrevPage,
+  currentPage,
+  totalRecords,
+  pageSizeLimit,
+  onPageSizeChange,
+  showCSVExport,
+  csvExportFileName,
+  csvExportData,
+  getCSVExportData,
+  csvExportColumns,
+  csvExportButtonLabel,
+  ...rest
+}) => (
   <Table
     t={t}
     data={data}
@@ -13,6 +31,13 @@ const ApplicationTable = ({ t, columns, data, getCellProps, onNextPage, onPrevPa
     totalRecords={totalRecords}
     onPageSizeChange={onPageSizeChange}
     pageSizeLimit={pageSizeLimit}
+    showCSVExport={showCSVExport}
+    csvExportFileName={csvExportFileName}
+    csvExportData={csvExportData}
+    getCSVExportData={getCSVExportData}
+    csvExportColumns={csvExportColumns}
+    csvExportButtonLabel={csvExportButtonLabel}
+    {...rest}
   />
 );
 

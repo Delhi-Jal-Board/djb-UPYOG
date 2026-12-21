@@ -1,24 +1,16 @@
-import { FormComposer, Header } from "@egovernments/digit-ui-react-components";
-import React, { Fragment, useEffect } from "react";
+import { FormComposer, Header, Loader } from "@djb25/digit-ui-react-components";
+import React, { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { convertDateToMaximumPossibleValue } from "../../../../utils";
 import { config } from "../../../../config/NewMessageConfig";
 
-
-
 const NewEvents = () => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("EMPLOYEE_MSG_MUTATION_HAPPENED", false);
-  const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("EMPLOYEE_MSG_ERROR_DATA", false);
-  const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("EMPLOYEE_MSG_MUTATION_SUCCESS_DATA", false);
+  const navigate = Digit.Hooks.useCustomNavigate();
+  const queryClient = useQueryClient();
+  const mutation = Digit.Hooks.events.useCreateEvent();
 
-  useEffect(() => {
-    setMutationHappened(false);
-    clearSuccessData();
-    clearError();
-  }, []);
   const onSubmit = (data) => {
     const { fromDate, toDate, description, name, documents } = data;
     const details = {
@@ -34,24 +26,31 @@ const NewEvents = () => {
             documents,
             fromDate: convertDateToMaximumPossibleValue(new Date(`${fromDate}`))?.getTime(),
             toDate: convertDateToMaximumPossibleValue(new Date(`${toDate}`))?.getTime(),
-          }
-        }
-      ]
-    }
-    history.push("/upyog-ui/employee/engagement/messages/response", details)
+          },
+        },
+      ],
+    };
+    mutation.mutate(details, {
+      onSuccess: (responseData) => {
+        queryClient.clear();
+        navigate("/upyog-ui/employee/engagement/messages/response", { state: { isSuccess: true, data: responseData } });
+      },
+      onError: (error) => {
+        navigate("/upyog-ui/employee/engagement/messages/response", { state: { isSuccess: false, error } });
+      },
+    });
+  };
+
+  if (mutation.isPending) {
+    return <Loader />;
   }
 
   return (
     <Fragment>
       <Header>{t("ADD_NEW_PUBLIC_MESSAGE")}</Header>
-      <FormComposer
-        config={config}
-        onSubmit={onSubmit}
-        label={t("ACTION_ADD_NEW_MESSAGE")}
-      >
-      </FormComposer>
+      <FormComposer config={config} onSubmit={onSubmit} label={t("ACTION_ADD_NEW_MESSAGE")}></FormComposer>
     </Fragment>
-  )
-}
+  );
+};
 
 export default NewEvents;

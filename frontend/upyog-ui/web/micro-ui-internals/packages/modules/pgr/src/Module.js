@@ -5,7 +5,7 @@ import getRootReducer from "./redux/reducers";
 import CitizenApp from "./pages/citizen";
 
 import EmployeeApp from "./EmployeeApp";
-import { ComplaintIcon, CitizenHomeCard, Loader } from "@egovernments/digit-ui-react-components";
+import { ComplaintIcon, CitizenHomeCard, Loader } from "@djb25/digit-ui-react-components";
 import { PGR_CITIZEN_CREATE_COMPLAINT } from "./constants/Citizen";
 import { useTranslation } from "react-i18next";
 import { LOCALE } from "./constants/Localization";
@@ -19,7 +19,7 @@ import { ComplaintsList } from "./pages/citizen/ComplaintsList";
 import ComplaintDetailsPage from "./pages/citizen/ComplaintDetails";
 import SelectRating from "./pages/citizen/Rating/SelectRating";
 import ResponseCitizen from "./pages/citizen/Response";
-
+import EditApplication from "./pages/employee/EditApplication";
 
 export const PGRReducers = getRootReducer;
 
@@ -51,11 +51,11 @@ const PGRLinks = ({ matchPath }) => {
 
   const links = [
     {
-      link: `${matchPath}/create-complaint/complaint-type`,
+      link: `/create-complaint/complaint-type`,
       i18nKey: t("CS_COMMON_FILE_A_COMPLAINT"),
     },
     {
-      link: `${matchPath}/complaints`,
+      link: `/complaints`,
       i18nKey: t(LOCALE.MY_COMPLAINTS),
     },
   ];
@@ -67,15 +67,16 @@ const componentsToRegister = {
   PGRModule,
   PGRLinks,
   PGRCard,
-  PGRComplaintDetails : ComplaintDetails,
-  PGRCreateComplaintEmp : CreateComplaintEmp,
-  PGRInbox : Inbox,
-  PGRResponseEmp : ResponseEmp,
-  PGRCreateComplaintCitizen : CreateComplaintCitizen,
-  PGRComplaintsList : ComplaintsList,
-  PGRComplaintDetailsPage : ComplaintDetailsPage,
-  PGRSelectRating : SelectRating,
-  PGRResponseCitzen : ResponseCitizen
+  PGRComplaintDetails: ComplaintDetails,
+  PGRCreateComplaintEmp: CreateComplaintEmp,
+  PGRInbox: Inbox,
+  PGRResponseEmp: ResponseEmp,
+  PGRCreateComplaintCitizen: CreateComplaintCitizen,
+  PGRComplaintsList: ComplaintsList,
+  PGRComplaintDetailsPage: ComplaintDetailsPage,
+  PGRSelectRating: SelectRating,
+  PGRResponseCitzen: ResponseCitizen,
+  PGREditApplication: EditApplication,
 };
 
 export const initPGRComponents = () => {

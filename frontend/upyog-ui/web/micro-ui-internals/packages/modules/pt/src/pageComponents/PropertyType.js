@@ -3,11 +3,11 @@ import {
   CardLabelError,
   CitizenInfoLabel,
   Dropdown,
-  FormStep,
   LabelFieldPair,
   Loader,
   RadioButtons,
-} from "@egovernments/digit-ui-react-components";
+  FormStep,
+} from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { stringReplaceAll } from "../utils";
@@ -26,34 +26,35 @@ const PropertyType = ({ t, config, onSelect, userType, formData, setError, clear
     if (userType === "employee") {
       return proptype
         ?.filter((e) => e.code === "VACANT" || e.code.split(".").length > 1)
-        ?.map((item) => ({ i18nKey: "COMMON_PROPTYPE_" + stringReplaceAll(item?.code, ".", "_"), code: item?.code }))
+        ?.map((item) => ({
+          i18nKey: "COMMON_PROPTYPE_" + stringReplaceAll(item?.code, ".", "_"),
+          code: item?.code,
+        }))
         ?.sort((a, b) => a.i18nKey.split("_").pop().localeCompare(b.i18nKey.split("_").pop()));
     } else {
       if (Array.isArray(proptype) && proptype.length > 0) {
         for (i = 0; i < proptype.length; i++) {
-          if (i != 1 && i != 4 && Array.isArray(proptype) && proptype.length > 0)
-            menu.push({ i18nKey: "COMMON_PROPTYPE_" + stringReplaceAll(proptype[i].code, ".", "_"), code: proptype[i].code });
+          if (Array.isArray(proptype) && proptype.length > 0)
+            menu.push({
+              i18nKey: "COMMON_PROPTYPE_" + stringReplaceAll(proptype[i].code, ".", "_"),
+              code: proptype[i].code,
+            });
         }
       }
       menu.sort((a, b) => a.i18nKey.split("_").pop().localeCompare(b.i18nKey.split("_").pop()));
       return menu;
     }
   }
-
   const { pathname } = useLocation();
   const presentInModifyApplication = pathname.includes("modify");
-
   const onSkip = () => onSelect();
-
   function selectBuildingType(value) {
     setBuildingType(value);
   }
-
   function goNext() {
     sessionStorage.setItem("PropertyType", BuildingType?.i18nKey);
     onSelect(config.key, BuildingType);
   }
-
   useEffect(() => {
     if (presentInModifyApplication && userType === "employee" && Menu) {
       const original = formData?.originalData?.propertyType;
@@ -61,15 +62,17 @@ const PropertyType = ({ t, config, onSelect, userType, formData, setError, clear
       setBuildingType(defaultVal);
     }
   }, [isLoading]);
-
   useEffect(() => {
     if (userType === "employee") {
       goNext();
-      if (!BuildingType) setError(config.key, { type: "required", message: t("CORE_COMMON_REQUIRED_ERRMSG") });
+      if (!BuildingType)
+        setError(config.key, {
+          type: "required",
+          message: t("CORE_COMMON_REQUIRED_ERRMSG"),
+        });
       else clearErrors(config.key);
     }
   }, [BuildingType]);
-
   const inputs = [
     {
       label: "PT_ASSESMENT_INFO_TYPE_OF_BUILDING",
@@ -78,17 +81,18 @@ const PropertyType = ({ t, config, onSelect, userType, formData, setError, clear
       validation: {},
     },
   ];
-
   if (isLoading) {
     return <Loader />;
   }
-
   if (userType === "employee") {
     return inputs?.map((input, index) => {
       return (
         <React.Fragment key={index}>
           <LabelFieldPair>
-            <CardLabel className="card-label-smaller">{t(input.label) + " *"}</CardLabel>
+            <CardLabel className="card-label-smaller">
+              {t(input.label)}
+              <span className="check-page-link-button"> *</span>
+            </CardLabel>
             <Dropdown
               className="form-field"
               selected={getPropertyTypeMenu(proptype)?.length === 1 ? getPropertyTypeMenu(proptype)[0] : BuildingType}
@@ -100,19 +104,16 @@ const PropertyType = ({ t, config, onSelect, userType, formData, setError, clear
               t={t}
             />
           </LabelFieldPair>
-          {formState.touched[config.key] ? (
-            <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
-              {formState.errors?.[config.key]?.message}
-            </CardLabelError>
+          {formState.touchedFields?.[config.key] ? (
+            <CardLabelError className="pt-property-type-label-text-sm-mt-neg">{formState.errors?.[config.key]?.message}</CardLabelError>
           ) : null}
         </React.Fragment>
       );
     });
   }
-
   return (
     <React.Fragment>
-          {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
       <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!BuildingType}>
         <RadioButtons
           t={t}

@@ -1,9 +1,11 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Header } from "@egovernments/digit-ui-react-components";
+import { Header, InfoIcon } from "@djb25/digit-ui-react-components";
+import { useNavigate, useLocation } from "react-router-dom";
+
 import RegisryInbox from "../../../components/RegistryInbox";
 
-const FSMRegistry = () => {
+const FSMRegistry = (props) => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [searchParams, setSearchParams] = useState({});
@@ -14,22 +16,32 @@ const FSMRegistry = () => {
   const [vehicleIds, setVehicleIds] = useState("");
   const [driverIds, setDriverIds] = useState("");
   const [tableData, setTableData] = useState([]);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const selectedTabs = queryParams.get("selectedTabs") || "VENDOR";
+  const [loaded, setLoaded] = useState(false);
 
   const userInfo = Digit.UserService.getUser();
 
   let paginationParms = { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
-  const { data: dsoData, isLoading: isLoading, isSuccess: isDsoSuccess, error: dsoError, refetch } =
-    tab === "VEHICLE"
-      ? Digit.Hooks.fsm.useVehiclesSearch({
-          tenantId,
-          filters: {
-            ...paginationParms,
-            registrationNumber: searchParams?.registrationNumber,
-            status: "ACTIVE,DISABLED",
-          },
-          config: { enabled: false },
-        })
-      : tab === "DRIVER"
+  const {
+    data: dsoData,
+    isLoading: isLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+    refetch,
+  } = selectedTabs === "VEHICLE"
+    ? Digit.Hooks.fsm.useVehiclesSearch({
+        tenantId,
+        filters: {
+          ...paginationParms,
+          registrationNumber: searchParams?.registrationNumber,
+          status: "ACTIVE,DISABLED",
+        },
+        config: { enabled: false },
+      })
+    : selectedTabs === "DRIVER"
       ? Digit.Hooks.fsm.useDriverSearch({
           tenantId,
           filters: {
@@ -60,11 +72,10 @@ const FSMRegistry = () => {
     {
       vehicleIds: vehicleIds,
       driverIds: driverIds,
-      status: "ACTIVE",
+      // status: "ACTIVE",
     },
-    { enabled: false }
+    { enabled: false },
   );
-
   const inboxTotalCount = dsoData?.totalCount || 50;
 
   useEffect(() => {
@@ -72,27 +83,32 @@ const FSMRegistry = () => {
   }, []);
 
   useEffect(() => {
+    setPageOffset(0);
+    refetch();
+  }, [searchParams]);
+
+  useEffect(() => {
     refetch();
   }, [searchParams, sortParams, pageOffset, pageSize]);
 
   useEffect(() => {
-    if (dsoData?.vehicle && tab === "VEHICLE") {
-      let vehicleIds = "";
-      dsoData.vehicle.map((data) => {
-        vehicleIds += `${data.id},`;
-      });
+    if (dsoData?.vehicle && selectedTabs === "VEHICLE") {
+      const vehicleIds = dsoData.vehicle
+        .map((data) => data.id)
+        .filter(Boolean)
+        .join(",");
       setVehicleIds(vehicleIds);
-      setTableData(dsoData.vehicle);
+      setTableData(dsoData?.vehicle);
     }
-    if (dsoData?.driver && tab === "DRIVER") {
-      let driverIds = "";
-      dsoData.driver.map((data) => {
-        driverIds += `${data.id},`;
-      });
+    if (dsoData?.driver && selectedTabs === "DRIVER") {
+      const driverIds = dsoData.driver
+        .map((data) => data.id)
+        .filter(Boolean)
+        .join(",");
       setDriverIds(driverIds);
       setTableData(dsoData?.driver);
     }
-    if (dsoData?.vendor && tab === "VENDOR") {
+    if (dsoData?.vendor && selectedTabs === "VENDOR") {
       const tableData = dsoData.vendor.map((dso) => ({
         mobileNumber: dso.owner?.mobileNumber,
         name: dso.name,
@@ -124,22 +140,27 @@ const FSMRegistry = () => {
 
   useEffect(() => {
     if (vendorData) {
-      if (tab === "VEHICLE") {
+      if (selectedTabs === "VEHICLE") {
         const vehicles = dsoData?.vehicle.map((data) => {
           let vendor = vendorData.find((ele) => ele.dsoDetails?.vehicles?.find((vehicle) => vehicle.id === data.id));
           if (vendor) {
-            data.vendor = vendor.dsoDetails;
+            let updatedData = { ...data, vendor: vendor.dsoDetails };
+            const vehicleInVendor = vendor.dsoDetails?.vehicles?.find((vehicle) => vehicle.id === data.id);
+            if (vehicleInVendor) {
+              updatedData.driverData = vehicleInVendor.driverData || vehicleInVendor.driver || updatedData.driverData;
+            }
+            return updatedData;
           }
           return data;
         });
         setTableData(vehicles);
         setVehicleIds("");
       }
-      if (tab === "DRIVER") {
+      if (selectedTabs === "DRIVER") {
         const drivers = dsoData?.driver.map((data) => {
           let vendor = vendorData.find((ele) => ele.dsoDetails?.drivers?.find((driver) => driver.id === data.id));
           if (vendor) {
-            data.vendor = vendor.dsoDetails;
+            return { ...data, vendor: vendor.dsoDetails };
           }
           return data;
         });
@@ -167,30 +188,35 @@ const FSMRegistry = () => {
 
   const handleFilterChange = () => {};
 
-  const searchFields =
-    tab === "VEHICLE"
+  let searchFields =
+    selectedTabs === "VEHICLE"
       ? [
           {
             label: t("ES_FSM_REGISTRY_SEARCH_VEHICLE_NUMBER"),
             name: "registrationNumber",
-            pattern: `[A-Z]{2}\\s{1}[0-9]{2}\\s{0,1}[A-Z]{1,2}\\s{1}[0-9]{4}`,
-            title: t("ES_FSM_VEHICLE_FORMAT_TIP"),
+            labelChildren: (
+              <div className="tooltip" style={{ paddingLeft: "10px", marginBottom: "-3px" }}>
+                <InfoIcon />
+                <span className="tooltiptext" style={{ width: "150px", left: "230%", fontSize: "14px" }}>
+                  {t("ES_FSM_VEHICLE_FORMAT_TIP")}
+                </span>
+              </div>
+            ),
           },
         ]
-      : tab === "DRIVER"
-      ? [
-          {
-            label: t("ES_FSM_REGISTRY_SEARCH_DRIVER_NAME"),
-            name: "name",
-          },
-        ]
-      : [
-          {
-            label: t("ES_FSM_REGISTRY_SEARCH_VENDOR_NAME"),
-            name: "name",
-          },
-        ];
-
+      : selectedTabs === "DRIVER"
+        ? [
+            {
+              label: t("ES_FSM_REGISTRY_SEARCH_DRIVER_NAME"),
+              name: "name",
+            },
+          ]
+        : [
+            {
+              label: t("ES_FSM_REGISTRY_SEARCH_VENDOR_NAME"),
+              name: "name",
+            },
+          ];
   const handleSort = useCallback((args) => {
     if (args?.length === 0) return;
     setSortParams(args);
@@ -198,6 +224,9 @@ const FSMRegistry = () => {
 
   const onTabChange = (tab) => {
     setTab(tab);
+    if (selectedTabs !== tab) {
+      navigate(`${props?.parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=${tab}`);
+    }
   };
 
   const refetchData = () => {
@@ -213,16 +242,19 @@ const FSMRegistry = () => {
     refetchVendor();
   }, []);
 
+  const isMobile = window.Digit?.Utils?.browser?.isMobile();
+
   return (
-    <div>
-      <Header>{t("ES_FSM_REGISTRY")}</Header>
+    <div className="employee-form-content">
+      {isMobile && <Header>{t("ES_FSM_REGISTRY")}</Header>}
       <RegisryInbox
+        parentRoute={props?.parentRoute || "/digit-ui/employee/fsm"}
         data={{ table: tableData }}
         isLoading={isLoading || isVendorLoading}
         onSort={handleSort}
         disableSort={false}
         sortParams={sortParams}
-        userRole={"FSM_ADMIN"}
+        userRole={"VEHICLE_ADMIN"}
         onFilterChange={handleFilterChange}
         searchFields={searchFields}
         onSearch={onSearch}
@@ -233,7 +265,7 @@ const FSMRegistry = () => {
         onPageSizeChange={handlePageSizeChange}
         totalRecords={inboxTotalCount || 0}
         onTabChange={onTabChange}
-        selectedTab={tab}
+        selectedTab={selectedTabs}
         refetchData={refetchData}
         refetchVendor={refetchVendorData}
       />

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Header } from "@egovernments/digit-ui-react-components";
+import { useQueryClient } from "@tanstack/react-query";
+import { Header } from "@djb25/digit-ui-react-components";
 
 import DesktopInbox from "../../components/DesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
@@ -9,7 +9,7 @@ import MobileInbox from "../../components/MobileInbox";
 const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const userInfo = Digit.UserService.getUser();
-  const userRoles = userInfo.info.roles;
+  const userRoles = userInfo?.info?.roles || [];
 
   const DSO = Digit.UserService.hasAccess(["FSM_DSO"]) || false;
   const isFSTPOperator = Digit.UserService.hasAccess("FSM_EMP_FSTPO") || false;
@@ -44,7 +44,13 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
   // TODO: Here fromDate and toDate is only for mobile and it is not working for search application for mobile screen
-  const { data: applications, isLoading, isIdle, refetch, revalidate } = Digit.Hooks.fsm.useInbox(
+  const {
+    data: applications,
+    isLoading,
+    isIdle,
+    refetch,
+    revalidate,
+  } = Digit.Hooks.fsm.useInbox(
     tenantId,
     {
       ...searchParams,
@@ -55,13 +61,13 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     {
       enabled: isInbox,
     },
-    DSO ? true : false
+    DSO ? true : false,
   );
 
   const inboxTotalCount = DSO
-    ? applications?.statuses.filter((e) => e.applicationstatus === "DSO_INPROGRESS")[0]?.count +
-      applications?.statuses.filter((e) => e.applicationstatus === "PENDING_DSO_APPROVAL")[0]?.count
-    : applications?.totalCount;
+    ? (applications?.statuses?.filter((e) => e.applicationstatus === "DSO_INPROGRESS")?.[0]?.count || 0) +
+      (applications?.statuses?.filter((e) => e.applicationstatus === "PENDING_DSO_APPROVAL")?.[0]?.count || 0)
+    : applications?.totalCount || 0;
   const {
     isLoading: isSearchLoading,
     isIdle: isSearchIdle,
@@ -79,7 +85,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
       toDate: searchParams?.toDate ? new Date(searchParams?.toDate).getTime() : undefined,
     },
     null,
-    { enabled: shouldSearch && isSearch }
+    { enabled: shouldSearch && isSearch },
   );
 
   useEffect(() => {
@@ -94,11 +100,13 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     setPageOffset((prevState) => prevState - pageSize);
   };
 
-  const handleFilterChange = (filterParam) => {
-    let keys_to_delete = filterParam.delete;
+  const handleFilterChange = (filterParam = {}) => {
+    const safeFilterParam = filterParam || {};
+    let keys_to_delete = safeFilterParam?.delete;
     let _new = { ...searchParams };
     if (keys_to_delete) keys_to_delete.forEach((key) => delete _new[key]);
-    setSearchParams({ ..._new, ...filterParam });
+    delete safeFilterParam?.delete;
+    setSearchParams({ ..._new, ...safeFilterParam });
   };
 
   const handleSort = useCallback((args) => {
@@ -116,7 +124,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     if (isSearch) {
       if (Object.keys(params)?.length === 0) {
         setShouldSearch(false);
-        queryClient.resetQueries("FSM_CITIZEN_SEARCH");
+        queryClient.resetQueries({ queryKey: ["FSM_CITIZEN_SEARCH"] });
       } else {
         setShouldSearch(true);
       }
@@ -163,7 +171,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
         },
       ];
     }
-    if (userRoles.find((role) => role.code === "FSM_EMP_FSTPO")) {
+    if (userRoles?.find((role) => (role?.code || role) === "FSM_EMP_FSTPO")) {
       return [
         {
           label: t("ES_SEARCH_APPLICATION_APPLICATION_NO"),
@@ -223,13 +231,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
       );
     } else {
       return (
-        <div>
-          {!isSearch && (
-            <Header>
-              {t("ES_COMMON_INBOX")}
-              {Number(inboxTotalCount) ? <p className="inbox-count">{Number(inboxTotalCount)}</p> : null}
-            </Header>
-          )}
+        <div className="employee-form-content">
           <DesktopInbox
             data={isInbox ? applications : data}
             isLoading={isInbox ? isLoading || isIdle : isSearchLoading}

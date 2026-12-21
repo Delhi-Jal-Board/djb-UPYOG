@@ -1,9 +1,7 @@
 import React from "react";
-import { LabelFieldPair, CardLabel, TextInput, CardLabelError } from "@egovernments/digit-ui-react-components";
-import { useLocation } from "react-router-dom";
+import { LabelFieldPair, CardLabel, TextInput, CardLabelError, CustomTooltip } from "@djb25/digit-ui-react-components";
 
 const SelectEmployeeId = ({ t, config, onSelect, formData = {}, userType, register, errors }) => {
-  const { pathname: url } = useLocation();
   const isEdit = window.location.pathname.includes("/edit/");
   const inputs = [
     {
@@ -27,16 +25,15 @@ const SelectEmployeeId = ({ t, config, onSelect, formData = {}, userType, regist
           {errors[input.name] && <CardLabelError>{t(input.error)}</CardLabelError>}
           <LabelFieldPair>
             <CardLabel className="card-label-smaller">
-              {t(input.label)}
-              {input.isMandatory ? " * " : null}
+              <CustomTooltip label={t(input.label)} isMandatory={input.isMandatory} message={t("HR_EMP_ID_MESSAGE")} />
             </CardLabel>
             <div className="field">
               <TextInput
                 key={input.name}
-                value={formData && formData[config.key] ? formData[config.key][input.name] : undefined}
+                value={(formData && formData[config.key] && formData[config.key][input.name]) || ""}
                 onChange={(e) => setValue(e.target.value, input.name)}
                 disable={isEdit}
-                defaultValue={undefined}
+                defaultValue={""}
                 {...input.validation}
               />
             </div>

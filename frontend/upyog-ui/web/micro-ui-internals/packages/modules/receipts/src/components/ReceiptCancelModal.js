@@ -1,19 +1,16 @@
-import { FormComposer, Loader, Modal } from "@egovernments/digit-ui-react-components";
+import { FormComposer, Loader, Modal } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
-import { useHistory } from "react-router-dom";
+
 import { configCancelConfig } from "./Modal/CancelConfig";
 
 const ReceiptCancelModal = ({ t, action, tenantId, closeModal, submitAction, applicationData, billData }) => {
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const [config, setConfig] = useState({});
   const [Reasons, setReasons] = useState([]);
   const [selectedReason, selecteReason] = useState("");
-  const tenantIds = Digit.ULBService.getCurrentTenantId() || '';
+  const tenantIds = Digit.ULBService.getCurrentTenantId() || "";
   const tenant = Digit.ULBService.getStateId();
-  const { isLoading, isError, errors, data, ...rest } = Digit.Hooks.receipts.useReceiptsMDMS(
-    tenant,
-    "CancelReceiptReason"
-  );
+  const { isLoading, isError, errors, data, ...rest } = Digit.Hooks.receipts.useReceiptsMDMS(tenant, "CancelReceiptReason");
 
   useEffect(() => {
     return setConfig(
@@ -22,7 +19,7 @@ const ReceiptCancelModal = ({ t, action, tenantId, closeModal, submitAction, app
         selectedReason,
         Reasons,
         selectReason,
-      })
+      }),
     );
   }, [Reasons, selectedReason]);
 
@@ -52,21 +49,25 @@ const ReceiptCancelModal = ({ t, action, tenantId, closeModal, submitAction, app
     setReasons(data?.dropdownData);
   }, [data]);
 
-
   function submit(data) {
-    history.replace("/upyog-ui/employee/receipts/response", {
-      paymentWorkflow: {
-        action: "CANCEL",
-        additionalDetails: {...data.otherDetails,selectedReasonMessage:t(`CR_REASON_${selectedReason.code}`)},
-        paymentId: applicationData?.Payments[0]?.id,
-        reason: selectedReason.code,
-        tenantId: applicationData?.Payments[0]?.tenantId,
-      }, key: "UPDATE", action: "CANCELLATION", businessService: applicationData?.Payments[0]?.paymentDetails[0]?.businessService
+    navigate("/upyog-ui/employee/receipts/response", {
+      replace: true,
+      state: {
+        paymentWorkflow: {
+          action: "CANCEL",
+          additionalDetails: { ...data.otherDetails, selectedReasonMessage: t(`CR_REASON_${selectedReason.code}`) },
+          paymentId: applicationData?.Payments[0]?.id,
+          reason: selectedReason.code,
+          tenantId: applicationData?.Payments[0]?.tenantId,
+        },
+        key: "UPDATE",
+        action: "CANCELLATION",
+        businessService: applicationData?.Payments[0]?.paymentDetails[0]?.businessService,
+      },
     });
-
   }
   if (isLoading) {
-    return <Loader></Loader>
+    return <Loader></Loader>;
   }
   return config?.form ? (
     <Modal
@@ -74,7 +75,7 @@ const ReceiptCancelModal = ({ t, action, tenantId, closeModal, submitAction, app
       headerBarEnd={<CloseBtn onClick={closeModal} />}
       actionCancelOnSubmit={closeModal}
       actionSaveLabel={t(config?.label?.submit)}
-      actionSaveOnSubmit={() => { }}
+      actionSaveOnSubmit={() => {}}
       formId="modal-action"
       isDisabled={!selectedReason}
     >

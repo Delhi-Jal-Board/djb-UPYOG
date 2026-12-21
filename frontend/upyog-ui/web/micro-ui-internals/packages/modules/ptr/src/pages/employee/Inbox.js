@@ -1,14 +1,14 @@
 /**
  * @file Inbox.js
- * @description This component renders the Inbox view for both desktop and mobile screens. 
+ * @description This component renders the Inbox view for both desktop and mobile screens.
  * It supports pagination, filtering, and sorting of data fetched from the backend.
- * 
+ *
  * @component
  * - Uses Digit's hooks (`useNewInboxGeneral` or `useInboxGeneral`) to fetch inbox data.
  * - Displays either `PTRDesktopInbox` or `MobileInbox` based on the device type.
  * - Supports sorting, filtering, and pagination of inbox data.
  * - Renders an empty result component if no data is found.
- * 
+ *
  * @props
  * @param {function} useNewInboxAPI - Hook to use new inbox API or not.
  * @param {string} parentRoute - Base route path for navigation.
@@ -24,19 +24,19 @@
  * @param {function} middlewaresWf - Middleware for workflow.
  * @param {function} middlewareSearch - Middleware for search.
  * @param {JSX.Element} EmptyResultInboxComp - Component to display when no data is found.
- * 
- * @usage 
- * <Inbox 
- *   useNewInboxAPI={true} 
- *   parentRoute="/inbox" 
- *   moduleCode="PTR" 
- *   initialStates={{ pageOffset: 0, pageSize: 10 }} 
+ *
+ * @usage
+ * <Inbox
+ *   useNewInboxAPI={true}
+ *   parentRoute="/inbox"
+ *   moduleCode="PTR"
+ *   initialStates={{ pageOffset: 0, pageSize: 10 }}
  * />
  */
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Header } from "@nudmcdgnpm/digit-ui-react-components";
+import { Header } from "@djb25/digit-ui-react-components";
 
 import PTRDesktopInbox from "../../components/PTRDesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
@@ -73,7 +73,14 @@ const Inbox = ({
     ? { limit: 100, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = useNewInboxAPI
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = useNewInboxAPI
     ? Digit.Hooks.useNewInboxGeneral({
         tenantId,
         ModuleCode: moduleCode,
@@ -92,11 +99,6 @@ const Inbox = ({
         middlewaresWf,
         middlewareSearch,
       });
-
-
-     
-
-
 
   useEffect(() => {
     setPageOffset(0);
@@ -143,7 +145,7 @@ const Inbox = ({
           searchParams={searchParams}
           sortParams={sortParams}
           linkPrefix={`${parentRoute}/application-details/`}
-          tableConfig={rest?.tableConfig ? res?.tableConfig:TableConfig(t)["PTR"]}
+          tableConfig={rest?.tableConfig ? res?.tableConfig : TableConfig(t)["PTR"]}
           filterComponent={filterComponent}
           EmptyResultInboxComp={EmptyResultInboxComp}
           useNewInboxAPI={useNewInboxAPI}
@@ -154,12 +156,10 @@ const Inbox = ({
       return (
         <div>
           {isInbox && <Header>{t("ES_COMMON_INBOX")}</Header>}
-         
-          
+
           <PTRDesktopInbox
             moduleCode={moduleCode}
             data={data}
-            
             tableConfig={TableConfig(t)["PTR"]}
             isLoading={hookLoading}
             defaultSearchParams={initialStates.searchParams}
@@ -189,4 +189,3 @@ const Inbox = ({
 };
 
 export default Inbox;
-

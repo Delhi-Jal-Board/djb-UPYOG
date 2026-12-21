@@ -1,4 +1,4 @@
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 import ReceiptsService from "../../services/elements/Receipts";
 
 export const useReceiptsUpdate = (tenantId, businessService) => {

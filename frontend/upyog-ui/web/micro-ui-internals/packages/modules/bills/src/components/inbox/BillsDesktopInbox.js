@@ -1,4 +1,4 @@
-import { Card, Loader } from "@egovernments/digit-ui-react-components";
+import { Card, Loader } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -143,9 +143,7 @@ const BillsDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           <div>
             <span className="link">
               <Link
-                to={{
-                  pathname: `/upyog-ui/employee/payment/collect/${row.original?.["businessService"]}/${row.original?.["consumerCode"]}/tenantId=${row.original?.["tenantId"]}?workflow=mcollect`,
-                }}
+                to={`/upyog-ui/employee/payment/collect/${row.original?.["businessService"]}/${row.original?.["consumerCode"]}/tenantId=${row.original?.["tenantId"]}?workflow=mcollect`}
               >
                 {t(`${"ABG_COLLECT"}`)}{" "}
               </Link>
@@ -158,9 +156,7 @@ const BillsDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           <div>
             <span className="link">
               <Link
-                to={{
-                  pathname: `/upyog-ui/employee/payment/collect/${row.original?.["businessService"]}/${row.original?.["consumerCode"]}/tenantId=${row.original?.["tenantId"]}?workflow=mcollect`,
-                }}
+                to={`/upyog-ui/employee/payment/collect/${row.original?.["businessService"]}/${row.original?.["consumerCode"]}/tenantId=${row.original?.["tenantId"]}?workflow=mcollect`}
               >
                 {t(`${"ABG_GENERATE_NEW_BILL"}`)}
               </Link>
@@ -181,11 +177,11 @@ const BillsDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     result = <Loader />;
   } else if (data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="bills-application-citizen-card-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="bills-application-citizen-card-centered">
               {text}
             </p>
           ))}
@@ -271,7 +267,7 @@ const BillsDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           </div>
         </div>
       )}
-      <div style={{ flex: 1 }}>
+      <div className="bills-search-citizen-action-btn">
         <SearchApplication
           defaultSearchParams={props.defaultSearchParams}
           onSearch={props.onSearch}
@@ -281,9 +277,7 @@ const BillsDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           isInboxPage={!props?.isSearch}
           searchParams={props.searchParams}
         />
-        <div className="result" style={{ marginLeft: !props?.isSearch ? "24px" : "", flex: 1 }}>
-          {result}
-        </div>
+        <div className={`result ${!props?.isSearch ? "inbox-result--with-margin" : "inbox-result--no-margin"}`}>{result}</div>
       </div>
     </div>
   );

@@ -1,18 +1,15 @@
 import React from "react";
-import { RadioButtons } from "@nudmcdgnpm/digit-ui-react-components";
+import { RadioButtons } from "@djb25/digit-ui-react-components";
 
 const AssignedTo = ({ onFilterChange, searchParams, paginationParms, tenantId, t }) => {
-  const { data: AssignedToAll } = Digit.Hooks.fsm.useInbox(
-    tenantId,
-    {
-      ...searchParams,
-      ...paginationParms,
-      fromDate: searchParams?.fromDate ? new Date(searchParams?.fromDate).getTime() : undefined,
-      toDate: searchParams?.toDate ? new Date(searchParams?.toDate).getTime() : undefined,
-      total: true,
-      uuid: { code: "ASSIGNED_TO_ALL", name: t("ES_INBOX_ASSIGNED_TO_ALL") },
-    }
-  );
+  const { data: AssignedToAll } = Digit.Hooks.fsm.useInbox(tenantId, {
+    ...searchParams,
+    ...paginationParms,
+    fromDate: searchParams?.fromDate ? new Date(searchParams?.fromDate).getTime() : undefined,
+    toDate: searchParams?.toDate ? new Date(searchParams?.toDate).getTime() : undefined,
+    total: true,
+    uuid: { code: "ASSIGNED_TO_ALL", name: t("ES_INBOX_ASSIGNED_TO_ALL") },
+  });
 
   const availableOptions = [
     { code: "ASSIGNED_TO_ME", name: `${t("ES_INBOX_ASSIGNED_TO_ME")} (0)` },

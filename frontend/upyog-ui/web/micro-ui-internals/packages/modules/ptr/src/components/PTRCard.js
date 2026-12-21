@@ -1,15 +1,15 @@
 /**
  * @file PTRCard.js
  * @description Displays the pet registration module card with KPIs and navigation links for the employee portal.
- * 
+ *
  * @components
  * - `EmployeeModuleCard`: Renders the module card with icon, KPIs, and navigation links.
  * - `PropertyHouse`: Icon representing property or house.
- * 
+ *
  * @hooks
  * - `useNewInboxGeneral`: Fetches the inbox data for the PTR module.
  * - `useEffect`: Updates the total count on successful data fetch.
- * 
+ *
  * @props
  * - `data`: Inbox data containing:
  *    - `totalCount`: Total applications count.
@@ -17,7 +17,7 @@
  * - `isLoading`: Boolean indicating data loading state.
  * - `isFetching`: Boolean indicating whether data is being fetched.
  * - `isSuccess`: Boolean indicating successful data fetch.
- * 
+ *
  * @variables
  * - `links`: Navigation links for inbox, new pet registration, and application search.
  * - `PTR_CEMP`: Boolean indicating if the user has access to specific PTR roles.
@@ -27,7 +27,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { EmployeeModuleCard, PropertyHouse } from "@nudmcdgnpm/digit-ui-react-components";
+import { EmployeeModuleCard, PropertyHouse } from "@djb25/digit-ui-react-components";
 
 const PTRCard = () => {
   const { t } = useTranslation();
@@ -40,7 +40,7 @@ const PTRCard = () => {
 
     config: {
       select: (data) => {
-        return {totalCount:data?.totalCount,nearingSlaCount:data?.nearingSlaCount} || "-";
+        return { totalCount: data?.totalCount, nearingSlaCount: data?.nearingSlaCount } || "-";
       },
       enabled: Digit.Utils.ptrAccess(),
     },
@@ -53,7 +53,7 @@ const PTRCard = () => {
   if (!Digit.Utils.ptrAccess()) {
     return null;
   }
-  const links=[
+  const links = [
     {
       count: isLoading ? "-" : total?.totalCount,
       label: t("ES_COMMON_INBOX"),
@@ -62,13 +62,13 @@ const PTRCard = () => {
     {
       label: t("PTR_TITLE_NEW_PET_REGISTRATION"),
       link: `/upyog-ui/employee/ptr/petservice/new-application`,
-      role: "PTR_CEMP"
+      role: "PTR_CEMP",
     },
     {
       label: t("ES_COMMON_APPLICATION_SEARCH"),
       link: `/upyog-ui/employee/ptr/petservice/my-applications`,
     },
-  ]
+  ];
   const PTR_CEMP = Digit.UserService.hasAccess(["PTR_APPROVER", "PTR_CEMP", "PTR_VERIFIER"]) || false;
   const propsForModuleCard = {
     Icon: <PropertyHouse />,
@@ -80,7 +80,7 @@ const PTRCard = () => {
         link: `/upyog-ui/employee/ptr/petservice/inbox`,
       },
     ],
-    links:links.filter(link=>!link?.role||PTR_CEMP),
+    links: links.filter((link) => !link?.role || PTR_CEMP),
   };
 
   return <EmployeeModuleCard {...propsForModuleCard} />;

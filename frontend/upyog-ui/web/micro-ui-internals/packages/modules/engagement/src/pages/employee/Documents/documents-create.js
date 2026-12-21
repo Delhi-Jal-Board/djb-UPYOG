@@ -1,12 +1,14 @@
 import React, { useState } from "react";
-import { FormComposer, Header } from "@egovernments/digit-ui-react-components";
+import { FormComposer, Header, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { documentsFormConfig } from "../../../config/doc-create";
-import { useHistory } from "react-router-dom";
 
 const Documents = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
+  const queryClient = useQueryClient();
+  const mutation = Digit.Hooks.engagement.useDocCreate();
   const [canSubmit, setSubmitValve] = useState(false);
 
   const onFormValueChange = (setValue, formData, formState) => {
@@ -22,7 +24,7 @@ const Documents = () => {
     }
   };
 
-  const onSubmit = (data) => {  
+  const onSubmit = (data) => {
     const DocumentEntity = {
       name: data.documentName,
       description: data?.description.length ? data.description : "",
@@ -34,21 +36,37 @@ const Documents = () => {
       tenantIds: data.ULB.map((e) => e.code),
     };
 
-    history.push("/upyog-ui/employee/engagement/documents/response", { DocumentEntity });
+    mutation.mutate(DocumentEntity, {
+      onSuccess: (responseData) => {
+        queryClient.clear();
+        navigate("/upyog-ui/employee/engagement/documents/response", {
+          state: { isSuccess: true, data: responseData },
+        });
+      },
+      onError: (error) => {
+        navigate("/upyog-ui/employee/engagement/documents/response", {
+          state: { isSuccess: false, error },
+        });
+      },
+    });
   };
+
+  if (mutation.isPending) {
+    return <Loader />;
+  }
 
   return (
     <div>
-     <Header>{t("ES_ENGAGEMENT_DOCUMENTS")}</Header>
-    <FormComposer
-     // heading={t("ES_ENGAGEMENT_DOCUMENTS")}
-     label={t("ES_COMMON_APPLICATION_SUBMIT")}
-     config={documentsFormConfig}
-     onSubmit={onSubmit}
-     fieldStyle={{}}
-     onFormValueChange={onFormValueChange}
-     isDisabled={!canSubmit}
-     />
+      <Header>{t("ES_ENGAGEMENT_DOCUMENTS")}</Header>
+      <FormComposer
+        // heading={t("ES_ENGAGEMENT_DOCUMENTS")}
+        label={t("ES_COMMON_APPLICATION_SUBMIT")}
+        config={documentsFormConfig}
+        onSubmit={onSubmit}
+        fieldStyle={{}}
+        onFormValueChange={onFormValueChange}
+        isDisabled={!canSubmit}
+      />
     </div>
   );
 };

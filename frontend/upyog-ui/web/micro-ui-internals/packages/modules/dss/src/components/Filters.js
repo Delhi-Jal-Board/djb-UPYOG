@@ -1,9 +1,8 @@
-import { CloseSvg, FilterIcon, MultiSelectDropdown, RefreshIcon, Dropdown } from "@egovernments/digit-ui-react-components";
+import { CloseSvg, FilterIcon, MultiSelectDropdown, RefreshIcon, Dropdown } from "@djb25/digit-ui-react-components";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import DateRange from "./DateRange";
 import FilterContext from "./FilterContext";
 import Switch from "./Switch";
-
 
 const Filters = ({
   t,
@@ -21,16 +20,14 @@ const Filters = ({
   const { value, setValue } = useContext(FilterContext);
 
   const [selected, setSelected] = useState(() =>
-    ulbTenants?.ulb.filter((tenant) => value?.filters?.tenantId?.find((selectedTenant) => selectedTenant === tenant?.code))
+    ulbTenants?.ulb.filter((tenant) => value?.filters?.tenantId?.find((selectedTenant) => selectedTenant === tenant?.code)),
   );
 
   useEffect(() => {
     setSelected(ulbTenants?.ulb?.filter((tenant) => value?.filters?.tenantId?.find((selectedTenant) => selectedTenant === tenant?.code)));
   }, [value?.filters?.tenantId]);
 
-  const [selectService, setSelectedService] = useState(() => 
-    services?.filter((module) => value?.moduleLevel === module?.code)
-  )
+  const [selectService, setSelectedService] = useState(() => services?.filter((module) => value?.moduleLevel === module?.code));
 
   useEffect(() => {
     setSelectedService(services?.filter((module) => value?.moduleLevel === module?.code));
@@ -62,7 +59,7 @@ const Filters = ({
       selected
         .map((ulb) => ulbTenants.ulb.filter((e) => e.code === ulb.code)[0])
         .filter((item, i, arr) => i === arr.findIndex((t) => t.ddrKey === item.ddrKey)),
-    [selected, ulbTenants]
+    [selected, ulbTenants],
   );
 
   const handleClear = () => {
@@ -72,11 +69,9 @@ const Filters = ({
     });
   };
   return (
-    <div className={`filters-wrapper ${isOpen ? "filters-modal" : ""}`} style={{
-      justifyContent: window.location.href.includes("dss/dashboard/finance") && !isOpen ? "space-between" : "unset",
-      paddingRight: window.location.href.includes("dss/dashboard/finance") && !isOpen? "24px" : "0px",
-      paddingBottom: window.location.href.includes("dss/dashboard/finance") && !isOpen? "20px" : "unset"
-    }}>
+    <div
+      className={`filters-wrapper ${isOpen ? "filters-modal" : ""} ${window.location.href.includes("dss/dashboard/finance") && !isOpen ? "dss-filters-finance" : ""}`}
+    >
       <span className="filter-close" onClick={() => closeFilters()}>
         <CloseSvg />
       </span>
@@ -138,7 +133,7 @@ const Filters = ({
         </div>
       )}
       {showDenomination && (
-        <div className="filters-input" style={{ flexBasis: "16%" }}>
+        <div className="filters-input dss-filters-wrapper">
           <Switch onSelect={handleFilterChange} t={t} />
         </div>
       )}

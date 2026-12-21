@@ -1,4 +1,4 @@
-import { DatePicker, UploadFile,TextInput } from "@nudmcdgnpm/digit-ui-react-components";
+import { DatePicker, UploadFile, TextInput } from "@djb25/digit-ui-react-components";
 import React, { act } from "react";
 
 export const configEWApproverApplication = ({
@@ -13,7 +13,9 @@ export const configEWApproverApplication = ({
   assigneeLabel,
   businessService,
 }) => {
+  console.log("action", action);
   const todayDate = new Date().toISOString().split("T")[0];
+  console.log("todayedsta ::", todayDate);
 
   return {
     label: {
@@ -24,39 +26,39 @@ export const configEWApproverApplication = ({
     form: [
       {
         body: [
-          action?.state === "COMPLETIONPENDING" ? (
-            {
-              label: t("EW_PICKUP_DATE"),
-              type: "date",
-              isMandatory: true,
-              populators: {
-                name: "date",
-                min: new Date().toISOString().split('T')[0],
-                max: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          action?.state === "COMPLETIONPENDING"
+            ? {
+                label: t("EW_PICKUP_DATE"),
+                type: "date",
+                isMandatory: true,
+                populators: {
+                  name: "date",
+                  min: new Date().toISOString().split("T")[0],
+                  max: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+                },
               }
-            }) : "null",
+            : "null",
 
-
-          action?.state === "REQUESTCOMPLETED" ? (
-
-            {
-              label: t("ES_EW_ACTION_TRANSACTION_ID"),
-              type: "text",
-              isMandatory: true,
-              populators: {
-                name: "transactionId",
-              },
-            }) : "null",
-          action?.state === "REQUESTCOMPLETED" ? (
-
-            {
-              label: t("ES_EW_ACTION_FINALAMOUNT"),
-              type: "text",
-              isMandatory: true,
-              populators: {
-                name: "finalAmount",
-              },
-            }) : "null",
+          action?.state === "REQUESTCOMPLETED"
+            ? {
+                label: t("ES_EW_ACTION_TRANSACTION_ID"),
+                type: "text",
+                isMandatory: true,
+                populators: {
+                  name: "transactionId",
+                },
+              }
+            : "null",
+          action?.state === "REQUESTCOMPLETED"
+            ? {
+                label: t("ES_EW_ACTION_FINALAMOUNT"),
+                type: "text",
+                isMandatory: true,
+                populators: {
+                  name: "finalAmount",
+                },
+              }
+            : "null",
           {
             label: t("ES_EW_ACTION_COMMENTS"),
             type: "textarea",

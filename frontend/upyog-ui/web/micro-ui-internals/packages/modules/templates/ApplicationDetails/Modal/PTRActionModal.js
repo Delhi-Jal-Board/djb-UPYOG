@@ -1,8 +1,7 @@
-import { Loader, Modal, FormComposer } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
-import { configPTRApproverApplication} from "../config";
-
+import { configPTRApproverApplication } from "../config";
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
@@ -24,16 +23,15 @@ const CloseBtn = (props) => {
 };
 
 const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData, applicationData, businessService, moduleCode }) => {
-
+  console.log("applicationData", applicationData);
   const { data: approverData, isLoading: PTALoading } = Digit.Hooks.useEmployeeSearch(
     tenantId,
     {
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
-
 
   const [config, setConfig] = useState({});
   const [defaultValues, setDefaultValues] = useState({});
@@ -42,10 +40,8 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [error, setError] = useState(null);
- 
-  const [disableActionSubmit, setDisableActionSubmit] = useState(false);
 
-  
+  const [disableActionSubmit, setDisableActionSubmit] = useState(false);
 
   useEffect(() => {
     setApprovers(approverData?.Employees?.map((employee) => ({ uuid: employee?.uuid, name: employee?.user?.name })));
@@ -63,7 +59,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
           setError(t("CS_MAXIMUM_UPLOAD_SIZE_EXCEEDED"));
         } else {
           try {
-            const response = await Digit.UploadServices.Filestorage("PTR", file, tenantId);
+            const response = await Digit.UploadServices.Filestorage("PTR", file, Digit.ULBService.getStateId());
             if (response?.data?.files?.length > 0) {
               setUploadedFile(response?.data?.files[0]?.fileStoreId);
             } else {
@@ -76,46 +72,43 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       }
     })();
   }, [file]);
-  
 
   function submit(data) {
-      let workflow = { action: action?.action, comments: data?.comments, businessService, moduleName: moduleCode };
-      if (uploadedFile)
-        workflow["documents"] = [
-          {
-            documentType: action?.action + " DOC",
-            fileName: file?.name,
-            filestoreId: uploadedFile,
-          },
-        ];
-      submitAction({
-        PetRegistrationApplications: [
-          {
-            ...applicationData,
-            workflow,
-          },
-        ],
-      });
-    //  } 
-   
+    let workflow = { action: action?.action, comments: data?.comments, businessService, moduleName: moduleCode };
+    if (uploadedFile)
+      workflow["documents"] = [
+        {
+          documentType: action?.action + " DOC",
+          fileName: file?.name,
+          filestoreId: uploadedFile,
+        },
+      ];
+    submitAction({
+      PetRegistrationApplications: [
+        {
+          ...applicationData,
+          workflow,
+        },
+      ],
+    });
+    //  }
   }
 
   useEffect(() => {
     if (action) {
       setConfig(
-          configPTRApproverApplication({
-            t,
-            action,
-            approvers,
-            selectedApprover,
-            setSelectedApprover,
-            selectFile,
-            uploadedFile,
-            setUploadedFile,
-            businessService,
-          })
-        );
-      
+        configPTRApproverApplication({
+          t,
+          action,
+          approvers,
+          selectedApprover,
+          setSelectedApprover,
+          selectFile,
+          uploadedFile,
+          setUploadedFile,
+          businessService,
+        }),
+      );
     }
   }, [action, approvers, uploadedFile]);
 
@@ -129,17 +122,15 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       actionSaveOnSubmit={() => {}}
       formId="modal-action"
     >
-       
-        <FormComposer
-          config={config.form}
-          noBoxShadow
-          inline
-          childrenAtTheBottom
-          onSubmit={submit}
-          defaultValues={defaultValues}
-          formId="modal-action"
-        />
-      
+      <FormComposer
+        config={config.form}
+        noBoxShadow
+        inline
+        childrenAtTheBottom
+        onSubmit={submit}
+        defaultValues={defaultValues}
+        formId="modal-action"
+      />
     </Modal>
   ) : (
     <Loader />

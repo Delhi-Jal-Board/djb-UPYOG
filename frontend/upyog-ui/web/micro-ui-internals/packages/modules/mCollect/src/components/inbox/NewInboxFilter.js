@@ -1,5 +1,15 @@
 import React, { useState } from "react";
-import { Dropdown, RadioButtons, ActionBar, RemoveableTag, CloseSvg, CheckBox, Localities, SubmitBar, RefreshSVG } from "@egovernments/digit-ui-react-components";
+import {
+  Dropdown,
+  RadioButtons,
+  ActionBar,
+  RemoveableTag,
+  CloseSvg,
+  CheckBox,
+  Localities,
+  SubmitBar,
+  RefreshSVG,
+} from "@djb25/digit-ui-react-components";
 
 import { useTranslation } from "react-i18next";
 
@@ -8,11 +18,11 @@ import ServiceCategory from "./ServiceCategory";
 import _ from "lodash";
 import { stringReplaceAll } from "../../utils";
 
-const Filter = ({ searchParams, onFilterChange,onRefresh, defaultSearchParams, ...props }) => {
+const Filter = ({ searchParams, onFilterChange, onRefresh, defaultSearchParams, ...props }) => {
   const { t } = useTranslation();
 
   const [_searchParams, setSearchParams] = useState(() => searchParams);
-  const [ clearCheck, setclearCheck] = useState(false);
+  const [clearCheck, setclearCheck] = useState(false);
   const [selectedCategories, setselectedCategories] = useState([]);
 
   const localParamChange = (filterParam) => {
@@ -32,16 +42,16 @@ const Filter = ({ searchParams, onFilterChange,onRefresh, defaultSearchParams, .
   };
 
   const Refresh = () => {
-    onRefresh(defaultSearchParams,true);
+    onRefresh(defaultSearchParams, true);
     setclearCheck(true);
-  }
+  };
 
   return (
     <React.Fragment>
       <div className="filter">
         <div className="filter-card">
-          <div className="heading" style={{ alignItems: "center" }}>
-            <div className="filter-label" style={{ display: "flex", alignItems: "center", marginTop:"auto"}}>
+          <div className="heading mc-new-inbox-filter-wrapper">
+            <div className="filter-label mc-new-inbox-filter-flex-row">
               <span>
                 <svg width="17" height="17" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
@@ -50,13 +60,13 @@ const Filter = ({ searchParams, onFilterChange,onRefresh, defaultSearchParams, .
                   />
                 </svg>
               </span>
-              <span style={{ marginLeft: "8px", fontWeight: "normal" }}>{t("UC_FILTERS_LABEL")}:</span>
+              <span className="mc-new-inbox-filter-spacing">{t("UC_FILTERS_LABEL")}:</span>
             </div>
             <div className="clearAll" onClick={clearAll}>
               {t("ES_COMMON_CLEAR_ALL")}
             </div>
             {props.type === "desktop" && (
-              <span className="clear-search" onClick={clearAll} style={{ border: "1px solid #e0e0e0", padding: "6px" }}>
+              <span className="clear-search mc-new-inbox-filter-container-padding" onClick={clearAll}>
                 <svg width="17" height="17" viewBox="0 0 16 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path
                     d="M8 5V8L12 4L8 0V3C3.58 3 0 6.58 0 11C0 12.57 0.46 14.03 1.24 15.26L2.7 13.8C2.25 12.97 2 12.01 2 11C2 7.69 4.69 5 8 5ZM14.76 6.74L13.3 8.2C13.74 9.04 14 9.99 14 11C14 14.31 11.31 17 8 17V14L4 18L8 22V19C12.42 19 16 15.42 16 11C16 9.43 15.54 7.97 14.76 6.74Z"
@@ -67,14 +77,14 @@ const Filter = ({ searchParams, onFilterChange,onRefresh, defaultSearchParams, .
               </span>
             )}
             {props.type === "mobile" && (
-            <div>
-              <span onClick={props.Close}>
-                <CloseSvg />
-              </span>
-              <span className="clear-search" onClick={Refresh} style={{ border: "1px solid #e0e0e0", padding: "6px", marginTop:"5px" }}>
-                <RefreshSVG />
-              </span>
-            </div>
+              <div>
+                <span onClick={props.Close}>
+                  <CloseSvg />
+                </span>
+                <span className="clear-search mc-new-inbox-filter-top-spacing" onClick={Refresh}>
+                  <RefreshSVG />
+                </span>
+              </div>
             )}
           </div>
           <div>
@@ -103,13 +113,17 @@ const Filter = ({ searchParams, onFilterChange,onRefresh, defaultSearchParams, .
                   let filterParam = [];
                   let selectedCategory = [];
                   _searchParams["businessService"] = [];
-                  e && e.map((ob) => {
-                    filterParam.push(ob?.[1]?.code);
-                    selectedCategory.push({"code":ob?.[1]?.code, "i18nKey":`BILLINGSERVICE_BUSINESSSERVICE_${stringReplaceAll(ob?.[1]?.code,".","_").toUpperCase()}`});
-                  })
+                  e &&
+                    e.map((ob) => {
+                      filterParam.push(ob?.[1]?.code);
+                      selectedCategory.push({
+                        code: ob?.[1]?.code,
+                        i18nKey: `BILLINGSERVICE_BUSINESSSERVICE_${stringReplaceAll(ob?.[1]?.code, ".", "_").toUpperCase()}`,
+                      });
+                    });
                   let _new = { ..._searchParams, businessService: [...filterParam] };
-                  setSearchParams({..._new})
-                  setselectedCategories([...selectedCategory])
+                  setSearchParams({ ..._new });
+                  setselectedCategories([...selectedCategory]);
                   // if (e.target.checked) localParamChange({ businessService: [..._searchParams?.businessService, businessService?.code] });
                   // else localParamChange({ businessService: _searchParams?.businessService.filter((e) => e !== businessService?.code) });
                 }}

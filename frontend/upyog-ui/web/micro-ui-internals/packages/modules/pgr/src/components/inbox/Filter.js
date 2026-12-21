@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Dropdown, RadioButtons, ActionBar, RemoveableTag, RoundedLabel } from "@egovernments/digit-ui-react-components";
-import { ApplyFilterBar, CloseSvg } from "@egovernments/digit-ui-react-components";
+import { Dropdown, RadioButtons, ActionBar, RemoveableTag, RoundedLabel } from "@djb25/digit-ui-react-components";
+import { ApplyFilterBar, CloseSvg } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import Status from "./Status";
 
@@ -18,7 +18,7 @@ const Filter = (props) => {
       { code: "ASSIGNED_TO_ME", name: t("ASSIGNED_TO_ME") },
       { code: "ASSIGNED_TO_ALL", name: t("ASSIGNED_TO_ALL") },
     ],
-    [t]
+    [t],
   );
 
   const [selectAssigned, setSelectedAssigned] = useState(isAssignedToMe ? assignedToOptions[0] : assignedToOptions[1]);
@@ -32,13 +32,13 @@ const Filter = (props) => {
       serviceCode: [],
       locality: [],
       applicationStatus: [],
-    }
+    },
   );
 
   const [wfFilters, setWfFilters] = useState(
     searchParams?.filters?.wfFilters || {
       assignee: [{ code: uuid }],
-    }
+    },
   );
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -60,9 +60,8 @@ const Filter = (props) => {
         let params = pgrfilters[property].map((prop) => prop.code).join();
         if (params) {
           pgrQuery[property] = params;
-        }
-        else{
-          delete pgrQuery?.[property]
+        } else {
+          delete pgrQuery?.[property];
         }
       }
     }
@@ -202,7 +201,7 @@ const Filter = (props) => {
                 complaintType,
                 "i18nKey",
                 onRemove,
-                "serviceCode"
+                "serviceCode",
               )}
             </div>
             <div>{GetSelectOptions(t("CS_PGR_LOCALITY"), localities, selectedLocality, onSelectLocality, "i18nkey", onRemove, "locality")}</div>

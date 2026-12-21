@@ -12,7 +12,7 @@ const useBillAmendmentInbox = ({ tenantId, filters, config = {} }) => {
     offset = 0;
   }
 
-  if (!window.location.href.includes("upyog-ui/employee/")) {
+  if (!window.location.href.includes("digit-ui/employee/")) {
     moduleName = moduleName;
   } else {
     if (window.location.href.includes("/ws/water/bill-amendment/inbox")) moduleName = "bsWs-service";
@@ -57,10 +57,10 @@ const useBillAmendmentInbox = ({ tenantId, filters, config = {} }) => {
           service: application?.businessObject?.businessService,
           applicationNo: application?.businessObject?.amendmentId || "NA",
           amendmentReason: application?.businessObject?.amendmentReason || "NA",
-          status: application?.ProcessInstance?.state?.state,
+          processStatus: application?.ProcessInstance?.state?.state,
           owner: application?.serviceObject?.additionalDetails?.ownerName || "NA",
           address: application?.serviceObject?.additionalDetails?.locality || "NA",
-          status: application?.businessObject?.status,
+          status: application?.ProcessInstance?.state?.state || application?.businessObject?.status,
           taskOwner: application?.ProcessInstance?.assigner?.name || "NA",
           tenantId: application?.ProcessInstance?.tenantId,
         })),

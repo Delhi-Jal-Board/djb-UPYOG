@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmployeeModuleCard, PropertyHouse } from "@egovernments/digit-ui-react-components";
+import { EmployeeModuleCard, PropertyHouse } from "@djb25/digit-ui-react-components";
 
 const CommonPTCard = () => {
   const { t } = useTranslation();
@@ -12,11 +12,17 @@ const CommonPTCard = () => {
   const propsForModuleCard = {
     Icon: <PropertyHouse />,
     moduleName: t("ACTION_TEST_COMMON_PROPERTY_TAX"),
+    kpis: [
+      {
+        label: t("PT_TOTAL_APPLICATIONS"),
+        value: 0,
+      },
+    ],
     links: [
       {
-        label: t("PT_SEARCH_AND_PAY"),
-        link: `/upyog-ui/employee/commonpt/search`,
-      }
+        label: t("PT_SEARCH"),
+        link: `/digit-ui/employee/commonpt/search`,
+      },
     ],
   };
 
@@ -24,7 +30,7 @@ const CommonPTCard = () => {
   if (PT_CEMP && !propsForModuleCard.links?.[1]) {
     propsForModuleCard.links.push({
       label: t("PT_CREATE_PROPERTY"),
-      link: `/upyog-ui/employee/commonpt/new-application`,
+      link: `/digit-ui/employee/commonpt/new-application`,
     });
   }
 

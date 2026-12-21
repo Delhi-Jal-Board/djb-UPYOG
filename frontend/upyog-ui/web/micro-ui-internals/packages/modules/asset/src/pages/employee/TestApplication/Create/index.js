@@ -1,26 +1,29 @@
-import { Loader } from "@nudmcdgnpm/digit-ui-react-components";
-import React ,{Fragment}from "react";
+import { Loader } from "@djb25/digit-ui-react-components";
+import React, { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Redirect, Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Route, useLocation, Routes, Navigate } from "react-router-dom";
 import { newAssetConfig } from "../../../../config/Create/newAssetConfig";
+import { Assetdata } from "../../../../utils";
 
 const ASSETCreate = ({ parentRoute }) => {
   const queryClient = useQueryClient();
-  const match = useRouteMatch();
+  const match = Digit.Hooks.useModuleBasePath();
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const stateId = Digit.ULBService.getStateId();
+  const tenantId = Digit.ULBService.getCurrentTenantId();
+  const mutation = Digit.Hooks.asset.useAssetCreateAPI(tenantId);
   let config = [];
-  const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("Asset_Test", {});
+  const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("AST_CREATE", {});
 
-  const goNext = (skipStep, index, isAddMultiple, key) => {    
+  const goNext = (skipStep, index, isAddMultiple, key) => {
     let currentPath = pathname.split("/").pop(),
       lastchar = currentPath.charAt(currentPath.length - 1),
       isMultiple = false,
       nextPage;
-      
+
     if (Number(parseInt(currentPath)) || currentPath == "0" || currentPath == "-1") {
       if (currentPath == "-1" || currentPath == "-2") {
         currentPath = pathname.slice(0, -3);
@@ -38,38 +41,42 @@ const ASSETCreate = ({ parentRoute }) => {
       isMultiple = true;
     }
     // let { nextStep = {} } = config.find((routeObj) => routeObj.route === currentPath);
-    let { nextStep = {} } = config.find((routeObj) => routeObj.route === (currentPath || '0'));
+    let { nextStep = {} } = config.find((routeObj) => routeObj.route === (currentPath || "0"));
 
-
-    let redirectWithHistory = history.push;
+    let redirectWithHistory = (to, state) => navigate(to, state != null ? { state } : undefined);
     if (skipStep) {
-      redirectWithHistory = history.replace;
+      redirectWithHistory = (to, state) => navigate(to, state != null ? { replace: true, state } : { replace: true });
     }
     if (isAddMultiple) {
       nextStep = key;
     }
     if (nextStep === null) {
-      return redirectWithHistory(`${match.path}/check`);
+      return redirectWithHistory(`check`);
     }
     if (!isNaN(nextStep.split("/").pop())) {
-      nextPage = `${match.path}/${nextStep}`;
-    }
-     else {
-      nextPage = isMultiple && nextStep !== "map" ? `${match.path}/${nextStep}/${index}` : `${match.path}/${nextStep}`;
+      nextPage = `${nextStep}`;
+    } else {
+      nextPage = isMultiple && nextStep !== "map" ? `${nextStep}/${index}` : `${nextStep}`;
     }
 
     redirectWithHistory(nextPage);
   };
 
+  if (params && Object.keys(params).length > 0 && window.location.href.includes("/info") && sessionStorage.getItem("docReqScreenByBack") !== "true") {
+    clearParams();
+    queryClient.invalidateQueries("AST_CREATE");
+  }
 
-  if(params && Object.keys(params).length>0 && window.location.href.includes("/info") && sessionStorage.getItem("docReqScreenByBack") !== "true")
-    {
-      clearParams();
-      queryClient.invalidateQueries("AST_CREATE");
-    }
-
-  const astcreate = async () => {
-    history.push(`${match.path}/acknowledgement`);
+  const handleSubmit = () => {
+    const formdata = Assetdata(params);
+    formdata.Asset.tenantId = tenantId;
+    mutation.mutate(formdata, {
+      onSuccess: () => {
+        clearParams();
+        queryClient.invalidateQueries("AST_CREATE");
+        navigate("acknowledgement", { replace: true });
+      },
+    });
   };
 
   function handleSelect(key, data, skipStep, index, isAddMultiple = false) {
@@ -97,49 +104,38 @@ const ASSETCreate = ({ parentRoute }) => {
     queryClient.invalidateQueries("AST_CREATE");
   };
 
-  let isLoading
-
-  if (isLoading) {
-    return <Loader />;
-  }
-
   // commonFields=newConfig;
   /* use newConfig instead of commonFields for local development in case needed */
- let commonFields = newAssetConfig;
+  let commonFields = newAssetConfig;
   commonFields.forEach((obj) => {
     config = config.concat(obj.body.filter((a) => !a.hideInCitizen));
   });
-  
+
   config.indexRoute = "info";
 
   const CheckPage = Digit?.ComponentRegistryService?.getComponent("ASTCheckPage");
   const NewResponse = Digit?.ComponentRegistryService?.getComponent("NewResponse");
 
-  
-  
   return (
-    <Switch>
+    <Routes>
       {config.map((routeObj, index) => {
         const { component, texts, inputs, key } = routeObj;
         const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
         return (
-          <Route path={`${match.path}/${routeObj.route}`} key={index}>
-            <Component config={{ texts, inputs, key }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} onAdd={handleMultiple} />
-          </Route>
+          <Route
+            path={`${routeObj.route}`}
+            key={index}
+            element={
+              <Component config={{ texts, inputs, key }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} onAdd={handleMultiple} />
+            }
+          />
         );
       })}
 
-      
-      <Route path={`${match.path}/check`}>
-        <CheckPage onSubmit={astcreate} value={params} />
-      </Route>
-      <Route path={`${match.path}/acknowledgement`}>
-        <NewResponse data={params} onSuccess={onSuccess} />
-      </Route>
-      <Route>
-        <Redirect to={`${match.path}/${config.indexRoute}`} />
-      </Route>
-    </Switch>
+      <Route path={`check`} element={<CheckPage onSubmit={handleSubmit} value={params} />} />
+      <Route path={`acknowledgement`} element={<NewResponse data={params} onSuccess={onSuccess} mutation={mutation} />} />
+      <Route path="*" element={<Navigate to={`${config.indexRoute}`} replace />} />
+    </Routes>
   );
 };
 

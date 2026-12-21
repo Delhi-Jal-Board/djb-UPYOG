@@ -1,4 +1,4 @@
-import { Loader, Modal, FormComposer } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect, act } from "react";
 import { configSVApproverApplication } from "../config";
 
@@ -9,7 +9,6 @@ import { configSVApproverApplication } from "../config";
  it constructs a workflow object with the action details and sends it to the 
  submitAction function for processing. The modal also includes a loading state 
  while the approver data is being fetched.*/
-
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
@@ -31,15 +30,13 @@ const CloseBtn = (props) => {
 };
 
 const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData, applicationData, businessService, moduleCode }) => {
-
   const { data: approverData, isLoading: PTALoading } = Digit.Hooks.useEmployeeSearch(
-
     tenantId,
     {
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: action?.isTerminateState }
+    { enabled: action?.isTerminateState },
   );
 
   const [config, setConfig] = useState({});
@@ -60,8 +57,6 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
     setFile(e.target.files[0]);
   }
 
-
-
   useEffect(() => {
     (async () => {
       setError(null);
@@ -78,20 +73,29 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             }
           } catch (err) {
             setError(t("CS_FILE_UPLOAD_ERROR"));
-          }
-          finally {
-            setIsUploading(false)
+          } finally {
+            setIsUploading(false);
           }
         }
       }
     })();
   }, [file]);
 
-
-
+  console.log("actyhdesh,jhfsefsef", action, applicationData);
 
   function submit(data) {
-    let workflow = { action: action?.action, comments: data?.comments, businessService, moduleName: moduleCode, assignes: action?.action==="SENDBACKTOCITIZEN"?[applicationData?.auditDetails?.createdBy]:selectedApprover?.uuid?[selectedApprover?.uuid]:null };
+    let workflow = {
+      action: action?.action,
+      comments: data?.comments,
+      businessService,
+      moduleName: moduleCode,
+      assignes:
+        action?.action === "SENDBACKTOCITIZEN"
+          ? [applicationData?.auditDetails?.createdBy]
+          : selectedApprover?.uuid
+            ? [selectedApprover?.uuid]
+            : null,
+    };
     if (uploadedFile)
       workflow["documents"] = [
         {
@@ -101,12 +105,10 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         },
       ];
     submitAction({
-      streetVendingDetail:
-      {
+      streetVendingDetail: {
         ...applicationData,
         workflow,
       },
-
     });
   }
 
@@ -123,7 +125,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         setUploadedFile,
         businessService,
         isUploading,
-      })
+      }),
     );
   }, [action, approvers, uploadedFile]);
 
@@ -134,10 +136,9 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       actionCancelLabel={t(config.label.cancel)}
       actionCancelOnSubmit={closeModal}
       actionSaveLabel={t(config.label.submit)}
-      actionSaveOnSubmit={() => { }}
+      actionSaveOnSubmit={() => {}}
       formId="modal-action"
     >
-
       <FormComposer
         config={config.form}
         noBoxShadow
@@ -147,7 +148,6 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         defaultValues={defaultValues}
         formId="modal-action"
       />
-
     </Modal>
   ) : (
     <Loader />

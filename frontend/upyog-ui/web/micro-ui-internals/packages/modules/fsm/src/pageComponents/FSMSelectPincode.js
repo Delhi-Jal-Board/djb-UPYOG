@@ -1,16 +1,23 @@
-import { FormStep, TextInput, CardLabel, LabelFieldPair, CardLabelError } from "@egovernments/digit-ui-react-components";
+import { FormStep, TextInput, CardLabel, LabelFieldPair, CardLabelError } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect, Fragment } from "react";
 import { useLocation } from "react-router-dom";
 import Timeline from "../components/TLTimelineInFSM";
 
 const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, register, errors, props }) => {
   const tenants = Digit.Hooks.fsm.useTenants();
-  const [pincode, setPincode] = useState(formData?.address?.pincode || "");
+  const [pincode, setPincode] = useState(formData?.cpt?.details?.address?.pincode || formData?.address?.pincode || "");
   const [pincodeServicability, setPincodeServicability] = useState(null);
 
   const { pathname } = useLocation();
   const presentInModifyApplication = pathname.includes("modify");
 
+  let property = null;
+  try {
+    const rawProperty = sessionStorage?.getItem("Digit_FSM_PT");
+    property = rawProperty && rawProperty !== "undefined" ? JSON.parse(rawProperty) : null;
+  } catch (e) {
+    property = null;
+  }
   const inputs = [
     {
       label: "CORE_COMMON_PINCODE",
@@ -25,12 +32,19 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
       },
     },
   ];
+  useEffect(() => {
+    if (property?.propertyDetails?.address?.pincode) {
+      setPincode(property?.propertyDetails?.address?.pincode);
+    }
+  }, [property?.propertyDetails?.address?.pincode]);
 
   useEffect(() => {
     if (formData?.address?.pincode) {
       setPincode(formData.address.pincode);
+    } else if (formData?.cpt?.details?.address?.pincode) {
+      setPincode(formData?.cpt?.details?.address?.pincode);
     }
-  }, [formData?.address?.pincode]);
+  }, [formData?.address?.pincode, formData?.cpt?.details?.address?.pincode]);
 
   useEffect(() => {
     if (formData?.address?.locality?.pincode !== pincode && userType === "employee") {
@@ -41,21 +55,26 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
 
   useEffect(() => {
     if (userType === "employee" && pincode) {
-      onSelect(config.key, { ...formData.address, pincode: pincode?.[0] || pincode });
+      onSelect(config.key, { ...formData.address, pincode: Array.isArray(pincode) ? pincode[0] : pincode });
     }
   }, [pincode]);
 
   function onChange(e) {
-    setPincode(e.target.value);
+    const value = e.target.value;
+    setPincode(value);
     setPincodeServicability(null);
     if (userType === "employee") {
-      const foundValue = tenants?.find((obj) => obj.pincode?.find((item) => item.toString() === e.target.value));
-      if (foundValue) {
-        const city = tenants.filter((obj) => obj.pincode?.find((item) => item == e.target.value))[0];
-        onSelect(config.key, { ...formData.address, city, pincode: e.target.value, slum: null });
+      if (value.length === 6) {
+        const foundValue = tenants?.find((obj) => obj.pincode?.find((item) => item.toString() === value));
+        if (foundValue) {
+          const city = tenants.filter((obj) => obj.pincode?.find((item) => item == value))[0];
+          onSelect(config.key, { ...formData.address, city, pincode: value, slum: null });
+        } else {
+          onSelect(config.key, { ...formData.address, pincode: value });
+          setPincodeServicability("CS_COMMON_PINCODE_NOT_SERVICABLE");
+        }
       } else {
-        onSelect(config.key, { ...formData.address, pincode: e.target.value });
-        setPincodeServicability("CS_COMMON_PINCODE_NOT_SERVICABLE");
+        onSelect(config.key, { ...formData.address, pincode: value });
       }
     }
   }
@@ -76,7 +95,7 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
           <LabelFieldPair key={index}>
             <CardLabel className="card-label-smaller">
               {t(input.label)}
-              {config.isMandatory ? " * " : null}
+              {config.isMandatory ? <span className="check-page-link-button"> * </span> : null}
             </CardLabel>
             <div className="field">
               <TextInput key={input.name} value={pincode} onChange={onChange} {...input.validation} />
@@ -99,7 +118,7 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
         t={t}
         config={{ ...config, inputs }}
         onSelect={goNext}
-        _defaultValues={{ pincode }}
+        value={pincode}
         onChange={onChange}
         onSkip={onSkip}
         forcedError={t(pincodeServicability)}

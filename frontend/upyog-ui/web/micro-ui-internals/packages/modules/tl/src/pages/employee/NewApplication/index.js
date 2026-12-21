@@ -1,8 +1,8 @@
-import { FormComposer, Header, Toast } from "@egovernments/digit-ui-react-components";
+import { FormComposer, Header, Toast } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { newConfig as newConfigTL } from "../../../config/config";
 import { convertDateToEpoch } from "../../../utils";
 
@@ -11,12 +11,12 @@ const NewApplication = () => {
   const tenants = Digit.Hooks.tl.useTenants();
   const { t } = useTranslation();
   const [canSubmit, setSubmitValve] = useState(false);
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   // delete
   const [propertyId, setPropertyId] = useState(new URLSearchParams(useLocation().search).get("propertyId"));
   const isEmpNewApplication = window.location.href.includes("/employee/tl/new-application");
-  const isEmpRenewLicense = window.location.href.includes("/employee/tl/renew-application-details") || window.location.href.includes("/employee/tl/edit-application-details"); 
-
+  const isEmpRenewLicense =
+    window.location.href.includes("/employee/tl/renew-application-details") || window.location.href.includes("/employee/tl/edit-application-details");
   const [sessionFormData, setSessionFormData, clearSessionFormData] = Digit.Hooks.useSessionStorage("PT_CREATE_EMP_TRADE_NEW_FORM", {});
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("EMPLOYEE_MUTATION_HAPPENED", false);
   const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("EMPLOYEE_MUTATION_SUCCESS_DATA", {});
@@ -25,10 +25,20 @@ const NewApplication = () => {
   const stateId = Digit.ULBService.getStateId();
   let { data: newConfig, isLoading } = Digit.Hooks.tl.useMDMS.getFormConfig(stateId, {});
   const { data: propertyDetails } = Digit.Hooks.pt.usePropertySearch(
-    { filters: { propertyIds: propertyId }, tenantId: tenantId },
-    { filters: { propertyIds: propertyId }, tenantId: tenantId, enabled: propertyId ? true : false }
+    {
+      filters: {
+        propertyIds: propertyId,
+      },
+      tenantId: tenantId,
+    },
+    {
+      filters: {
+        propertyIds: propertyId,
+      },
+      tenantId: tenantId,
+      enabled: propertyId ? true : false,
+    },
   );
-
   useEffect(() => {
     !propertyId && setPropertyId(sessionFormData?.cpt?.details?.propertyId);
   }, [sessionFormData?.cpt]);
@@ -36,67 +46,132 @@ const NewApplication = () => {
     setShowToast(null);
     setError(null);
   };
-
   useEffect(() => {
-    if(sessionStorage.getItem("isCreateEnabledEmployee") === "true")
-    {
+    if (sessionStorage.getItem("isCreateEnabledEmployee") === "true") {
       sessionStorage.removeItem("isCreateEnabledEmployee");
-      history.replace("/employee");
-    }
-    else
-    sessionStorage.removeItem("isCreateEnabledEmployee");
-
-  })
+      navigate("/employee", { replace: true });
+    } else sessionStorage.removeItem("isCreateEnabledEmployee");
+  });
 
   useEffect(() => {
     setMutationHappened(false);
     clearSuccessData();
+    sessionStorage.removeItem("isBillingSlabError");
   }, []);
-
-  function checkforownerPresent(formData){
-    if(formData?.owners){
-      formData?.owners?.map((ob) => {
-        if(!ob?.name || !ob.mobileNumber || !ob?.fatherOrHusbandName || !ob?.relationship?.code || ob?.gender?.code)
-        {
-          return true;
+  function checkforownerPresent(formData) {
+    if (formData?.owners && formData?.owners?.length > 0) {
+      return formData?.owners?.some((ob) => {
+        if (formData?.ownershipCategory?.code?.includes("INSTITUTIONAL")) {
+          return !ob?.name || !ob?.mobileNumber || !ob?.instituionName;
         }
-      })
-      return false;
+        return (
+          !ob?.name ||
+          !ob?.mobileNumber ||
+          !ob?.fatherOrHusbandName ||
+          !(ob?.relationship?.code || ob?.relationship) ||
+          !(ob?.gender?.code || ob?.gender)
+        );
+      });
     }
+    return true;
   }
-
   const onFormValueChange = (setValue, formData, formState) => {
     if (!_.isEqual(sessionFormData, formData)) {
-      setSessionFormData({ ...sessionFormData, ...formData });
+      setSessionFormData({
+        ...sessionFormData,
+        ...formData,
+      });
     }
-    if(checkforownerPresent(formData))
-    {
+
+    if (sessionStorage.getItem("isBillingSlabError") === "true") {
       setSubmitValve(false);
+      return;
     }
-    else if (
-      Object.keys(formState.errors).length > 0 &&
-      Object.keys(formState.errors).length == 1 &&
-      formState.errors["owners"] &&
-      Object.entries(formState.errors["owners"].type).filter((ob) => ob?.[1].type === "required").length == 0
-    ) {
-      setSubmitValve(true);
-    } else {
-      setSubmitValve(!Object.keys(formState.errors).length);
+
+    // Check Trade Details
+    const tradeDetail = Array.isArray(formData?.tradedetils) ? formData?.tradedetils?.[0] : formData?.tradedetils;
+    const isTradeDetailValid = !!(
+      tradeDetail?.financialYear &&
+      tradeDetail?.structureType &&
+      tradeDetail?.structureSubType &&
+      tradeDetail?.commencementDate &&
+      tradeDetail?.tradeName
+    );
+
+    // Check Trade Units
+    const tradeUnit = Array.isArray(formData?.tradeUnits) ? formData?.tradeUnits?.[0] : formData?.tradeUnits;
+    const isTradeUnitValid = !!(
+      tradeUnit?.tradeCategory &&
+      tradeUnit?.tradeType &&
+      tradeUnit?.tradeSubType &&
+      (!tradeUnit?.tradeSubType?.uom || (tradeUnit?.uomValue && Number(tradeUnit.uomValue) > 0))
+    );
+
+    // Check Ownership Category
+    const isOwnershipCategoryValid = !!formData?.ownershipCategory?.code;
+
+    // Check Owners
+    const isInstitutional = formData?.ownershipCategory?.code?.includes("INSTITUTIONAL");
+    const isMultipleOwners = formData?.ownershipCategory?.code === "INDIVIDUAL.MULTIPLEOWNERS";
+    const owners = formData?.owners;
+
+    let isOwnersValid = false;
+    if (owners && owners.length > 0) {
+      if (isMultipleOwners && owners.length < 2) {
+        isOwnersValid = false;
+      } else {
+        isOwnersValid = !owners.some((ob) => {
+          if (isInstitutional) {
+            return !ob?.name || !ob?.mobileNumber || !ob?.instituionName;
+          }
+          return (
+            !ob?.name ||
+            !ob?.mobileNumber ||
+            !ob?.fatherOrHusbandName ||
+            !(ob?.relationship?.code || ob?.relationship) ||
+            !(ob?.gender?.code || ob?.gender)
+          );
+        });
+      }
     }
+
+    // Check Address (locality required)
+    const isAddressValid = !!(formData?.address?.locality || formData?.cpt?.details?.address?.locality);
+
+    // Filter blocking errors (excluding optional documents or stale errors where form data is valid)
+    const errors = formState?.errors || {};
+    const blockingErrorKeys = Object.keys(errors).filter((key) => {
+      if (key === "documents") return false;
+      if (key === "mulipleOwnerError") return isMultipleOwners && (!owners || owners.length < 2);
+      if (key === "owners") return !isOwnersValid;
+      if (key === "tradedetils") return !isTradeDetailValid;
+      if (key === "tradeUnits") return !isTradeUnitValid;
+      if (key === "ownershipCategory") return !isOwnershipCategoryValid;
+      if (key === "address") return !isAddressValid;
+      return true;
+    });
+
+    const canSubmitApp =
+      isTradeDetailValid && isTradeUnitValid && isOwnershipCategoryValid && isOwnersValid && isAddressValid && blockingErrorKeys.length === 0;
+
+    setSubmitValve(canSubmitApp);
   };
   const onSubmit = (data) => {
-    let isSameAsPropertyOwner = sessionStorage.getItem("isSameAsPropertyOwner"); 
-    if(data?.cpt?.id){
+    let isSameAsPropertyOwner = sessionStorage.getItem("isSameAsPropertyOwner");
+    if (data?.cpt?.id) {
       if (!data?.cpt?.details || !propertyDetails) {
-          setShowToast({ key: "error" });
-          setError(t("ERR_INVALID_PROPERTY_ID"));
-          return;
-        }
+        setShowToast({
+          key: "error",
+        });
+        setError(t("ERR_INVALID_PROPERTY_ID"));
+        return;
+      }
     }
     const foundValue = tenants?.find((obj) => obj.pincode?.find((item) => item.toString() === data?.address?.pincode));
-    if(!foundValue && data?.address?.pincode)
-    {
-      setShowToast({ key: "error" });
+    if (!foundValue && data?.address?.pincode) {
+      setShowToast({
+        key: "error",
+      });
       setError(t("TL_COMMON_PINCODE_NOT_SERVICABLE"));
       return;
     }
@@ -124,7 +199,6 @@ const NewApplication = () => {
         }
       });
     }
-
     let tradeUnits = [];
     if (data?.tradeUnits?.length > 0) {
       data?.tradeUnits.map((data) => {
@@ -135,27 +209,35 @@ const NewApplication = () => {
         });
       });
     }
-
     let address = {};
     if (data?.cpt?.details?.address) {
       address.city = data?.cpt?.details?.address?.city || null;
-      address.locality = { code: data?.cpt?.details?.address?.locality?.code || null };
-      if (data?.cpt?.details?.address?.doorNo || data?.address?.doorNo) address.doorNo = data?.cpt?.details?.address?.doorNo || data?.address?.doorNo || null;
-      if (data?.cpt?.details?.address?.street || data?.address?.street) address.street = data?.cpt?.details?.address?.street || data?.address?.street || null;
+      address.locality = {
+        code: data?.cpt?.details?.address?.locality?.code || null,
+      };
+      if (data?.cpt?.details?.address?.doorNo || data?.address?.doorNo)
+        address.doorNo = data?.cpt?.details?.address?.doorNo || data?.address?.doorNo || null;
+      if (data?.cpt?.details?.address?.street || data?.address?.street)
+        address.street = data?.cpt?.details?.address?.street || data?.address?.street || null;
       if (data?.cpt?.details?.address?.pincode) address.pincode = data?.cpt?.details?.address?.pincode;
     } else if (data?.address) {
       address.city = data?.address?.city?.code || null;
-      address.locality = { code: data?.address?.locality?.code || null };
+      address.locality = {
+        code: data?.address?.locality?.code || null,
+      };
       if (data?.address?.doorNo) address.doorNo = data?.address?.doorNo || null;
       if (data?.address?.street) address.street = data?.address?.street || null;
       if (data?.address?.pincode) address.pincode = data?.address?.pincode;
     }
-
     let owners = [];
     if (data?.owners?.length > 0) {
-      data?.owners.map((data) => {
+      data?.owners.map((data, index) => {
         let obj = {};
         obj.dob = data?.dob ? convertDateToEpoch(data?.dob) : null;
+        obj.additionalDetails = {
+          ownerSequence: index,
+          ownerName: data?.name,
+        };
         if (data?.fatherOrHusbandName) obj.fatherOrHusbandName = data?.fatherOrHusbandName;
         if (data?.gender?.code) obj.gender = data?.gender?.code;
         if (data?.mobileNumber) obj.mobileNumber = Number(data?.mobileNumber);
@@ -168,7 +250,6 @@ const NewApplication = () => {
         owners.push(obj);
       });
     }
-
     let applicationDocuments = data?.documents?.documents || [];
     let commencementDate = convertDateToEpoch(data?.tradedetils?.["0"]?.commencementDate);
     let financialYear = data?.tradedetils?.["0"]?.financialYear?.code;
@@ -179,11 +260,11 @@ const NewApplication = () => {
     let tradeName = data?.tradedetils?.["0"]?.tradeName || "";
     let subOwnerShipCategory = data?.ownershipCategory?.code || "";
     let licenseType = data?.tradedetils?.["0"]?.licenseType?.code || "PERMANENT";
-
     let formData = {
       action: "INITIATE",
       applicationType: "NEW",
       workflowCode: "NewTL",
+      applicationDocuments,
       commencementDate,
       financialYear,
       licenseType,
@@ -196,7 +277,6 @@ const NewApplication = () => {
         // institution: {}
       },
     };
-
     if (gstNo) formData.tradeLicenseDetail.additionalDetail.gstNo = gstNo;
     if (noOfEmployees) formData.tradeLicenseDetail.noOfEmployees = noOfEmployees;
     if (operationalArea) formData.tradeLicenseDetail.operationalArea = operationalArea;
@@ -209,7 +289,10 @@ const NewApplication = () => {
     if (data?.ownershipCategory?.code.includes("INDIVIDUAL")) formData.tradeLicenseDetail.subOwnerShipCategory = data?.ownershipCategory?.code;
     if (subOwnerShipCategory) formData.tradeLicenseDetail.subOwnerShipCategory = subOwnerShipCategory;
     if (data?.owners?.length && subOwnerShipCategory.includes("INSTITUTIONAL"))
-      formData.tradeLicenseDetail = { ...formData.tradeLicenseDetail, institution: {} };
+      formData.tradeLicenseDetail = {
+        ...formData.tradeLicenseDetail,
+        institution: {},
+      };
     if (data?.owners?.length && subOwnerShipCategory.includes("INSTITUTIONAL"))
       formData.tradeLicenseDetail.institution["designation"] = data?.owners?.[0]?.designation;
     if (data?.owners?.length && subOwnerShipCategory.includes("INSTITUTIONAL"))
@@ -218,12 +301,10 @@ const NewApplication = () => {
       formData.tradeLicenseDetail.institution["name"] = data?.owners?.[0]?.name;
     if (data?.owners?.length && subOwnerShipCategory.includes("INSTITUTIONAL"))
       formData.tradeLicenseDetail.institution["contactNo"] = data?.owners?.[0]?.altContactNumber;
-    if (data?.cpt) 
-    {
-      formData.tradeLicenseDetail.additionalDetail.propertyId = data?.cpt?.details?.propertyId,
-      formData.tradeLicenseDetail.additionalDetail.isSameAsPropertyOwner = isSameAsPropertyOwner
-    };
-
+    if (data?.cpt) {
+      ((formData.tradeLicenseDetail.additionalDetail.propertyId = data?.cpt?.details?.propertyId),
+        (formData.tradeLicenseDetail.additionalDetail.isSameAsPropertyOwner = isSameAsPropertyOwner));
+    }
     // setFormData(formData)
     /* use customiseCreateFormData hook to make some chnages to the licence object */
     formData = Digit?.Customizations?.TL?.customiseCreateFormData ? Digit?.Customizations?.TL?.customiseCreateFormData(data, formData) : formData;
@@ -238,8 +319,8 @@ const NewApplication = () => {
             .then((response) => {
               if (response?.Licenses?.length > 0) {
                 // setTimeout(() => window.location.reload());
-                sessionStorage.setItem("isCreateEnabledEmployee","true");
-                history.replace(`/upyog-ui/employee/tl/response`, { data: response?.Licenses });
+                sessionStorage.setItem("isCreateEnabledEmployee", "true");
+                navigate(`/upyog-ui/employee/tl/response`, { replace: true, state: { data: response?.Licenses } });
                 clearSessionFormData();
               }
             })
@@ -254,9 +335,9 @@ const NewApplication = () => {
         setError(e?.response?.data?.Errors[0]?.message || null);
       });
 
-    // history.replace("/upyog-ui/employee/tl/response", { Licenses: [formData], documents: applicationDocuments });
-    // history.push("/upyog-ui/employee/pt/response", { Property: formData });
-    // history.push("/upyog-ui/employee/pt/response", { Property: _formData });
+    // navigate("/upyog-ui/employee/tl/response", { replace: true, state: { Licenses: [formData], documents: applicationDocuments } });
+    // navigate("/upyog-ui/employee/pt/response", { Property: formData });
+    // navigate("/upyog-ui/employee/pt/response", { Property: _formData });
   };
   // let configs = newConfig;
   let configs = [];
@@ -266,23 +347,28 @@ const NewApplication = () => {
       configs.push(conf);
     }
   });
-
   function checkHead(head) {
     if (head === "ES_NEW_APPLICATION_LOCATION_DETAILS") {
       return "TL_CHECK_ADDRESS";
     } else if (head === "ES_NEW_APPLICATION_OWNERSHIP_DETAILS") {
       return "TL_OWNERSHIP_DETAILS_HEADER";
-    } else if (head === "TL_NEW_APPLICATION_PROPERTY" && (sessionFormData?.tradedetils?.[0]?.structureType?.code === "MOVABLE" && (isEmpNewApplication || isEmpRenewLicense))) {
+    } else if (
+      head === "TL_NEW_APPLICATION_PROPERTY" &&
+      sessionFormData?.tradedetils?.[0]?.structureType?.code === "MOVABLE" &&
+      (isEmpNewApplication || isEmpRenewLicense)
+    ) {
       return "";
-    }
-     else {
+    } else {
       return head;
     }
   }
 
+  // configs[1] = configs[0];
+  // configs[6] = configs[0];
+
   return (
     <div>
-      <div style={{ marginLeft: "15px" }}>
+      <div className="tl-index-ml-md">
         <Header>{t("ES_TITLE_NEW_TRADE_LICESE_APPLICATION")}</Header>
       </div>
       <FormComposer
@@ -298,15 +384,18 @@ const NewApplication = () => {
             head: checkHead(config.head),
           };
         })}
-        fieldStyle={{ marginRight: 0 }}
+        fieldStyle={{
+          marginRight: 0,
+        }}
         onSubmit={onSubmit}
         defaultValues={/* defaultValues */ sessionFormData}
         onFormValueChange={onFormValueChange}
-        breaklineStyle={{ border: "0px" }}
+        breaklineStyle={{
+          border: "0px",
+        }}
       />
       {showToast && <Toast isDleteBtn={true} error={showToast?.key === "error" ? true : false} label={error} onClose={closeToast} />}
     </div>
   );
 };
-
 export default NewApplication;

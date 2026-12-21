@@ -1,4 +1,4 @@
-import { Loader,PDFSvg } from "@nudmcdgnpm/digit-ui-react-components";
+import { Loader, PDFSvg } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { pdfDownloadLink } from "../utils";
@@ -9,49 +9,45 @@ import { pdfDownloadLink } from "../utils";
 //   </svg>
 // );
 
-
 /**
  * CHBDocument Component
- * 
+ *
  * This component is responsible for rendering and managing the display of documents in the CHB module.
  * It fetches and displays documents based on the provided `Code` and `index`, and allows users to download the documents in PDF format.
- * 
+ *
  * Props:
  * - `value`: Object containing document details. Defaults to an empty object.
  * - `Code`: The document type code used to filter and fetch specific documents.
  * - `index`: The index of the document in the list.
  * - `showFileName`: Boolean indicating whether to display the file name. Defaults to `false`.
- * 
+ *
  * Hooks:
  * - `useTranslation`: Provides the `t` function for internationalization.
  * - `Digit.Hooks.chb.useChbDocumentSearch`: Custom hook to fetch document data based on the provided parameters.
- * 
+ *
  * State Variables:
  * - `isLoading`: Boolean indicating whether the document data is being loaded.
  * - `isError`: Boolean indicating whether there was an error during the document fetch.
  * - `error`: The error object if an error occurred during the fetch.
  * - `data`: The fetched document data.
- * 
+ *
  * Logic:
  * - Filters the documents based on the provided `Code` and formats the `documentType` by replacing dots with underscores.
  * - If `isLoading` is true, displays a loader.
  * - Maps over the filtered documents and generates download links for each document using the `pdfDownloadLink` utility function.
- * 
+ *
  * Returns:
  * - A list of document links that users can click to download the corresponding PDF files.
  */
-function CHBDocument({ value = {}, Code, index,showFileName= false }) {
+function CHBDocument({ value = {}, Code, index, showFileName = false }) {
   const { t } = useTranslation();
-  const { isLoading, isError, error, data } = Digit.Hooks.chb.useChbDocumentSearch(
-    { value, },
-    { value },
-    Code,
-    index
-  );
+  const { isLoading, isError, error, data } = Digit.Hooks.chb.useChbDocumentSearch({ value }, { value }, Code, index);
 
   const documents = value?.documents
-    ? value.documents.documents.filter(doc => doc.documentType === Code).map(doc => ({ ...doc, documentType: doc.documentType.replace(/\./g, '_') }))
-    : value.filter(doc => doc.documentType === Code).map(doc => ({ ...doc, documentType: doc.documentType.replace(/\./g, '_') }));
+    ? value.documents.documents
+        .filter((doc) => doc.documentType === Code)
+        .map((doc) => ({ ...doc, documentType: doc.documentType.replace(/\./g, "_") }))
+    : value.filter((doc) => doc.documentType === Code).map((doc) => ({ ...doc, documentType: doc.documentType.replace(/\./g, "_") }));
   if (isLoading) {
     return <Loader />;
   }
@@ -59,14 +55,14 @@ function CHBDocument({ value = {}, Code, index,showFileName= false }) {
   return (
     <div>
       <React.Fragment>
-        <div style={{ display: "flex", flexWrap: "wrap" }}>
+        <div className="chb-chbdocument-flex-container">
           {documents.map((document, index) => {
             let documentLink = pdfDownloadLink(data.pdfFiles, document.fileStoreId);
             return (
-              <a target="_" href={documentLink} style={{ minWidth: "160px" }} key={index}>
-                 <PDFSvg /* width={85} height={100} style={{ background: "#f6f6f6", padding: "8px" }}  *//>
-               {/*  <p style={{ marginTop: "8px" }}>{pdfDocumentName(documentLink, index)}</p> */}
-               { showFileName ? <p style={{ marginTop: "8px" }}>{t(Code?.split('.').slice(0,3).join('_'))}</p> : null}
+              <a target="_" href={documentLink} className="chb-chbdocument-wrapper" key={index}>
+                <PDFSvg /* width={85} height={100} className="custom-style"  */ />
+                {/*  <p className="custom-style">{pdfDocumentName(documentLink, index)}</p> */}
+                {showFileName ? <p className="chb-chbdocument-top-spacing">{t(Code?.split(".").slice(0, 3).join("_"))}</p> : null}
               </a>
             );
           })}

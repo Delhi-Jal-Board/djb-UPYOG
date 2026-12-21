@@ -1,5 +1,5 @@
 import { PTService } from "../../services/elements/PT";
-import { useMutation } from "react-query";
+import { useMutation } from "@tanstack/react-query";
 
 const usePropertyAPI = (tenantId, type = true) => {
   if (type) {

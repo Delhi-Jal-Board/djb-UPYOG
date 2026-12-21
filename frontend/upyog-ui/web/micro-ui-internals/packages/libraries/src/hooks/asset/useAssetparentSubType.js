@@ -1,13 +1,18 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { MdmsService } from "../../services/elements/MDMS";
 
 const useAssetparentSubType = (tenantId, moduleCode, type, config = {}) => {
   const useAssetparentsubsub = () => {
-    return useQuery("AST_PARENT_SUB_TYPE", () => MdmsService.AST_PARENT(tenantId, moduleCode ,type), config);
+    return useQuery({ queryKey: "AST_PARENT_SUB_TYPE", queryFn: () => MdmsService.AST_PARENT(tenantId, moduleCode, type), ...config });
   };
-  
-  // Check if the type is "assetSubCategory" and return the query
-  return type === "assetSubCategory" ? useAssetparentsubsub() : null;
+
+
+  switch (type) {
+    case "assetSubCategory":
+      return useAssetparentsubsub();
+    default:
+      return null;
+  }
 };
 
 

@@ -1,5 +1,5 @@
 //HAVE TO CHANGE THI
-// import { stringReplaceAll } from "@upyog/digit-ui-module-pt/src/utils";
+// import { stringReplaceAll } from "@djb25/digit-ui-module-pt/src/utils";
 import { ApiCacheService } from "../atoms/ApiCacheService";
 import Urls from "../atoms/urls";
 import { Request, ServiceRequest } from "../atoms/Utils/Request";
@@ -151,9 +151,9 @@ const getBillsGenieKey = (tenantId, moduleCode) => ({
         masterDetails: [{ name: "tenants" }, { name: "citymodule" }],
       },
       {
-      moduleName: "common-masters",
-      masterDetails: [{name: "uiCommonPay"}]
-      }
+        moduleName: "common-masters",
+        masterDetails: [{ name: "uiCommonPay" }],
+      },
     ],
   },
 });
@@ -647,32 +647,31 @@ const getGenderTypeList = (tenantId, moduleCode, type) => ({
 });
 
 const getMeterStatusTypeList = (tenantId) => ({
-    moduleDetails: [
-      {
-        moduleName: "ws-services-calculation",
-        masterDetails: [
-          {
-            name: "MeterStatus",
-            filter: `$.*.name`
-          },
-        ],
-      },
-    ],
-
+  moduleDetails: [
+    {
+      moduleName: "ws-services-calculation",
+      masterDetails: [
+        {
+          name: "MeterStatus",
+          filter: `$.*.name`,
+        },
+      ],
+    },
+  ],
 });
 
 const getBillingPeriodValidation = (tenantId) => ({
-    moduleDetails: [
-      {
-        moduleName: "ws-services-masters",
-        masterDetails: [
-          {
-            name: "billingPeriod",
-            filter: "*"
-          },
-        ],
-      },
-    ],
+  moduleDetails: [
+    {
+      moduleName: "ws-services-masters",
+      masterDetails: [
+        {
+          name: "billingPeriod",
+          filter: "*",
+        },
+      ],
+    },
+  ],
 });
 
 const getDssDashboardCriteria = (tenantId, moduleCode) => ({
@@ -923,54 +922,71 @@ const getWSTaxHeadMasterCritera = (tenantId, moduleCode, type) => ({
   },
 });
 
-const getHowItWorksJSON = (tenantId) => ({
-      moduleDetails: [
+const getMasterDataCategory = (tenantId, moduleCode, masterName, type) => ({
+  type,
+  details: {
+    tenantId: tenantId,
+    moduleDetails: [
       {
-        moduleName: "common-masters",
+        moduleName: moduleCode,
         masterDetails: [
           {
-            name: "howItWorks",
+            name: masterName,
           },
         ],
       },
     ],
+  },
+});
+
+const getHowItWorksJSON = (tenantId) => ({
+  moduleDetails: [
+    {
+      moduleName: "common-masters",
+      masterDetails: [
+        {
+          name: "howItWorks",
+        },
+      ],
+    },
+  ],
 });
 
 const getFAQsJSON = (tenantId) => ({
   moduleDetails: [
-  {
-    moduleName: "common-masters",
-    masterDetails: [
-      {
-        name: "faqs",
-      },
-    ],
-  },
-],
+    {
+      moduleName: "common-masters",
+      masterDetails: [
+        {
+          name: "faqs",
+        },
+      ],
+    },
+  ],
 });
 const getDSSFAQsJSON = (tenantId) => ({
   moduleDetails: [
-  {
-    moduleName: "dss-dashboard",
-    masterDetails: [
-      {
-        name: "FAQs",
-      },
-    ],
-  },
-],
+    {
+      moduleName: "dss-dashboard",
+      masterDetails: [
+        {
+          name: "FAQs",
+        },
+      ],
+    },
+  ],
 });
 const getDSSAboutJSON = (tenantId) => ({
   moduleDetails: [
-  {
-    moduleName: "dss-dashboard",
-    masterDetails: [
-      {
-        name: "About",
-      },
-    ],
-  },
-],
+    {
+      moduleName: "dss-dashboard",
+      masterDetails: [
+        {
+          name: "About",
+        },
+      ],
+    },
+  ],
 });
 
 const getStaticData = () => ({
@@ -991,6 +1007,29 @@ const GetEgovLocations = (MdmsRes) => {
     name: obj.localname,
     i18nKey: obj.localname,
   }));
+};
+
+const getDataWithi18nkey = (MdmsRes, moduleName, masterName, i18nKeyString) => {
+  return MdmsRes[moduleName][masterName]
+    .filter((row) => row.active)
+    .map((item) => {
+      return {
+        ...item,
+        i18nKey: `${i18nKeyString + item.name}`,
+      };
+    });
+};
+
+const getDataWithi18nkeyandCode = (MdmsRes, moduleName, masterName, i18nKeyString) => {
+  return MdmsRes[moduleName][masterName]
+    .filter((row) => row.active)
+    .map((item) => {
+      return {
+        ...item,
+        i18nKey: `${i18nKeyString + item.name}`,
+        code: item.code,
+      };
+    });
 };
 
 const GetServiceDefs = (MdmsRes, moduleCode) => MdmsRes[`RAINMAKER-${moduleCode}`].ServiceDefs.filter((def) => def.active);
@@ -1031,12 +1070,11 @@ const GetVehicleType = (MdmsRes) =>
     });
 
 const GetVehicleMakeModel = (MdmsRes) =>
-  MdmsRes["Vehicle"].VehicleMakeModel.filter((vehicle) => vehicle.active)
-    .map((vehicleDetails) => {
-      return {
-        ...vehicleDetails,
-        i18nKey: `COMMON_MASTER_VEHICLE_${vehicleDetails.code}`,
-      };
+  MdmsRes["Vehicle"].VehicleMakeModel.filter((vehicle) => vehicle.active).map((vehicleDetails) => {
+    return {
+      ...vehicleDetails,
+      i18nKey: `COMMON_MASTER_VEHICLE_${vehicleDetails.code}`,
+    };
   });
 
 const GetSlumLocalityMapping = (MdmsRes, tenantId) =>
@@ -1080,7 +1118,7 @@ const GetTradeOwnerShipCategory = (MdmsRes) =>
   });
 
 const GetPropertyOwnerType = (MdmsRes) =>
-  MdmsRes["PropertyTax"].OwnerType.filter((owner) => owner.active).map((ownerDetails) => {
+  MdmsRes["PropertyTax"]?.OwnerType?.filter((owner) => owner.active).map((ownerDetails) => {
     return {
       ...ownerDetails,
       i18nKey: `PROPERTYTAX_OWNERTYPE_${ownerDetails.code}`,
@@ -1181,7 +1219,7 @@ const GetReasonType = (MdmsRes, type, moduleCode) =>
           ...reason,
           i18nKey: `ES_ACTION_REASON_${reason.code}`,
         })),
-    }))
+    })),
   );
 
 const getRentalDetailsCategory = (MdmsRes) => {
@@ -1230,7 +1268,7 @@ const PTGenderType = (MdmsRes) => {
 };
 
 const HRGenderType = (MdmsRes) => {
-  MdmsRes["common-masters"].GenderType.filter((GenderType) => GenderType.active).map((comGender) => {
+  return MdmsRes["common-masters"].GenderType.filter((GenderType) => GenderType.active).map((comGender) => {
     return {
       ...comGender,
       i18nKey: `COMMON_GENDER_${comGender.code}`,
@@ -1255,7 +1293,7 @@ const GetMCollectApplicationStatus = (MdmsRes) =>
   });
 
 const getFSMGenderType = (MdmsRes) => {
-  return MdmsRes["common-masters"].GenderType.map((genderDetails) => {
+  return MdmsRes["common-masters"].GenderType.filter((genderDetails) => genderDetails.active).map((genderDetails) => {
     return {
       ...genderDetails,
       i18nKey: `COMMON_GENDER_${genderDetails.code}`,
@@ -1315,7 +1353,7 @@ const GetDocumentsTypes = (MdmsRes) => MdmsRes["BPA"].DocTypeMapping;
 
 const GetChecklist = (MdmsRes) => MdmsRes["BPA"].CheckList;
 
-const transformResponse = (type, MdmsRes, moduleCode, tenantId) => {
+const transformResponse = (type, MdmsRes, moduleCode, moduleName, tenantId, masterName, i18nKeyString) => {
   switch (type) {
     case "citymodule":
       return GetCitiesWithi18nKeys(MdmsRes, moduleCode);
@@ -1409,6 +1447,11 @@ const transformResponse = (type, MdmsRes, moduleCode, tenantId) => {
       return GetTripNumber(MdmsRes);
     case "ReceivedPaymentType":
       return GetReceivedPaymentType(MdmsRes);
+
+    case "i18nKey":
+      return getDataWithi18nkey(MdmsRes, moduleName, masterName, i18nKeyString);
+    case "i18nkey&code":
+      return getDataWithi18nkeyandCode(MdmsRes, moduleName, masterName, i18nKeyString);
     default:
       return MdmsRes;
   }
@@ -1499,19 +1542,19 @@ export const MdmsServiceV2 = {
           params: { tenantId },
         },
         resolve,
-        reject
-      )
+        reject,
+      ),
     );
   },
-  getDataByCriteria: async (tenantId, mdmsDetails, moduleCode) => {
-    console.log('Call 2nd method:- ', tenantId, mdmsDetails, moduleCode);
-    const key = `MDMSV2.${tenantId}.${moduleCode}.${mdmsDetails.type}.${JSON.stringify(mdmsDetails.details)}`;
+  getDataByCriteria: async (tenantId, mdmsDetails, moduleCode, masterName, i18nKeyString) => {
+    const moduleName = moduleCode; // moduleName is used here to pass unchanged modulecode
+    const key = `MDMS.${tenantId}.${moduleCode}.${mdmsDetails.type}.${JSON.stringify(mdmsDetails.details)}`;
     const inStoreValue = PersistantStorage.get(key);
-    if (inStoreValue) {
+    if (inStoreValue && mdmsDetails.type !== "FSMGenderType" && mdmsDetails.type !== "GenderType" && mdmsDetails.type !== "HRGenderType") {
       return inStoreValue;
     }
     const { MdmsRes } = await MdmsServiceV2.call(tenantId, mdmsDetails.details);
-    const responseValue = transformResponse(mdmsDetails.type, MdmsRes, moduleCode.toUpperCase(), tenantId);
+    const responseValue = transformResponse(mdmsDetails.type, MdmsRes, moduleCode.toUpperCase(), moduleName, tenantId, masterName, i18nKeyString);
     const cacheSetting = getCacheSetting(mdmsDetails.details.moduleDetails[0].moduleName);
     PersistantStorage.set(key, responseValue, cacheSetting.cacheTimeInSecs);
     return responseValue;
@@ -1649,7 +1692,6 @@ export const MdmsServiceV2 = {
     return MdmsServiceV2.getDataByCriteria(tenantId, getMultipleTypes(tenantId, moduleCode, types), moduleCode);
   },
   getMultipleTypesWithFilter: (tenantId, moduleCode, types) => {
-    console.log('call Ist mdms Here In MDMSV2 getMultipleTypesWithFilter  :- ', tenantId, moduleCode, types);
     return MdmsServiceV2.getDataByCriteria(tenantId, getMultipleTypesWithFilter(moduleCode, types), moduleCode);
   },
   getFSTPPlantInfo: (tenantId, moduleCode, types) => {
@@ -1731,11 +1773,34 @@ export const MdmsServiceV2 = {
   getDSSFAQsJSONData: (tenantId) => {
     return MdmsServiceV2.call(tenantId, getDSSFAQsJSON(tenantId));
   },
-  
+
   getDSSAboutJSONData: (tenantId) => {
     return MdmsServiceV2.call(tenantId, getDSSAboutJSON(tenantId));
   },
   getStaticDataJSON: (tenantId) => {
     return MdmsServiceV2.call(tenantId, getStaticData());
-  }
+  },
+
+  /**
+   * getMasterData - Fetches master data based on the provided criteria.
+   *
+   * @param {string} tenantId - The ID of the tenant for which the data is being fetched.
+   * @param {string} moduleCode - The module code associated with the master data.
+   * @param {string} masterName - The name of the master data to be fetched.
+   * @param {string} type - The type to be passed in switch case for fetching filtered data.
+   *
+   * @description
+   * This function retrieves master data by calling the `MdmsServiceV2.getDataByCriteria` method.
+   * It constructs the criteria for fetching the data using the `getMasterDataCategory` function,
+   * which is passed the tenantId, moduleCode, masterName, and type as parameters.
+   */
+  getMasterData: (tenantId, moduleCode, masterName, i18nKeyString = "", type) => {
+    return MdmsServiceV2.getDataByCriteria(
+      tenantId,
+      getMasterDataCategory(tenantId, moduleCode, masterName, type),
+      moduleCode,
+      masterName,
+      i18nKeyString,
+    );
+  },
 };

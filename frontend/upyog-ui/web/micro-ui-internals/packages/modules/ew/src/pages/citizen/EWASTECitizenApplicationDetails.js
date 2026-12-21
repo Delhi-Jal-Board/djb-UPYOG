@@ -1,4 +1,4 @@
-import { Card, CardSubHeader, Header, Loader, Row, StatusTable, MultiLink, Toast } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, CardSubHeader, Header, Loader, Row, StatusTable, MultiLink, Toast } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -28,7 +28,7 @@ const EWASTECitizenApplicationDetails = () => {
   });
 
   const EwasteApplication = data?.EwasteApplication[0];
-  
+
   if (isLoading) {
     return <Loader />;
   }
@@ -49,7 +49,11 @@ const EWASTECitizenApplicationDetails = () => {
    * @async
    */
   const printCertificate = async () => {
-    let response = await Digit.PaymentService.generatePdf(tenantId, { EwasteApplication: [data?.EwasteApplication?.[0]] }, "ewasteservicecertificate");
+    let response = await Digit.PaymentService.generatePdf(
+      tenantId,
+      { EwasteApplication: [data?.EwasteApplication?.[0]] },
+      "ewasteservicecertificate",
+    );
     const fileStore = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
   };
@@ -57,10 +61,12 @@ const EWASTECitizenApplicationDetails = () => {
   /**
    * Available document download options based on application status
    */
-  let dowloadOptions = [{
-    label: t("EWASTE_DOWNLOAD_ACK_FORM"),
-    onClick: () => getAcknowledgementData(),
-  }];
+  let dowloadOptions = [
+    {
+      label: t("EWASTE_DOWNLOAD_ACK_FORM"),
+      onClick: () => getAcknowledgementData(),
+    },
+  ];
 
   if (EwasteApplication?.requestStatus === "REQUESTCOMPLETED") {
     dowloadOptions.push({
@@ -79,18 +85,19 @@ const EWASTECitizenApplicationDetails = () => {
     { Header: t("TOTAL_PRODUCT_PRICE"), accessor: "total_price" },
   ];
 
-  const productRows = EwasteApplication?.ewasteDetails?.map((product) => ({
-    name: t(product.productName),
-    quantity: product.quantity,
-    unit_price: product.price / product.quantity,
-    total_price: product.price,
-  })) || [];
+  const productRows =
+    EwasteApplication?.ewasteDetails?.map((product) => ({
+      name: t(product.productName),
+      quantity: product.quantity,
+      unit_price: product.price / product.quantity,
+      total_price: product.price,
+    })) || [];
 
   return (
     <React.Fragment>
       <div>
         {/* Header section with download options */}
-        <div className="cardHeaderWithOptions" style={{ marginRight: "auto", maxWidth: "960px" }}>
+        <div className="cardHeaderWithOptions ew-ewastecitizen-application-details-spacing">
           <Header styles={{ fontSize: "32px", marginLeft: "10px" }}>{t("EW_APPLICATION_DETAILS")}</Header>
           {dowloadOptions && dowloadOptions.length > 0 && (
             <MultiLink
@@ -106,18 +113,14 @@ const EWASTECitizenApplicationDetails = () => {
         <Card>
           {/* Request ID */}
           <StatusTable>
-            <Row
-              className="border-none"
-              label={t("EW_REQUEST_ID")}
-              text={EwasteApplication?.requestId}
-            />
+            <Row className="border-none" label={t("EW_REQUEST_ID")} text={EwasteApplication?.requestId} />
           </StatusTable>
 
           {/* Address details */}
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("EW_ADDRESS_DETAILS")}</CardSubHeader>
+          <CardSubHeader className="ew-ewastecitizen-application-details-header">{t("EW_ADDRESS_DETAILS")}</CardSubHeader>
           <StatusTable>
             <Row className="border-none" label={t("EW_PINCODE")} text={EwasteApplication?.address?.pincode || t("CS_NA")} />
-            <Row className="border-none" label={t("EW_CITY")} text={EwasteApplication?.address?.city?.code || t("CS_NA")} /> 
+            <Row className="border-none" label={t("EW_CITY")} text={EwasteApplication?.address?.city?.code || t("CS_NA")} />
             <Row className="border-none" label={t("EWASTE_STREET_NAME")} text={EwasteApplication?.address?.street || t("CS_NA")} />
             <Row className="border-none" label={t("EWASTE_HOUSE_NO")} text={EwasteApplication?.address?.doorNo || t("CS_NA")} />
             <Row className="border-none" label={t("EWASTE_HOUSE_NAME")} text={EwasteApplication?.address?.buildingName || t("CS_NA")} />
@@ -127,7 +130,7 @@ const EWASTECitizenApplicationDetails = () => {
           </StatusTable>
 
           {/* Applicant details */}
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("EW_APPLICANT_DETAILS")}</CardSubHeader>
+          <CardSubHeader className="ew-ewastecitizen-application-details-header">{t("EW_APPLICANT_DETAILS")}</CardSubHeader>
           <StatusTable>
             <Row className="border-none" label={t("EWASTE_APPLICANT_NAME")} text={EwasteApplication?.applicant?.applicantName || t("CS_NA")} />
             <Row className="border-none" label={t("EW_MOBILE_NUMBER")} text={EwasteApplication?.applicant?.mobileNumber || t("CS_NA")} />
@@ -135,8 +138,8 @@ const EWASTECitizenApplicationDetails = () => {
           </StatusTable>
 
           {/* Product details */}
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("EW_PRODUCT_DETAILS")}</CardSubHeader>
-          <div style={{ border: "2px solid #ccc", borderRadius: "8px", padding: "20px", margin: "20px 0" }}>
+          <CardSubHeader className="ew-ewastecitizen-application-details-header">{t("EW_PRODUCT_DETAILS")}</CardSubHeader>
+          <div className="ew-check-page-container-padding">
             <ApplicationTable
               t={t}
               data={productRows}
@@ -156,11 +159,17 @@ const EWASTECitizenApplicationDetails = () => {
 
           {/* Transaction details */}
           <br></br>
-          <CardSubHeader style={{ fontSize: "24px" }}>{t("ES_EW_ACTION_TRANSACTION_ID")}</CardSubHeader>
+          <CardSubHeader className="ew-ewastecitizen-application-details-header">{t("ES_EW_ACTION_TRANSACTION_ID")}</CardSubHeader>
           <StatusTable>
-            {EwasteApplication.calculatedAmount && <Row className="border-none" label={t("EWASTE_NET_PRICE")} text={"₹ " + EwasteApplication?.calculatedAmount} />}
-            {EwasteApplication.finalAmount && <Row className="border-none" label={t("ES_EW_ACTION_FINALAMOUNT")} text={"₹ " + EwasteApplication?.finalAmount} />}
-            {EwasteApplication.transactionId && <Row className="border-none" label={t("ES_EW_ACTION_TRANSACTION_ID")} text={EwasteApplication?.transactionId} />}
+            {EwasteApplication.calculatedAmount && (
+              <Row className="border-none" label={t("EWASTE_NET_PRICE")} text={"₹ " + EwasteApplication?.calculatedAmount} />
+            )}
+            {EwasteApplication.finalAmount && (
+              <Row className="border-none" label={t("ES_EW_ACTION_FINALAMOUNT")} text={"₹ " + EwasteApplication?.finalAmount} />
+            )}
+            {EwasteApplication.transactionId && (
+              <Row className="border-none" label={t("ES_EW_ACTION_TRANSACTION_ID")} text={EwasteApplication?.transactionId} />
+            )}
             {EwasteApplication.pickUpDate && <Row className="border-none" label={t("EW_PICKUP_DATE")} text={EwasteApplication?.pickUpDate} />}
           </StatusTable>
 
@@ -172,24 +181,16 @@ const EWASTECitizenApplicationDetails = () => {
             <Toast
               error={showToast.key}
               label={t(showToast.label)}
-              style={{ bottom: "0px" }}
+              className="ew-ewastecitizen-application-details-wrapper"
               onClose={() => {
                 setShowToast(null);
               }}
             />
           )}
         </Card>
-
       </div>
     </React.Fragment>
   );
 };
 
-export default EWASTECitizenApplicationDetails; 
-
-
-
-
-
-
-
+export default EWASTECitizenApplicationDetails;

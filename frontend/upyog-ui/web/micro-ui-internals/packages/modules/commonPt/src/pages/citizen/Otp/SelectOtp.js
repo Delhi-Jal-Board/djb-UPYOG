@@ -1,15 +1,15 @@
 import React, { useState, Fragment } from "react";
-import { ButtonSelector, CardText, FormStep, LinkButton, OTPInput, CardLabelError } from "@egovernments/digit-ui-react-components";
+import { ButtonSelector, CardText, FormStep, LinkButton, OTPInput, CardLabelError } from "@djb25/digit-ui-react-components";
 import useInterval from "../../../../../core/src/hooks/useInterval.js";
 
-const SelectOtp = ({ config, otp, onOtpChange, onResend, onSelect, t, error, userType="citizen" }) => {
+const SelectOtp = ({ config, otp, onOtpChange, onResend, onSelect, t, error, userType = "citizen" }) => {
   const [timeLeft, setTimeLeft] = useState(30);
 
   useInterval(
     () => {
       setTimeLeft(timeLeft - 1);
     },
-    timeLeft > 0 ? 1000 : null
+    timeLeft > 0 ? 1000 : null,
   );
 
   const handleResendOtp = () => {
@@ -28,9 +28,9 @@ const SelectOtp = ({ config, otp, onOtpChange, onResend, onSelect, t, error, use
             {t("CS_RESEND_OTP")}
           </p>
         )}
-      {!error && <CardLabelError>{t("CS_INVALID_OTP")}</CardLabelError>}
+        {!error && <CardLabelError>{t("CS_INVALID_OTP")}</CardLabelError>}
       </Fragment>
-    )
+    );
   }
 
   return (
@@ -49,5 +49,3 @@ const SelectOtp = ({ config, otp, onOtpChange, onResend, onSelect, t, error, use
 };
 
 export default SelectOtp;
-
-

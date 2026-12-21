@@ -1,15 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { TelePhone, DisplayPhotos } from "@nudmcdgnpm/digit-ui-react-components";
+import { TelePhone, DisplayPhotos } from "@djb25/digit-ui-react-components";
 import CHBWFReason from "./CHBWFReason";
-
 
 /**
  * CHBWFCaption Component
- * 
+ *
  * This component is responsible for rendering the caption details for each checkpoint in the workflow timeline of the CHB module.
  * It displays information such as the date, name, mobile number, source, comments, and attachments for a specific checkpoint.
- * 
+ *
  * Props:
  * - `data`: An object containing the details for the caption, including:
  *    - `date`: The date of the checkpoint.
@@ -21,21 +20,21 @@ import CHBWFReason from "./CHBWFReason";
  *    - `wfComment`: Workflow-specific comments, displayed as a list.
  *    - `thumbnailsToShow`: Object containing thumbnail images and full-size images for attachments.
  * - `OpenImage`: A function to open a full-size image in a new tab when a thumbnail is clicked.
- * 
+ *
  * Hooks:
  * - `useTranslation`: Provides the `t` function for internationalization.
- * 
+ *
  * Logic:
  * - Displays the date, name, and mobile number if available.
  * - Displays the source/channel of the application using translated text.
  * - Renders the main comment and additional comments using the `CHBWFReason` component.
  * - Displays workflow-specific comments as a list if available.
  * - Renders thumbnails of attachments and allows users to open full-size images by clicking on them.
- * 
+ *
  * Returns:
  * - A `div` containing the caption details for the checkpoint, including comments and attachments.
  */
-const CHBWFCaption = ({ data,OpenImage }) => {
+const CHBWFCaption = ({ data, OpenImage }) => {
   const { t } = useTranslation();
   return (
     <div>
@@ -44,16 +43,27 @@ const CHBWFCaption = ({ data,OpenImage }) => {
       {data.mobileNumber && <TelePhone mobile={data.mobileNumber} />}
       {data.source && <p>{t("ES_APPLICATION_DETAILS_APPLICATION_CHANNEL_" + data.source.toUpperCase())}</p>}
       {data.comment && <CHBWFReason otherComment={data?.otherComment} headComment={data?.comment}></CHBWFReason>}
-      {data?.wfComment ? <div>{data?.wfComment?.map( e => 
-      <div className="TLComments">
-        <h3>{t("WF_COMMON_COMMENTS")}</h3>
-        <p style={{overflowX:"scroll"}}>{e}</p>
-      </div>
-      )}</div> : null}
-      {data?.thumbnailsToShow?.thumbs?.length > 0 ? <div className="TLComments">
-      <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
-      <DisplayPhotos srcs={data?.thumbnailsToShow.thumbs} onClick={(src, index) => {OpenImage(src, index,data?.thumbnailsToShow)}} />
-    </div> : null}
+      {data?.wfComment ? (
+        <div>
+          {data?.wfComment?.map((e) => (
+            <div className="TLComments">
+              <h3>{t("WF_COMMON_COMMENTS")}</h3>
+              <p className="chb-chbwfcaption-wrapper">{e}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {data?.thumbnailsToShow?.thumbs?.length > 0 ? (
+        <div className="TLComments">
+          <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
+          <DisplayPhotos
+            srcs={data?.thumbnailsToShow.thumbs}
+            onClick={(src, index) => {
+              OpenImage(src, index, data?.thumbnailsToShow);
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 };

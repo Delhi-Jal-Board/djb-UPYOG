@@ -1,14 +1,14 @@
-import { CardLabel, LabelFieldPair, LinkButton, Loader, TextInput } from "@egovernments/digit-ui-react-components";
+import { CardLabel, Dropdown, LabelFieldPair, LinkButton, Loader, TextInput } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { Link } from "react-router-dom";
 
 const WSPropertyDetails = ({ t, config, onSelect, userType, formData, setError, formState, clearErrors }) => {
-  const redirectBackUrl = `/upyog-ui/${userType}/ws/new-application`;
+  const redirectBackUrl = `/digit-ui/${userType}/ws/new-application`;
   const [propertyId, setPropertyId] = React.useState("");
   const tenantId = Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code;
   const { isLoading: loading, data: propertyDetails } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: formData?.cptId?.id }, tenantId: tenantId },
-    { filters: { propertyIds: formData?.cptId?.id }, tenantId: tenantId }
+    { filters: { propertyIds: formData?.cptId?.id }, tenantId: tenantId },
   );
 
   const getPropertyAddress = () => {
@@ -51,24 +51,24 @@ const WSPropertyDetails = ({ t, config, onSelect, userType, formData, setError, 
           </button>
         </div>
       </LabelFieldPair>
-      <Link to={`/upyog-ui/employee/commonpt/search?redirectToUrl=${redirectBackUrl}`}>
+      <Link to={`/digit-ui/${userType}/commonpt/search?redirectToUrl=${window.location.pathname}`}>
         <LinkButton label={t("CPT_SEARCH_PROPERTY")} style={{ color: "#a82227", display: "inline-block" }} />
       </Link>
       &nbsp; | &nbsp;
-      <Link to={`/upyog-ui/employee/commonpt/new-application?redirectToUrl=${redirectBackUrl}`}>
+      <Link to={`/digit-ui/${userType}/commonpt/property/new-application?redirectToUrl=${window.location.pathname}`}>
         <LinkButton label={t("CPT_CREATE_PROPERTY")} style={{ color: "#a82227", display: "inline-block" }} />
       </Link>
       {propertyDetails && propertyDetails?.Properties.length && (
         <React.Fragment>
-          <header className="card-section-header" style={{ marginBottom: 0, marginTop: "20px" }}>
+          {/* <header className="card-section-header" style={{ marginBottom: 0, marginTop: "20px" }}>
             {t("PT_DETAILS")}
-          </header>
-          <LabelFieldPair>
-            <CardLabel className="card-label-smaller">{`${t(`PROPERTY_ID`)}`}</CardLabel>
+          </header> */}
+          {/* <LabelFieldPair>
+            <CardLabel className="card-label-smaller">{t("PROPERTY_ID")}</CardLabel>
             <div className="field">
               <p>{propertyDetails?.Properties[0]?.propertyId}</p>
             </div>
-          </LabelFieldPair>
+          </LabelFieldPair> */}
           <LabelFieldPair>
             <CardLabel className="card-label-smaller">{`${t(`OWNER_NAME`)}`}</CardLabel>
             <div className="field">
@@ -81,7 +81,7 @@ const WSPropertyDetails = ({ t, config, onSelect, userType, formData, setError, 
               <p>{getPropertyAddress()}</p>
             </div>
           </LabelFieldPair>
-          <Link to={`/upyog-ui/employee/commonpt/view-property?propertyId=${propertyId}&tenantId=${tenantId}`}>
+          <Link to={`/digit-ui/${userType}/commonpt/view-property?propertyId=${propertyId}&tenantId=${tenantId}`}>
             <LinkButton label={t("CPT_COMPLETE_PROPERTY_DETAILS")} style={{ color: "#a82227" }} />
           </Link>
         </React.Fragment>

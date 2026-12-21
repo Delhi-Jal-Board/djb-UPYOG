@@ -1,5 +1,5 @@
 import React, { Fragment, useMemo } from "react";
-import { FilterFormField, RadioButtons, MultiSelectDropdown, Loader, CheckBox, RemoveableTag } from "@egovernments/digit-ui-react-components";
+import { FilterFormField, RadioButtons, MultiSelectDropdown, Loader, CheckBox, RemoveableTag } from "@djb25/digit-ui-react-components";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -80,7 +80,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props?.value]
+              [props?.value],
             );
             return loadingLocalitiesForEmployeesCurrentTenant ? (
               <Loader />
@@ -96,7 +96,7 @@ const FilterFormFieldsComponent = ({
                   selected={props?.value}
                   defaultLabel={t("ES_BPA_ALL_SELECTED")}
                   defaultUnit={t("BPA_SELECTED_TEXT")}
-                  ServerStyle={{overflowX:"hidden", width:"100%"}}
+                  ServerStyle={{ overflowX: "hidden", width: "100%" }}
                 />
                 <div className="tag-container">{renderRemovableTokens}</div>
               </>
@@ -130,7 +130,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props.value, statuses]
+              [props.value, statuses],
             );
             return (
               <>

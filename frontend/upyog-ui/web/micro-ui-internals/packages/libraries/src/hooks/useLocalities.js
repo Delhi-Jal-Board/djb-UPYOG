@@ -1,17 +1,18 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getLocalities } from "../services/molecules/getLocalities";
 import { LocalityService } from "../services/elements/Localities";
 
 const useLocalities = (tenant, boundaryType = "admin", config, t) => {
-  return useQuery(["BOUNDARY_DATA", tenant, boundaryType], () => getLocalities[boundaryType.toLowerCase()](tenant), {
+  boundaryType = boundaryType.toLocaleLowerCase();
+  return useQuery({ queryKey: ["BOUNDARY_DATA", tenant, boundaryType], queryFn: () => getLocalities[boundaryType](tenant),
     select: (data) => {
-      return LocalityService.get(data).map((key) => {
+      return LocalityService?.get(data).map((key) => {
         return { ...key, i18nkey: t(key.i18nkey) };
       });
     },
     staleTime: Infinity,
-    ...config,
-  });
+    ...config }
+  );
 };
 
 export default useLocalities;

@@ -1,5 +1,5 @@
 import { TPSearch } from "../../services/molecules/WT/TPSearch";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 /*Custom React hook for fetching Tree Pruning (TP) application details.
   - Calls `TPSearch.applicationDetails` to retrieve application details based on provided parameters.

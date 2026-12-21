@@ -1,32 +1,32 @@
 import React, { memo, useCallback, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Header, Loader, Localities, Toast } from "@egovernments/digit-ui-react-components";
+import { Header, Loader, Localities, Toast, Card, CardText } from "@djb25/digit-ui-react-components";
 import { useLocation } from "react-router-dom";
 
 const PTSearchFields = {
   searchId: {
-    propertyIds: {
-      type: "text",
-      label: "PT_PROPERTY_UNIQUE_ID",
-      placeHolder: "PT_PROPERTY_UNIQUE_ID_PLACEHOLDER",
-      validation: {
-        pattern: {
-          value: "[A-Za-z]{2}\-[A-Za-z]{2}\-[0-9]{4}\-[0-9]{2}\-[0-9]{2}\-[0-9]{6}",
-          message: "ERR_INVALID_PROPERTY_ID",
-        },
-      },
-    },
-    oldPropertyId: {
-      type: "text",
-      label: "PT_EXISTING_PROPERTY_ID",
-      placeholder: "PT_EXISTING_PROPERTY_ID_PLACEHOLDER",
-      validation: {
-        pattern: {
-          value: "[A-Za-z]{2}\-[A-Za-z]{2}\-[0-9]{4}\-[0-9]{2}\-[0-9]{2}\-[0-9]{6}",
-          message: "ERR_INVALID_PROPERTY_ID",
-        },
-      },
-    },
+    // propertyIds: {
+    //   type: "text",
+    //   label: "PT_PROPERTY_UNIQUE_ID",
+    //   placeHolder: "PT_PROPERTY_UNIQUE_ID_PLACEHOLDER",
+    //   validation: {
+    //     pattern: {
+    //       value: "[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}|[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}",
+    //       message: "ERR_INVALID_PROPERTY_ID",
+    //     },
+    //   },
+    // },
+    // oldPropertyId: {
+    //   type: "text",
+    //   label: "PT_EXISTING_PROPERTY_ID",
+    //   placeholder: "PT_EXISTING_PROPERTY_ID_PLACEHOLDER",
+    //   validation: {
+    //     pattern: {
+    //       value: "[A-Za-z]{2}\-[A-Za-z]{2}\-[0-9]{4}\-[0-9]{4}\-[0-9]{2}\-[0-9]{2}\-[0-9]{6}|[A-Za-z]{2}\-[A-Za-z]{2}\-[0-9]{4}\-[0-9]{2}\-[0-9]{2}\-[0-9]{6}",
+    //       message: "ERR_INVALID_PROPERTY_ID",
+    //     },
+    //   },
+    // },
     mobileNumber: {
       type: "number",
       label: "PT_HOME_SEARCH_RESULTS_OWN_MOB_LABEL",
@@ -70,7 +70,7 @@ const PTSearchFields = {
       placeHolder: "PT_SEARCH_DOOR_NO_PLACEHOLDER",
       validation: {
         pattern: {
-          value:  "[A-Za-z0-9#,/ -()]{1,63}",
+          value: "[A-Za-z0-9#,/ -()]{1,63}",
           message: "ERR_INVALID_DOOR_NO",
         },
       },
@@ -85,7 +85,7 @@ const PTSearchFields = {
           message: "PT_MIN_3CHAR",
         },
         pattern: {
-          value:  "[A-Za-z .`'-]{3,63}",
+          value: "^[a-zA-Z ]+$",
           message: "PAYMENT_INVALID_NAME",
         },
       },
@@ -101,16 +101,16 @@ const defaultValues = {
   doorNo: "",
 };
 
-const Search = ({ path }) => { 
+const Search = ({ path }) => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [payload, setPayload] = useState({});
   const [formData, setFormData] = useState(defaultValues);
   const [searchBy, setSearchBy] = useState("searchId");
   const [showToast, setShowToast] = useState(null);
-  
+
   const search = useLocation().search;
-  const redirectToUrl = new URLSearchParams(search).get('redirectToUrl');
+  const redirectToUrl = new URLSearchParams(search).get("redirectToUrl");
 
   const SearchComponent = memo(Digit.ComponentRegistryService.getComponent("CPTPropertySearchForm"));
   const SearchResultComponent = memo(Digit.ComponentRegistryService.getComponent("CPTPropertySearchResults"));
@@ -120,15 +120,15 @@ const Search = ({ path }) => {
     },
   });
 
-  useEffect (() =>{
-    if(sessionStorage.getItem("searchDetailValue") == 1 && searchBy === "searchId"){
-      setSearchBy("searchDetail")
+  useEffect(() => {
+    if (sessionStorage.getItem("searchDetailValue") == 1 && searchBy === "searchId") {
+      setSearchBy("searchDetail");
     }
-  },[searchBy])
+  }, [searchBy]);
 
   const onReset = useCallback(() => {
     setFormData(defaultValues);
-     setPayload({});
+    setPayload({});
     setShowToast(null);
   });
 
@@ -138,7 +138,7 @@ const Search = ({ path }) => {
       setPayload(
         Object.keys(_data)
           .filter((k) => _data[k])
-          .reduce((acc, key) => ({ ...acc, [key]: typeof _data[key] === "object" ? _data[key].code : _data[key] }), {})
+          .reduce((acc, key) => ({ ...acc, [key]: typeof _data[key] === "object" ? _data[key].code : _data[key] }), {}),
       );
       setShowToast(null);
     } else {
@@ -146,22 +146,22 @@ const Search = ({ path }) => {
     }
   });
 
-
-  if(isLoading) return <Loader></Loader>;
+  if (isLoading) return <Loader></Loader>;
 
   return (
     <React.Fragment>
-      <Header>{t("SEARCH_PROPERTY")}</Header>
-      <SearchComponent
-        t={t}
-        payload={formData}
-        searchBy={searchBy}
-        setSearchBy={setSearchBy}
-        PTSearchFields={PTSearchFields}
-        tenantId={tenantId}
-        onSubmit={onSubmit}
-        onReset={onReset}
-      />
+      <Card>
+        <SearchComponent
+          t={t}
+          payload={formData}
+          searchBy={searchBy}
+          setSearchBy={setSearchBy}
+          PTSearchFields={PTSearchFields}
+          tenantId={tenantId}
+          onSubmit={onSubmit}
+          onReset={onReset}
+        />
+      </Card>
       {Object.keys(payload).length > 0 && (
         <SearchResultComponent
           t={t}
@@ -169,7 +169,7 @@ const Search = ({ path }) => {
           setShowToast={setShowToast}
           tenantId={tenantId}
           payload={payload}
-          ptSearchConfig={{...ptSearchConfig}}
+          ptSearchConfig={{ ...ptSearchConfig }}
           redirectToUrl={redirectToUrl}
         />
       )}

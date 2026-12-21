@@ -1,17 +1,17 @@
 /**
- * @description 
+ * @description
  * This component renders a **timeline** with multiple steps, indicating the progress of an application flow.
- * 
- * @props 
+ *
+ * @props
  * - `currentStep` (number): The current step in the timeline, default is 1.
  * - `flow` (string): Defines the type of flow. It determines the steps displayed in the timeline.
- * 
- * @functionality 
- * - **Dynamic Steps:** 
+ *
+ * @functionality
+ * - **Dynamic Steps:**
  *    - For the `STAKEHOLDER` flow, no steps are displayed.
  *    - For other flows, it shows steps like **Owner Details, Pet Details, Location Details, Document Details, and Summary**.
  * - **Tick Mark:** Displays a tick mark for completed steps and a step number for current or upcoming steps.
- * - **Responsive Layout:** 
+ * - **Responsive Layout:**
  *    - Adapts styling for **mobile** and desktop views.
  *    - On desktop, it maintains a maximum and minimum width with auto margins.
  * - **Localization:** Uses translation keys to display step labels in the appropriate language.
@@ -19,7 +19,7 @@
 
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { TickMark } from "@nudmcdgnpm/digit-ui-react-components";
+import { TickMark } from "@djb25/digit-ui-react-components";
 
 let actions = [];
 
@@ -29,7 +29,7 @@ const getAction = (flow) => {
       actions = [];
       break;
     default:
-      actions = ["ES_TITILE_OWNER_DETAILS", "ES_TITILE_PET_DETAILS", "PTR_LOCATION_DETAILS", "ES_TITILE_DOCUMENT_DETAILS","PTR_SUMMARY"];
+      actions = ["ES_TITILE_OWNER_DETAILS", "ES_TITILE_PET_DETAILS", "PTR_LOCATION_DETAILS", "ES_TITILE_DOCUMENT_DETAILS", "PTR_SUMMARY"];
   }
 };
 const Timeline = ({ currentStep = 1, flow = "" }) => {

@@ -1,20 +1,11 @@
-import {
-  BreadCrumb,
-  ShippingTruck,
-  EmployeeModuleCard,
-  PrivateRoute,
-  BackButton,
-  AddNewIcon,
-  ViewReportIcon,
-  InboxIcon,
-  ULBHomeCard,
-} from "@egovernments/digit-ui-react-components";
-import React, { Fragment, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { AppContainer, BreadCrumb, PrivateRoute, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper, NotFound } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import FstpAddVehicle from "./FstpAddVehicle";
 import FstpOperations from "./FstpOperations";
 import FstpServiceRequest from "./FstpServiceRequest";
+import { getFSMRolePermissions } from "../../utils";
 
 export const FsmBreadCrumb = ({ location }) => {
   const { t } = useTranslation();
@@ -52,21 +43,22 @@ export const FsmBreadCrumb = ({ location }) => {
       let id = path[path.length - 1];
       setId(id);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location]);
 
   const crumbs = [
     {
-      path: DSO ? "/upyog-ui/citizen/fsm/dso-dashboard" : "/upyog-ui/employee",
+      path: DSO ? "/digit-ui/citizen/fsm/dso-dashboard" : "/digit-ui/employee",
       content: t("ES_COMMON_HOME"),
       show: isFsm,
     },
     {
-      path: isRegistry ? "/upyog-ui/employee/fsm/registry" : FSTPO ? "/upyog-ui/employee/fsm/fstp-inbox" : "/upyog-ui/employee",
+      path: isRegistry ? "/digit-ui/employee/fsm/registry?selectedTabs=VENDOR" : FSTPO ? "/digit-ui/employee/fsm/fstp-inbox" : "/digit-ui/employee",
       content: isVehicleLog ? t("ES_TITLE_INBOX") : "FSM",
       show: isFsm,
     },
     {
-      path: isNewApplication ? "/upyog-ui/employee/fsm/new-application" : "",
+      path: isNewApplication ? "/digit-ui/employee/fsm/new-application" : "",
       content: t("FSM_NEW_DESLUDGING_APPLICATION"),
       show: isFsm && isNewApplication,
     },
@@ -76,35 +68,35 @@ export const FsmBreadCrumb = ({ location }) => {
       show: location.pathname.includes("/employee/fsm/response") ? true : false,
     },
     {
-      path: isInbox || isSearch || isApplicationDetails ? "/upyog-ui/employee/fsm/inbox" : "",
+      path: isInbox || isSearch || isApplicationDetails ? "/digit-ui/employee/fsm/inbox" : "",
       content: t("ES_TITLE_INBOX"),
       show: (isFsm && isInbox) || isSearch || isApplicationDetails,
     },
     {
-      path: "/upyog-ui/employee/fsm/search",
+      path: "/digit-ui/employee/fsm/search",
       content: t("ES_TITILE_SEARCH_APPLICATION"),
       show: search,
     },
     { content: t("ES_TITLE_APPLICATION_DETAILS"), show: isApplicationDetails },
     { content: t("ES_TITLE_VEHICLE_LOG"), show: isVehicleLog },
     {
-      path: "/upyog-ui/employee/fsm/registry/vendor-details/" + id,
+      path: "/digit-ui/employee/fsm/registry/vendor-details/" + id,
       content: t("ES_TITLE_VENDOR_DETAILS"),
       show: isRegistry && (isVendorDetails || isVendorEdit),
     },
     {
-      path: "/upyog-ui/employee/fsm/registry/vehicle-details/" + id,
+      path: "/digit-ui/employee/fsm/registry/vehicle-details/" + id,
       content: t("ES_TITLE_VEHICLE_DETAILS"),
       show: isRegistry && (isVehicleDetails || isVehicleEdit),
     },
     {
-      path: "/upyog-ui/employee/fsm/registry/driver-details/" + id,
+      path: "/digit-ui/employee/fsm/registry/driver-details/" + id,
       content: t("ES_TITLE_DRIVER_DETAILS"),
       show: isRegistry && (isDriverDetails || isDriverEdit),
     },
     { content: t("ES_TITLE_VENDOR_EDIT"), show: isRegistry && (isVendorEdit || isVehicleEdit || isDriverEdit) },
     {
-      path: "upyog-ui/employee/fsm/modify-application/" + id,
+      path: "digit-ui/employee/fsm/modify-application/" + id,
       content: t("ES_FSM_APPLICATION_UPDATE"),
       show: isModifyApplication,
     },
@@ -112,10 +104,10 @@ export const FsmBreadCrumb = ({ location }) => {
       content: isNewVendor
         ? t("ES_FSM_ACTION_CREATE_VENDOR")
         : isNewVehicle
-        ? t("ES_FSM_REGISTRY_DETAILS_TYPE_VEHICLE")
-        : isNewDriver
-        ? t("ES_FSM_REGISTRY_DETAILS_TYPE_DRIVER")
-        : null,
+          ? t("ES_FSM_REGISTRY_DETAILS_TYPE_VEHICLE")
+          : isNewDriver
+            ? t("ES_FSM_REGISTRY_DETAILS_TYPE_DRIVER")
+            : null,
       show: isRegistry && (isNewVendor || isNewVehicle || isNewDriver),
     },
   ];
@@ -126,48 +118,48 @@ export const FsmBreadCrumb = ({ location }) => {
 const EmployeeApp = ({ path, url, userType }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const DSO = Digit.UserService.hasAccess(["FSM_DSO"]);
-  const COLLECTOR = Digit.UserService.hasAccess("FSM_COLLECTOR") || false;
-  const FSM_ADMIN = Digit.UserService.hasAccess("FSM_ADMIN") || false;
-  const FSM_EDITOR = Digit.UserService.hasAccess("FSM_EDITOR_EMP") || false;
-  const FSM_CREATOR = Digit.UserService.hasAccess("FSM_CREATOR_EMP") || false;
+  // const DSO = Digit.UserService.hasAccess(["FSM_DSO"]);
+  // const COLLECTOR = Digit.UserService.hasAccess("FSM_COLLECTOR") || false;
+  // const FSM_ADMIN = Digit.UserService.hasAccess("FSM_ADMIN") || false;
+  // const FSM_EDITOR = Digit.UserService.hasAccess("FSM_EDITOR_EMP") || false;
+  // const FSM_CREATOR = Digit.UserService.hasAccess("FSM_CREATOR_EMP") || false;
 
-  const moduleForSomeFSMEmployees =
-    !DSO && !COLLECTOR && !FSM_EDITOR
-      ? [
-          {
-            link: "/upyog-ui/employee/fsm/new-application",
-            name: "FSM_NEW_DESLUDGING_APPLICATION",
-            icon: <AddNewIcon />,
-          },
-        ]
-      : [];
+  // const moduleForSomeFSMEmployees =
+  //   !DSO && !COLLECTOR && !FSM_EDITOR
+  //     ? [
+  //         {
+  //           link: "/digit-ui/employee/fsm/new-application",
+  //           name: "FSM_NEW_DESLUDGING_APPLICATION",
+  //           icon: <AddNewIcon />,
+  //         },
+  //       ]
+  //     : [];
 
-  const moduleForSomeFSMAdmin = FSM_ADMIN
-    ? [
-        {
-          link: "/upyog-ui/employee/fsm/registry",
-          name: "ES_TITLE_FSM_REGISTRY",
-          icon: <AddNewIcon />,
-        },
-      ]
-    : [];
+  // const moduleForSomeFSMAdmin = FSM_ADMIN
+  //   ? [
+  //       {
+  //         link: "/digit-ui/employee/fsm/registry",
+  //         name: "ES_TITLE_FSM_REGISTRY",
+  //         icon: <AddNewIcon />,
+  //       },
+  //     ]
+  //   : [];
 
-  const module = [
-    ...moduleForSomeFSMEmployees,
-    {
-      link: "/upyog-ui/employee/fsm/inbox",
-      name: "ES_COMMON_INBOX",
-      icon: <InboxIcon />,
-    },
-    {
-      link: "/employee/report/fsm/FSMDailyDesludingReport",
-      hyperlink: true,
-      name: "ES_FSM_VIEW_REPORTS_BUTTON",
-      icon: <ViewReportIcon />,
-    },
-    ...moduleForSomeFSMAdmin,
-  ];
+  // const module = [
+  //   ...moduleForSomeFSMEmployees,
+  //   {
+  //     link: "/digit-ui/employee/fsm/inbox",
+  //     name: "ES_COMMON_INBOX",
+  //     icon: <InboxIcon />,
+  //   },
+  //   {
+  //     link: "/employee/report/fsm/FSMDailyDesludingReport",
+  //     hyperlink: true,
+  //     name: "ES_FSM_VIEW_REPORTS_BUTTON",
+  //     icon: <ViewReportIcon />,
+  //   },
+  //   ...moduleForSomeFSMAdmin,
+  // ];
 
   useEffect(() => {
     if (!location?.pathname?.includes("application-details")) {
@@ -189,7 +181,7 @@ const EmployeeApp = ({ path, url, userType }) => {
   const ApplicationAudit = Digit.ComponentRegistryService.getComponent("FSMApplicationAudit");
   const RateView = Digit.ComponentRegistryService.getComponent("FSMRateView");
   const FSMLinks = Digit.ComponentRegistryService.getComponent("FSMLinks");
-  const FSTPO = Digit.UserService.hasAccess(["FSM_EMP_FSTPO"]);
+  // const FSTPO = Digit.UserService.hasAccess(["FSM_EMP_FSTPO"]);
   const FSMRegistry = Digit.ComponentRegistryService.getComponent("FSMRegistry");
   const VendorDetails = Digit.ComponentRegistryService.getComponent("VendorDetails");
   const AddVendor = Digit.ComponentRegistryService.getComponent("AddVendor");
@@ -200,64 +192,375 @@ const EmployeeApp = ({ path, url, userType }) => {
   const DriverDetails = Digit.ComponentRegistryService.getComponent("DriverDetails");
   const AddDriver = Digit.ComponentRegistryService.getComponent("AddDriver");
   const EditDriver = Digit.ComponentRegistryService.getComponent("EditDriver");
-  const BreadCrumbComp = Digit.ComponentRegistryService.getComponent("FsmBreadCrumb");
+  const DsoDashboard = Digit.ComponentRegistryService.getComponent("FSMDsoDashboard");
+  const permissions = getFSMRolePermissions();
+  const defaultRedirect =
+    permissions.isFstpOperator && !permissions.canViewInbox
+      ? `${path}/fstp-inbox`
+      : permissions.canViewInbox
+        ? `${path}/inbox`
+        : "/digit-ui/employee";
+  const renderWithAccess = (allowed, element) => (allowed ? element : <Navigate to={defaultRedirect} replace />);
+  // const BreadCrumbComp = Digit.ComponentRegistryService.getComponent("FsmBreadCrumb");
 
-  const locationCheck =
-    window.location.href.includes("/employee/fsm/inbox") ||
-    window.location.href.includes("/employee/fsm/registry") ||
-    window.location.href.includes("/employee/fsm/application-details/");
+  // const locationCheck =
+  //   window.location.href.includes("/employee/fsm/inbox") ||
+  //   window.location.href.includes("/employee/fsm/registry") ||
+  //   window.location.href.includes("/employee/fsm/application-details/");
 
-  const desludgingApplicationCheck = window.location.href.includes("/employee/fsm/new-application") || window.location.href.includes("/employee/fsm/modify-application");
+  const getDynamicBreadcrumbs = () => {
+    const pathname = location.pathname;
+
+    let crumbs = [
+      { icon: HomeIcon, path: "/digit-ui/employee" },
+      { label: t("ES_TITLE_FAECAL_SLUDGE_MGMT"), path: `/digit-ui/employee/fsm/inbox` },
+    ];
+
+    if (pathname.includes("/inbox")) {
+      crumbs.push({ label: t("ES_COMMON_INBOX") });
+    } else if (pathname.includes("/new-application")) {
+      crumbs.push({ label: t("ES_COMMON_INBOX"), path: `${path}/inbox` });
+      crumbs.push({ label: t("ES_TITLE_NEW_DESULDGING_APPLICATION") });
+    } else if (pathname.includes("/modify-application")) {
+      crumbs.push({ label: t("ES_COMMON_INBOX"), path: `${path}/inbox` });
+      crumbs.push({ label: t("ES_TITLE_MODIFY_DESULDGING_APPLICATION") });
+    } else if (pathname.includes("/application-details") || pathname.includes("/dso-application-details")) {
+      crumbs.push({ label: t("ES_COMMON_INBOX"), path: `${path}/inbox` });
+      crumbs.push({ label: t("ES_TITLE_APPLICATION_DETAILS") });
+    } else if (pathname.includes("/registry/new-vendor")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=VENDOR` });
+      crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_VENDOR") });
+    } else if (pathname.includes("/search-vendor")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=VENDOR` });
+      crumbs.push({ label: t("SEARCH_VENDOR") });
+    } else if (pathname.includes("/registry/new-driver")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=DRIVER` });
+      crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_DRIVER") });
+    } else if (pathname.includes("/registry/vendor-details") || pathname.includes("/registry/modify-vendor")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=VENDOR` });
+      crumbs.push({ label: t("VENDOR_VENDOR_DETAILS") });
+    } else if (pathname.includes("/registry/vehicle-details") || pathname.includes("/registry/modify-vehicle")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=VEHICLE` });
+      crumbs.push({ label: t("VENDOR_VEHICLE_DETAILS") });
+    } else if (pathname.includes("/registry/new-vehicle")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=VEHICLE` });
+      crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_VEHICLE") });
+    } else if (pathname.includes("/registry/driver-details") || pathname.includes("/registry/modify-driver")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=DRIVER` });
+      crumbs.push({ label: t("VENDOR_DRIVER_DETAILS") });
+    } else if (pathname.includes("/registry/additionaldetails")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY"), path: `${path}/registry?selectedTabs=VENDOR` });
+      crumbs.push({ label: t("VENDOR_ADDITIONAL_DETAILS") });
+    } else if (pathname.includes("/registry")) {
+      crumbs.push({ label: t("ES_TITLE_FSM_REGISTRY") });
+    } else if (pathname.includes("/fstp-add-vehicle")) {
+      crumbs.push({ label: t("ES_COMMON_FSTP_OPERATION"), path: `${path}/fstp-operations` });
+      crumbs.push({ label: t("ES_FSM_ADD_NEW_BUTTON") });
+    } else if (pathname.includes("/fstp-inbox")) {
+      crumbs.push({ label: t("ES_COMMON_FSTP_OPERATION"), path: `${path}/fstp-operations` });
+      crumbs.push({ label: t("ES_TITLE_VEHICLE_LOG") });
+    } else if (pathname.includes("/fstp-operations")) {
+      crumbs.push({ label: t("ES_COMMON_FSTP_OPERATION") });
+    }
+
+    return crumbs;
+  };
+
+  console.log(`${path}/inbox`);
+
+  // const desludgingApplicationCheck =
+  //   window.location.href.includes("/employee/fsm/new-application") || window.location.href.includes("/employee/fsm/modify-application");
   return (
-    <Switch>
-      <React.Fragment>
-        <div className="ground-container">
-          {FSTPO ? (
-            <BackButton
-              isCommonPTPropertyScreen={location.pathname.includes("new") ? true : false}
-              getBackPageNumber={location.pathname.includes("new") ? () => -2 : null}
-            >
-              {t("CS_COMMON_BACK")}
-            </BackButton>
-          ) : (
-            <div style={locationCheck ? { marginLeft: "-4px" } : desludgingApplicationCheck ? { marginLeft: "12px" } : { marginLeft: "20px" }}>
-              <BreadCrumbComp location={location} />
-            </div>
-          )}
-          <PrivateRoute exact path={`${path}/`} component={() => <FSMLinks matchPath={path} userType={userType} />} />
-          <PrivateRoute path={`${path}/inbox`} component={() => <Inbox parentRoute={path} isInbox={true} />} />
-          <PrivateRoute path={`${path}/fstp-inbox`} component={() => <FstpInbox parentRoute={path} />} />
-          <PrivateRoute path={`${path}/new-application`} component={() => <NewApplication parentUrl={url} />} />
-          <PrivateRoute path={`${path}/modify-application/:id`} component={() => <EditApplication />} />
-          <PrivateRoute
-            path={`${path}/application-details/:id`}
-            component={() => <EmployeeApplicationDetails parentRoute={path} userType="EMPLOYEE" />}
-          />
-          <PrivateRoute path={`${path}/fstp-operator-details/:id`} component={FstpOperatorDetails} />
-          <PrivateRoute path={`${path}/response`} component={(props) => <Response {...props} parentRoute={path} />} />
-          <PrivateRoute path={`${path}/application-audit/:id`} component={() => <ApplicationAudit parentRoute={path} />} />
-          <PrivateRoute path={`${path}/search`} component={() => <Inbox parentRoute={path} isSearch={true} />} />
-          <PrivateRoute path={`${path}/rate-view/:id`} component={() => <RateView parentRoute={path} />} />
-          <PrivateRoute path={`${path}/mark-for-disposal`} component={() => <div />} />
-          <PrivateRoute exact path={`${path}/registry`} component={() => <FSMRegistry parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/vendor-details/:id`} component={() => <VendorDetails parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/new-vendor`} component={() => <AddVendor parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/modify-vendor/:id`} component={() => <EditVendor parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/vehicle-details/:id`} component={() => <VehicleDetails parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/new-vehicle`} component={() => <AddVehicle parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/modify-vehicle/:id`} component={() => <EditVehicle parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/driver-details/:id`} component={() => <DriverDetails parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/new-driver`} component={() => <AddDriver parentRoute={path} />} />
-          <PrivateRoute path={`${path}/registry/modify-driver/:id`} component={() => <EditDriver parentRoute={path} />} />
-          <PrivateRoute exact path={`${path}/fstp-operations`} component={() => <FstpOperations />} />
-          <PrivateRoute exact path={`${path}/fstp-add-vehicle`} component={() => <FstpAddVehicle />} />
-          <PrivateRoute exact path={`${path}/fstp-fsm-request/:id`} component={() => <FstpServiceRequest />} />
-          {/* <PrivateRoute exact path={`${path}/home`} component={() => <ULBHomeCard module={module} />} /> */}
-          <PrivateRoute exact path={`${path}/fstp/new-vehicle-entry`} component={FstpOperatorDetails} />
-          <PrivateRoute exact path={`${path}/fstp/new-vehicle-entry/:id`} component={FstpOperatorDetails} />
+    <AppContainer>
+      <div className="ground-container employee-app-container form-container">
+        <ModuleHeader
+          leftContent={
+            <React.Fragment>
+              <ArrowLeft className="icon" />
+              Back
+            </React.Fragment>
+          }
+          onLeftClick={() => window.history.back()}
+          breadcrumbs={getDynamicBreadcrumbs()}
+        />
+
+        {/* {FSTPO ? (
+        <BackButton
+          isCommonPTPropertyScreen={location.pathname.includes("new") ? true : false}
+          getBackPageNumber={location.pathname.includes("new") ? () => -2 : null}
+        >
+          {t("CS_COMMON_BACK")}
+        </BackButton>
+      ) : (
+        <div style={locationCheck ? { marginLeft: "-4px" } : desludgingApplicationCheck ? { marginLeft: "12px" } : { marginLeft: "20px" }}>
+          <BreadCrumbComp location={location} />
         </div>
-      </React.Fragment>
-    </Switch>
+      )} */}
+
+        <Routes>
+          <Route
+            index
+            element={
+              <LayoutWrapper layoutClass="normal">
+                <FSMLinks matchPath={path} userType={userType} />
+              </LayoutWrapper>
+            }
+          />
+
+          <Route path="inbox" element={renderWithAccess(permissions.canViewInbox, <Inbox parentRoute={path} isInbox={true} />)} />
+
+          <Route path="fstp-inbox" element={renderWithAccess(permissions.canAccessFstp, <FstpInbox parentRoute={path} />)} />
+
+          <Route
+            path="new-application"
+            element={renderWithAccess(
+              permissions.canCreateApplication,
+              <LayoutWrapper layoutClass="action">
+                <NewApplication parentUrl={url} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="modify-application/:id"
+            element={renderWithAccess(
+              permissions.canEditApplication,
+              <LayoutWrapper layoutClass="action">
+                <EditApplication />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="application-details/:id"
+            element={renderWithAccess(
+              permissions.canViewApplication,
+              <LayoutWrapper layoutClass="action">
+                <EmployeeApplicationDetails parentRoute={path} userType="EMPLOYEE" />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="dso-application-details/:id"
+            element={renderWithAccess(
+              permissions.canAccessDso,
+              <LayoutWrapper layoutClass="action">
+                <EmployeeApplicationDetails parentRoute={path} userType="DSO" />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="dso-dashboard"
+            element={renderWithAccess(
+              permissions.canAccessDso,
+              <LayoutWrapper layoutClass="normal">{DsoDashboard ? <DsoDashboard parentRoute={path} /> : null}</LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="fstp-operator-details/:id"
+            element={renderWithAccess(
+              permissions.canAccessFstp,
+              <LayoutWrapper layoutClass="action">
+                <FstpOperatorDetails />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="response"
+            element={renderWithAccess(
+              permissions.canCreateApplication || permissions.canEditApplication || permissions.canViewApplication,
+              <LayoutWrapper layoutClass="action">
+                <Response parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="application-audit/:id"
+            element={renderWithAccess(
+              permissions.canViewApplication || permissions.canAccessDso,
+              <LayoutWrapper layoutClass="normal">
+                <ApplicationAudit parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="search"
+            element={renderWithAccess(
+              permissions.canSearchApplications,
+              <LayoutWrapper layoutClass="normal">
+                <Inbox parentRoute={path} isSearch={true} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="rate-view/:id"
+            element={renderWithAccess(
+              permissions.canViewApplication || permissions.canAccessDso,
+              <LayoutWrapper layoutClass="normal">
+                <RateView parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="mark-for-disposal"
+            element={renderWithAccess(
+              permissions.canAccessFstp,
+              <LayoutWrapper layoutClass="normal">
+                <div />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">
+                <FSMRegistry parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/vendor-details/:id"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">{VendorDetails ? <VendorDetails parentRoute={path} /> : null}</LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/new-vendor"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">{AddVendor ? <AddVendor parentRoute={path} /> : null}</LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/modify-vendor/:id"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="action">{EditVendor ? <EditVendor parentRoute={path} /> : null}</LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/vehicle-details/:id"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">
+                <VehicleDetails parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/new-vehicle"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">
+                <AddVehicle parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          {/* 🔥 ACTION BAR ROUTE */}
+          <Route
+            path="registry/modify-vehicle/:id"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="action">
+                <EditVehicle parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/driver-details/:id"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">
+                <DriverDetails parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/new-driver"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="normal">
+                <AddDriver parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="registry/modify-driver/:id"
+            element={renderWithAccess(
+              permissions.canAccessRegistry,
+              <LayoutWrapper layoutClass="action">
+                <EditDriver parentRoute={path} />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route path="fstp-operations" element={renderWithAccess(permissions.canAccessFstp, <FstpOperations parentRoute={path} />)} />
+
+          <Route
+            path="fstp-add-vehicle"
+            element={renderWithAccess(
+              permissions.canAccessFstp,
+              <LayoutWrapper layoutClass="action">
+                <FstpAddVehicle />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="fstp-fsm-request/:id"
+            element={renderWithAccess(
+              permissions.canAccessFstp,
+              <LayoutWrapper layoutClass="normal">
+                <FstpServiceRequest />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="fstp/new-vehicle-entry"
+            element={renderWithAccess(
+              permissions.canAccessFstp,
+              <LayoutWrapper layoutClass="action">
+                <FstpOperatorDetails />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="fstp/new-vehicle-entry/:id"
+            element={renderWithAccess(
+              permissions.canAccessFstp,
+              <LayoutWrapper layoutClass="action">
+                <FstpOperatorDetails />
+              </LayoutWrapper>,
+            )}
+          />
+
+          {/* Fallback for all invalid FSM routes */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
+    </AppContainer>
   );
 };
 

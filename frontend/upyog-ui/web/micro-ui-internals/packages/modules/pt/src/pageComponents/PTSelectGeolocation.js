@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LocationSearchCard } from "@egovernments/digit-ui-react-components";
+import { LocationSearchCard } from "@djb25/digit-ui-react-components";
 import { cardBodyStyle } from "../utils";
 import Timeline from "../components/TLTimeline";
 
@@ -30,23 +30,23 @@ const PTSelectGeolocation = ({ t, config, onSelect, formData = {} }) => {
 
   return (
     <React.Fragment>
-     {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
-    <LocationSearchCard
-      header={t("PT_GEOLOCATON_HEADER")}
-      cardText={t("PT_GEOLOCATION_TEXT")}
-      nextText={t("PT_COMMON_NEXT")}
-      skipAndContinueText={t("CORE_COMMON_SKIP_CONTINUE")}
-      skip={onSkip}
-      t={t}
-      position={geoLocation}
-      onSave={() => onSelect(config.key, { geoLocation, pincode })}
-      onChange={(code, location) => onChange(code, location)}
-      disabled={pincode === "" || isEditProperty}
-      forcedError={t(pincodeServicability)}
-      cardBodyStyle={cardBodyStyle}
-      isPTDefault={true}
-      PTdefaultcoord={defaultcoord1}
-    />
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
+      <LocationSearchCard
+        header={t("PT_GEOLOCATON_HEADER")}
+        cardText={t("PT_GEOLOCATION_TEXT")}
+        nextText={t("PT_COMMON_NEXT")}
+        skipAndContinueText={t("CORE_COMMON_SKIP_CONTINUE")}
+        skip={onSkip}
+        t={t}
+        position={geoLocation}
+        onSave={() => onSelect(config.key, { geoLocation, pincode })}
+        onChange={(code, location) => onChange(code, location)}
+        disabled={pincode === "" || isEditProperty}
+        forcedError={t(pincodeServicability)}
+        cardBodyStyle={cardBodyStyle}
+        isPTDefault={true}
+        PTdefaultcoord={defaultcoord1}
+      />
     </React.Fragment>
   );
 };

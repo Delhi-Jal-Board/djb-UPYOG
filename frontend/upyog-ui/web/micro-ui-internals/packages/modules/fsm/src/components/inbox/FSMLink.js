@@ -1,5 +1,4 @@
-import { Card, ShippingTruck } from "@egovernments/digit-ui-react-components";
-import { forEach } from "lodash";
+import { Card, ShippingTruck } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -10,29 +9,42 @@ const FSMLink = ({ parentRoute, isMobile, data }) => {
   const allLinks = [
     {
       text: t("ES_TITLE_NEW_DESULDGING_APPLICATION"),
-      link: "/upyog-ui/employee/fsm/new-application",
-      roles: ["FSM_CREATOR_EMP"],
+      link: "/digit-ui/employee/fsm/new-application",
     },
-    // { text: t("ES_TITLE_REPORTS"), link: "/employee" },
     {
       text: t("ES_TITILE_SEARCH_APPLICATION"),
       link: `${parentRoute}/search`,
     },
     {
-      text: t("ES_TITLE_REPORTS"),
-      link: `/employee/report/fsm/FSMDailyDesludingReport`,
-      roles: ["FSM_ADMIN"],
-      hyperlink: true,
+      text: t("ES_TITLE_FSM_REGISTRY"),
+      link: `/digit-ui/employee/fsm/registry?selectedTabs=VENDOR`,
     },
+    {
+      text: t("ES_TITLE_VEHICLE_LOG"),
+      link: `/digit-ui/employee/fsm/fstp-inbox`,
+    },
+    {
+      text: t("ES_COMMON_FSTP_OPERATION"),
+      link: `/digit-ui/employee/fsm/fstp-operations`,
+    },
+    {
+      text: t("ES_FSM_ADD_NEW_BUTTON"),
+      link: `/digit-ui/employee/fsm/fstp-add-vehicle`,
+    },
+    // {
+    //   text: t("ES_TITLE_REPORTS"),
+    //   link: `/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMDailyDesludingReport`,
+    // },
+    // {
+    //   text: t("ES_FSM_VIEW_REPORTS_BUTTON"),
+    //   link: `/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMFSTPPlantWithVehicleLogReport`,
+    // },
   ];
 
   const [links, setLinks] = useState([]);
 
-  const { roles: userRoles } = Digit.UserService.getUser().info;
-
   useEffect(() => {
-    let linksToShow = allLinks.filter(({ roles }) => roles?.some((e) => userRoles?.map(({ code }) => code).includes(e)) || !roles?.length);
-    setLinks(linksToShow);
+    setLinks(allLinks);
   }, []);
 
   // useEffect(() => {
@@ -53,14 +65,14 @@ const FSMLink = ({ parentRoute, isMobile, data }) => {
   );
 
   return (
-    <Card className="employeeCard inboxLinksFSM">
+    <Card className="employeeCard filter inboxLinks">
       <div className="complaint-links-container">
         {GetLogo()}
         <div className="body">
           {links.map(({ link, text, hyperlink = false, accessTo = [] }, index) => {
             return (
               <span className="link" key={index}>
-                {hyperlink ? <a href={link}>{text}</a> : <Link to={link}>{text}</Link>}
+                {hyperlink ? <a href={link}>{t(text)}</a> : <Link to={link}>{t(text)}</Link>}
               </span>
             );
           })}

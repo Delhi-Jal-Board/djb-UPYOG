@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 
-import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@egovernments/digit-ui-react-components";
-import { FilterAction } from "@egovernments/digit-ui-react-components";
+import { Card, DetailsCard, Loader, PopUp, SearchAction } from "@djb25/digit-ui-react-components";
+import { FilterAction } from "@djb25/digit-ui-react-components";
 import SearchApplication from "./search";
 import SortBy from "./SortBy";
 
 export const ApplicationCard = ({
   t,
   data,
-  defaultSearchParams={},
+  defaultSearchParams = {},
   onFilterChange,
   onSearch,
   onSort,
@@ -51,18 +51,24 @@ export const ApplicationCard = ({
   let result;
   if (!data || data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="mc-desktop-inbox-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="mc-desktop-inbox-centered">
               {text}
             </p>
           ))}
       </Card>
     );
   } else if (data && data?.length > 0) {
-    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/upyog-ui/employee/mcollect/challansearch/"} />;
+    result = (
+      <DetailsCard
+        data={data}
+        serviceRequestIdKey={serviceRequestIdKey}
+        linkPrefix={linkPrefix ? linkPrefix : "/upyog-ui/employee/mcollect/challansearch/"}
+      />
+    );
   }
 
   return (
@@ -75,7 +81,7 @@ export const ApplicationCard = ({
               setType("SEARCH");
               setSearchFilterParams({
                 businessService: [],
-                status: []
+                status: [],
               });
               setPopup(true);
             }}
@@ -88,7 +94,7 @@ export const ApplicationCard = ({
               setType("FILTER");
               setSearchFilterParams({
                 businessService: [],
-                status: []
+                status: [],
               });
               setPopup(true);
             }}
@@ -107,7 +113,16 @@ export const ApplicationCard = ({
         <PopUp>
           {type === "FILTER" && (
             <div className="popup-module">
-              {<FilterComp onFilterChange={onSearchFilter} onRefresh={onFilterChange} Close={handlePopupClose} type="mobile" searchParams={searchFilterParams} defaultSearchParams={defaultSearchParams} />}
+              {
+                <FilterComp
+                  onFilterChange={onSearchFilter}
+                  onRefresh={onFilterChange}
+                  Close={handlePopupClose}
+                  type="mobile"
+                  searchParams={searchFilterParams}
+                  defaultSearchParams={defaultSearchParams}
+                />
+              }
             </div>
           )}
           {/* {type === "SORT" && (

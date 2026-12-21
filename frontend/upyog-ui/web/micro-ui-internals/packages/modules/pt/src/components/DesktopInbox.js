@@ -1,4 +1,4 @@
-import { Card, Loader } from "@egovernments/digit-ui-react-components";
+import { Card, Loader } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ApplicationTable from "./inbox/ApplicationTable";
@@ -13,11 +13,8 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     const com = Digit.ComponentRegistryService?.getComponent(props.EmptyResultInboxComp);
     return com;
   });
-
   const [clearSearchCalled, setClearSearchCalled] = useState(false);
-
   const columns = React.useMemo(() => (props.isSearch ? tableConfig.searchColumns(props) : tableConfig.inboxColumns(props) || []), []);
-
   let result;
   if (props.isLoading) {
     result = <Loader />;
@@ -27,11 +24,11 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
     result =
       (EmptyInboxComp && <EmptyInboxComp data={data} />) ||
       (data?.length === 0 || (useNewInboxAPI && data?.[0].dataEmpty) ? (
-        <Card style={{ marginTop: 20 }}>
+        <Card className="pt-desktop-inbox-card-mt-md">
           {t("CS_MYAPPLICATIONS_NO_APPLICATION")
             .split("\\n")
             .map((text, index) => (
-              <p key={index} style={{ textAlign: "center" }}>
+              <p key={index} className="pt-desktop-inbox-card-center-text">
                 {text}
               </p>
             ))}
@@ -66,7 +63,6 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
       />
     );
   }
-
   return (
     <div className="inbox-container">
       {!props.isSearch && (
@@ -87,7 +83,7 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           </div>
         </div>
       )}
-      <div style={{ flex: 1 }}>
+      <div className="pt-desktop-inbox-flex-1">
         <SearchApplication
           defaultSearchParams={props.defaultSearchParams}
           onSearch={(d) => {
@@ -100,12 +96,9 @@ const DesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           searchParams={props.searchParams}
           clearSearch={() => setClearSearchCalled(true)}
         />
-        <div className="result" style={{ marginLeft: !props?.isSearch ? "24px" : "", flex: 1 }}>
-          {result}
-        </div>
+        <div className={`result pt-desktop-inbox-result ${!props?.isSearch ? "pt-desktop-inbox-result-inbox" : ""}`}>{result}</div>
       </div>
     </div>
   );
 };
-
 export default DesktopInbox;

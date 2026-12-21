@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 // TODO: move to service
 const getThumbnails = async (ids, tenantId) => {
@@ -15,14 +15,15 @@ const getDetailsRow = ({ id, service, complaintType }) => ({
   CS_COMPLAINT_DETAILS_APPLICATION_STATUS: `CS_COMMON_${service.applicationStatus}`,
   CS_ADDCOMPLAINT_COMPLAINT_TYPE: complaintType === "" ? `SERVICEDEFS.OTHERS` : `SERVICEDEFS.${complaintType}`,
   CS_ADDCOMPLAINT_COMPLAINT_SUB_TYPE: `SERVICEDEFS.${service.serviceCode.toUpperCase()}`,
+  CS_ADDCOMPLAINT_PRIORITY_LEVEL: service?.priority,
   CS_COMPLAINT_ADDTIONAL_DETAILS: service.description,
   CS_COMPLAINT_FILED_DATE: Digit.DateUtils.ConvertTimestampToDate(service.auditDetails.createdTime),
   ES_CREATECOMPLAINT_ADDRESS: [
-    service.address.landmark,
-    Digit.Utils.locale.getLocalityCode(service.address.locality, service.tenantId),
-    service.address.city,
-    service.address.pincode,
-  ],
+  service.address.landmark,
+  Digit.Utils.locale.getLocalityCode(service.address.locality, service.tenantId),
+  service.address.city,
+  service.address.pincode]
+
 });
 
 const isEmptyOrNull = (obj) => obj === undefined || obj === null || Object.keys(obj).length === 0;
@@ -30,9 +31,9 @@ const isEmptyOrNull = (obj) => obj === undefined || obj === null || Object.keys(
 const transformDetails = ({ id, service, workflow, thumbnails, complaintType }) => {
   const { Customizations, SessionStorage } = window.Digit;
   const role = (SessionStorage.get("user_type") || "CITIZEN").toUpperCase();
-  const customDetails = Customizations?.PGR?.getComplaintDetailsTableRows
-    ? Customizations.PGR.getComplaintDetailsTableRows({ id, service, role })
-    : {};
+  const customDetails = Customizations?.PGR?.getComplaintDetailsTableRows ?
+  Customizations.PGR.getComplaintDetailsTableRows({ id, service, role }) :
+  {};
   return {
     details: !isEmptyOrNull(customDetails) ? customDetails : getDetailsRow({ id, service, complaintType }),
     thumbnails: thumbnails?.thumbs,
@@ -45,8 +46,8 @@ const transformDetails = ({ id, service, workflow, thumbnails, complaintType }) 
       source: service.source,
       rating: service.rating,
       serviceCode: service.serviceCode,
+      prioritylevel: service.priorityLevel
     },
-    service: service,
   };
 };
 
@@ -55,10 +56,10 @@ const fetchComplaintDetails = async (tenantId, id) => {
   const { service, workflow } = (await Digit.PGRService.search(tenantId, { serviceRequestId: id })).ServiceWrappers[0] || {};
   Digit.SessionStorage.set("complaintDetails", { service, workflow });
   if (service && workflow && serviceDefs) {
-    const complaintType = serviceDefs.filter((def) => def.serviceCode === service.serviceCode)[0].menuPath.toUpperCase();
-    const ids = workflow.verificationDocuments
-      ? workflow.verificationDocuments.filter((doc) => doc.documentType === "PHOTO").map((photo) => photo.fileStoreId || photo.id)
-      : null;
+    const complaintType = serviceDefs.filter((def) => def.serviceCode === service.serviceCode)[0]?.menuPath?.toUpperCase();
+    const ids = workflow.verificationDocuments ?
+    workflow.verificationDocuments.filter((doc) => doc.documentType === "PHOTO").map((photo) => photo.fileStoreId || photo.id) :
+    null;
     const thumbnails = ids ? await getThumbnails(ids, service.tenantId) : null;
     const details = transformDetails({ id, service, workflow, thumbnails, complaintType });
     return details;
@@ -69,7 +70,7 @@ const fetchComplaintDetails = async (tenantId, id) => {
 
 const useComplaintDetails = ({ tenantId, id }) => {
   const queryClient = useQueryClient();
-  const { isLoading, error, data } = useQuery(["complaintDetails", tenantId, id], () => fetchComplaintDetails(tenantId, id));
+  const { isLoading, error, data } = useQuery({ queryKey: ["complaintDetails", tenantId, id], queryFn: () => fetchComplaintDetails(tenantId, id) });
   return { isLoading, error, complaintDetails: data, revalidate: () => queryClient.invalidateQueries(["complaintDetails", tenantId, id]) };
 };
 

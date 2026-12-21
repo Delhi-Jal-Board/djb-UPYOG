@@ -1,6 +1,5 @@
-import { Card, ShippingTruck } from "@nudmcdgnpm/digit-ui-react-components";
-import { forEach } from "lodash";
 import React, { useEffect, useState } from "react";
+import { Card, ShippingTruck } from "@djb25/digit-ui-react-components";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +9,7 @@ const VENDORLink = ({ parentRoute, isMobile, data }) => {
   const allLinks = [
     {
       text: t("ES_TITLE_NEW_DESULDGING_APPLICATION"),
-      link: "/upyog-ui/employee/fsm/new-application",
+      link: "/digit-ui/employee/fsm/new-application",
       roles: ["FSM_CREATOR_EMP"],
     },
     // { text: t("ES_TITLE_REPORTS"), link: "/employee" },
@@ -33,6 +32,7 @@ const VENDORLink = ({ parentRoute, isMobile, data }) => {
   useEffect(() => {
     let linksToShow = allLinks.filter(({ roles }) => roles?.some((e) => userRoles?.map(({ code }) => code).includes(e)) || !roles?.length);
     setLinks(linksToShow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // useEffect(() => {

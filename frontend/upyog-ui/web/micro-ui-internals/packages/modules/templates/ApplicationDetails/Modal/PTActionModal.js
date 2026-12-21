@@ -1,8 +1,8 @@
-import { Loader, Modal, FormComposer } from "@egovernments/digit-ui-react-components";
+import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
-import { configPTRejectApplication, configPTVerifyApplication, configPTApproverApplication, configPTAssessProperty } from "../config";
-import * as predefinedConfig from "../config";
+import { configPTApproverApplication, configPTAssessProperty } from "../config";
+// import * as predefinedConfig from "../config";
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
@@ -30,7 +30,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
   const { isLoading: financialYearsLoading, data: financialYearsData } = Digit.Hooks.pt.useMDMS(
     tenantId,
@@ -42,7 +42,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         tenantId: Digit.ULBService.getStateId(),
         moduleDetails: [{ moduleName: "egf-master", masterDetails: [{ name: "FinancialYear", filter: "[?(@.module == 'PT')]" }] }],
       },
-    }
+    },
   );
 
   const [config, setConfig] = useState({});
@@ -93,7 +93,18 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
   }, [file]);
 
   function submit(data) {
-    if (!action?.showFinancialYearsModal) {
+    if (action?.action == "INACTIVE_PROPERTY") {
+      // console.log("dataaaaa123",data)
+      let workflow = { action: "OPEN", comment: data?.comments, businessService: "PT.CREATE", moduleName: "PT" };
+      applicationData.creationReason = "STATUS";
+      submitAction({
+        customFunctionToExecute: action?.customFunctionToExecute,
+        Property: {
+          ...applicationData,
+          workflow,
+        },
+      });
+    } else if (!action?.showFinancialYearsModal) {
       let workflow = { action: action?.action, comment: data?.comments, businessService, moduleName: moduleCode };
       workflow["assignes"] = action?.isTerminateState || !selectedApprover ? [] : [selectedApprover];
       if (uploadedFile)
@@ -136,7 +147,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             financialYears,
             selectedFinancialYear,
             setSelectedFinancialYear,
-          })
+          }),
         );
       } else {
         setConfig(
@@ -150,7 +161,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             uploadedFile,
             setUploadedFile,
             businessService,
-          })
+          }),
         );
       }
     }

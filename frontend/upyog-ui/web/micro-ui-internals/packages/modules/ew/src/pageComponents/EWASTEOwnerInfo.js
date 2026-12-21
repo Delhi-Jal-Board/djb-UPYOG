@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FormStep, TextInput, CardLabel, MobileNumber, Toast } from "@nudmcdgnpm/digit-ui-react-components";
+import { FormStep, TextInput, CardLabel, MobileNumber, Toast } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/EWASTETimeline";
 
 /**
@@ -27,16 +27,18 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
    */
   const [showToast, setShowToast] = useState(null);
   const [applicantName, setName] = useState(
-    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].applicantName) || formData?.ownerKey?.applicantName || ""
+    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].applicantName) || formData?.ownerKey?.applicantName || "",
   );
   const [emailId, setEmail] = useState(
-    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].emailId) || formData?.ownerKey?.emailId || ""
+    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].emailId) || formData?.ownerKey?.emailId || "",
   );
   const [mobileNumber, setMobileNumber] = useState(
-    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].mobileNumber) || formData?.ownerKey?.mobileNumber || user?.mobileNumber
+    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].mobileNumber) ||
+      formData?.ownerKey?.mobileNumber ||
+      user?.mobileNumber,
   );
   const [altMobileNumber, setAltMobileNumber] = useState(
-    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].altMobileNumber) || formData?.ownerKey?.altmobileNumber || ""
+    (formData.ownerKey && formData.ownerKey[index] && formData.ownerKey[index].altMobileNumber) || formData?.ownerKey?.altmobileNumber || "",
   );
 
   const [error, setError] = useState(null);
@@ -45,14 +47,12 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
     const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.(com|org|in|co)$/;
     if (value === "") {
       setError("");
-    }
-    else if (emailPattern.test(value)) {
+    } else if (emailPattern.test(value)) {
       setError("");
-    }
-    else {
+    } else {
       setError(t("CORE_INVALID_EMAIL_ID_PATTERN"));
     }
-  }
+  };
   useEffect(() => {
     if (showToast) {
       const timer = setTimeout(() => {
@@ -66,13 +66,13 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
    * Form field change handlers
    * Update state with new values while maintaining data format
    */
-  const setOwnerName = e => setName(e.target.value);
-  const setMobileNo = e => setMobileNumber(e.target.value);
-  const setAltMobileNo = e => setAltMobileNumber(e.target.value);
-  const setOwnerEmail = e => {
-    setEmail(e.target.value)
-    validateEmail(e.target.value)
- };
+  const setOwnerName = (e) => setName(e.target.value);
+  const setMobileNo = (e) => setMobileNumber(e.target.value);
+  const setAltMobileNo = (e) => setAltMobileNumber(e.target.value);
+  const setOwnerEmail = (e) => {
+    setEmail(e.target.value);
+    validateEmail(e.target.value);
+  };
 
   /**
    * Processes form submission by combining state values
@@ -85,7 +85,7 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
     }
     let owner = formData.ownerKey && formData.ownerKey[index];
     let ownerStep = { ...owner, applicantName, mobileNumber, altMobileNumber, emailId };
-    
+
     if (userType === "citizen") {
       onSelect(config.key, { ...formData[config.key], ...ownerStep }, false, index);
     } else {
@@ -107,15 +107,9 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? <Timeline currentStep={3} /> : null}
-      <FormStep
-        config={config}
-        onSelect={goNext}
-        onSkip={onSkip}
-        t={t}
-        isDisabled={!applicantName || !mobileNumber || !emailId}
-      >
+      <FormStep config={config} onSelect={goNext} onSkip={onSkip} t={t} isDisabled={!applicantName || !mobileNumber || !emailId}>
         <div>
-          <CardLabel>{`${t("EWASTE_APPLICANT_NAME")}`}</CardLabel>
+          <CardLabel>{`${t("EWASTE_APPLICANT_NAME")}`} *</CardLabel>
           <TextInput
             t={t}
             type={"text"}
@@ -149,7 +143,7 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
             {...{ required: true, pattern: "[6-9]{1}[0-9]{9}", type: "tel" }}
           />
 
-          <CardLabel>{`${t("EWASTE_EMAIL_ID")}`}</CardLabel>
+          <CardLabel>{`${t("EWASTE_EMAIL_ID")}`} *</CardLabel>
           <TextInput
             t={t}
             type={"email"}
@@ -160,7 +154,7 @@ const EWOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
             onChange={setOwnerEmail}
             ValidationRequired={true}
           />
-          {error && <p style={{ color: "red", fontSize: "12px" }}>{error}</p>}
+          {error && <p className="ew-ewasteowner-info-required-asterisk">{error}</p>}
         </div>
       </FormStep>
       {showToast && (

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card, Banner, SubmitBar, Toast, ActionBar, Loader } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, Banner, SubmitBar, Toast, ActionBar, Loader } from "@djb25/digit-ui-react-components";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -11,12 +11,12 @@ const ProcessDepreciationResponse = (props) => {
   const [applicationDetail, setApplicationDetail] = useState(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true); // Loader state
-
-
+  const moduleBasePath = Digit.Hooks.useModuleBasePath();
 
   useEffect(() => {
     if (ProcessDepreciation) {
-      setTimeout(() => { // Simulating a delay
+      setTimeout(() => {
+        // Simulating a delay
         setLoading(false); // Stop loader after delay
         if (ProcessDepreciation.ResponseInfo.status === "successful") {
           setMessage(ProcessDepreciation.Message);
@@ -28,21 +28,16 @@ const ProcessDepreciationResponse = (props) => {
       }, 2000); // 3 seconds delay
     }
   }, [ProcessDepreciation, t]);
-  
-
   const closeToast = () => {
     setMessage(null);
     setError(false);
   };
-
   const GetBannerMessage = (isSuccess, t) => {
     return isSuccess ? t("CS_DEPRECIATION_SUCCESS_MESSAGE") : t("CS_SOMETHING_WENT_WRONG");
   };
-
   const GetBannerLabel = (isSuccess, t) => {
     return isSuccess ? t("CS_DEPRECIATION_SUCCESS_LABEL") : t("CS_ERROR_LABEL");
   };
-
   return (
     <div>
       <Card>
@@ -50,15 +45,10 @@ const ProcessDepreciationResponse = (props) => {
         {loading ? (
           <Loader />
         ) : message && !error ? (
-          <div> 
-            <Banner
-              message={GetBannerMessage(true, t)}
-              applicationNumber={applicationDetail}
-              info={GetBannerLabel(true, t)}
-              successful={true}
-            />
-            <div style={{ padding: "10px", paddingBottom: "10px", display: "flex", justifyContent: "center", alignItems: "center" }}>
-              <Link to={`${props.parentRoute}/assetservice/applicationsearch/application-details/${applicationDetail}`} >
+          <div>
+            <Banner message={GetBannerMessage(true, t)} applicationNumber={applicationDetail} info={GetBannerLabel(true, t)} successful={true} />
+            <div className="asset-process-depreciation-response-flex-center-row-center">
+              <Link to={`${moduleBasePath?.path}/assetservice/applicationsearch/application-details/${applicationDetail}`}>
                 <SubmitBar label={t("AST_DEPRECIATION_LIST")} />
               </Link>
             </div>
@@ -68,17 +58,14 @@ const ProcessDepreciationResponse = (props) => {
         )}
       </Card>
 
-      {error && message && (
-        <Toast error={true} label={message} onClose={closeToast} />
-      )}
+      {error && message && <Toast error={true} label={message} onClose={closeToast} />}
 
       <ActionBar>
-        <Link to={`${props.parentRoute.includes("employee") ? "/upyog-ui/employee" : "/upyog-ui/citizen"}`}>
+        <Link to={"/upyog-ui/employee"}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       </ActionBar>
     </div>
   );
 };
-
 export default ProcessDepreciationResponse;

@@ -1,5 +1,5 @@
-import { ActionLinks, CardSectionHeader, CheckPoint, ConnectingCheckPoints, Loader, SubmitBar } from "@egovernments/digit-ui-react-components";
-import React, { Fragment } from "react";
+import { ActionLinks, CardSectionHeader, CheckPoint, ConnectingCheckPoints, LinkButton, Loader, SubmitBar } from "@djb25/digit-ui-react-components";
+import React, { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import PTWFCaption from "./PTWFCaption";
@@ -12,21 +12,18 @@ const PTWFApplicationTimeline = (props) => {
     id: props.id,
     moduleCode: businessService,
   });
-
+  const [showAllTimeline, setShowAllTimeline] = useState(false);
   function OpenImage(imageSource, index, thumbnailsToShow) {
     window.open(thumbnailsToShow?.fullImage?.[0], "_blank");
   }
-
   const getTimelineCaptions = (checkpoint) => {
-    if (checkpoint.state === "OPEN")
-    {
+    if (checkpoint.state === "OPEN") {
       const caption = {
         date: checkpoint?.auditDetails?.lastModified,
         source: props.application?.channel || "",
       };
       return <PTWFCaption data={caption} />;
-    }
-    else if (checkpoint.state) {
+    } else if (checkpoint.state) {
       const caption = {
         date: checkpoint?.auditDetails?.lastModified,
         name: checkpoint?.assignes?.[0]?.name,
@@ -36,7 +33,7 @@ const PTWFApplicationTimeline = (props) => {
         thumbnailsToShow: checkpoint?.thumbnailsToShow,
       };
       return <PTWFCaption data={caption} OpenImage={OpenImage} />;
-    } else if (checkpoint.status === "ACTIVE" && props?.userType === 'citizen') {
+    } else if (checkpoint.status === "ACTIVE" && props?.userType === "citizen") {
       return (
         <div>
           <Link to={`/upyog-ui/citizen/pt/property/properties/${props?.application?.propertyId}`}>
@@ -63,7 +60,6 @@ const PTWFApplicationTimeline = (props) => {
       return <PTWFCaption data={caption} />;
     }
   };
-
   const showNextActions = (nextActions) => {
     let nextAction = nextActions[0];
     const next = nextActions.map((action) => action.action);
@@ -74,26 +70,31 @@ const PTWFApplicationTimeline = (props) => {
     }
     switch (nextAction?.action) {
       case "PAY":
-        return (
-          props?.userType === 'citizen'
-          ? (
-          <div style={{ marginTop: "1em", bottom: "0px", width: "100%", marginBottom: "1.2em" }}>
+        return props?.userType === "citizen" ? (
+          <div className="pt-ptwf-application-timeline-full-width">
             <Link
-              to={{ pathname: `/upyog-ui/citizen/payment/my-bills/${businessService}/${props.id}`, state: { tenantId: props.application.tenantId, propertyId : props?.application?.propertyId } }}
+              to={{
+                pathname: `/upyog-ui/citizen/payment/my-bills/${businessService}/${props.id}`,
+                state: {
+                  tenantId: props.application.tenantId,
+                  propertyId: props?.application?.propertyId,
+                },
+              }}
             >
               <SubmitBar label={t("CS_APPLICATION_DETAILS_MAKE_PAYMENT")} />
             </Link>
           </div>
-          ) : null
-        );
+        ) : null;
       case "EDIT":
         return (
-          <div style={{ marginTop: "1em", bottom: "0px", width: "100%", marginBottom: "1.2em" }}>
+          <div className="pt-ptwf-application-timeline-full-width">
             {businessService != "PT.MUTATION" && (
               <Link
                 to={{
                   pathname: `/upyog-ui/citizen/pt/property/edit-application/action=edit-${businessService}/${props.id}`,
-                  state: { tenantId: props.application.tenantId },
+                  state: {
+                    tenantId: props.application.tenantId,
+                  },
                 }}
               >
                 <SubmitBar label={t("CS_APPLICATION_DETAILS_EDIT")} />
@@ -103,7 +104,7 @@ const PTWFApplicationTimeline = (props) => {
         );
       case "SUBMIT_FEEDBACK":
         return (
-          <div style={{ marginTop: "24px" }}>
+          <div className="pt-ptwf-application-timeline-item">
             <Link to={`/upyog-ui/citizen/fsm/rate/${props.id}`}>
               <SubmitBar label={t("CS_APPLICATION_DETAILS_RATE")} />
             </Link>
@@ -113,19 +114,18 @@ const PTWFApplicationTimeline = (props) => {
         return null;
     }
   };
-
   if (isLoading) {
     return <Loader />;
   }
-
+  const toggleTimeline = () => {
+    setShowAllTimeline((prev) => !prev);
+  };
   return (
     <React.Fragment>
       {!isLoading && (
         <Fragment>
           {data?.timeline?.length > 0 && (
-            <CardSectionHeader style={{ marginBottom: "16px", marginTop: "32px" }}>
-              {t("CS_APPLICATION_DETAILS_APPLICATION_TIMELINE")}
-            </CardSectionHeader>
+            <CardSectionHeader className="pt-ptwf-application-timeline-card">{t("CS_APPLICATION_DETAILS_APPLICATION_TIMELINE")}</CardSectionHeader>
           )}
           {data?.timeline && data?.timeline?.length === 1 ? (
             <CheckPoint
@@ -136,13 +136,24 @@ const PTWFApplicationTimeline = (props) => {
           ) : (
             <ConnectingCheckPoints>
               {data?.timeline &&
-                data?.timeline.map((checkpoint, index, arr) => {
+                data?.timeline.slice(0, showAllTimeline ? data.timeline.length : 2).map((checkpoint, index, arr) => {
+                  let timelineStatusPostfix = "";
+                  if (window.location.href.includes("/obps/")) {
+                    if (
+                      workflowDetails?.data?.timeline[index - 1]?.state?.includes("BACK_FROM") ||
+                      workflowDetails?.data?.timeline[index - 1]?.state?.includes("SEND_TO_CITIZEN")
+                    )
+                      timelineStatusPostfix = `_NOT_DONE`;
+                    else if (checkpoint?.performedAction === "SEND_TO_ARCHITECT") timelineStatusPostfix = `_BY_ARCHITECT_DONE`;
+                    else timelineStatusPostfix = index == 0 ? "" : `_DONE`;
+                  }
                   return (
                     <React.Fragment key={index}>
                       <CheckPoint
                         keyValue={index}
                         isCompleted={index === 0}
-                        label={checkpoint.state ? t(`WF_${businessService}_${checkpoint.state}`) : "NA"}
+                        // label={checkpoint.state ? t(`WF_${businessService}_${checkpoint.state}`) : "NA"}
+                        label={t(`ES_PT_COMMON_STATUS_${data?.processInstances[index].state?.["state"]}${timelineStatusPostfix}`)}
                         customChild={getTimelineCaptions(checkpoint)}
                       />
                     </React.Fragment>
@@ -150,11 +161,13 @@ const PTWFApplicationTimeline = (props) => {
                 })}
             </ConnectingCheckPoints>
           )}
+          {data?.timeline?.length > 2 && (
+            <LinkButton label={showAllTimeline ? t("COLLAPSE") : t("VIEW_TIMELINE")} onClick={toggleTimeline}></LinkButton>
+          )}
         </Fragment>
       )}
       {data && showNextActions(data?.nextActions)}
     </React.Fragment>
   );
 };
-
 export default PTWFApplicationTimeline;

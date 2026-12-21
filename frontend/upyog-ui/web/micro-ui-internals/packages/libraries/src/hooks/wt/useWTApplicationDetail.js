@@ -1,5 +1,5 @@
 import { WTSearch } from "../../services/molecules/WT/Search";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const useWTApplicationDetail = (t, tenantId, applicationNo, config = {}, userType, args) => {
     

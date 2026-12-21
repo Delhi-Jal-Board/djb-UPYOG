@@ -1,20 +1,31 @@
 import {
-  CameraIcon,
-  CardLabel,
+  Label,
   Dropdown,
   LabelFieldPair,
   MobileNumber,
   TextInput,
   Toast,
   CardLabelError,
-  BreadCrumb,
   BackButton,
   Loader,
-} from "@egovernments/digit-ui-react-components";
-import React, { useEffect, useState } from "react";
+  DatePicker,
+  Card,
+  StatusTable,
+  Row,
+  EditIcon,
+  LinkButton,
+  ModuleHeader,
+  ArrowLeft,
+  HomeIcon,
+  EditPencilIcon,
+  Table,
+} from "@djb25/digit-ui-react-components";
+import React, { useEffect, useState, Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import UploadDrawer from "./ImageUpload/UploadDrawer";
+// import { format } from "date-fns";
+import Address from "./AddressDetails";
 
 const defaultImage =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAO4AAADUCAMAAACs0e/bAAAAM1BMVEXK0eL" +
@@ -40,19 +51,24 @@ const defaultImage =
   "L+RGKCddCGmatiPyPB/+ekO/M/q/7uvbt22kTt3zEnXPzCV13T3Gel4/6NduDu66xRvlPNkM1RjjxUdv+4WhGx6TftD19Q/dfzpwcHO+rE3fAAAAAElFTkSuQmCC";
 
 const UserProfile = ({ stateCode, userType, cityDetails }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { t } = useTranslation();
-  const url = window.location.href;
   const stateId = Digit.ULBService.getStateId();
   const tenant = Digit.ULBService.getCurrentTenantId();
   const userInfo = Digit.UserService.getUser()?.info || {};
   const [userDetails, setUserDetails] = useState(null);
+  const [userAddresses, setUserAddresses] = useState([]); // Separate state for addresses
   const [name, setName] = useState(userInfo?.name ? userInfo.name : "");
+  const dateOfBirth = userDetails?.dob;
+  // const formattedDob = dateOfBirth && !isNaN(new Date(dateOfBirth).getTime()) ? format(new Date(dateOfBirth), "MM/dd/yyyy") : "";
+  //const dateOfBirth1= (dateOfBirth!==undefined) ?dateOfBirth.split("-").reverse().join("-") : ""
+  const [dob, setDob] = useState(dateOfBirth);
   const [email, setEmail] = useState(userInfo?.emailId ? userInfo.emailId : "");
   const [gender, setGender] = useState(userDetails?.gender);
-  const [city, setCity] = useState(userInfo?.permanentCity ? userInfo.permanentCity : cityDetails.name);
+  const [city, setCity] = useState(userInfo?.permanentCity ? userInfo.permanentCity : cityDetails?.name || "");
   const [mobileNumber, setMobileNo] = useState(userInfo?.mobileNumber ? userInfo.mobileNumber : "");
-  const [profilePic, setProfilePic] = useState(null);
+  const [altMobileNumber, setAltMobileNo] = useState(userInfo?.altContactNumber ? userInfo.altContactNumber : "");
+  const [profilePic, setProfilePic] = useState(userDetails?.photo ? userDetails?.photo : "");
   const [profileImg, setProfileImg] = useState("");
   const [openUploadSlide, setOpenUploadSide] = useState(false);
   const [changepassword, setChangepassword] = useState(false);
@@ -64,104 +80,242 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
   const [windowWidth, setWindowWidth] = React.useState(window.innerWidth);
   const [errors, setErrors] = React.useState({});
   const isMobile = window.Digit.Utils.browser.isMobile();
+  const [activeTab, setActiveTab] = useState("profile");
+  const [showModal, setShowModal] = useState(false);
+  const [isEdit, setisEdit] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState(null);
+  const [designationName, setDesignationName] = React.useState(Digit.SessionStorage.get("Employee.designation"));
+  const [departmentName, setDepartmentName] = React.useState(Digit.SessionStorage.get("Employee.department"));
 
-  const getUserInfo = async () => {
+  /*
+   * Fetches the user's address details using the `Digit.UserService.userSearchNewV2` API.
+   * - Retrieves the user's UUID from `userInfo`.
+   * - Calls the API with the tenant ID and UUID to fetch user data.
+   * - Updates the `userAddresses` state with the fetched address list if available.
+   */
+  const getUserInfo = async (isMounted) => {
     const uuid = userInfo?.uuid;
     if (uuid) {
-      const usersResponse = await Digit.UserService.userSearch(tenant, { uuid: [uuid] }, {});
-      usersResponse && usersResponse.user && usersResponse.user.length && setUserDetails(usersResponse.user[0]);
+      try {
+        const usersResponse = await Digit.UserService.userSearch(tenant, { uuid: [uuid] }, {});
+        const userList =
+          usersResponse && (usersResponse.user || usersResponse.userList || usersResponse.users)
+            ? usersResponse.user || usersResponse.userList || usersResponse.users
+            : [];
+
+        if (userList && userList.length && isMounted.current) {
+          const fetchedUser = userList[0];
+          setUserDetails(fetchedUser);
+          if (fetchedUser.addresses && fetchedUser.addresses.length > 0) {
+            setUserAddresses(fetchedUser.addresses);
+          }
+        } else if (isMounted.current) {
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error("Error fetching user info:", error);
+        if (isMounted.current) {
+          setLoading(false);
+        }
+      }
+    } else {
+      if (isMounted.current) {
+        setLoading(false);
+      }
     }
   };
 
+  const handleModalClose = () => {
+    setShowModal(false);
+    getUserInfo({ current: true });
+  };
+
+  // Window resize listener with cleanup
   React.useEffect(() => {
-    window.addEventListener("resize", () => setWindowWidth(window.innerWidth));
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+
     return () => {
-      window.removeEventListener("resize", () => setWindowWidth(window.innerWidth));
+      window.removeEventListener("resize", handleResize);
     };
-  });
+  }, []);
 
+  // Fetch user info on mount with cleanup tracking
   useEffect(() => {
+    const isMounted = { current: true };
+
     setLoading(true);
+    getUserInfo(isMounted);
 
-    getUserInfo();
+    return () => {
+      isMounted.current = false;
+      setLoading(false);
+    };
+  }, []);
 
-    setGender({
-      i18nKey: undefined,
-      code: userDetails?.gender,
-      value: userDetails?.gender,
-    });
+  // Update derived states when userDetails changes
+  useEffect(() => {
+    if (userDetails) {
+      setGender({
+        i18nKey: undefined,
+        code: userDetails.gender,
+        value: userDetails.gender,
+      });
 
-    const thumbs = userDetails?.photo?.split(",");
-    setProfileImg(thumbs?.at(0));
+      if (userDetails?.photo) {
+        getThumbnails([userDetails.photo], stateId)
+          .then((thumbnails) => {
+            if (thumbnails?.thumbs?.[0]) {
+              setProfileImg(thumbnails.thumbs[0]);
+            } else if (thumbnails?.images?.[0]) {
+              setProfileImg(thumbnails.images[0]);
+            } else {
+              const thumbs = userDetails?.photo?.split(",");
+              setProfileImg(thumbs?.at(0));
+            }
+          })
+          .catch(() => {
+            const thumbs = userDetails?.photo?.split(",");
+            setProfileImg(thumbs?.at(0));
+          });
+      } else {
+        setProfileImg("");
+      }
 
-    setLoading(false);
-  }, [userDetails !== null]);
+      if (userDetails.dob) {
+        setDob(userDetails.dob);
+      }
+
+      // 🔄 Sync form fields with fetched user details
+      if (userDetails.name) setName(userDetails.name);
+      if (userDetails.emailId) setEmail(userDetails.emailId);
+      if (userDetails.mobileNumber) setMobileNo(userDetails.mobileNumber);
+      if (userDetails.altContactNumber) setAltMobileNo(userDetails.altContactNumber);
+      if (userDetails.permanentCity) setCity(userDetails.permanentCity);
+
+      setLoading(false);
+    }
+  }, [userDetails]);
+
+  // Session storage polling with proper cleanup and dependencies
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const storedDesignation = Digit.SessionStorage.get("Employee.designation");
+      const storedDepartment = Digit.SessionStorage.get("Employee.department");
+
+      if (storedDesignation && storedDesignation !== designationName) {
+        setDesignationName(storedDesignation);
+      }
+
+      if (storedDepartment && storedDepartment !== departmentName) {
+        setDepartmentName(storedDepartment);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [designationName, departmentName]);
 
   let validation = {};
   const editScreen = false; // To-do: Deubug and make me dynamic or remove if not needed
   const onClickAddPic = () => setOpenUploadSide(!openUploadSlide);
   const TogleforPassword = () => setChangepassword(!changepassword);
   const setGenderName = (value) => setGender(value);
+
+  const setUserDOB = (value) => {
+    setDob(value);
+  };
   const closeFileUploadDrawer = () => setOpenUploadSide(false);
 
   const setUserName = (value) => {
     setName(value);
 
-    if(!new RegExp(/^[a-zA-Z ]+$/i).test(value) || value.length === 0 || value.length > 50){
-      setErrors({...errors, userName : {type: "pattern", message: t("CORE_COMMON_PROFILE_NAME_INVALID")}});
-    }else{
-      setErrors({...errors, userName : null})
+    if (!new RegExp(/^[a-zA-Z ]+$/i).test(value) || value.length === 0 || value.length > 50) {
+      setErrors({ ...errors, userName: { type: "pattern", message: t("CORE_COMMON_PROFILE_NAME_INVALID") } });
+    } else {
+      setErrors({ ...errors, userName: null });
     }
-  }
+  };
 
+  //const setUserEmailAddress = (value) => {
+  // setEmail(value);
+  //const emailPattern=/^[a-zA-Z0-9._%+-]+@[a-z.-]+\.(com|org|in)$/
+  //if(value.length && !emailPattern.test(value)){
+  //setErrors({...errors, emailAddress: {type: "pattern", message: t("CORE_COMMON_PROFILE_EMAIL_INVALID")}})
+  //}else{
+  //setEmail(value);
+  //setErrors({ ...errors, emailAddress: null });
+  //}
+  //};
   const setUserEmailAddress = (value) => {
     setEmail(value);
-    if(value.length && /*!(value.includes("@") && value.includes("."))*/ !(/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/.test(value))){
-      setErrors({...errors, emailAddress: {type: "pattern", message: t("CORE_COMMON_PROFILE_EMAIL_INVALID")}})
-    }else{
-      setErrors({...errors, emailAddress : null})
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}$/;
+
+    if (value.length && !emailPattern.test(value)) {
+      setErrors({
+        ...errors,
+        emailAddress: {
+          type: "pattern",
+          message: t("CORE_COMMON_PROFILE_EMAIL_INVALID"),
+        },
+      });
+    } else {
+      setEmail(value);
+      setErrors({ ...errors, emailAddress: null });
     }
-  }
+  };
+  const SetActiveTab = (tab) => {
+    setActiveTab(tab);
+  };
 
   const setUserMobileNumber = (value) => {
     setMobileNo(value);
 
     if (userType === "employee" && !new RegExp(/^[6-9]{1}[0-9]{9}$/).test(value)) {
-      setErrors({...errors, mobileNumber: {type: 'pattern', message: t("CORE_COMMON_PROFILE_MOBILE_NUMBER_INVALID")}})
-    }else{
-      setErrors({...errors, mobileNumber: null});
+      setErrors({ ...errors, mobileNumber: { type: "pattern", message: t("CORE_COMMON_PROFILE_MOBILE_NUMBER_INVALID") } });
+    } else {
+      setErrors({ ...errors, mobileNumber: null });
     }
-  }
+  };
+
+  const setUserAltMobileNumber = (value) => {
+    setAltMobileNo(value);
+
+    if (!new RegExp(/^[6-9]{1}[0-9]{9}$/).test(value)) {
+      setErrors({ ...errors, altMobileNumber: { type: "pattern", message: t("CORE_COMMON_PROFILE_MOBILE_NUMBER_INVALID") } });
+    } else {
+      setErrors({ ...errors, altMobileNumber: null });
+    }
+  };
 
   const setUserCurrentPassword = (value) => {
     setCurrentPassword(value);
 
     if (!new RegExp(/^([a-zA-Z0-9@#$%]{8,15})$/i).test(value)) {
-      setErrors({...errors, currentPassword: {type: "pattern", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID")}})
-    }else{
-      setErrors({...errors, currentPassword: null});
+      setErrors({ ...errors, currentPassword: { type: "pattern", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID") } });
+    } else {
+      setErrors({ ...errors, currentPassword: null });
     }
-  }
+  };
 
   const setUserNewPassword = (value) => {
     setNewPassword(value);
 
     if (!new RegExp(/^([a-zA-Z0-9@#$%]{8,15})$/i).test(value)) {
-      setErrors({...errors, newPassword: {type: "pattern", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID")}})
-    }else{
-      setErrors({...errors, newPassword: null});
+      setErrors({ ...errors, newPassword: { type: "pattern", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID") } });
+    } else {
+      setErrors({ ...errors, newPassword: null });
     }
-  }
+  };
 
   const setUserConfirmPassword = (value) => {
     setConfirmPassword(value);
 
     if (!new RegExp(/^([a-zA-Z0-9@#$%]{8,15})$/i).test(value)) {
-      setErrors({...errors, confirmPassword: {type: "pattern", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID")}})
-    }else{
-      setErrors({...errors, confirmPassword: null});
+      setErrors({ ...errors, confirmPassword: { type: "pattern", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID") } });
+    } else {
+      setErrors({ ...errors, confirmPassword: null });
     }
-  }
+  };
 
   const removeProfilePic = () => {
     setProfilePic(null);
@@ -181,9 +335,13 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
       const requestData = {
         ...userInfo,
         name,
+        dob: dob && dob.includes("-") ? dob.split("-").reverse().join("/") : dob,
         gender: gender?.value,
         emailId: email,
+        altContactNumber: altMobileNumber,
         photo: profilePic,
+        correspondenceAddress: city,
+        active: true,
       };
 
       if (!new RegExp(/^([a-zA-Z ])*$/).test(name) || name === "" || name.length > 50 || name.length < 1) {
@@ -194,7 +352,10 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
         throw JSON.stringify({ type: "error", message: t("CORE_COMMON_PROFILE_MOBILE_NUMBER_INVALID") });
       }
 
-      if (email.length && !(/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/.test(email))) {
+      //if (email.length && !/^[a-zA-Z0-9._%+-]+@gmail\.com$/.test(email)) {
+      //throw JSON.stringify({ type: "error", message: t("CORE_COMMON_PROFILE_EMAIL_INVALID") });
+      //}
+      if (email.length && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}$/.test(email)) {
         throw JSON.stringify({ type: "error", message: t("CORE_COMMON_PROFILE_EMAIL_INVALID") });
       }
 
@@ -211,7 +372,7 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
           throw JSON.stringify({ type: "error", message: t("CORE_COMMON_PROFILE_PASSWORD_INVALID") });
         }
       }
-      requestData["locale"]=Digit.StoreData.getCurrentLanguage();
+      requestData["locale"] = Digit.StoreData.getCurrentLanguage();
       const { responseInfo, user } = await Digit.UserService.updateUser(requestData, stateCode);
 
       if (responseInfo && responseInfo.status === "200") {
@@ -223,9 +384,13 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
             info: {
               ...user.info,
               name,
+              //DOB,
               mobileNumber,
+              altContactNumber: altMobileNumber,
               emailId: email,
               permanentCity: city,
+              photo: profileImg,
+              correspondenceAddress: city,
             },
           });
         }
@@ -300,374 +465,507 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
     }
   };
 
-  if (loading) return <Loader></Loader>;
+  const ActionButton = ({ onClick }) => {
+    return <LinkButton label={<EditIcon />} className="check-page-link-button" onClick={onClick} />;
+  };
 
-  return (
-    <div className="user-profile">
-      <section style={{ margin: userType === "citizen" ? "8px" : "24px",position:"relative" }}>
-        {userType === "citizen" ? (
-          <BackButton></BackButton>
-        ) : (
-          <BreadCrumb
-            crumbs={[
-              {
-                path: "/upyog-ui/employee",
-                content: t("ES_COMMON_HOME"),
-                show: true,
-              },
-              {
-                path: "/upyog-ui/employee/user/profile",
-                content: t("ES_COMMON_PAGE_1"),
-                show: url.includes("/user/profile"),
-              },
-            ]}
-          ></BreadCrumb>
-        )}
-      </section>
-      <div
-        style={{
-          display: "flex",
-          flex: 1,
-          flexDirection: windowWidth < 768 || userType === "citizen" ? "column" : "row",
-          margin: userType === "citizen" ? "8px" : "16px",
-          gap: userType === "citizen" ? "" : "0 24px",
-          boxShadow: userType === "citizen" ? "1px 1px 4px 0px rgba(0,0,0,0.2)" : "",
-          background: userType === "citizen" ? "white" : "",
-          borderRadius: userType === "citizen" ? "4px" : "",
-          maxWidth: userType === "citizen" ? "960px" : "",
-        }}
-      >
-        <section
-          style={{
-            position: "relative",
-            display: "flex",
-            flex: userType === "citizen" ? 1 : 2.5,
-            justifyContent: "center",
-            alignItems: "center",
-            maxWidth: "100%",
-            height: "320px",
-            borderRadius: "4px",
-            boxShadow: userType === "citizen" ? "" : "1px 1px 4px 0px rgba(0,0,0,0.2)",
-            border: `${userType === "citizen" ? "8px" : "24px"} solid #fff`,
-            background: "#EEEEEE",
-            padding: userType === "citizen" ? "8px" : "16px",
-          }}
-        >
-          <div
-            style={{
-              position: "relative",
-              height: userType === "citizen" ? "114px" : "150px",
-              width: userType === "citizen" ? "114px" : "150px",
-              margin: "16px",
-            }}
-          >
-            <img
+  const columns = React.useMemo(
+    () => [
+      {
+        Header: t("ADDRESS_TYPE"),
+        accessor: "addressType",
+        Cell: ({ row }) => {
+          const address = row.original;
+          return (
+            <span
               style={{
-                margin: "auto",
-                borderRadius: "300px",
-                justifyContent: "center",
-                height: "100%",
-                width: "100%",
+                padding: "4px 12px",
+                borderRadius: "999px",
+                background: address.addressType === "CORRESPONDENCE" ? "#E3F2FD" : "#E8F5E9",
+                color: address.addressType === "CORRESPONDENCE" ? "#1976D2" : "#2E7D32",
+                fontSize: "12px",
+                fontWeight: "600",
               }}
-              src={!profileImg || profileImg === "" ? defaultImage : profileImg}
+            >
+              {t(`${address.addressType}`)}
+            </span>
+          );
+        },
+      },
+      {
+        Header: t("ADDRESS_DETAILS"),
+        accessor: (row) => `${row.houseNumber || ""} ${row.locality || ""}`,
+        Cell: ({ row }) => {
+          const address = row.original;
+          return (
+            <div>
+              <div style={{ fontWeight: "600", color: "#1f2937" }}>{address.houseNumber || t("CS_NA")}</div>
+              <div style={{ fontSize: "13px", color: "#6b7280" }}>{address.locality || ""}</div>
+            </div>
+          );
+        },
+      },
+      {
+        Header: t("CITY"),
+        accessor: "city",
+      },
+      {
+        Header: t("PINCODE"),
+        accessor: "pinCode",
+      },
+      {
+        Header: t("ACTIONS"),
+        Cell: ({ row }) => {
+          const address = row.original;
+          return (
+            <ActionButton
+              onClick={() => {
+                setSelectedAddress(address);
+                setShowModal(true);
+                setisEdit(true);
+              }}
             />
-            <button style={{ position: "absolute", left: "50%", bottom: "-24px", transform: "translateX(-50%)" }} onClick={onClickAddPic}>
-              <CameraIcon />
-            </button>
-          </div>
-        </section>
-        <section
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            flex: userType === "citizen" ? 1 : 7.5,
-            width: "100%",
-            borderRadius: "4px",
-            height: "fit-content",
-            boxShadow: userType === "citizen" ? "" : "1px 1px 4px 0px rgba(0,0,0,0.2)",
-            background: "white",
-            padding: userType === "citizen" ? "8px" : "24px",
-            paddingBottom : "20px",
-          }}
-        >
-          {userType === "citizen" ? (
+          );
+        },
+      },
+    ],
+    [t],
+  );
+
+  if (loading) return <Loader />;
+
+  if (userType === "citizen") {
+    return (
+      <div className="ground-container employee-app-container form-container" style={{ width: "100%", margin: "0 auto" }}>
+        <ModuleHeader
+          leftContent={
             <React.Fragment>
-              <LabelFieldPair>
-                <CardLabel style={editScreen ? { color: "#B1B4B6" } : {}}>{`${t("CORE_COMMON_PROFILE_NAME")}`}*</CardLabel>
-                <div style={{ width: "100%", maxWidth:"960px" }}>
-                  <TextInput
-                    t={t}
-                    style={{ width: "100%" }}
-                    type={"text"}
-                    isMandatory={false}
-                    name="name"
-                    value={name}
-                    onChange={(e)=>setUserName(e.target.value)}
-                    {...(validation = {
-                      isRequired: true,
-                      pattern: "^[a-zA-Z-.`' ]*$",
-                      type: "tel",
-                      title: t("CORE_COMMON_PROFILE_NAME_ERROR_MESSAGE"),
-                    })}
-                    disable={editScreen}
-                  />
-                  {errors?.userName && <CardLabelError> {errors?.userName?.message} </CardLabelError>}
-                </div>
-              </LabelFieldPair>
-
-              <LabelFieldPair>
-                <CardLabel style={editScreen ? { color: "#B1B4B6" } : {}}>{`${t("CORE_COMMON_PROFILE_GENDER")}`}</CardLabel>
-                <Dropdown
-                  style={{ width: "100%" }}
-                  className="form-field"
-                  selected={gender?.length === 1 ? gender[0] : gender}
-                  disable={gender?.length === 1 || editScreen}
-                  option={menu}
-                  select={setGenderName}
-                  value={gender}
-                  optionKey="code"
-                  t={t}
-                  name="gender"
-                />
-              </LabelFieldPair>
-
-              {/* <LabelFieldPair>
-                <CardLabel style={editScreen ? { color: "#B1B4B6" } : {}}>{`${t("CORE_COMMON_PROFILE_EMAIL")}`}</CardLabel>
-                <div style={{ width: "100%" }}>
-                  <TextInput
-                    t={t}
-                    style={{ width: "100%" }}
-                    type={"email"}
-                    isMandatory={false}
-                    optionKey="i18nKey"
-                    name="email"
-                    value={email}
-                    onChange={(e)=>setUserEmailAddress(e.target.value)}
-                    disable={editScreen}
-                  />
-                  {errors?.emailAddress && <CardLabelError> {errors?.emailAddress?.message} </CardLabelError>}
-                </div>
-              </LabelFieldPair> */}
-              
-              <button
-                onClick={updateProfile}
-                style={{
-                  marginTop: "24px",
-                  backgroundColor: "#a82227",
-                  width: "100%",
-                  height: "40px",
-                  color: "white",
-                  
-                  maxWidth : isMobile? "100%":"240px",
-                  borderBottom: "1px solid black",
-                }}
-              >
-                {t("CORE_COMMON_SAVE")}
-              </button>
+              <ArrowLeft className="icon" />
+              Back
             </React.Fragment>
-          ) : (
-            <React.Fragment>
-              <LabelFieldPair style={{ display: "flex" }}>
-                <CardLabel className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>
-                  {`${t("CORE_COMMON_PROFILE_NAME")}`}*
-                </CardLabel>
-                <div style={{width: "100%"}}>
-                  <TextInput
-                    t={t}
-                    type={"text"}
-                    isMandatory={false}
-                    name="name"
-                    value={name}
-                    onChange={(e)=>setUserName(e.target.value)}
-                    placeholder="Enter Your Name"
-                    {...(validation = {
-                      isRequired: true,
-                      pattern: "^[a-zA-Z-.`' ]*$",
-                      type: "text",
-                      title: t("CORE_COMMON_PROFILE_NAME_ERROR_MESSAGE"),
-                    })}
-                    disable={editScreen}
-                  />
-                  {errors?.userName && <CardLabelError style={{margin: 0, padding: 0}}> {errors?.userName?.message} </CardLabelError>}
-                </div>
-              </LabelFieldPair>
+          }
+          onLeftClick={() => history.goBack()}
+          breadcrumbs={[
+            { icon: HomeIcon, path: "/digit-ui/citizen" },
+            { label: t("Edit profile"), path: "/digit-ui/citizen/user/profile" },
+          ]}
+        />
 
-              <LabelFieldPair style={{ display: "flex" }}>
-                <CardLabel className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>{`${t(
-                  "CORE_COMMON_PROFILE_GENDER"
-                )}`}</CardLabel>
-                <Dropdown
-                  style={{ width: "100%" }}
-                  selected={gender?.length === 1 ? gender[0] : gender}
-                  disable={gender?.length === 1 || editScreen}
-                  option={menu}
-                  select={setGenderName}
-                  value={gender}
-                  optionKey="code"
-                  t={t}
-                  name="gender"
-                />
-              </LabelFieldPair>
-
-              <LabelFieldPair style={{ display: "flex" }}>
-                <CardLabel className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>{`${t(
-                  "CORE_COMMON_PROFILE_CITY"
-                )}`}</CardLabel>
-                <div style={{width: "100%"}}>
-                  <TextInput
-                    t={t}
-                    type={"text"}
-                    isMandatory={false}
-                    name="city"
-                    value={t(city)}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="Enter Your City Name"
-                    {...(validation = {
-                      isRequired: true,
-                      // pattern: "^[a-zA-Z-.`' ]*$",
-                      type: "text",
-                      title: t("CORE_COMMON_PROFILE_CITY_ERROR_MESSAGE"),
-                    })}
-                    disable={true}
-                  />
-                  <CardLabelError></CardLabelError>
-                </div>
-              </LabelFieldPair>
-              
-              <LabelFieldPair style={{ display: "flex" }}>
-                <CardLabel className="profile-label-margin" style={{ width: "300px" }}>{`${t("CORE_COMMON_PROFILE_MOBILE_NUMBER")}*`}</CardLabel>
-                <div style={{ width: "100%" }}>
-                  <MobileNumber
-                    value={mobileNumber}
-                    style={{ width: "100%" }}
-                    name="mobileNumber"
-                    placeholder="Enter a valid Mobile No."
-                    onChange={(value) => setUserMobileNumber(value)}
-                    disable={true}
-                    {...{ required: true, pattern: "[6-9]{1}[0-9]{9}", type: "tel", title: t("CORE_COMMON_PROFILE_MOBILE_NUMBER_INVALID") }}
-                  />
-                  {errors?.mobileNumber && <CardLabelError style={{margin: 0, padding: 0}}> {errors?.mobileNumber?.message} </CardLabelError>}
-                </div>
-              </LabelFieldPair>
-              
-              {/* <LabelFieldPair style={{ display: "flex" }}>
-                <CardLabel className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>{`${t(
-                  "CORE_COMMON_PROFILE_EMAIL"
-                )}`}</CardLabel>
-                <div style={{width: "100%"}}>
-                  <TextInput
-                    t={t}
-                    type={"email"}
-                    isMandatory={false}
-                    placeholder="Enter a valid Email"
-                    optionKey="i18nKey"
-                    name="email"
-                    value={email}
-                    onChange={(e)=>setUserEmailAddress(e.target.value)}
-                    disable={editScreen}
-                  />
-                  {errors?.emailAddress && <CardLabelError> {errors?.emailAddress?.message} </CardLabelError>}
-                </div>
-              </LabelFieldPair> */}
-
-              <LabelFieldPair>
-                <div>
-                  <a style={{ color: "#a82227", cursor: "default", marginBottom: "5", cursor: "pointer",position:"relative" }} onClick={TogleforPassword}>
-                    {t("CORE_COMMON_CHANGE_PASSWORD")}
-                  </a>
-                  {changepassword ? (
-                    <div style={{ marginTop: "10px" }}>
-                      <LabelFieldPair style={{ display: "flex" }}>
-                        <CardLabel  className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>{`${t(
-                          "CORE_COMMON_PROFILE_CURRENT_PASSWORD"
-                        )}`}</CardLabel>
-                        <div style={{width: "100%"}}>
-                          <TextInput
-                            t={t}
-                            type={"password"}
-                            isMandatory={false}
-                            name="name"
-                            pattern="^([a-zA-Z0-9@#$%])+$"
-                            onChange={(e) => setUserCurrentPassword(e.target.value)}
-                            disable={editScreen}
-                          />
-                          {errors?.currentPassword && <CardLabelError>{errors?.currentPassword?.message}</CardLabelError>}
-                        </div>
-                      </LabelFieldPair>
-
-                      <LabelFieldPair style={{ display: "flex" }}>
-                        <CardLabel  className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>{`${t(
-                          "CORE_COMMON_PROFILE_NEW_PASSWORD"
-                        )}`}</CardLabel>
-                        <div style={{width: "100%"}}>
-                          <TextInput
-                            t={t}
-                            type={"password"}
-                            isMandatory={false}
-                            name="name"
-                            pattern="^([a-zA-Z0-9@#$%])+$"
-                            onChange={(e) => setUserNewPassword(e.target.value)}
-                            disable={editScreen}
-                          />
-                          {errors?.newPassword && <CardLabelError>{errors?.newPassword?.message}</CardLabelError>}
-                      </div>
-                      </LabelFieldPair>
-
-                      <LabelFieldPair style={{ display: "flex" }}>
-                        <CardLabel  className="profile-label-margin" style={editScreen ? { color: "#B1B4B6", width: "300px" } : { width: "300px" }}>{`${t(
-                          "CORE_COMMON_PROFILE_CONFIRM_PASSWORD"
-                        )}`}</CardLabel>
-                        <div style={{width: "100%"}}>
-                          <TextInput
-                            t={t}
-                            type={"password"}
-                            isMandatory={false}
-                            name="name"
-                            pattern="^([a-zA-Z0-9@#$%])+$"
-                            onChange={(e) => setUserConfirmPassword(e.target.value)}
-                            disable={editScreen}
-                          />
-                          {errors?.confirmPassword && <CardLabelError>{errors?.confirmPassword?.message}</CardLabelError>}
-                        </div>
-                      </LabelFieldPair>
-                    </div>
-                  ) : (
-                    ""
-                  )}
-                </div>
-              </LabelFieldPair>
-            </React.Fragment>
-          )}
-        </section>
-      </div>
-
-      {userType === "employee" ? (
         <div
-          style={{ height: "88px", backgroundColor: "#FFFFFF", display: "flex", justifyContent: "flex-end", marginTop: "64px", alignItems: "center" }}
+          className="collapsible-card-tabs"
+          style={{ maxWidth: "480px", margin: "0 auto 24px", background: "#e9f0f5", padding: "4px", borderRadius: "999px" }}
         >
           <button
-            onClick={updateProfile}
+            onClick={() => setActiveTab("profile")}
+            className={`collapsible-card-tab-button ${activeTab === "profile" ? "active" : ""}`}
             style={{
-              marginTop: "24px",
-              backgroundColor: "#a82227",
-              width: windowWidth < 768 ? "100%" : "248px",
-              height: "40px",
-              float: "right",
-              margin: windowWidth < 768 ? "0 16px" : "",
-              marginRight: windowWidth < 768 ? "16px" : "31px",
-              color: "white",
-              borderBottom: "1px solid black",
-              cursor:"pointer",
-              "zIndex":"999"
-
+              flex: "1",
+              padding: "10px 32px",
+              borderRadius: "999px",
+              border: "none",
+              fontWeight: "600",
+              cursor: "pointer",
+              transition: "all 0.3s ease",
+              backgroundColor: activeTab === "profile" ? "#2177BD" : "transparent",
+              color: activeTab === "profile" ? "white" : "#4b5563",
+              boxShadow: activeTab === "profile" ? "0 2px 10px rgba(33, 119, 189, 0.3)" : "none",
             }}
           >
-            {t("CORE_COMMON_SAVE")}
+            {t("PROFILE")}
+          </button>
+          <button
+            onClick={() => setActiveTab("address")}
+            className={`collapsible-card-tab-button ${activeTab === "address" ? "active" : ""}`}
+            style={{
+              flex: "1",
+              padding: "10px 32px",
+              borderRadius: "999px",
+              border: "none",
+              fontWeight: "600",
+              cursor: "pointer",
+              transition: "all 0.3s ease",
+              backgroundColor: activeTab === "address" ? "#2177BD" : "transparent",
+              color: activeTab === "address" ? "white" : "#4b5563",
+              boxShadow: activeTab === "address" ? "0 2px 10px rgba(33, 119, 189, 0.3)" : "none",
+            }}
+          >
+            {t("ADDRESS")}
           </button>
         </div>
-      ) : (
-        ""
-      )}
+
+        <div className="employee-form-content">
+          <div
+            className={`user-profile-wrapper no-scrollbar employee-form-content-with-action-bar employee ${
+              activeTab === "address" ? "address-tab" : "default-tab"
+            }`}
+            style={{ maxWidth: "unset" }}
+          >
+            {activeTab !== "address" ? (
+              <section className="profile-card no-scrollbar employee" style={{ maxWidth: "unset" }}>
+                <div className="profile-image-wrapper employee">
+                  <span className="profile-image-background"></span>
+                  <div className="profile-circle-wrapper">
+                    <img className="profile-image" src={profileImg || defaultImage} alt="profileImg" />
+                    <button className="profile-camera-btn" onClick={onClickAddPic}>
+                      <EditPencilIcon color="#fff" />
+                    </button>
+                  </div>
+                </div>
+              </section>
+            ) : null}
+
+            <div className="user-form no-scrollbar" style={{ width: "100%", margin: "0 auto", height: "fit-content" }}>
+              <section
+                className={`profile-content employee ${activeTab === "address" ? "address-tab" : "default-tab"}`}
+                style={{ maxWidth: "unset", height: activeTab === "address" ? "fit-content" : "100%" }}
+              >
+                <div className="formcomposer-grid-container-form">
+                  <div className="formcomposer-section-grid">
+                    {activeTab === "profile" ? (
+                      <Fragment>
+                        <LabelFieldPair style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                          <Label style={{ marginBottom: "8px" }}>{`${t("CORE_COMMON_PROFILE_NAME")}`}*</Label>
+                          <div style={{ width: "100%" }}>
+                            <TextInput
+                              t={t}
+                              type={"text"}
+                              name="name"
+                              value={name}
+                              onChange={(e) => setUserName(e.target.value)}
+                              disable={editScreen}
+                            />
+                          </div>
+                        </LabelFieldPair>
+
+                        <LabelFieldPair style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                          <Label style={{ marginBottom: "8px" }}>{`${t("CORE_COMMON_PROFILE_GENDER")}`}</Label>
+                          <Dropdown
+                            style={{ width: "100%" }}
+                            selected={gender?.length === 1 ? gender[0] : gender}
+                            disable={gender?.length === 1 || editScreen}
+                            option={menu}
+                            select={setGenderName}
+                            value={gender}
+                            optionKey="code"
+                            t={t}
+                            name="gender"
+                          />
+                        </LabelFieldPair>
+
+                        <LabelFieldPair style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                          <Label style={{ marginBottom: "8px" }}>{`${t("CORE_COMMON_PROFILE_DOB")}*`}</Label>
+                          <div style={{ width: "100%" }}>
+                            <DatePicker date={dob || dateOfBirth} onChange={setUserDOB} disable={true} />
+                          </div>
+                        </LabelFieldPair>
+
+                        <LabelFieldPair style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                          <Label style={{ marginBottom: "8px" }}>{`${t("CORE_COMMON_PROFILE_MOBILE_NUMBER")}*`}</Label>
+                          <div style={{ width: "100%" }}>
+                            <MobileNumber value={mobileNumber} disable={true} />
+                          </div>
+                        </LabelFieldPair>
+
+                        <LabelFieldPair style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                          <Label style={{ marginBottom: "8px" }}>{`${t("CORE_COMMON_PROFILE_ALT_MOBILE_NUMBER")}`}</Label>
+                          <div style={{ width: "100%" }}>
+                            <MobileNumber
+                              value={altMobileNumber}
+                              name="altMobileNumber"
+                              onChange={(value) => setAltMobileNo(value)}
+                              disable={editScreen}
+                            />
+                          </div>
+                        </LabelFieldPair>
+
+                        <LabelFieldPair style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                          <Label style={{ marginBottom: "8px" }}>{`${t("CORE_COMMON_PROFILE_EMAIL")}`}</Label>
+                          <div style={{ width: "100%" }}>
+                            <TextInput
+                              t={t}
+                              type={"email"}
+                              name="email"
+                              value={email}
+                              onChange={(e) => setUserEmailAddress(e.target.value)}
+                              disable={editScreen}
+                            />
+                          </div>
+                        </LabelFieldPair>
+                      </Fragment>
+                    ) : activeTab === "address" ? (
+                      <div style={{ gridColumn: "span 2" }}>
+                        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "16px" }}>
+                          <button
+                            onClick={() => {
+                              setSelectedAddress(null);
+                              setisEdit(false);
+                              setShowModal(true);
+                            }}
+                            className="profile-save-btn desktop"
+                            style={{
+                              backgroundColor: "#2177BD",
+                              border: "none",
+                              borderRadius: "8px",
+                              padding: "8px 48px",
+                              color: "#FFFFFF",
+                              cursor: "pointer",
+                              fontWeight: "600",
+                              transition: "all 0.3s ease",
+                              boxShadow: "0 2px 10px rgba(33, 119, 189, 0.3)",
+                            }}
+                          >
+                            {t("ADD_NEW_ADDRESS")}
+                          </button>
+                        </div>
+                        {showModal && <Address isEdit={isEdit} address={selectedAddress} actionCancelOnSubmit={handleModalClose} />}
+                        {userAddresses.length > 0 ? (
+                          <div>
+                            <Table t={t} data={userAddresses} columns={columns} disableSort={true} autoWidth={true} />
+                          </div>
+                        ) : (
+                          <div
+                            style={{
+                              background: "#fff",
+                              borderRadius: "16px",
+                              padding: "48px",
+                              textAlign: "center",
+                              border: "1px dashed #d1d5db",
+                            }}
+                          >
+                            <p style={{ color: "#6b7280", fontSize: "16px" }}>{t("CS_NO_ADDRESS_AVAILABLE")}</p>
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                {activeTab === "profile" && (
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "24px" }}>
+                    <button
+                      className="profile-save-btn desktop"
+                      onClick={updateProfile}
+                      style={{
+                        backgroundColor: "#2177BD",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "8px 48px",
+                        color: "#FFFFFF",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {t("CORE_COMMON_SAVE")}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+        </div>
+
+        {toast && (
+          <Toast
+            error={toast.key === "error"}
+            label={t(toast.key === "success" ? `CORE_COMMON_PROFILE_UPDATE_SUCCESS` : toast.action)}
+            onClose={() => setToast(null)}
+            style={{ maxWidth: "670px" }}
+          />
+        )}
+
+        {openUploadSlide === true && (
+          <UploadDrawer
+            setProfilePic={setFileStoreId}
+            closeDrawer={closeFileUploadDrawer}
+            userType={userType}
+            removeProfilePic={removeProfilePic}
+            showToast={showToast}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ELSE: Employee View (Reverted to Legacy)
+  return (
+    <React.Fragment>
+      <ModuleHeader
+        leftContent={
+          <React.Fragment>
+            <ArrowLeft className="icon" />
+            {t("ES_COMMON_BACK")}
+          </React.Fragment>
+        }
+        onLeftClick={() => history.goBack()}
+        breadcrumbs={[
+          { icon: HomeIcon, path: "/digit-ui/employee/" },
+          { label: t("ES_COMMON_PAGE_1"), path: "/digit-ui/employee/user/profile" },
+        ]}
+      />
+      <div className="user-profile-wrapper no-scrollbar employee-form-content-with-action-bar employee default-tab">
+        <section className="profile-card no-scrollbar employee">
+          <div className="profile-image-wrapper employee">
+            <span className="profile-image-background"></span>
+            <div className="profile-circle-wrapper">
+              <img className="profile-image" src={profileImg || defaultImage} alt="profileImg" />
+              <button className="profile-camera-btn" onClick={onClickAddPic}>
+                <EditPencilIcon color="#fff" />
+              </button>
+            </div>
+          </div>
+        </section>
+        <div className="user-form no-scrollbar">
+          <section className="profile-content employee default-tab">
+            <div className="formcomposer-grid-container-form">
+              <div className="formcomposer-section-grid">
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("HR_EMP_ID_LABEL")}
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <TextInput t={t} type={"text"} isMandatory={false} name="code" value={userInfo?.userName} disable />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("HR_DESG_LABEL")}
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <TextInput t={t} type={"text"} name="desg" value={t(`COMMON_MASTERS_DESIGNATION_${designationName}`)} disable />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("HR_DEPT_LABEL")}
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <TextInput t={t} type={"text"} name="dept" value={t(`COMMON_MASTERS_DEPARTMENT_${departmentName}`)} disable />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("CORE_COMMON_PROFILE_NAME")}*
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <TextInput t={t} type={"text"} name="name" value={name} onChange={(e) => setUserName(e.target.value)} disable={editScreen} />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("CORE_COMMON_PROFILE_GENDER")}
+                  </Label>
+                  <Dropdown
+                    style={{ width: "100%" }}
+                    selected={gender?.length === 1 ? gender[0] : gender}
+                    disable={gender?.length === 1 || editScreen}
+                    option={menu}
+                    select={setGenderName}
+                    value={gender}
+                    optionKey="code"
+                    t={t}
+                    name="gender"
+                  />
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("CORE_COMMON_PROFILE_CITY")}
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <TextInput t={t} type={"text"} name="city" value={t(city)} disable />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={{}}>
+                    {t("CORE_COMMON_PROFILE_MOBILE_NUMBER")}*
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <MobileNumber value={mobileNumber} name="mobileNumber" disable={true} />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("CORE_COMMON_PROFILE_EMAIL")}
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <TextInput
+                      t={t}
+                      type={"email"}
+                      name="email"
+                      value={email}
+                      onChange={(e) => setUserEmailAddress(e.target.value)}
+                      disable={editScreen}
+                    />
+                  </div>
+                </LabelFieldPair>
+                <LabelFieldPair>
+                  <Label className="profile-label-margin" style={editScreen ? { color: "#B1B4B6" } : {}}>
+                    {t("CORE_COMMON_PROFILE_DOB")}
+                  </Label>
+                  <div style={{ width: "100%" }}>
+                    <DatePicker date={dob || dateOfBirth} disable={true} />
+                  </div>
+                </LabelFieldPair>
+              </div>
+              <div className="grid-title">
+                <button className="generic-button grid-title" style={{ cursor: "pointer", position: "relative" }} onClick={TogleforPassword}>
+                  {t("CORE_COMMON_CHANGE_PASSWORD")}
+                </button>
+              </div>
+              {changepassword && (
+                <div className="formcomposer-section-grid">
+                  <LabelFieldPair>
+                    <Label className="profile-label-margin">{t("CORE_COMMON_PROFILE_CURRENT_PASSWORD")}</Label>
+                    <div style={{ width: "100%" }}>
+                      <TextInput t={t} type={"password"} onChange={(e) => setUserCurrentPassword(e.target.value)} disable={editScreen} />
+                    </div>
+                  </LabelFieldPair>
+                  <LabelFieldPair>
+                    <Label className="profile-label-margin">{t("CORE_COMMON_PROFILE_NEW_PASSWORD")}</Label>
+                    <div style={{ width: "100%" }}>
+                      <TextInput t={t} type={"password"} onChange={(e) => setUserNewPassword(e.target.value)} disable={editScreen} />
+                    </div>
+                  </LabelFieldPair>
+                  <LabelFieldPair>
+                    <Label className="profile-label-margin">{t("CORE_COMMON_PROFILE_CONFIRM_PASSWORD")}</Label>
+                    <div style={{ width: "100%" }}>
+                      <TextInput t={t} type={"password"} onChange={(e) => setUserConfirmPassword(e.target.value)} disable={editScreen} />
+                    </div>
+                  </LabelFieldPair>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div
+        style={{
+          height: "52px",
+          backgroundColor: "#FFFFFF",
+          display: "flex",
+          justifyContent: "flex-end",
+          alignItems: "center",
+          position: "fixed",
+          bottom: 0,
+          width: "100%",
+          left: 0,
+          zIndex: 12,
+        }}
+      >
+        <button
+          className="generic-button"
+          onClick={updateProfile}
+          style={{
+            backgroundColor: "#2177BD",
+            width: windowWidth < 768 ? "100%" : "248px",
+            height: "40px",
+            marginRight: windowWidth < 768 ? "16px" : "31px",
+            color: "white",
+            cursor: "pointer",
+          }}
+        >
+          {t("CORE_COMMON_SAVE")}
+        </button>
+      </div>
+
       {toast && (
         <Toast
           error={toast.key === "error"}
@@ -677,7 +975,7 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
         />
       )}
 
-      {openUploadSlide == true ? (
+      {openUploadSlide === true && (
         <UploadDrawer
           setProfilePic={setFileStoreId}
           closeDrawer={closeFileUploadDrawer}
@@ -685,10 +983,8 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
           removeProfilePic={removeProfilePic}
           showToast={showToast}
         />
-      ) : (
-        ""
       )}
-    </div>
+    </React.Fragment>
   );
 };
 

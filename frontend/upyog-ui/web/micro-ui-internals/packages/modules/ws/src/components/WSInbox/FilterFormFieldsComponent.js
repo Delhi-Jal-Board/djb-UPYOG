@@ -1,5 +1,5 @@
 import React, { Fragment, useMemo } from "react";
-import { FilterFormField, Loader, RadioButtons, RemoveableTag, CheckBox, MultiSelectDropdown } from "@egovernments/digit-ui-react-components";
+import { FilterFormField, Loader, RadioButtons, RemoveableTag, CheckBox, MultiSelectDropdown } from "@djb25/digit-ui-react-components";
 import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -24,13 +24,38 @@ const FilterFormFieldsComponent = ({
     defaultValue: filterFormState?.applicationType || null,
   });
 
-  let totalnewWSCount = 0, totalModifyWSCount = 0,  totalDisconnectionWSCount = 0, totalnewSWCOunt = 0, totalModifySWCount = 0, totalDisconnectionSWCount = 0;
-  const totalnewWS = statuses?.filter((e) => e.businessservice === "NewWS1")?.forEach(data => totalnewWSCount = totalnewWSCount +  data?.count);
-  const totalModifyWS = statuses?.filter((e) => e.businessservice === "ModifyWSConnection")?.forEach(data => totalModifyWSCount = totalModifyWSCount +  data?.count);;
-  const totalDisconnectionWS = statuses?.filter((e) => e.businessservice === "DisconnectWSConnection")?.forEach(data => totalDisconnectionWSCount = totalDisconnectionWSCount +  data?.count);;
-  const totalnewSW = statuses?.filter((e) => e.businessservice === "NewSW1")?.forEach(data => totalnewSWCOunt = totalnewSWCOunt +  data?.count);;
-  const totalModifySW = statuses?.filter((e) => e.businessservice === "ModifySWConnection")?.forEach(data => totalModifySWCount = totalModifySWCount +  data?.count);;
-  const totalDisconnectionSW = statuses?.filter((e) => e.businessservice === "DisconnectSWConnection")?.forEach(data => totalDisconnectionSWCount = totalDisconnectionSWCount +  data?.count);;
+  let totalnewWSCount = 0,
+    totalModifyWSCount = 0,
+    totalDisconnectionWSCount = 0,
+    totalMutationWSCount = 0,
+    totalReconnectionWSCount = 0,
+    totalnewSWCOunt = 0,
+    totalModifySWCount = 0,
+    totalDisconnectionSWCount = 0,
+    totalReconnectionSWCount = 0;
+  const totalnewWS = statuses?.filter((e) => e.businessservice === "NewWS1")?.forEach((data) => (totalnewWSCount = totalnewWSCount + data?.count));
+  const totalModifyWS = statuses
+    ?.filter((e) => e.businessservice === "ModifyWSConnection")
+    ?.forEach((data) => (totalModifyWSCount = totalModifyWSCount + data?.count));
+  const totalDisconnectionWS = statuses
+    ?.filter((e) => e.businessservice === "DisconnectWSConnection")
+    ?.forEach((data) => (totalDisconnectionWSCount = totalDisconnectionWSCount + data?.count));
+  const totalMutationWS = statuses
+    ?.filter((e) => e.businessservice === "mutationWSConnection")
+    ?.forEach((data) => (totalMutationWSCount = totalMutationWSCount + data?.count));
+  const totalReconnectionWS = statuses
+    ?.filter((e) => e.businessservice === "WSReconnection")
+    ?.forEach((data) => (totalReconnectionWSCount = totalReconnectionWSCount + data?.count));
+  const totalnewSW = statuses?.filter((e) => e.businessservice === "NewSW1")?.forEach((data) => (totalnewSWCOunt = totalnewSWCOunt + data?.count));
+  const totalModifySW = statuses
+    ?.filter((e) => e.businessservice === "ModifySWConnection")
+    ?.forEach((data) => (totalModifySWCount = totalModifySWCount + data?.count));
+  const totalDisconnectionSW = statuses
+    ?.filter((e) => e.businessservice === "DisconnectSWConnection")
+    ?.forEach((data) => (totalDisconnectionSWCount = totalDisconnectionSWCount + data?.count));
+  const totalReconnectionSW = statuses
+    ?.filter((e) => e.businessservice === "SWReconnection")
+    ?.forEach((data) => (totalReconnectionSWCount = totalReconnectionSWCount + data?.count));
 
   const applicationTypeStatuses = checkPathName
     ? [
@@ -46,6 +71,14 @@ const FilterFormFieldsComponent = ({
           code: "DisconnectWSConnection",
           name: `${t("CS_COMMON_INBOX_DISCONNECTIONWS")} (${totalDisconnectionWSCount})`,
         },
+        {
+          code: "mutationWSConnection",
+          name: `${t("CS_COMMON_INBOX_MUTATIONWSCONNECTION") || t("WS_MUTATION_CONNECTION") || "Water Mutation"} (${totalMutationWSCount})`,
+        },
+        {
+          code: "WSReconnection",
+          name: `${t("CS_COMMON_INBOX_WSRECONNECTION") || t("WS_RECONNECTION") || "Water Reconnection"} (${totalReconnectionWSCount})`,
+        },
       ]
     : [
         {
@@ -59,6 +92,10 @@ const FilterFormFieldsComponent = ({
         {
           code: "DisconnectSWConnection",
           name: `${t("CS_COMMON_INBOX_DISCONNECTIONSW")} (${totalDisconnectionSWCount})`,
+        },
+        {
+          code: "SWReconnection",
+          name: `${t("CS_COMMON_INBOX_SWRECONNECTION") || t("SW_RECONNECTION") || "Sewerage Reconnection"} (${totalReconnectionSWCount})`,
         },
       ];
 
@@ -110,7 +147,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props?.value]
+              [props?.value],
             );
             return loadingLocalitiesForEmployeesCurrentTenant ? (
               <Loader />
@@ -127,7 +164,7 @@ const FilterFormFieldsComponent = ({
                   defaultLabel={t("ES_WS_ALL_SELECTED")}
                   defaultUnit={t("WS_SELECTED_TEXT")}
                 />
-                <div className="tag-container">{renderRemovableTokens}</div>
+                <div className="tag-container hide-x-scrollbar">{renderRemovableTokens}</div>
               </>
             );
           }}
@@ -158,7 +195,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props.value, statuses]
+              [props.value, statuses],
             );
             return (
               <>
@@ -199,7 +236,7 @@ const FilterFormFieldsComponent = ({
                         />
                       );
                     }),
-                [props.value, statuses, selectedApplicationType]
+                [props.value, statuses, selectedApplicationType],
               );
               return (
                 <>

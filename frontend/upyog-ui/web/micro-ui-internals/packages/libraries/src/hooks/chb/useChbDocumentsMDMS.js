@@ -1,4 +1,4 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 /**
  * useChbDocumentsMDMS Hook
@@ -22,10 +22,21 @@ import { useQuery } from "react-query";
 const useChbDocumentsMDMS = (tenantId, moduleCode, type, config = {}) => {
 
   const useChbDocumentsRequiredScreen = () => {
-    return useQuery("CHB_DOCUMENT_REQ_SCREEN", () => Digit.Hooks.useSelectedMDMS(moduleCode).getMasterData(tenantId, moduleCode, type), config);
+    return useQuery({ queryKey: "CHB_DOCUMENT_REQ_SCREEN", queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
   };
 
-  return useChbDocumentsRequiredScreen();
+  const _default = () => {
+    return useQuery({ queryKey: [tenantId, moduleCode, type], queryFn: () => Digit.Hooks.useSelectedMDMS().getMultipleTypes(tenantId, moduleCode, type), ...config });
+  };
+
+  switch (type) {
+
+    case "Documents":
+      return useChbDocumentsRequiredScreen();
+
+    default:
+      return _default();
+  }
 };
 
 export default useChbDocumentsMDMS;

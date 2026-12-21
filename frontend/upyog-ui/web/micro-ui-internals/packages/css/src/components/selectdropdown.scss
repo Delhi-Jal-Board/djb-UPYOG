@@ -18,22 +18,31 @@
   }
 }
 */
-.employee-select-wrap:active{
-  background-color: white
-}
 .employee-select-wrap {
-  @apply mb-lg relative;
+  @apply relative rounded-md;
 
   .select {
-    @apply relative block w-full h-10 border border-solid border-input-border;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #D1D5DB;
+    @apply relative block w-full h-10 rounded-md;
+    
+    @media (prefers-color-scheme: dark) {
+      border-color: #4B5563;
+    }
+
     &:hover {
-      @apply border-2 border-solid border-primary-main;
+      border-color: #94A3B8;
+      @media (prefers-color-scheme: dark) {
+        border-color: #6B7280;
+      }
+      @apply rounded-md;
     }
     input[type="text"] {
       width: calc(100% - 32px);
       background-color: transparent;
 
-      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm;
+      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm rounded-md;
     }
 
     p {
@@ -46,21 +55,34 @@
     }
 
     svg {
+      color: #e5e5e7;
       @apply absolute right-0 float-right h-6 w-6 mt-sm mr-sm;
+    }
+    &:hover {
+      svg {
+        color: #a1a1aa;
+      }
     }
   }
 
   .select-active {
-    @apply relative block w-full h-10 border-2 border-solid border-primary-main;
-    height: 2 rem !important;
-    border: 1px solid black;
-    background-color: white;
+    outline: none;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #2563EB;
+    
+    @media (prefers-color-scheme: dark) {
+      border-color: #60A5FA;
+    }
+    
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    @apply relative block w-full h-10 rounded-md;
 
     input[type="text"] {
       width: calc(100% - 32px);
       background-color: transparent;
 
-      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm;
+      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm rounded-md;
     }
 
     p {
@@ -81,11 +103,14 @@
   }
 
   .options-card {
+    position: absolute;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 2;
     width: 100% !important;
     box-shadow: 0 8px 10px 1px rgba(0, 0, 0, 0.14), 0 3px 14px 2px rgba(0, 0, 0, 0.12), 0 5px 5px -3px rgba(0, 0, 0, 0.2);
-    max-height: 250px !important;
+    max-height: 200px;
     overflow: auto;
-    z-index: 1000 !important;
     @apply absolute z-20 mt-xs bg-white max-w-full;
 
     p {
@@ -97,23 +122,11 @@
       }
     }
   }
-}
-.fsm-registry-dropdown {
-  .select {
-    @apply flex;
-    input {
-      text-align: left;
-    }
+  & .options-card.open-up {
+    top: auto;
+    bottom: 100%;
+    margin-bottom: 4px;
   }
-  .select-active {
-    text-align: left;
-  }
-  .options-card {
-    .profile-dropdown--item {
-      justify-content: left;
-    }
-  }
-  margin-bottom: 0;
 }
 
 .employee-select-wrap--elipses {
@@ -124,17 +137,31 @@
 }
 
 .select-wrap {
-  @apply mb-lg relative;
-  max-width: 540px;
+  @apply relative;
 
   .select {
-    @apply relative block w-full h-10 border border-solid border-input-border;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #D1D5DB;
+    @apply relative block w-full h-10 rounded-md;
+    
+    @media (prefers-color-scheme: dark) {
+      border-color: #4B5563;
+    }
+
+    &:hover {
+      border-color: #94A3B8;
+      @media (prefers-color-scheme: dark) {
+        border-color: #6B7280;
+      }
+      @apply rounded-md;
+    }
 
     input[type="text"] {
       width: calc(100% - 32px);
       background-color: transparent;
 
-      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm;
+      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm rounded-md;
     }
 
     p {
@@ -152,13 +179,23 @@
   }
 
   .select-active {
-    @apply relative block w-full h-10 border-2 border-solid border-primary-main;
+    outline: none;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #2563EB;
+    
+    @media (prefers-color-scheme: dark) {
+      border-color: #60A5FA;
+    }
+    
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    @apply relative block w-full h-10 rounded-md;
 
     input[type="text"] {
       width: calc(100% - 32px);
       background-color: transparent;
 
-      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm;
+      @apply absolute z-10 w-full h-full outline-none text-text-primary text-form-field pl-sm rounded-md;
     }
 
     p {
@@ -194,6 +231,5 @@
   }
 }
 
-.employee-select-wrap .select img, .employee-select-wrap .select svg{
-  margin-top: 2px;
+@screen dt {
 }

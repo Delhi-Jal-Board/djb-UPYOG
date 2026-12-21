@@ -46,9 +46,7 @@ const BillsMobileInbox = ({
           <div>
             <span className="link">
               <Link
-                to={{
-                  pathname: `/upyog-ui/citizen/payment/collect/${original?.["businessService"]}/${original?.["consumerCode"]}/tenantId=${original?.["tenantId"]}?workflow=mcollect`,
-                }}
+                to={`/upyog-ui/citizen/payment/collect/${original?.["businessService"]}/${original?.["consumerCode"]}/tenantId=${original?.["tenantId"]}?workflow=mcollect`}
               >
                 {t(`${"ABG_COLLECT"}`)}
               </Link>
@@ -60,9 +58,7 @@ const BillsMobileInbox = ({
           <div>
             <span className="link">
               <Link
-                to={{
-                  pathname: `/upyog-ui/employee/payment/collect/${original?.["businessService"]}/${original?.["consumerCode"]}/tenantId=${original?.["tenantId"]}?workflow=mcollect`,
-                }}
+                to={`/upyog-ui/employee/payment/collect/${original?.["businessService"]}/${original?.["consumerCode"]}/tenantId=${original?.["tenantId"]}?workflow=mcollect`}
               >
                 {t(`${"ABG_GENERATE_NEW_BILL"}`)}
               </Link>
@@ -76,10 +72,7 @@ const BillsMobileInbox = ({
               <Link>
                 <a
                   href="javascript:void(0)"
-                  style={{
-                    color: "#FE7A51",
-                    cursor: "pointer",
-                  }}
+                  className="bills-mobile-search-application-clickable"
                   onClick={(value) => {
                     printRecieptMobile(original?.["businessService"], original?.["consumerCode"]);
                   }}
@@ -100,7 +93,7 @@ const BillsMobileInbox = ({
     return `${searchParams?.businessServices}/${encodeURIComponent(original?.[t("CR_COMMON_TABLE_COL_RECEIPT_NO")])}`;
   };
   return (
-    <div style={{ padding: 0 }}>
+    <div className="bills-citizen-mobile-inbox-container-padding">
       <div className="inbox-container">
         <div className="filters-container">
           <ApplicationCard

@@ -10,7 +10,7 @@ import {
   LinkButton,
   CardHeader,
   Loader,
-} from "@nudmcdgnpm/digit-ui-react-components";
+} from "@djb25/digit-ui-react-components";
 
 import Timeline from "../components/TLTimeline";
 
@@ -84,19 +84,16 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
         ];
     }
   };
-  const validateEmail=(value)=>{
-    
-    const emailPattern=/^[a-zA-Z0-9._%+-]+@[a-z.-]+\.(com|org|in)$/;
-    if(value===""){
+  const validateEmail = (value) => {
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-z.-]+\.(com|org|in)$/;
+    if (value === "") {
       setError("");
+    } else if (emailPattern.test(value)) {
+      setError("");
+    } else {
+      setError(t("CORE_INVALID_EMAIL_ID_PATTERN"));
     }
-    else if(emailPattern.test(value)){
-      setError("");  
-    }
-    else{
-      setError(t("CORE_INVALID_EMAIL_ID_PATTERN"));  
-    }
-  }
+  };
   const reducer = (state, action) => {
     switch (action.type) {
       case "ADD_NEW_OWNER":
@@ -118,9 +115,15 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
         if (action?.payload?.index >= 0) {
           return state?.map((ownerData, i) => {
             if (i === action?.payload?.index) {
-              return { ...ownerData, isprimaryowner: true };
+              return {
+                ...ownerData,
+                isprimaryowner: true,
+              };
             } else {
-              return { ...ownerData, isprimaryowner: false };
+              return {
+                ...ownerData,
+                isprimaryowner: false,
+              };
             }
           });
         } else {
@@ -129,16 +132,17 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
       case "EDIT_CURRENT_OWNER_PROPERTY":
         return state?.map((data, __index) => {
           if (__index === action.payload.index) {
-            return { ...data, [action.payload.key]: action.payload.value };
+            return {
+              ...data,
+              [action.payload.key]: action.payload.value,
+            };
           } else {
             return data;
           }
         });
     }
   };
-
   const [formState, dispatch] = useReducer(reducer, storedOwnerData, initFn);
-
   const relationshipMenu = [
     {
       code: "FATHER",
@@ -149,41 +153,58 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
       i18nKey: "COMMON_RELATION_HUSBAND",
     },
   ];
-
   const stateId = Digit.ULBService.getStateId();
   const isEdit = window.location.href.includes("/edit-application/") || window.location.href.includes("/renew-trade/");
-
   const { data: Menu, isLoading: isGenderLoading } = Digit.Hooks.tl.useTLGenderMDMS(stateId, "common-masters", "GenderType");
   if (isEdit) keyToSearchOwnershipSubtype = keyToSearchOwnershipSubtype.split(".")[0];
   const { data: institutionOwnershipTypeOptions } = Digit.Hooks.tl.useTradeLicenseMDMS(stateId, "common-masters", "TradeOwnershipSubType", {
     keyToSearchOwnershipSubtype,
   });
-
   let TLmenu = [];
   Menu &&
     Menu?.map((genders) => {
-      TLmenu.push({ i18nKey: `TL_GENDER_${genders.code}`, code: `${genders.code}` });
+      TLmenu.push({
+        i18nKey: `TL_GENDER_${genders.code}`,
+        code: `${genders.code}`,
+      });
     });
-
   function handleTextInputField(index, e, key) {
-    dispatch({ type: "EDIT_CURRENT_OWNER_PROPERTY", payload: { index, key, value: e.target.value } });
+    dispatch({
+      type: "EDIT_CURRENT_OWNER_PROPERTY",
+      payload: {
+        index,
+        key,
+        value: e.target.value,
+      },
+    });
   }
-
   function handleRadioButtonInput(index, value, key) {
-    dispatch({ type: "EDIT_CURRENT_OWNER_PROPERTY", payload: { index, key, value } });
+    dispatch({
+      type: "EDIT_CURRENT_OWNER_PROPERTY",
+      payload: {
+        index,
+        key,
+        value,
+      },
+    });
   }
   function handleDropdownInputField(index, value, key) {
-    dispatch({ type: "EDIT_CURRENT_OWNER_PROPERTY", payload: { index, key, value } });
+    dispatch({
+      type: "EDIT_CURRENT_OWNER_PROPERTY",
+      payload: {
+        index,
+        key,
+        value,
+      },
+    });
   }
-
   const [error, setError] = useState(null);
-  const handleEmailChange=(index,e, key)=>{
-    console.log("eeee",e)
-    const value=e.target.value;
+  const handleEmailChange = (index, e, key) => {
+    console.log("eeee", e);
+    const value = e.target.value;
     handleTextInputField(index, e, key);
-    validateEmail(value);   
-  }
-
+    validateEmail(value);
+  };
   function checkMandatoryFieldsForEachOwner(ownersData) {
     if (typeOfOwner === "INSTITUTIONAL") {
       if (ownersData[0]?.name && ownersData[0]?.subOwnerShipCategory && ownersData[0]?.mobilenumber) {
@@ -204,20 +225,20 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
       }, true);
     }
   }
-
   const goNext = () => {
-    if(!error){
-    if (!checkMandatoryFieldsForEachOwner(formState)) {
-      let owner = formData.owners;
-      let ownerStep;
-      ownerStep = { ...owner, owners: formState };
-      onSelect(config.key, ownerStep);
+    if (!error) {
+      if (!checkMandatoryFieldsForEachOwner(formState)) {
+        let owner = formData.owners;
+        let ownerStep;
+        ownerStep = {
+          ...owner,
+          owners: formState,
+        };
+        onSelect(config.key, ownerStep);
+      }
     }
   };
-};
-
   const onSkip = () => onSelect();
-
   if (typeOfOwner === "INSTITUTIONAL") {
     return (
       <React.Fragment>
@@ -227,7 +248,10 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
             return (
               <div key={`${field}-${index}`}>
                 <div>
-                  <CardLabel>{`${t("TL_INSTITUTION_NAME_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                  <CardLabel>
+                    {`${t("TL_INSTITUTION_NAME_LABEL")}`}
+                    <span className="check-page-link-button"> *</span>
+                  </CardLabel>
                   <TextInput
                     t={t}
                     type={"text"}
@@ -246,7 +270,10 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                       },
                     }}
                   />
-                  <CardLabel>{`${t("TL_INSTITUTION_TYPE_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                  <CardLabel>
+                    {`${t("TL_INSTITUTION_TYPE_LABEL")}`}
+                    <span className="check-page-link-button"> *</span>
+                  </CardLabel>
                   <Dropdown
                     t={t}
                     option={institutionOwnershipTypeOptions}
@@ -257,7 +284,10 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                     optionKey="i18nKey"
                   />
                   <CardHeader>{t("TL_AUTHORIZED_PERSON_DETAILS")}</CardHeader>
-                  <CardLabel>{`${t("TL_NEW_OWNER_DETAILS_NAME_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                  <CardLabel>
+                    {`${t("TL_NEW_OWNER_DETAILS_NAME_LABEL")}`}
+                    <span className="check-page-link-button"> *</span>
+                  </CardLabel>
                   <TextInput
                     t={t}
                     type={"text"}
@@ -294,11 +324,12 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                       },
                     }}
                   />
-                  <CardLabel>{`${t("TL_MOBILE_NUMBER_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                  <CardLabel>
+                    {`${t("TL_MOBILE_NUMBER_LABEL")}`}
+                    <span className="check-page-link-button"> *</span>
+                  </CardLabel>
                   <div className="field-container">
-                    <span className="employee-card-input employee-card-input--front" style={{ marginTop: "-1px" }}>
-                      +91
-                    </span>
+                    <span className="employee-card-input employee-card-input--front tl-select-owner-details-link-mt-neg">+91</span>
                     <TextInput
                       type={"text"}
                       t={t}
@@ -320,9 +351,7 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                   </div>
                   <CardLabel>{`${t("TL_TELEPHONE_NUMBER_LABEL")}`}</CardLabel>
                   <div className="field-container">
-                    <span className="employee-card-input employee-card-input--front" style={{ marginTop: "-1px" }}>
-                      +91
-                    </span>
+                    <span className="employee-card-input employee-card-input--front tl-select-owner-details-link-mt-neg">+91</span>
                     <TextInput
                       type={"text"}
                       t={t}
@@ -369,11 +398,17 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
       </React.Fragment>
     );
   }
-
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? <Timeline currentStep={2} /> : null}
-      <FormStep config={config} onSelect={goNext} onSkip={onSkip} t={t} isDisabled={typeOfOwner=="MULTIOWNER" ? formState?.length<2 ? true : false : false} forcedError={t(error)}>
+      <FormStep
+        config={config}
+        onSelect={goNext}
+        onSkip={onSkip}
+        t={t}
+        isDisabled={typeOfOwner == "MULTIOWNER" ? (formState?.length < 2 ? true : false) : false}
+        forcedError={t(error)}
+      >
         {formState?.map((field, index) => {
           return (
             <div key={`${field}-${index}`}>
@@ -392,21 +427,22 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                     : {}
                 }
               >
-                <CardLabel style={{}}>{`${t(
-                  "TL_NEW_OWNER_DETAILS_NAME_LABEL"
-                )}`}<span className="check-page-link-button"> *</span></CardLabel>
+                <CardLabel className="">
+                  {`${t("TL_NEW_OWNER_DETAILS_NAME_LABEL")}`}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
                 {typeOfOwner === "MULTIOWNER" && (
                   <LinkButton
                     label={
                       <div>
                         <span>
                           <svg
-                            style={{ float: "right", position: "relative", bottom: "5px" }}
                             width="24"
                             height="24"
                             viewBox="0 0 24 24"
                             fill="none"
                             xmlns="http://www.w3.org/2000/svg"
+                            className="tl-select-owner-details-label-relative"
                           >
                             <path
                               d="M1 16C1 17.1 1.9 18 3 18H11C12.1 18 13 17.1 13 16V4H1V16ZM14 1H10.5L9.5 0H4.5L3.5 1H0V3H14V1Z"
@@ -416,12 +452,25 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                         </span>
                       </div>
                     }
-                    style={{ width: "100px", display: "inline" }}
-                    onClick={(e) => dispatch({ type: "REMOVE_THIS_OWNER", payload: { index } })}
+                    onClick={(e) =>
+                      dispatch({
+                        type: "REMOVE_THIS_OWNER",
+                        payload: {
+                          index,
+                        },
+                      })
+                    }
+                    className="tl-select-owner-details-input"
                   />
                 )}
                 <TextInput
-                  style={typeOfOwner === "MULTIOWNER" ? { background: "#FAFAFA" } : {}}
+                  style={
+                    typeOfOwner === "MULTIOWNER"
+                      ? {
+                          background: "#FAFAFA",
+                        }
+                      : {}
+                  }
                   t={t}
                   type={"text"}
                   isMandatory={false}
@@ -440,7 +489,10 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                     },
                   }}
                 />
-                <CardLabel>{`${t("TL_NEW_OWNER_DETAILS_GENDER_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                <CardLabel>
+                  {`${t("TL_NEW_OWNER_DETAILS_GENDER_LABEL")}`}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
                 {!isGenderLoading ? (
                   <RadioButtons
                     t={t}
@@ -456,13 +508,23 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                 ) : (
                   <Loader />
                 )}
-                <CardLabel>{`${t("TL_MOBILE_NUMBER_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                <CardLabel>
+                  {`${t("TL_MOBILE_NUMBER_LABEL")}`}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
                 <div className="field-container">
-                  <span className="employee-card-input employee-card-input--front" style={{ marginTop: "-1px" }}>
-                    +91
-                  </span>
+                  <span className="employee-card-input employee-card-input--front tl-select-owner-details-link-mt-neg">+91</span>
                   <TextInput
-                    style={typeOfOwner === "MULTIOWNER" ? { background: "#FAFAFA",maxWidth:"500px" } : {maxWidth:"500px"}}
+                    style={
+                      typeOfOwner === "MULTIOWNER"
+                        ? {
+                            background: "#FAFAFA",
+                            maxWidth: "500px",
+                          }
+                        : {
+                            maxWidth: "500px",
+                          }
+                    }
                     type={"text"}
                     t={t}
                     isMandatory={false}
@@ -482,9 +544,18 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                     }}
                   />
                 </div>
-                <CardLabel>{`${t("TL_NEW_OWNER_DETAILS_GUARDIAN_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                <CardLabel>
+                  {`${t("TL_NEW_OWNER_DETAILS_GUARDIAN_LABEL")}`}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
                 <TextInput
-                  style={typeOfOwner === "MULTIOWNER" ? { background: "#FAFAFA" } : {}}
+                  style={
+                    typeOfOwner === "MULTIOWNER"
+                      ? {
+                          background: "#FAFAFA",
+                        }
+                      : {}
+                  }
                   t={t}
                   type={"text"}
                   isMandatory={false}
@@ -502,7 +573,10 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                     },
                   }}
                 />
-                <CardLabel>{`${t("TL_RELATIONSHIP_WITH_GUARDIAN_LABEL")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                <CardLabel>
+                  {`${t("TL_RELATIONSHIP_WITH_GUARDIAN_LABEL")}`}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
                 <RadioButtons
                   t={t}
                   options={relationshipMenu}
@@ -522,23 +596,28 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
                     isMandatory={false}
                     name="emailId"
                     value={field?.emailId}
-                    onChange={(e)=>handleEmailChange(index, e, "emailId")}
+                    onChange={(e) => handleEmailChange(index, e, "emailId")}
                     ValidationRequired={true}
                     //disable={isUpdateProperty || isEditProperty}
-                    
-
                   />
-                  {error && <span style={{color:"red"}}>{error}</span>}
-                  </div>
+                  {error && <span className="tl-select-owner-details-link-red">{error}</span>}
+                </div>
                 {typeOfOwner === "MULTIOWNER" && (
                   <CheckBox
                     label={t("TL_PRIMARY_OWNER_LABEL")}
-                    onChange={(e) => dispatch({ type: "SET_PRIMARY_OWNER", payload: { index } })}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_PRIMARY_OWNER",
+                        payload: {
+                          index,
+                        },
+                      })
+                    }
                     value={field.isprimaryowner}
                     checked={field.isprimaryowner}
-                    style={{ paddingTop: "10px" }}
                     name={`multiowner-checkbox-${index}`}
                     //disable={isUpdateProperty || isEditProperty}
+                    className="tl-select-owner-details-item"
                   />
                 )}
               </div>
@@ -548,8 +627,16 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
         {typeOfOwner === "MULTIOWNER" && (
           <div>
             {/* <hr color="#d6d5d4" className="break-line"></hr> */}
-            <div style={{ justifyContent: "center", display: "flex", paddingBottom: "15px", color: "#FF8C00" }}>
-              <button type="button" style={{ paddingTop: "10px" }} onClick={() => dispatch({ type: "ADD_NEW_OWNER" })}>
+            <div className="tl-select-owner-details-flex-3">
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch({
+                    type: "ADD_NEW_OWNER",
+                  })
+                }
+                className="tl-select-owner-details-item"
+              >
                 {t("TL_ADD_OWNER_LABEL")}
               </button>
             </div>
@@ -559,5 +646,4 @@ const TLSelectOwnerDetails = ({ t, config, onSelect, userType, formData }) => {
     </React.Fragment>
   );
 };
-
 export default TLSelectOwnerDetails;

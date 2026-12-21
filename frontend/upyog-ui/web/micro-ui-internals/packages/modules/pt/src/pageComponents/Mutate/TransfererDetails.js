@@ -1,5 +1,5 @@
 import React from "react";
-import { FormStep, StatusTable, Row, CardHeader, KeyNote, CardCaption } from "@egovernments/digit-ui-react-components";
+import { FormStep, StatusTable, Row, CardHeader, KeyNote, CardCaption } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import Timeline from "../../components/TLTimeline";
 // import { cardBodyStyle, stringReplaceAll } from "../utils";
@@ -8,24 +8,24 @@ const TransfererDetails = ({ userType, formData, config, onSelect }) => {
   const { t } = useTranslation();
   const propertyDetails = userType === "employee" ? formData.originalData : formData.searchResult.property;
   const ownershipType = propertyDetails?.ownershipCategory?.split?.(".");
-
   if (userType === "employee") {
     return (
       <React.Fragment>
         <StatusTable>
           {propertyDetails?.owners
+            .sort((item, item2) => {
+              return item?.additionalDetails?.ownerSequence - item2?.additionalDetails?.ownerSequence;
+            })
             ?.filter((e) => e.status === "ACTIVE")
             .map((owner, index, arr) => {
               return (
                 <React.Fragment>
                   {propertyDetails?.owners?.filter((e) => e.status === "ACTIVE").length > 1 ? (
-                    <CardCaption style={{ marginTop: "24px", marginBottom: "12px", display: "block" }}>
-                      {t("ES_OWNER") + "  " + (index + 1)}
-                    </CardCaption>
+                    <CardCaption className="pt-transferer-details-label-block">{t("ES_OWNER") + "  " + (index + 1)}</CardCaption>
                   ) : null}
                   {config.labels
                     ?.filter(
-                      (e) => e.ownershipType === "ALL" || ownershipType?.[0].includes(e.ownershipType) || e.ownershipType === ownershipType?.[0]
+                      (e) => e.ownershipType === "ALL" || ownershipType?.[0].includes(e.ownershipType) || e.ownershipType === ownershipType?.[0],
                     )
                     .map((label) => {
                       let noteValue = label?.keyPath
@@ -40,7 +40,6 @@ const TransfererDetails = ({ userType, formData, config, onSelect }) => {
       </React.Fragment>
     );
   }
-
   return (
     <React.Fragment>
       <Timeline currentStep={1} flow="PT_MUTATE" />
@@ -52,9 +51,7 @@ const TransfererDetails = ({ userType, formData, config, onSelect }) => {
             return (
               <React.Fragment key={index}>
                 {propertyDetails?.owners?.filter((e) => e.status === "ACTIVE").length > 1 ? (
-                  <CardCaption style={{ marginTop: "24px", marginBottom: "12px", display: "block" }}>
-                    {t("ES_OWNER") + "  " + (index + 1)}
-                  </CardCaption>
+                  <CardCaption className="pt-transferer-details-label-block">{t("ES_OWNER") + "  " + (index + 1)}</CardCaption>
                 ) : null}
                 {config.labels
                   ?.filter((e) => e.ownershipType === "ALL" || ownershipType?.[0].includes(e.ownershipType) || e.ownershipType === ownershipType?.[0])
@@ -76,5 +73,4 @@ const TransfererDetails = ({ userType, formData, config, onSelect }) => {
     </React.Fragment>
   );
 };
-
 export default TransfererDetails;

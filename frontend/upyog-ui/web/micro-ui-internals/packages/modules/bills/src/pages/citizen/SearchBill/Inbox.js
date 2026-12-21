@@ -1,4 +1,4 @@
-import { Header } from "@egovernments/digit-ui-react-components";
+import { Header } from "@djb25/digit-ui-react-components";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import CitizenMobileInbox from "../../../components/citizen/CitizenMobileInbox";
@@ -30,7 +30,14 @@ const Inbox = ({ parentRoute, initialStates, businessService, filterComponent, i
         sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC",
       };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = Digit.Hooks.useBillSearch({
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = Digit.Hooks.useBillSearch({
     tenantId,
     filters: { ...searchParams, businessService, ...paginationParams, sortParams },
     config: {

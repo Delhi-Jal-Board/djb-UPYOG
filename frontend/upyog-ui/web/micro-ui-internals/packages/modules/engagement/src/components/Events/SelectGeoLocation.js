@@ -1,12 +1,12 @@
 import React, { Fragment } from "react";
-import { CardLabel, LabelFieldPair, LocationSearch } from "@egovernments/digit-ui-react-components";
+import { CardLabel, LabelFieldPair, LocationSearch } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 
 const SelectGeolocation = ({ onSelect, config, formData }) => {
   const { t } = useTranslation();
   const onChange = (pincode, position) => {
-    onSelect(config?.key, position)
-  }
+    onSelect(config?.key, position);
+  };
   return (
     <Fragment>
       <LabelFieldPair>
@@ -16,7 +16,7 @@ const SelectGeolocation = ({ onSelect, config, formData }) => {
         </div>
       </LabelFieldPair>
     </Fragment>
-  )
-}
+  );
+};
 
-export default SelectGeolocation; 
+export default SelectGeolocation;

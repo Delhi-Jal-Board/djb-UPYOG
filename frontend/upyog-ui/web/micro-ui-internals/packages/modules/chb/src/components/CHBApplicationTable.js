@@ -1,13 +1,12 @@
 import React from "react";
-import { Table } from "@nudmcdgnpm/digit-ui-react-components";
-
+import { Table } from "@djb25/digit-ui-react-components";
 
 /**
  * CHBApplicationTable Component
- * 
+ *
  * This component is responsible for rendering a table to display CHB (Community Hall Booking) applications.
  * It provides features such as pagination, global search, and customizable columns for displaying application data.
- * 
+ *
  * Props:
  * - `t`: Translation function for internationalization.
  * - `data`: Array of application data to be displayed in the table.
@@ -21,15 +20,15 @@ import { Table } from "@nudmcdgnpm/digit-ui-react-components";
  * - `onNextPage`: Callback function triggered when the "Next" button is clicked in pagination.
  * - `onPrevPage`: Callback function triggered when the "Previous" button is clicked in pagination.
  * - `onPageSizeChange`: Callback function triggered when the page size is changed.
- * 
+ *
  * Features:
  * - Displays application data in a tabular format with customizable columns.
  * - Supports global search functionality for filtering data.
  * - Provides manual pagination controls, including next/previous page navigation and page size selection.
  * - Allows customization of table cell properties using the `getCellProps` function.
- * 
+ *
  * Returns:
- * - A `Table` component from the `@nudmcdgnpm/digit-ui-react-components` library with the provided data, columns, and pagination controls.
+ * - A `Table` component from the `@djb25/digit-ui-react-components` library with the provided data, columns, and pagination controls.
  */
 const CHBApplicationTable = ({
   t,
@@ -44,7 +43,6 @@ const CHBApplicationTable = ({
   onNextPage,
   onPrevPage,
   onPageSizeChange,
-
 }) => {
   return (
     <Table
@@ -62,9 +60,8 @@ const CHBApplicationTable = ({
       onNextPage={onNextPage}
       onPrevPage={onPrevPage}
       onPageSizeChange={onPageSizeChange}
-
     />
-  )
-}
+  );
+};
 
 export default CHBApplicationTable;

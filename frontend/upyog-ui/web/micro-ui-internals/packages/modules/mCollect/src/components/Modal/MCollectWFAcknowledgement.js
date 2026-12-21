@@ -1,4 +1,4 @@
-import { Banner, Card, CardText, LinkButton, ActionBar, SubmitBar } from "@egovernments/digit-ui-react-components";
+import { Banner, Card, CardText, LinkButton, ActionBar, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ const MCollectWFAcknowledgement = () => {
   const location = useLocation();
   const [params, setParams] = useState({});
   useEffect(() => {
- setParams(func.getQueryStringParams(location.search)); // result: '?query=abc'
+    setParams(func.getQueryStringParams(location.search)); // result: '?query=abc'
   }, [location]);
   const { t } = useTranslation();
   function proceedToPayment() {}
@@ -19,14 +19,8 @@ const MCollectWFAcknowledgement = () => {
       <Banner message={t("UC_BILL_GENERATED_SUCCESS_MESSAGE")} applicationNumber={params.billNumber} info={t("UC_BILL_NO_LABEL")} successful={true} />
       <CardText>{t("UC_BILL_GENERATION_MESSAGE_SUB")}</CardText>
 
-      <ActionBar
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          alignItems: "baseline",
-        }}
-      >
-        <Link to={`/upyog-ui/employee`} style={{ marginRight: "1rem" }}>
+      <ActionBar className="mc-mcollect-wfacknowledgement-flex-row">
+        <Link to={`/upyog-ui/employee`} className="mc-mcollect-wfacknowledgement-spacing">
           <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
         <SubmitBar label={t("UC_BUTTON_PAY")} onClick={proceedToPayment} />

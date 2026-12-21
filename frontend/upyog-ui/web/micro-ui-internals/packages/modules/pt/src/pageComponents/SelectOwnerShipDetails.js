@@ -1,14 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  FormStep,
-  RadioOrSelect,
-  RadioButtons,
-  LabelFieldPair,
-  Dropdown,
-  CardLabel,
-  CardLabelError,
-  Loader,
-} from "@egovernments/digit-ui-react-components";
+import { RadioOrSelect, RadioButtons, LabelFieldPair, Dropdown, CardLabel, CardLabelError, Loader, FormStep } from "@djb25/digit-ui-react-components";
 import { cardBodyStyle } from "../utils";
 import { useLocation } from "react-router-dom";
 import Timeline from "../components/TLTimeline";
@@ -28,16 +19,14 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
   let SubOwnerShipCategory = {};
   const { pathname: url } = useLocation();
   const editScreen = url.includes("/modify-application/");
-
   useEffect(() => {
     if (!isLoading && SubOwnerShipCategoryOb && OwnerShipCategoryOb) {
       const preFilledPropertyType = SubOwnerShipCategoryOb.filter(
-        (ownershipCategory) => ownershipCategory.code === (formData?.ownershipCategory?.value || formData?.ownershipCategory)
+        (ownershipCategory) => ownershipCategory.code === (formData?.ownershipCategory?.value || formData?.ownershipCategory),
       )[0];
       setOwnershipCategory(preFilledPropertyType);
     }
   }, [formData?.ownershipCategory, SubOwnerShipCategoryOb]);
-
   useEffect(() => {
     if (userType === "employee" && editScreen && !isLoading && !ownerShipCatLoading && OwnerShipCategoryOb) {
       const arr = getDropdwonForProperty(ownerShipdropDown);
@@ -46,7 +35,6 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
       setLoader(false);
     }
   }, [isLoading, ownerShipCatLoading, OwnerShipCategoryOb]);
-
   OwnerShipCategoryOb &&
     OwnerShipCategoryOb.length > 0 &&
     OwnerShipCategoryOb.map((category) => {
@@ -57,9 +45,7 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
     SubOwnerShipCategoryOb.map((category) => {
       SubOwnerShipCategory[category.code] = category;
     });
-
   getOwnerDetails();
-
   function formDropdown(category) {
     const { name, code } = category;
     return {
@@ -68,31 +54,26 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
       code: code,
     };
   }
-
   function getDropdwonForProperty(ownerShipdropDown) {
     if (userType === "employee") {
       const arr = ownerShipdropDown
         ?.filter((e) => e.code.split(".").length <= 2)
-        ?.splice(0, 4)
+        ?.splice(0, 10)
         ?.map((ownerShipDetails) => ({
           ...ownerShipDetails,
-          i18nKey: `PT_OWNERSHIP_${
-            ownerShipDetails.value.split(".")[1] ? ownerShipDetails.value.split(".")[1] : ownerShipDetails.value.split(".")[0]
-          }`,
+          i18nKey: `PT_OWNERSHIP_${ownerShipDetails.value.split(".")[1] ? ownerShipDetails.value.split(".")[1] : ownerShipDetails.value.split(".")[0]}`,
         }));
       return arr;
     }
-
     return (
       ownerShipdropDown &&
       ownerShipdropDown.length &&
-      ownerShipdropDown.splice(0, 4).map((ownerShipDetails) => ({
+      ownerShipdropDown.splice(0, 10).map((ownerShipDetails) => ({
         ...ownerShipDetails,
         i18nKey: `PT_OWNERSHIP_${ownerShipDetails.value.split(".")[1] ? ownerShipDetails.value.split(".")[1] : ownerShipDetails.value.split(".")[0]}`,
       }))
     );
   }
-
   function getOwnerDetails() {
     if (OwnerShipCategory && SubOwnerShipCategory) {
       Object.keys(OwnerShipCategory).forEach((category) => {
@@ -109,36 +90,47 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
       });
     }
   }
-
   function selectedValue(value) {
     setOwnershipCategory(value);
   }
-
   const onSkip = () => onSelect();
   function goNext() {
     let index = window.location.href.charAt(window.location.href.length - 1);
     sessionStorage.setItem("ownershipCategory", ownershipCategory?.value);
-    onSelect(config.key, ownershipCategory, "", index, null, { routeKey: ownershipCategory?.value });
+    onSelect(config.key, ownershipCategory, "", index, null, {
+      routeKey: ownershipCategory?.value,
+    });
   }
-
   useEffect(() => {
     if (userType === "employee") {
-      if (!ownershipCategory) setError(config.key, { type: "required", message: t(`CORE_COMMON_REQUIRED_ERRMSG`) });
+      if (!ownershipCategory)
+        setError(config.key, {
+          type: "required",
+          message: t(`CORE_COMMON_REQUIRED_ERRMSG`),
+        });
       else clearErrors(config.key);
       goNext();
     }
   }, [ownershipCategory]);
-
   if (userType === "employee" && editScreen && loader) {
     return <Loader />;
   }
-
   if (userType === "employee") {
     return (
       <React.Fragment>
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller" style={editScreen ? { color: "#B1B4B6" } : {}}>
-            {t("PT_PROVIDE_OWNERSHIP_DETAILS") + " *"}
+          <CardLabel
+            className="card-label-smaller"
+            style={
+              editScreen
+                ? {
+                    color: "#B1B4B6",
+                  }
+                : {}
+            }
+          >
+            {t("PT_PROVIDE_OWNERSHIP_DETAILS")}
+            <span className="check-page-link-button"> *</span>
           </CardLabel>
           <Dropdown
             className="form-field"
@@ -151,18 +143,19 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
             t={t}
           />
         </LabelFieldPair>
-        {formState.touched?.[config.key] ? (
-          <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
-            {formState.errors[config.key]?.message}
-          </CardLabelError>
+        {formState.touchedFields?.[config.key] ? (
+          <CardLabelError className="pt-select-owner-ship-details-dropdown-text-sm-mt-neg">{formState.errors[config.key]?.message}</CardLabelError>
         ) : null}
       </React.Fragment>
     );
   }
-
   return (
     <React.Fragment>
-      {window.location.href.includes("/citizen/pt/property/property-mutation") ? <Timeline currentStep={1} flow="PT_MUTATE" /> : <Timeline currentStep={2} />}
+      {window.location.href.includes("/citizen/pt/property/property-mutation") ? (
+        <Timeline currentStep={1} flow="PT_MUTATE" />
+      ) : (
+        <Timeline currentStep={2} />
+      )}
       <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!ownershipCategory}>
         <div>
           <RadioButtons
@@ -181,5 +174,4 @@ const SelectOwnerShipDetails = ({ t, config, onSelect, userType, formData, onBlu
     </React.Fragment>
   );
 };
-
 export default SelectOwnerShipDetails;

@@ -1,4 +1,4 @@
-import { Card, KeyNote, SubmitBar } from "@nudmcdgnpm/digit-ui-react-components";
+import { Card, KeyNote, SubmitBar } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -18,19 +18,19 @@ import { Link } from "react-router-dom";
  */
 const PGRApplication = ({ application, tenantId, buttonLabel }) => {
   const { t } = useTranslation();
-    
+
   return (
     <Card>
-      <KeyNote 
-        keyValue={t("PGR_AI_REQUEST_ID")} 
-        note={application?.service?.serviceRequestId}  // Changed from application?.requestId
+      <KeyNote
+        keyValue={t("PGR_AI_REQUEST_ID")}
+        note={application?.service?.serviceRequestId} // Changed from application?.requestId
       />
-      
-      <KeyNote 
-        keyValue={t("PGR_AI_STATUS")} 
-        note={application?.service?.applicationStatus}  // Changed from application?.requestStatus
+
+      <KeyNote
+        keyValue={t("PGR_AI_STATUS")}
+        note={application?.service?.applicationStatus} // Changed from application?.requestStatus
       />
-      
+
       <Link to={`/upyog-ui/citizen/pgrai/application/${application?.service?.serviceRequestId}/${application?.service?.tenantId}`}>
         <SubmitBar label={buttonLabel} />
       </Link>

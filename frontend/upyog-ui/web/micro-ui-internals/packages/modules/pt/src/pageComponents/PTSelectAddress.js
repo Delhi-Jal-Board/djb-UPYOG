@@ -1,4 +1,4 @@
-import { CardLabel, CardLabelError, Dropdown, FormStep, LabelFieldPair, RadioOrSelect } from "@egovernments/digit-ui-react-components";
+import { CardLabel, CardLabelError, Dropdown, FormStep, LabelFieldPair, RadioOrSelect } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,8 +19,8 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
     userType === "employee"
       ? allCities.filter((city) => city.code === tenantId)
       : pincode
-      ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
-      : allCities;
+        ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
+        : allCities;
 
   const [selectedCity, setSelectedCity] = useState(() => {
     return formData?.address?.city || null;
@@ -32,7 +32,7 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
 
   const [localities, setLocalities] = useState();
@@ -73,7 +73,7 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
       if (filteredLocalityList.length === 1) {
         setSelectedLocality(filteredLocalityList[0]);
         if (userType === "employee") {
-          onSelect(config.key, { ...formData[config.key], locality: filteredLocalityList[0] });
+          onSelect(config.key, { ...formData?.[config.key], locality: filteredLocalityList[0] });
         }
       }
     }
@@ -91,7 +91,7 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
     }
     setSelectedLocality(locality);
     if (userType === "employee") {
-      onSelect(config.key, { ...formData[config.key], locality: locality });
+      onSelect(config.key, { ...formData?.[config.key], locality: locality });
     }
   }
 
@@ -101,15 +101,15 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
 
   const { control, formState: localFormState, watch, setError: setLocalError, clearErrors: clearLocalErrors, setValue } = useForm();
   const formValue = watch();
-  const { errors } = localFormState;
+  const { errors, touchedFields } = localFormState;
   const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
 
   useEffect(() => {
     if (userType === "employee") {
       let keys = Object.keys(formValue);
       const part = {};
-      keys.forEach((key) => (part[key] = formData[config.key]?.[key]));
-      if (!_.isEqual(formValue, part)) onSelect(config.key, { ...formData[config.key], ...formValue });
+      keys.forEach((key) => (part[key] = formData?.[config.key]?.[key]));
+      if (!_.isEqual(formValue, part)) onSelect(config.key, { ...formData?.[config.key], ...formValue });
       for (let key in formValue) {
         if (!formValue[key] && !localFormState?.errors[key]) {
           setLocalError(key, { type: `${key.toUpperCase()}_REQUIRED`, message: t(`CORE_COMMON_REQUIRED_ERRMSG`) });
@@ -122,7 +122,7 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
 
   useEffect(() => {
     if (userType === "employee") {
-      const errorsPresent = !!Object.keys(localFormState.errors).lengtha;
+      const errorsPresent = !!Object.keys(localFormState.errors).length;
       if (errorsPresent && !formState.errors?.[config.key]) setError(config.key, { type: "required" });
       else if (!errorsPresent && formState.errors?.[config.key]) clearErrors(config.key);
     }
@@ -132,39 +132,45 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
     return (
       <div>
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller">{t("MYCITY_CODE_LABEL") + " *"}</CardLabel>
+          <CardLabel className="card-label-smaller">
+            {t("MYCITY_CODE_LABEL")}
+            <span className="check-page-link-button"> *</span>
+          </CardLabel>
           <Controller
             name={"city"}
             defaultValue={cities?.length === 1 ? cities[0] : selectedCity}
             control={control}
-            render={(props) => (
+            render={({ field }) => (
               <Dropdown
                 className="form-field"
-                selected={props.value}
+                selected={field.value}
                 disable={isEditProperty ? isEditProperty : cities?.length === 1}
                 option={cities}
-                select={props.onChange}
+                select={field.onChange}
                 optionKey="code"
-                onBlur={props.onBlur}
+                onBlur={field.onBlur}
                 t={t}
               />
             )}
           />
         </LabelFieldPair>
-        <CardLabelError style={errorStyle}>{localFormState.touched.city ? errors?.city?.message : ""}</CardLabelError>
+        <CardLabelError style={errorStyle}>{touchedFields?.city ? errors?.city?.message : ""}</CardLabelError>
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller">{t("PT_LOCALITY_LABEL") + " *"}</CardLabel>
+          <CardLabel className="card-label-smaller">
+            {t("PT_LOCALITY_LABEL")}
+            <span className="check-page-link-button"> *</span>
+          </CardLabel>
           <Controller
             name="locality"
             defaultValue={null}
             control={control}
-            render={(props) => (
+            render={({ field }) => (
               <Dropdown
                 className="form-field"
-                selected={props.value}
+                selected={field.value}
                 option={localities}
-                select={props.onChange}
-                onBlur={props.onBlur}
+                select={field.onChange}
+                onBlur={field.onBlur}
                 optionKey="i18nkey"
                 t={t}
                 disable={isEditProperty ? isEditProperty : false}
@@ -172,7 +178,7 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
             )}
           />
         </LabelFieldPair>
-        <CardLabelError style={errorStyle}>{localFormState.touched.locality ? errors?.locality?.message : ""}</CardLabelError>
+        <CardLabelError style={errorStyle}>{touchedFields?.locality ? errors?.locality?.message : ""}</CardLabelError>
       </div>
     );
   }
@@ -187,9 +193,13 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
       ) : null}
       <FormStep config={config} onSelect={onSubmit} t={t} isDisabled={selectedLocality ? false : true}>
         <div>
-          <CardLabel>{`${t("MYCITY_CODE_LABEL")} `}</CardLabel>
+          <CardLabel>
+            {`${t("MYCITY_CODE_LABEL")}`}
+            <span className="check-page-link-button"> *</span>
+          </CardLabel>
           <span className={"form-pt-dropdown-only"}>
             <RadioOrSelect
+              name="pt-address-city"
               options={cities.sort((a, b) => a.name.localeCompare(b.name))}
               selectedOption={selectedCity}
               optionKey="i18nKey"
@@ -201,10 +211,16 @@ const PTSelectAddress = ({ t, config, onSelect, userType, formData, setError, cl
               disabled={isEditProperty}
             />
           </span>
-          {selectedCity && localities && <CardLabel>{`${t("PT_LOCALITY_LABEL")} `}</CardLabel>}
+          {selectedCity && localities && (
+            <CardLabel>
+              {`${t("PT_LOCALITY_LABEL")}`}
+              <span className="check-page-link-button"> *</span>
+            </CardLabel>
+          )}
           {selectedCity && localities && (
             <span className={"form-pt-dropdown-only"}>
               <RadioOrSelect
+                name="pt-address-locality"
                 dropdownStyle={{ paddingBottom: "20px" }}
                 isMandatory={config.isMandatory}
                 options={localities.sort((a, b) => a.name.localeCompare(b.name))}

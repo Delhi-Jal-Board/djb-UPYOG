@@ -1,7 +1,7 @@
 import React, { Fragment, useState, useEffect, useRef } from "react";
-import { useParams, useHistory, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import TimePicker from "react-time-picker";
-import { Dropdown, Header, MultiUploadWrapper, TextArea } from "@egovernments/digit-ui-react-components";
+import { Dropdown, Header, MultiUploadWrapper, RadioButtons, TextArea } from "@djb25/digit-ui-react-components";
 import {
   Card,
   CardLabel,
@@ -16,9 +16,11 @@ import {
   Row,
   LabelFieldPair,
   Menu,
-} from "@egovernments/digit-ui-react-components";
+  CollapsibleCardPage,
+  VerticalTimeline,
+} from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import CustomTimePicker from "../../components/CustomTimePicker";
 import ActionModal from "./ApplicationDetails/Modal/index";
 
@@ -38,15 +40,57 @@ const FstpOperatorDetails = () => {
   const stateId = Digit.ULBService.getStateId();
   let isMobile = window.Digit.Utils.browser.isMobile();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const tenantId = Digit.ULBService.getCurrentTenantId();
+  const allCities = Digit.Hooks.fsm.useTenants();
   const state = Digit.ULBService.getStateId();
   let { id: applicationNos } = useParams();
+  const isNew = history.location.pathname.includes("new") ? true : false;
+  const { data: urcConfig } = Digit.Hooks.fsm.useMDMS(tenantId, "FSM", "UrcConfig");
+  const isUrcEnable = urcConfig && urcConfig.length > 0 && urcConfig[0].URCEnable;
+  const [selectedCity, setSelectedCity] = useState(() => allCities.filter((city) => city?.code === tenantId)[0] || null);
+  let inputs = [
+    {
+      active: true,
+      code: "WITHIN_ULB_LIMITS",
+      i18nKey: "WITHIN_ULB_LIMITS",
+      name: "Witnin ULB Limits",
+    },
+    {
+      active: true,
+      code: "FROM_GRAM_PANCHAYAT",
+      i18nKey: "FROM_GRAM_PANCHAYAT",
+      name: "From Gram Panchayat",
+    },
+    {
+      active: true,
+      code: "FROM_OTHER_ULB",
+      i18nKey: "FROM_OTHER_ULB",
+      name: "From Other/Outside ULBs",
+    },
+  ];
+  const { data: fetchedLocalities } = Digit.Hooks.useBoundaryLocalities(
+    selectedCity?.code,
+    "revenue",
+    {
+      enabled: !!selectedCity,
+    },
+    t,
+  );
+  var { data: fetchedGramPanchayats } = Digit.Hooks.useBoundaryLocalities(
+    selectedCity?.code,
+    "gramPanchayats",
+    {
+      enabled: !!selectedCity,
+    },
+    t,
+  );
   const [filters, setFilters] = useState(applicationNos != undefined ? { applicationNos } : { applicationNos: "null" });
   const [isVehicleSearchCompleted, setIsVehicleSearchCompleted] = useState(false);
   const [searchParams, setSearchParams] = useState({});
   const [showToast, setShowToast] = useState(null);
+  const [vehicleCapacity, setVehicleCapacity] = useState(null);
   const [wasteCollected, setWasteCollected] = useState(null);
   const [errors, setErrors] = useState({});
   const [tripStartTime, setTripStartTime] = useState(null);
@@ -75,9 +119,21 @@ const FstpOperatorDetails = () => {
   const [newDsoName, setNewDsoName] = useState(null);
   const [comments, setComments] = useState();
   const location = useLocation();
+  const [selectLocation, setSelectLocation] = useState(isNew ? inputs[0] : null);
+  const [gramPanchayats, setGramPanchayats] = useState();
+  const [selectedGp, setSelectedGp] = useState();
+  const [villages, setVillages] = useState([]);
+  const [selectedVillage, setSelectedVillage] = useState();
+  const [newGramPanchayat, setNewGramPanchayat] = useState(null);
+  const [newVillage, setNewVillage] = useState();
+  const [selectedLocality, setSelectedLocality] = useState();
+  const [localities, setLocalities] = useState();
 
   const onChangeVehicleNumber = (value) => {
     setNewVehicleNumber(value);
+  };
+  const onChangeVehicleCapacity = (value) => {
+    setVehicleCapacity(value);
   };
 
   const onChangeDsoName = (value) => {
@@ -90,15 +146,23 @@ const FstpOperatorDetails = () => {
 
   const { isLoading: totalload, isSuccess: totalsuccess, data: totalvehicle } = Digit.Hooks.fsm.useVehicleSearch({ tenantId, totalconfig });
   const { isLoading, isSuccess, data: vehicle } = Digit.Hooks.fsm.useVehicleSearch({ tenantId, filters, config });
-  const { isLoading: isSearchLoading, isIdle, data: { data: { table: tripDetails } = {} } = {} } = Digit.Hooks.fsm.useSearchAll(
-    tenantId,
-    searchParams,
-    null,
-    {
-      enabled: !!isVehicleSearchCompleted,
+  const {
+    isLoading: isSearchLoading,
+    isIdle,
+    data: { data: { table: tripDetails } = {} } = {},
+  } = Digit.Hooks.fsm.useSearchAll(tenantId, searchParams, null, {
+    enabled: !!isVehicleSearchCompleted,
+  });
+  useEffect(() => {
+    if (fetchedLocalities && fetchedLocalities.length > 0) {
+      setLocalities(fetchedLocalities);
     }
-  );
-
+  }, [fetchedLocalities]);
+  useEffect(() => {
+    if (fetchedGramPanchayats && fetchedGramPanchayats.length > 0) {
+      setGramPanchayats(fetchedGramPanchayats);
+    }
+  }, [fetchedGramPanchayats]);
   useEffect(() => {
     filterVehicle?.length == 0 ? setCurrentTrip(1) : setCurrentTrip(tripNo - filterVehicle?.length + 1);
   }, [tripNo, filterVehicle, totalvehicle, totalsuccess, isSuccess]);
@@ -115,7 +179,15 @@ const FstpOperatorDetails = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      setWasteCollected(vehicle?.vehicle?.tankCapacity);
+      setWasteCollected();
+      const applicationNos = vehicle?.tripDetails?.map((tripData) => tripData.referenceNo).join(",");
+      setSearchParams(applicationNos ? { applicationNos } : { applicationNos: "null" });
+      setIsVehicleSearchCompleted(true);
+    }
+  }, [isSuccess]);
+  useEffect(() => {
+    if (isSuccess) {
+      setVehicleCapacity(vehicle?.vehicle?.tankCapacity);
       const applicationNos = vehicle?.tripDetails?.map((tripData) => tripData.referenceNo).join(",");
       setSearchParams(applicationNos ? { applicationNos } : { applicationNos: "null" });
       setIsVehicleSearchCompleted(true);
@@ -139,7 +211,6 @@ const FstpOperatorDetails = () => {
         history.location.pathname.includes("new") ? handleCreate() : handleSubmit();
       default:
         setSelectedAction();
-        console.debug("default case");
         break;
     }
   }, [selectedAction]);
@@ -147,7 +218,7 @@ const FstpOperatorDetails = () => {
   useEffect(() => {
     if (totalsuccess) {
       const temp = totalvehicle?.vehicleTrip?.filter(
-        (c, i, r) => c?.tripDetails[0]?.referenceNo === appId && c?.applicationStatus === "WAITING_FOR_DISPOSAL"
+        (c, i, r) => c?.tripDetails[0]?.referenceNo === appId && c?.applicationStatus === "WAITING_FOR_DISPOSAL",
       );
       setFilterVehicle(temp);
     }
@@ -190,7 +261,7 @@ const FstpOperatorDetails = () => {
     vehicle.fstpExitTime = timeStamp;
     vehicle.volumeCarried = wasteCollected;
     vehicle.tripDetails[0].additionalDetails = tripDetail;
-    vehicle.additionalDetails = { fileStoreId: uploadedFile, comments: comments };
+    vehicle.additionalDetails = { fileStoreId: uploadedFile, comments: comments, vehicleCapacity: vehicleCapacity };
 
     const details = {
       vehicleTrip: [vehicle],
@@ -206,7 +277,9 @@ const FstpOperatorDetails = () => {
   };
 
   const handleCreate = () => {
-    const re = new RegExp("^[A-Z]{2}\\s{1}[0-9]{2}\\s{0,1}[A-Z]{1,2}\\s{1}[0-9]{4}$");
+    const re = new RegExp("[A-Z]{2}\\s{0,1}[0-9]{2}\\s{0,1}[A-Z]{0,2}\\s{0,1}[0-9]{4}");
+    const dsoName = new RegExp(/^[A-Za-z0-9 ]*$/);
+    const locality = new RegExp(/^[A-Za-z0-9 ]*$/);
     if (!re.test(newVehicleNumber)) {
       setShowToast({ key: "error", action: `ES_FSM_VEHICLE_FORMAT_TIP` });
       setTimeout(() => {
@@ -214,15 +287,30 @@ const FstpOperatorDetails = () => {
       }, 5000);
       return;
     }
-    if (newDsoName === null || newDsoName?.trim()?.length === 0) {
+    if (newDsoName === null || newDsoName?.trim()?.length === 0 || !dsoName.test(newDsoName)) {
       setShowToast({ key: "error", action: `ES_FSTP_INVALID_DSO_NAME` });
       setTimeout(() => {
         closeToast();
       }, 2000);
       return;
     }
-    if (newLocality === null || newLocality?.trim()?.length === 0) {
+    if (
+      selectLocation?.code !== "FROM_GRAM_PANCHAYAT" &&
+      (selectedLocality === undefined || selectedLocality?.name === "Other") &&
+      (newLocality === null || newLocality?.trim()?.length === 0 || !locality.test(newLocality))
+    ) {
       setShowToast({ key: "error", action: `ES_FSTP_INVALID_LOCALITY` });
+      setTimeout(() => {
+        closeToast();
+      }, 2000);
+      return;
+    }
+    if (
+      selectLocation?.code === "FROM_GRAM_PANCHAYAT" &&
+      (selectedGp === undefined || selectedGp?.name === "Other") &&
+      (newGramPanchayat === null || newGramPanchayat?.trim()?.length === 0)
+    ) {
+      setShowToast({ key: "error", action: `ES_FSTP_SELECT_GRAMPANCHAYAT` });
       setTimeout(() => {
         closeToast();
       }, 2000);
@@ -270,8 +358,16 @@ const FstpOperatorDetails = () => {
       vehicleNumber: newVehicleNumber || applicationNos,
       dsoName: newDsoName,
       locality: newLocality,
+      vehiclecapacity: vehicleCapacity,
       fileStoreId: uploadedFile,
       comments: comments,
+      gramPanchayat: selectedGp,
+      village: selectedVillage,
+      newGramPanchayat: newGramPanchayat,
+      newVillage: newVillage,
+      boundaryType: selectLocation?.code === "FROM_GRAM_PANCHAYAT" ? "GP" : "Locality",
+      propertyLocation: selectLocation?.code,
+      newLocality: newLocality,
     };
     temp.businessService = "FSM_VEHICLE_TRIP";
     temp.tripDetails = [
@@ -318,11 +414,11 @@ const FstpOperatorDetails = () => {
       setShowModal(false);
     }
     /* Show Toast on success */
-    queryClient.invalidateQueries("FSM_VEHICLE_DATA");
+    queryClient.invalidateQueries({ queryKey: ["FSM_VEHICLE_DATA"] });
     setShowToast({ key: "success", action: `ES_FSM_DISPOSE_UPDATE_SUCCESS` });
     setTimeout(() => {
       closeToast();
-      history.push(`/upyog-ui/employee/fsm/fstp-operations`);
+      navigate(`/digit-ui/employee`);
     }, 5000);
   };
 
@@ -332,7 +428,7 @@ const FstpOperatorDetails = () => {
       setSelectedAction(null);
     }
     /* Show Toast on error */
-    queryClient.invalidateQueries("FSM_VEHICLE_DATA");
+    queryClient.invalidateQueries({ queryKey: ["FSM_VEHICLE_DATA"] });
     setShowToast({ key: "error", action: `ES_FSM_DISPOSE_UPDATE_FAILURE` });
     setTimeout(() => {
       closeToast();
@@ -369,16 +465,6 @@ const FstpOperatorDetails = () => {
         />
       ),
     },
-    {
-      title: `${t("ES_INBOX_LOCALITY")} *`,
-      value: (tripDetails && tripDetails[0]?.address?.locality?.name) || (
-        <TextInput
-          //style={{ width: "40%" }}
-          onChange={(e) => onChangeLocality(e.target.value)}
-          value={newLocality}
-        />
-      ),
-    },
   ];
 
   const handleTimeChange = (value, cb) => {
@@ -411,203 +497,316 @@ const FstpOperatorDetails = () => {
     selectfile(newArr[newArr.length - 1]);
   };
 
+  function selectedValue(value) {
+    setSelectLocation(value);
+  }
+
+  function selectGramPanchayat(value) {
+    setSelectedGp(value);
+    if (value.name !== "Other") {
+      const filteredVillages = gramPanchayats.filter((items) => items.code === value.code)[0]?.children;
+      var localitiesWithLocalizationKeys = filteredVillages.map((obj) => ({
+        ...obj,
+        i18nkey: tenantId.replace(".", "_").toUpperCase() + "_" + obj.code,
+      }));
+      if (localitiesWithLocalizationKeys.length > 0) {
+        localitiesWithLocalizationKeys.push({
+          code: "OTHER",
+          name: "Other",
+          i18nkey: tenantId.replace(".", "_").toUpperCase() + "_OTHER",
+        });
+        setVillages(localitiesWithLocalizationKeys);
+      }
+    }
+  }
+
+  function selectVillage(value) {
+    setSelectedVillage(value);
+  }
+
+  const onChangeGramPanchayat = (value) => {
+    setNewGramPanchayat(value);
+  };
+
+  const onChangeVillage = (value) => {
+    setNewVillage(value);
+  };
+  function selectLocality(locality) {
+    setSelectedLocality(locality);
+  }
+
+  const renderFormField = (label, content, { isMandatory = false, error = null, fullWidth = false, fieldRef = null } = {}) => (
+    <div ref={fieldRef} style={{ gridColumn: fullWidth && !isMobile ? "span 2" : "span 1" }}>
+      <LabelFieldPair>
+        <CardLabel>
+          {label}
+          {isMandatory ? <span className="check-page-link-button"> * </span> : null}
+        </CardLabel>
+        <div className="field">{content}</div>
+      </LabelFieldPair>
+      {error ? <CardLabelError>{t(error)}</CardLabelError> : null}
+    </div>
+  );
+
   return (
-    <div>
-      <Header styles={{ marginLeft: "16px" }}>{t("ES_INBOX_VEHICLE_LOG")}</Header>
-      <Card>
-        <StatusTable>
-          {vehicleData?.map((row, index) => (
-            <Row
-              rowContainerStyle={
-                isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-              }
-              textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-              key={row.title}
-              label={row.title}
-              text={row.value || "N/A"}
-              last={false}
-              labelStyle={{ fontWeight: "normal" }}
-            />
-          ))}
-          <div ref={tripStartTimeRef}>
-            <CardLabelError>{t(errors.tripStartTime)}</CardLabelError>
-          </div>
-          <form>
-            <Row
-              key={t("ES_VEHICLE_IN_TIME")}
-              label={`${t("ES_VEHICLE_IN_TIME")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-              text={
-                <div>
-                  <CustomTimePicker name="tripStartTime" onChange={(val) => handleTimeChange(val, setTripStartTime)} value={tripStartTime} />
+    <React.Fragment>
+      <VerticalTimeline
+        config={[
+          {
+            route: "fstp-details",
+            timeLine: [{ actions: t("ES_INBOX_VEHICLE_LOG"), currentStep: 1 }],
+          },
+        ]}
+        currentActiveIndex={0}
+        showFinalStep={false}
+      />
+      <div style={{ flex: "1", overflowY: "auto" }}>
+        <CollapsibleCardPage title={t("ES_INBOX_VEHICLE_LOG")} defaultOpen={true}>
+          <div className="formcomposer-section-grid">
+            {vehicleData?.map((row) => {
+              const isStringVal = typeof row.value === "string" || !row.value;
+              return (
+                <div key={row.title}>
+                  {renderFormField(
+                    row.title.replace(/\s*\*\s*$/, ""),
+                    isStringVal ? <TextInput value={row.value || "N/A"} disable={true} /> : row.value,
+                    { isMandatory: row.title.includes("*") },
+                  )}
                 </div>
-              }
-            />
-            <div ref={wasteRecievedRef}>
-              <CardLabelError>{t(errors.wasteRecieved)}</CardLabelError>
-            </div>
-            <Row
-              key={t("ES_VEHICLE_SEPTAGE_DUMPED")}
-              label={`${t("ES_VEHICLE_SEPTAGE_DUMPED")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              text={
-                <div>
-                  <TextInput type="number" name="wasteRecieved" value={wasteCollected} onChange={handleChange} />
-                </div>
-              }
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-            />
-            <div ref={tripTimeRef}>
-              <CardLabelError>{t(errors.tripTime)}</CardLabelError>
-            </div>
-            <Row
-              key={t("ES_VEHICLE_OUT_TIME")}
-              label={`${t("ES_VEHICLE_OUT_TIME")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-              text={
-                <div>
-                  <CustomTimePicker name="tripTime" onChange={(val) => handleTimeChange(val, setTripTime)} value={tripTime} />
-                </div>
-              }
-            />
-            {/* {!isSearchLoading && !isIdle && tripDetails && currentTrip ?
-              <Row
-                key={t("ES_VEHICLE_TRIP_NO")}
-                label={`${t("ES_VEHICLE_TRIP_NO")} * `}
-                rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-                textStyle={isMobile ? { width: "100%" } : {}}
-                labelStyle={{ fontWeight: "normal" }}
-                text={
-                  <div>
+              );
+            })}
+
+            {isNew &&
+              isUrcEnable &&
+              renderFormField(
+                t("CS_PROPERTY_LOCATION"),
+                <RadioButtons
+                  selectedOption={selectLocation}
+                  onSelect={selectedValue}
+                  style={{ marginBottom: 0 }}
+                  innerStyles={{ marginLeft: "10px" }}
+                  options={inputs}
+                  optionsKey="i18nKey"
+                />,
+                { isMandatory: true },
+              )}
+
+            {(selectLocation?.code === "FROM_GRAM_PANCHAYAT" ||
+              (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "Village") ||
+              (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "GP")) && (
+              <Fragment>
+                {renderFormField(
+                  t("CS_GRAM_PANCHAYAT"),
+                  tripDetails && tripDetails.length > 0 ? (
+                    <TextInput value={tripDetails[0]?.address?.additionalDetails?.gramPanchayat?.name || "N/A"} disable={true} />
+                  ) : (
                     <Dropdown
-                      disable
-                      selected={{ "name": `${currentTrip} of ${tripDetails[0]?.noOfTrips ? tripDetails[0]?.noOfTrips : 1}` }}
+                      className="form-field"
+                      isMandatory
+                      selected={selectedGp}
+                      option={gramPanchayats}
+                      select={selectGramPanchayat}
+                      optionKey="i18nkey"
+                      style={{ width: "100%" }}
                       t={t}
-                      optionKey="name"
-                      style={{ width: '100%' }} />
-                  </div>
-                }
-              >
-              </Row> : null} */}
-            <div className={!isMobile && "row"} style={isMobile ? {} : { diplay: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <CardLabel style={{ fontWeight: "normal" }}> {t("ES_FSM_ADDITIONAL_DETAILS")} </CardLabel>
+                    />
+                  ),
+                  { isMandatory: true },
+                )}
+
+                {selectedGp?.name === "Other" && (
+                  <Fragment>
+                    {renderFormField(
+                      t("ES_INBOX_PLEASE_SPECIFY_GRAM_PANCHAYAT"),
+                      tripDetails && tripDetails.length > 0 ? (
+                        <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                      ) : (
+                        <TextInput onChange={(e) => onChangeGramPanchayat(e.target.value)} value={newGramPanchayat} />
+                      ),
+                      { isMandatory: true },
+                    )}
+                    {renderFormField(
+                      t("ES_INBOX_PLEASE_SPECIFY_VILLAGE"),
+                      tripDetails && tripDetails.length > 0 ? (
+                        <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                      ) : (
+                        <TextInput onChange={(e) => onChangeVillage(e.target.value)} value={newVillage} />
+                      ),
+                    )}
+                  </Fragment>
+                )}
+
+                {selectedGp?.name !== "Other" &&
+                  renderFormField(
+                    t("CS_VILLAGE_NAME"),
+                    tripDetails && tripDetails.length > 0 ? (
+                      <TextInput value={tripDetails[0]?.address?.additionalDetails?.village?.name || "N/A"} disable={true} />
+                    ) : villages.length > 0 ? (
+                      <Dropdown
+                        className="form-field"
+                        isMandatory
+                        selected={selectedVillage}
+                        option={villages}
+                        select={selectVillage}
+                        optionKey="i18nkey"
+                        style={{ width: "100%" }}
+                        t={t}
+                      />
+                    ) : (
+                      <TextInput onChange={(e) => onChangeVillage(e.target.value)} value={newVillage} />
+                    ),
+                  )}
+
+                {selectedVillage?.code === "OTHER" &&
+                  renderFormField(
+                    t("ES_INBOX_PLEASE_SPECIFY_VILLAGE"),
+                    tripDetails && tripDetails.length > 0 ? (
+                      <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                    ) : (
+                      <TextInput onChange={(e) => onChangeVillage(e.target.value)} value={newVillage} />
+                    ),
+                    { isMandatory: true },
+                  )}
+              </Fragment>
+            )}
+
+            {(selectLocation?.code === "WITHIN_ULB_LIMITS" ||
+              (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "Locality")) && (
+              <Fragment>
+                {renderFormField(
+                  t("ES_INBOX_LOCALITY"),
+                  tripDetails && tripDetails.length > 0 ? (
+                    <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                  ) : (
+                    <Dropdown
+                      className="form-field"
+                      isMandatory
+                      selected={selectedLocality}
+                      option={localities?.sort((a, b) => a.name.localeCompare(b.name))}
+                      select={selectLocality}
+                      optionKey="i18nkey"
+                      style={{ width: "100%" }}
+                      t={t}
+                    />
+                  ),
+                  { isMandatory: true },
+                )}
+                {selectedLocality?.name === "Other" &&
+                  renderFormField(
+                    t("ES_INBOX_PLEASE_SPECIFY_LOCALITY"),
+                    tripDetails && tripDetails.length > 0 ? (
+                      <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                    ) : (
+                      <TextInput onChange={(e) => onChangeLocality(e.target.value)} value={newLocality} />
+                    ),
+                    { isMandatory: true },
+                  )}
+              </Fragment>
+            )}
+
+            {selectLocation?.code === "FROM_OTHER_ULB" &&
+              renderFormField(
+                t("ES_INBOX_LOCALITY"),
+                tripDetails && tripDetails.length > 0 ? (
+                  <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                ) : (
+                  <TextInput onChange={(e) => onChangeLocality(e.target.value)} value={newLocality} />
+                ),
+                { isMandatory: true },
+              )}
+
+            {renderFormField(
+              t("ES_VEHICLE_IN_TIME"),
+              <CustomTimePicker name="tripStartTime" onChange={(val) => handleTimeChange(val, setTripStartTime)} value={tripStartTime} />,
+              { isMandatory: true, error: errors.tripStartTime, fieldRef: tripStartTimeRef },
+            )}
+
+            {renderFormField(
+              t("ES_VEHICLE_CAPACITY"),
+              <TextInput
+                type="number"
+                name="vehicleCapacity"
+                value={vehicleCapacity}
+                onChange={(e) => onChangeVehicleCapacity(e.target.value)}
+                disable={true}
+              />,
+              { isMandatory: true },
+            )}
+
+            {renderFormField(
+              t("ES_VEHICLE_SEPTAGE_DUMPED"),
+              <TextInput type="number" name="wasteRecieved" value={wasteCollected} onChange={handleChange} />,
+              { isMandatory: true, error: errors.wasteRecieved, fieldRef: wasteRecievedRef },
+            )}
+
+            {renderFormField(
+              t("ES_VEHICLE_OUT_TIME"),
+              <CustomTimePicker name="tripTime" onChange={(val) => handleTimeChange(val, setTripTime)} value={tripTime} />,
+              { isMandatory: true, error: errors.tripTime, fieldRef: tripTimeRef },
+            )}
+
+            {renderFormField(
+              t("ES_FSM_ADDITIONAL_DETAILS"),
               <TextArea
                 className="form-field"
                 onChange={(e) => {
                   if (e.target.value.length > 1024) {
-                    null;
+                    return null;
                   } else {
                     setComments(e.target.value);
                   }
                 }}
-                style={isMobile ? { width: "100%" } : { width: "100%", marginLeft: "35%" }}
-              />
-            </div>
+              />,
+            )}
 
-            <Row
-              key={t("ES_FSM_ATTACHMENTS")}
-              label={`${t("ES_FSM_ATTACHMENT")}`}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between", alignItems: "center" }}
-              text={<MultiUploadWrapper t={t} module="fsm" tenantId={stateId} getFormState={(e) => getData(e)} />}
-            />
-
-            {!workflowDetails?.isLoading &&
-              workflowDetails?.data?.nextActions?.length > 0 &&
-              (workflowDetails?.data?.nextActions?.length === 1 ? (
-                <ActionBar>
-                  <SubmitBar
-                    label={t(`CS_ACTION_${workflowDetails?.data?.nextActions?.[0]?.action}`)}
-                    onSubmit={() => onActionSelect(workflowDetails?.data?.nextActions?.[0]?.action)}
-                  />
-                </ActionBar>
-              ) : (
-                <ActionBar>
-                  {displayMenu && workflowDetails?.data?.nextActions ? (
-                    <Menu
-                      localeKeyPrefix={""}
-                      options={workflowDetails?.data?.nextActions.map((action) => action.action)}
-                      t={t}
-                      onSelect={onActionSelect}
-                    />
-                  ) : null}
-                  <SubmitBar label={t("ES_COMMON_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
-                </ActionBar>
-              ))}
-          </form>
-          {showModal ? (
-            <ActionModal
-              t={t}
-              action={selectedAction}
-              tenantId={tenantId}
-              state={state}
-              id={applicationNos}
-              closeModal={closeModal}
-              submitAction={handleDecline}
-              actionData={workflowDetails?.data?.timeline}
-            />
-          ) : null}
-          {/* <LabelFieldPair>
-            <CardLabel>{t("ES_VEHICLE_WASTE_RECIEVED")}</CardLabel>
-            <div className="field-container">
-              <TextInput name="wasteRecieved" value={wasteCollected} onChange={handleChange} />
-            </div>
-            {errors.wasteRecieved && <CardLabelError>{t(errors.wasteRecieved)}</CardLabelError>}
-          </LabelFieldPair>
-          <LabelFieldPair>
-            <CardLabel>{t("ES_COMMON_TIME")}</CardLabel>
-            <div>
-              <TimePicker
-                className="time-picker"
-                name="tripTime"
-                onChange={setTripTime}
-                value={tripTime}
-                locale="en-US"
-                format="hh:mm a"
-                clearIcon={null}
-              />
-            </div>
-          </LabelFieldPair> */}
-        </StatusTable>
-      </Card>
-      {/* <h2 style={{ fontWeight: "bold", fontSize: "16px", marginLeft: "8px", marginTop: "16px" }}>{t("ES_FSTP_OPERATOR_DETAILS_WASTE_GENERATORS")}</h2>
-      {isSearchLoading || isIdle ? (
-        <Loader />
-      ) : (
-        <Card>
-          <StatusTable>
-            {tripDetails?.map((trip, index) => {
-              return (
-                <>
-                  <Row key={index} label={t("CS_FILE_DESLUDGING_APPLICATION_NO")} text={trip.applicationNo} />
-                  <Row
-                    rowContainerStyle={{ justifyContent: "space-between" }}
-                    key={index}
-                    label={t("ES_INBOX_LOCALITY")}
-                    text={t(`${trip?.tenantId?.toUpperCase()?.split(".")?.join("_")}_REVENUE_${trip?.address?.locality?.code}`)}
-                  />
-                  <Row key={index} label={t("ES_USAGE")} text={t(`PROPERTYTYPE_MASTERS_${trip.propertyUsage}`)} />
-                  <Row key={index} label={t("ES_WASTE_RECIEVED")} text={vehicle.tripDetails[index].volume} />
-                </>
-              );
+            {renderFormField(t("ES_FSM_ATTACHMENT"), <MultiUploadWrapper t={t} module="fsm" tenantId={stateId} getFormState={(e) => getData(e)} />, {
+              fullWidth: true,
             })}
-          </StatusTable>
-        </Card>
-      )} */}
-      {showToast && (
-        <Toast
-          error={showToast.key === "error" ? true : false}
-          label={t(showToast.key === "success" ? showToast.action : showToast.action)}
-          onClose={closeToast}
-        />
-      )}
-    </div>
+          </div>
+        </CollapsibleCardPage>
+        {showModal ? (
+          <ActionModal
+            t={t}
+            action={selectedAction}
+            tenantId={tenantId}
+            state={state}
+            id={applicationNos}
+            closeModal={closeModal}
+            submitAction={handleDecline}
+            actionData={workflowDetails?.data?.timeline}
+          />
+        ) : null}
+        {!workflowDetails?.isLoading &&
+          workflowDetails?.data?.nextActions?.length > 0 &&
+          (workflowDetails?.data?.nextActions?.length === 1 ? (
+            <ActionBar>
+              <SubmitBar
+                label={t(`CS_ACTION_${workflowDetails?.data?.nextActions?.[0]?.action}`)}
+                onSubmit={() => onActionSelect(workflowDetails?.data?.nextActions?.[0]?.action)}
+              />
+            </ActionBar>
+          ) : (
+            <ActionBar>
+              {displayMenu && workflowDetails?.data?.nextActions ? (
+                <Menu
+                  localeKeyPrefix={""}
+                  options={workflowDetails?.data?.nextActions.map((action) => action.action)}
+                  t={t}
+                  onSelect={onActionSelect}
+                />
+              ) : null}
+              <SubmitBar label={t("ES_COMMON_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+            </ActionBar>
+          ))}
+        {showToast && (
+          <Toast
+            error={showToast.key === "error" ? true : false}
+            label={t(showToast.key === "success" ? showToast.action : showToast.action)}
+            onClose={closeToast}
+          />
+        )}
+      </div>
+    </React.Fragment>
   );
 };
 
