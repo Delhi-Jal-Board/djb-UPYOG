@@ -4,7 +4,7 @@ import ApplicationUpdateActionsWT from "../../services/molecules/WT/ApplicationU
 
 const useWTApplicationAction = (tenantId) => {
   
-  return useMutation((applicationData) => ApplicationUpdateActionsWT(applicationData, tenantId));
+  return useMutation({ mutationFn: (applicationData) => ApplicationUpdateActionsWT(applicationData, tenantId) });
 };
 
 export default useWTApplicationAction;

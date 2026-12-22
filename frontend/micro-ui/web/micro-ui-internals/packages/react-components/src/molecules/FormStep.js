@@ -36,6 +36,8 @@ const FormStep = ({
   });
   const errors = formState?.errors || {};
 
+  const { key: configKey, ...inputCardConfig } = config;
+
   const goNext = (data) => {
     onSelect(data);
   };
@@ -116,12 +118,14 @@ const FormStep = ({
       {_isCollapsible ? (
         <CollapsibleCardPage title={t(config?.texts?.header)} defaultOpen={_defaultOpen}>
           <InputCard
-            {...{ isDisable: isDisable, isMultipleAllow: isMultipleAllow }}
-            {...config}
+            {...inputCardConfig}
+            isDisable={isDisable}
+            isMultipleAllow={isMultipleAllow}
             texts={{ ...config.texts, header: null }}
             cardStyle={cardStyle}
             submit
-            {...{ onSkip: onSkip, onAdd: onAdd }}
+            onSkip={onSkip}
+            onAdd={onAdd}
             t={t}
             className={className || ""}
             noGrid={config.noGrid || false}
@@ -135,11 +139,13 @@ const FormStep = ({
         </CollapsibleCardPage>
       ) : (
         <InputCard
-          {...{ isDisable: isDisable, isMultipleAllow: isMultipleAllow }}
-          {...config}
+          {...inputCardConfig}
+          isDisable={isDisable}
+          isMultipleAllow={isMultipleAllow}
           cardStyle={cardStyle}
           submit
-          {...{ onSkip: onSkip, onAdd: onAdd }}
+          onSkip={onSkip}
+          onAdd={onAdd}
           t={t}
           className={className || ""}
         >

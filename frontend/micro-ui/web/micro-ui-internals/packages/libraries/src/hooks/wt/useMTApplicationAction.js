@@ -6,7 +6,7 @@ import ApplicationUpdateActionsMT from "../../services/molecules/WT/ApplicationU
  * Returns a object for triggering and managing the update process.  
  */
 const useMTApplicationAction = (tenantId) => {
-  return useMutation((applicationData) => ApplicationUpdateActionsMT(applicationData, tenantId));
+  return useMutation({ mutationFn: (applicationData) => ApplicationUpdateActionsMT(applicationData, tenantId) });
 };
 
 export default useMTApplicationAction;

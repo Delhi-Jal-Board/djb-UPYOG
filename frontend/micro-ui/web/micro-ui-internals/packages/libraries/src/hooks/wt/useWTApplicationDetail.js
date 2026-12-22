@@ -15,12 +15,12 @@ const useWTApplicationDetail = (t, tenantId, applicationNo, config = {}, userTyp
     }
   };
 
-  return useQuery(
-    ["APPLICATION_SEARCH", "WT_SEARCH", applicationNo, userType, args],
-    () => WTSearch.applicationDetails(t, tenantId, applicationNo, userType, args),
-    { select: defaultSelect, ...config }
- 
-  );
+  return useQuery({
+    queryKey: ["APPLICATION_SEARCH", "WT_SEARCH", applicationNo, userType, args],
+    queryFn: () => WTSearch.applicationDetails(t, tenantId, applicationNo, userType, args),
+    select: defaultSelect,
+    ...config,
+  });
 };
 
 export default useWTApplicationDetail;

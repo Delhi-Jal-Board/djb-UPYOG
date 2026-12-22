@@ -17,13 +17,14 @@ const useMobileToiletSearchAPI = ({ tenantId, filters, auth }, config = {}) => {
     return data;
   };
 
-  const { isLoading, error, data, isSuccess,refetch } = useQuery([tenantId, filters, auth, config], () => Digit.MTService.search(args), {
-    
+  const { isLoading, error, data, isSuccess, refetch } = useQuery({
+    queryKey: [tenantId, filters, auth, config],
+    queryFn: () => Digit.MTService.search(args),
     select: defaultSelect,
     ...config,
   });
 
-  return { isLoading, error, data, isSuccess,refetch, revalidate: () => client.invalidateQueries([tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries({ queryKey: [tenantId, filters, auth] }) };
 };
 
 export default useMobileToiletSearchAPI;

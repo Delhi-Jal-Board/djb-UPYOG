@@ -3,10 +3,19 @@ import { WTService } from "../../services/elements/WT";
 
 const useVendorFillingMap = (tenantId, config = {}) => {
   const queryClient = useQueryClient();
-  return useMutation((details) => WTService.VendorFillingMap(details, tenantId), {
+
+  return useMutation({
+    mutationFn: (details) =>
+      WTService.VendorFillingMap(details, tenantId),
+
     ...config,
-    onSuccess: () => {
-      queryClient.invalidateQueries(["FIXED_POINT_SEARCH", tenantId]);
+
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({
+        queryKey: ["FIXED_POINT_SEARCH", tenantId],
+      });
+
+      config.onSuccess?.(...args);
     },
   });
 };
