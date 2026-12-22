@@ -1,0 +1,19 @@
+{
+  "name": "@nudmcdgnpm/upyog-ui-module-gc",
+  "version": "1.0.0",
+  "license": "MIT",
+  "main": "src/Module.js",
+  "source": "src/Module.js",
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-i18next": "14.0.0",
+    "react-router-dom": "^6.23.0"
+  },
+  "dependencies": {
+    "@djb25/digit-ui-libraries": "1.0.0",
+    "@djb25/digit-ui-react-components": "1.0.2",
+    "react-hook-form": "^7.51.0"
+  }
+}
