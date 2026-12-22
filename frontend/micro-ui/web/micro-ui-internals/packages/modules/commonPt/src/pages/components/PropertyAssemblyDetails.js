@@ -135,7 +135,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
             defaultValue={assemblyDetails?.BuildingType}
             rules={{ required: t("REQUIRED_FIELD") }}
             key={config?.key}
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 selected={getPropertyTypeMenu(proptype)?.length === 1 ? getPropertyTypeMenu(proptype)[0] : assemblyDetails?.BuildingType}
                 disable={getPropertyTypeMenu(proptype)?.length === 1}
@@ -169,7 +169,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
               validate: (val) => (/^([0-9]){0,8}$/i.test(val) ? true : t("PT_TOT_LAND_AREA_ERROR_MESSAGE")),
             }}
             key={config?.key}
-            render={(props) => (
+            render={({ field: props }) => (
               <TextInput
                 t={t}
                 type={"number"}
@@ -207,7 +207,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
                   ? true
                   : t("PT_TOT_CONSTRUCTION_AREA_ERROR_MESSAGE"),
             }}
-            render={(props) => (
+            render={({ field: props }) => (
               <TextInput
                 t={t}
                 type={"number"}
@@ -243,7 +243,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
             rules={{ required: t("REQUIRED_FIELD") }}
             control={control}
             key={config?.key}
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 selected={props?.value}
                 disable={usageCategoryMajorMenu(usagecat)?.length === 1}

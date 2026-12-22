@@ -3,6 +3,7 @@ import useWorkflowDetails from "./workflow";
 import useSessionStorage from "./useSessionStorage";
 import useQueryParams from "./useQueryParams";
 import useModuleBasePath from "./useModuleBasePath";
+import useCustomNavigate from "./useCustomNavigate";
 import useDocumentSearch from "./useDocumentSearch";
 import useClickOutside from "./useClickOutside";
 import useAudit from "./core/useAudit";
@@ -877,6 +878,7 @@ const Hooks = {
   ew,
   cm,
   useCustomBackNavigation,
+  useCustomNavigate,
   wt,
   vendor,
   ekyc,

@@ -186,11 +186,11 @@ const RoadCuttForm = (_props) => {
                   defaultValue={roadCutt?.roadType}
                   rules={{ required: t("REQUIRED_FIELD") }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown
                       className="form-field"
                       selected={getValues("roadType")}
-                      errorStyle={localFormState.touched.roadType && errors?.roadType?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.roadType && errors?.roadType?.message ? true : false}
                       select={(e) => {
                         props.onChange(e);
                       }}
@@ -203,7 +203,7 @@ const RoadCuttForm = (_props) => {
                   )}
                 />
               </LabelFieldPair>
-              {localFormState.touched?.roadType ? <CardLabelError style={errorStyle}> {errors?.roadType?.message}</CardLabelError> : null}
+              {localFormState.touchedFields?.roadType ? <CardLabelError style={errorStyle}> {errors?.roadType?.message}</CardLabelError> : null}
             </div>
             <div>
               <LabelFieldPair>
@@ -219,7 +219,7 @@ const RoadCuttForm = (_props) => {
                         pattern: (e) => (/^[0-9]{1,10}$/i.test(e) ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
                       },
                     }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <TextInput
                         value={props.value}
                         disable={isEditScreen}
@@ -237,7 +237,7 @@ const RoadCuttForm = (_props) => {
                   />
                 </div>
               </LabelFieldPair>
-              {localFormState.touched?.area ? <CardLabelError style={errorStyle}> {errors?.area?.message}</CardLabelError> : null}
+              {localFormState.touchedFields?.area ? <CardLabelError style={errorStyle}> {errors?.area?.message}</CardLabelError> : null}
             </div>
           </div>
         </div>

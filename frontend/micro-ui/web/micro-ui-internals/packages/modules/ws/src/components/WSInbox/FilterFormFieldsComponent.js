@@ -113,7 +113,7 @@ const FilterFormFieldsComponent = ({
         <Controller
           name="assignee"
           control={controlFilterForm}
-          render={(props) => {
+          render={({ field: props }) => {
             return (
               <RadioButtons
                 onSelect={(e) => {
@@ -133,7 +133,7 @@ const FilterFormFieldsComponent = ({
         <Controller
           name="locality"
           control={controlFilterForm}
-          render={(props) => {
+          render={({ field: props }) => {
             const renderRemovableTokens = useMemo(
               () =>
                 props?.value?.map((locality, index) => {
@@ -174,7 +174,7 @@ const FilterFormFieldsComponent = ({
         <Controller
           name="applicationType"
           control={controlFilterForm}
-          render={(props) => {
+          render={({ field: props }) => {
             function changeItemCheckStatus(value) {
               props.onChange(value);
             }
@@ -211,7 +211,7 @@ const FilterFormFieldsComponent = ({
           <Controller
             name="applicationStatus"
             control={controlFilterForm}
-            render={(props) => {
+            render={({ field: props }) => {
               function changeItemCheckStatus(value) {
                 props.onChange(value);
               }

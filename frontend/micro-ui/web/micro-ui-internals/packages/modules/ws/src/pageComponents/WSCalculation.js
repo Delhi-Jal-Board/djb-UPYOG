@@ -770,7 +770,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                   control={control}
                   name="useDetails.propertyCategory"
                   rules={{ required: t("REQUIRED_FIELD") }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown option={categoryOptions} optionKey="name" selected={props.value} select={props.onChange} t={t} onBlur={props.onBlur} />
                   )}
                 />
@@ -790,7 +790,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                   control={control}
                   name="useDetails.propertyType"
                   rules={{ required: t("REQUIRED_FIELD") }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown
                       option={propertyTypeOptions}
                       optionKey="name"
@@ -817,7 +817,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                   control={control}
                   name={"useDetails.categoryType"}
                   rules={{ required: t("REQUIRED_FIELD") }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown
                       option={categoryTypeList}
                       optionKey="i18nKey"
@@ -844,7 +844,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                   control={control}
                   name="useDetails.WaterConnectionUsageType"
                   rules={{ required: t("REQUIRED_FIELD") }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown option={usageTypeOptions} optionKey="name" selected={props.value} select={props.onChange} t={t} onBlur={props.onBlur} />
                   )}
                 />
@@ -866,7 +866,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                   control={control}
                   name="useDetails.colonyName"
                   rules={{ required: t("REQUIRED_FIELD") }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown
                       option={colonyNameOptions}
                       optionKey="name"
@@ -1075,7 +1075,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                 <Controller
                   control={control}
                   name="useDetails.is12ABCertificate"
-                  render={({ value, onChange }) => (
+                  render={({ field: { value, onChange } }) => (
                     <CheckBox checked={value} onChange={(e) => onChange(e.target.checked)} label={t("WS_12_AB_CERTIFICATE_LABEL")} />
                   )}
                 />

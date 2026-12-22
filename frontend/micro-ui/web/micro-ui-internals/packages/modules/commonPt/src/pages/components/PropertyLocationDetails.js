@@ -105,8 +105,8 @@ const PropertyLocationDetails = ({
 
   useEffect(() => {
     if (props.register) {
-      props.register({ name: "cpt" });
-      props.register({ name: "cptId" });
+      props.register("cpt");
+      props.register("cptId");
     }
   }, [props.register]);
 

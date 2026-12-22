@@ -226,11 +226,11 @@ const ConnectionDetails = (_props) => {
                 name="applicationNo"
                 defaultValue={connectionDetail?.applicationNo}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "applicationNo"}
-                    errorStyle={localFormState.touched.applicationNo && errors?.applicationNo?.message ? true : false}
+                    errorStyle={localFormState.touchedFields.applicationNo && errors?.applicationNo?.message ? true : false}
                     onChange={(e) => {
                       props.onChange(e.target.value);
                       setFocusIndex({ index: connectionDetail?.key, type: "applicationNo" });
@@ -255,11 +255,11 @@ const ConnectionDetails = (_props) => {
                 name="serviceName"
                 defaultValue={connectionDetail?.serviceName}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "serviceName"}
-                    errorStyle={localFormState.touched.serviceName && errors?.serviceName?.message ? true : false}
+                    errorStyle={localFormState.touchedFields.serviceName && errors?.serviceName?.message ? true : false}
                     onChange={(e) => {
                       props.onChange(e.target.value);
                       setFocusIndex({ index: connectionDetail?.key, type: "serviceName" });
@@ -292,12 +292,12 @@ const ConnectionDetails = (_props) => {
                       }}
                       type="number"
                       isMandatory={true}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <TextInput
                           type="number"
                           value={props.value}
                           autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "proposedTaps"}
-                          errorStyle={localFormState.touched.proposedTaps && errors?.proposedTaps?.message ? true : false}
+                          errorStyle={localFormState.touchedFields.proposedTaps && errors?.proposedTaps?.message ? true : false}
                           onChange={(e) => {
                             props.onChange(e.target.value);
                             setFocusIndex({ index: connectionDetail?.key, type: "proposedTaps" });
@@ -309,7 +309,7 @@ const ConnectionDetails = (_props) => {
                     />
                   </div>
                 </LabelFieldPair>
-                <CardLabelError style={errorStyle}>{localFormState.touched.proposedTaps ? errors?.proposedTaps?.message : ""}</CardLabelError>
+                <CardLabelError style={errorStyle}>{localFormState.touchedFields.proposedTaps ? errors?.proposedTaps?.message : ""}</CardLabelError>
               </div>
               <div>
                 <LabelFieldPair>
@@ -323,13 +323,13 @@ const ConnectionDetails = (_props) => {
                     defaultValue={connectionDetail?.proposedPipeSize}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={getValues("proposedPipeSize")}
                         disable={false}
                         option={pipeSizeList}
-                        errorStyle={localFormState.touched.proposedPipeSize && errors?.proposedPipeSize?.message ? true : false}
+                        errorStyle={localFormState.touchedFields.proposedPipeSize && errors?.proposedPipeSize?.message ? true : false}
                         select={(e) => {
                           props.onChange(e);
                         }}
@@ -340,7 +340,7 @@ const ConnectionDetails = (_props) => {
                     )}
                   />
                 </LabelFieldPair>
-                <CardLabelError style={errorStyle}>{localFormState.touched.proposedPipeSize ? errors?.proposedPipeSize?.message : ""}</CardLabelError>
+                <CardLabelError style={errorStyle}>{localFormState.touchedFields.proposedPipeSize ? errors?.proposedPipeSize?.message : ""}</CardLabelError>
               </div>
             </React.Fragment>
           )}
@@ -363,12 +363,12 @@ const ConnectionDetails = (_props) => {
                       }}
                       type="number"
                       isMandatory={true}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <TextInput
                           type="number"
                           value={props.value}
                           autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "proposedWaterClosets"}
-                          errorStyle={localFormState.touched.proposedWaterClosets && errors?.proposedWaterClosets?.message ? true : false}
+                          errorStyle={localFormState.touchedFields.proposedWaterClosets && errors?.proposedWaterClosets?.message ? true : false}
                           onChange={(e) => {
                             props.onChange(e.target.value);
                             setFocusIndex({ index: connectionDetail?.key, type: "proposedWaterClosets" });
@@ -381,7 +381,7 @@ const ConnectionDetails = (_props) => {
                   </div>
                 </LabelFieldPair>
                 <CardLabelError style={errorStyle}>
-                  {localFormState.touched.proposedWaterClosets ? errors?.proposedWaterClosets?.message : ""}
+                  {localFormState.touchedFields.proposedWaterClosets ? errors?.proposedWaterClosets?.message : ""}
                 </CardLabelError>
               </div>
               <div>
@@ -401,12 +401,12 @@ const ConnectionDetails = (_props) => {
                       }}
                       type="number"
                       isMandatory={true}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <TextInput
                           type="number"
                           value={props.value}
                           autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "proposedToilets"}
-                          errorStyle={localFormState.touched.proposedToilets && errors?.proposedToilets?.message ? true : false}
+                          errorStyle={localFormState.touchedFields.proposedToilets && errors?.proposedToilets?.message ? true : false}
                           onChange={(e) => {
                             props.onChange(e.target.value);
                             setFocusIndex({ index: connectionDetail?.key, type: "proposedToilets" });
@@ -418,7 +418,7 @@ const ConnectionDetails = (_props) => {
                     />
                   </div>
                 </LabelFieldPair>
-                <CardLabelError style={errorStyle}>{localFormState.touched.proposedToilets ? errors?.proposedToilets?.message : ""}</CardLabelError>
+                <CardLabelError style={errorStyle}>{localFormState.touchedFields.proposedToilets ? errors?.proposedToilets?.message : ""}</CardLabelError>
               </div>
             </React.Fragment>
           )}

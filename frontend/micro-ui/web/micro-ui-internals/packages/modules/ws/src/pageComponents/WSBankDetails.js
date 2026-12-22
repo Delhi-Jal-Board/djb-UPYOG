@@ -244,7 +244,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
                   required: t("CORE_COMMON_REQUIRED_ERRMSG"),
                   pattern: { value: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: t("ERR_INVALID_IFSC_CODE") },
                 }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     placeholder={t("WS_IFSC_CODE_PLACEHOLDER")}
@@ -265,7 +265,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
               />
             </div>
           </LabelFieldPair>
-          {(localFormState.touched?.ifscCode || localFormState.isSubmitted) && (errors?.ifscCode?.message || bankErrors?.ifscCode) ? (
+          {(localFormState.touchedFields?.ifscCode || localFormState.isSubmitted) && (errors?.ifscCode?.message || bankErrors?.ifscCode) ? (
             <CardLabelError style={errorStyle}> {errors?.ifscCode?.message || bankErrors?.ifscCode}</CardLabelError>
           ) : null}
         </div>
@@ -277,7 +277,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
                 control={control}
                 name={"bankName"}
                 rules={{ required: t("CORE_COMMON_REQUIRED_ERRMSG") }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     placeholder={t("WS_NAME_OF_BANK_PLACEHOLDER")}
@@ -296,7 +296,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
               />
             </div>
           </LabelFieldPair>
-          {(localFormState.touched?.bankName || localFormState.isSubmitted) && (errors?.bankName?.message || bankErrors?.bankName) ? (
+          {(localFormState.touchedFields?.bankName || localFormState.isSubmitted) && (errors?.bankName?.message || bankErrors?.bankName) ? (
             <CardLabelError style={errorStyle}> {errors?.bankName?.message || bankErrors?.bankName}</CardLabelError>
           ) : null}
         </div>
@@ -309,7 +309,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
                 control={control}
                 name={"bankBranchName"}
                 rules={{ required: t("CORE_COMMON_REQUIRED_ERRMSG") }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     placeholder={t("WS_NAME_OF_BRANCH_PLACEHOLDER")}
@@ -328,7 +328,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
               />
             </div>
           </LabelFieldPair>
-          {(localFormState.touched?.bankBranchName || localFormState.isSubmitted) &&
+          {(localFormState.touchedFields?.bankBranchName || localFormState.isSubmitted) &&
           (errors?.bankBranchName?.message || bankErrors?.bankBranchName) ? (
             <CardLabelError style={errorStyle}> {errors?.bankBranchName?.message || bankErrors?.bankBranchName}</CardLabelError>
           ) : null}
@@ -347,7 +347,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
                   required: t("CORE_COMMON_REQUIRED_ERRMSG"),
                   pattern: { value: /^[0-9]{1,18}$/, message: t("ERR_INVALID_BA_ACCOUNT_NUMBER") },
                 }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     placeholder={t("WS_BANK_ACCOUNT_NO_PLACEHOLDER")}
@@ -371,15 +371,15 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
               />
             </div>
           </LabelFieldPair>
-          {(localFormState.touched?.accountNumber || localFormState.isSubmitted) && (errors?.accountNumber?.message || bankErrors?.accountNumber) ? (
+          {(localFormState.touchedFields?.accountNumber || localFormState.isSubmitted) && (errors?.accountNumber?.message || bankErrors?.accountNumber) ? (
             <CardLabelError style={errorStyle}> {errors?.accountNumber?.message || bankErrors?.accountNumber}</CardLabelError>
           ) : null}
         </div>
 
         {/* Keeping these for data consistency but can be hidden if not needed in UI */}
         <div style={{ display: "none" }}>
-          <Controller control={control} name={"confirmAccountNumber"} render={(props) => <TextInput value={props.value} />} />
-          <Controller control={control} name={"accountHolderName"} render={(props) => <TextInput value={props.value} />} />
+          <Controller control={control} name={"confirmAccountNumber"} render={({ field: props }) => <TextInput value={props.value} />} />
+          <Controller control={control} name={"accountHolderName"} render={({ field: props }) => <TextInput value={props.value} />} />
         </div>
       </div>
     </CollapsibleCardPage>

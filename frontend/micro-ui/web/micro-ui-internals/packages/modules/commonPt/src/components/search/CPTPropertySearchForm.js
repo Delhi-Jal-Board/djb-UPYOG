@@ -72,7 +72,7 @@ const SearchPTID = ({ tenantId, t, onSubmit, onReset, searchBy, PTSearchFields, 
                       defaultValue={formValue?.[key]}
                       rules={field.validation}
                       control={control}
-                      render={(props, customProps) => (
+                      render={({ field: props }) => (
                         <field.customComponent
                           selectLocality={(d) => {
                             props.onChange(d);
@@ -84,25 +84,24 @@ const SearchPTID = ({ tenantId, t, onSubmit, onReset, searchBy, PTSearchFields, 
                       )}
                     />
                   ) : field?.componentInFront ? (
-                    <MobileNumber
-                      name={key}
-                      inputRef={register({
+                    (() => {
+                      const { ref, ...rest } = register(key, {
                         value: getValues(key),
                         shouldUnregister: true,
                         ...validation,
-                      })}
-                    />
+                      });
+                      return <MobileNumber {...rest} inputRef={ref} />;
+                    })()
                   ) : (
                     <div className="field-container">
-                      <TextInput
-                        name={key}
-                        type={field?.type}
-                        inputRef={register({
+                      {(() => {
+                        const { ref, ...rest } = register(key, {
                           value: getValues(key),
                           shouldUnregister: true,
                           ...validation,
-                        })}
-                      />
+                        });
+                        return <TextInput {...rest} type={field?.type} inputRef={ref} />;
+                      })()}
                     </div>
                   )}
                   <CardLabelError>{t(formState?.errors?.[key]?.message)}</CardLabelError>

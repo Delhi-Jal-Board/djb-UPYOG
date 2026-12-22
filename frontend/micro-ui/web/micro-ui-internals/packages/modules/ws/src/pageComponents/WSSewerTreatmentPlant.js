@@ -176,7 +176,7 @@ const WSSewerTreatmentPlant = ({ config, onSelect, userType, formData }) => {
             <Controller
               control={control}
               name="hasCertificate"
-              render={(props) => (
+              render={({ field: props }) => (
                 <RadioButtons
                   className="form-field"
                   style={{ display: "flex", gap: "2rem", alignItems: "center" }}
@@ -212,7 +212,7 @@ const WSSewerTreatmentPlant = ({ config, onSelect, userType, formData }) => {
               <Controller
                 control={control}
                 name="hasAdequacyCertificate"
-                render={(props) => (
+                render={({ field: props }) => (
                   <RadioButtons
                     className="form-field"
                     style={{ display: "flex", gap: "2rem", alignItems: "center" }}

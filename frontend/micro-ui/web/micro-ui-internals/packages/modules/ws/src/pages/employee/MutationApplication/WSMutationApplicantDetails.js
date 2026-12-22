@@ -99,7 +99,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                 control={control}
                 name="proposedNewConsumerName"
                 rules={{ required: "Required field" }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     onChange={(e) => {
@@ -126,7 +126,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                   required: "Required field",
                   pattern: { value: /^[6-9]\d{9}$/, message: "Invalid mobile number" },
                 }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <MobileNumber
                     value={props.value || ""}
                     onChange={(val) => {
@@ -152,7 +152,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                 rules={{
                   pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Invalid email address" },
                 }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     onChange={(e) => {
@@ -178,7 +178,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                 control={control}
                 name="relationshipWithExistingConsumer"
                 rules={{ required: isDevolutionOrInheritance ? "Required field" : false }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <Dropdown
                     selected={props.value}
                     option={relationshipOptions}
@@ -210,7 +210,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                 control={control}
                 name="reasonForNameChange"
                 rules={{ required: "Required field" }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <Dropdown
                     selected={props.value}
                     option={reasonOptions}

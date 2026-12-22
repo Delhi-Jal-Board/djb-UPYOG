@@ -26,7 +26,7 @@ const BulkBillSearchFields = ({ register, control, reset, tenantId, t, setValue 
           defaultValue={null}
           control={control}
           inputRef={register({})}
-          render={(props) => (
+          render={({ field: props }) => (
             <Localities
               selectLocality={selectLocality}
               tenantId={tenant}

@@ -474,12 +474,12 @@ const ConnectionDetails = (_props) => {
           name="sameAsOwnerDetails"
           defaultValue={sameAsOwnerDetails}
           isMandatory={true}
-          render={(props) => (
+          render={({ field: props }) => (
             <CheckBox
               label={t("WS_SAME_AS_PROPERTY_OWNERS")}
               name={"sameAsOwnerDetails"}
               autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "sameAsOwnerDetails"}
-              errorStyle={localFormState.touched.sameAsOwnerDetails && errors?.sameAsOwnerDetails?.message ? true : false}
+              errorStyle={localFormState.touchedFields.sameAsOwnerDetails && errors?.sameAsOwnerDetails?.message ? true : false}
               onChange={(e) => {
                 setSameAsOwnerDetails(e.target.checked);
                 props.onChange(e.target.checked);
@@ -511,12 +511,12 @@ const ConnectionDetails = (_props) => {
                   required: t("REQUIRED_FIELD"),
                 }}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <div>
                     <TextInput
                       value={getValues("name") || ""}
                       autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "name"}
-                      errorStyle={localFormState.touched.name && errors?.name?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.name && errors?.name?.message ? true : false}
                       onChange={(e) => {
                         const val = e.target.value;
                         const cleanVal = val && val.includes("*") ? val : val.replace(/[^a-zA-Z\s]/g, "").slice(0, 50);
@@ -560,7 +560,7 @@ const ConnectionDetails = (_props) => {
                 )}
               />
             </LabelFieldPair>
-            {localFormState.touched.name && errors?.name?.message && <CardLabelError style={errorStyle}>{errors?.name?.message}</CardLabelError>}
+            {localFormState.touchedFields.name && errors?.name?.message && <CardLabelError style={errorStyle}>{errors?.name?.message}</CardLabelError>}
           </div>
           <div>
             <LabelFieldPair>
@@ -575,12 +575,12 @@ const ConnectionDetails = (_props) => {
                       ? true
                       : t("WS_NAME_ERROR_MESSAGE") || t("PT_NAME_ERROR_MESSAGE") || "Only alphabets are allowed",
                 }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <div>
                     <TextInput
                       value={getValues("middleName") || ""}
                       autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "middleName"}
-                      errorStyle={localFormState.touched.middleName && errors?.middleName?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.middleName && errors?.middleName?.message ? true : false}
                       onChange={(e) => {
                         const val = e.target.value;
                         const cleanVal = val.replace(/[^a-zA-Z\s]/g, "").slice(0, 50);
@@ -596,7 +596,7 @@ const ConnectionDetails = (_props) => {
                 )}
               />
             </LabelFieldPair>
-            {localFormState.touched.middleName && errors?.middleName?.message && (
+            {localFormState.touchedFields.middleName && errors?.middleName?.message && (
               <CardLabelError style={errorStyle}>{errors?.middleName?.message}</CardLabelError>
             )}
           </div>
@@ -613,12 +613,12 @@ const ConnectionDetails = (_props) => {
                       ? true
                       : t("WS_NAME_ERROR_MESSAGE") || t("PT_NAME_ERROR_MESSAGE") || "Only alphabets are allowed",
                 }}
-                render={(props) => (
+                render={({ field: props }) => (
                   <div>
                     <TextInput
                       value={getValues("lastName") || ""}
                       autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "lastName"}
-                      errorStyle={localFormState.touched.lastName && errors?.lastName?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.lastName && errors?.lastName?.message ? true : false}
                       onChange={(e) => {
                         const val = e.target.value;
                         const cleanVal = val.replace(/[^a-zA-Z\s]/g, "").slice(0, 50);
@@ -634,7 +634,7 @@ const ConnectionDetails = (_props) => {
                 )}
               />
             </LabelFieldPair>
-            {localFormState.touched.lastName && errors?.lastName?.message && (
+            {localFormState.touchedFields.lastName && errors?.lastName?.message && (
               <CardLabelError style={errorStyle}>{errors?.lastName?.message}</CardLabelError>
             )}
           </div>
@@ -648,14 +648,14 @@ const ConnectionDetails = (_props) => {
                   defaultValue={connectionHolderDetail?.gender}
                   rules={{ required: t("REQUIRED_FIELD") }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <div>
                       <Dropdown
                         className="form-field"
                         selected={getValues("gender")}
                         disable={false}
                         option={menu}
-                        errorStyle={localFormState.touched.gender && errors?.gender?.message ? true : false}
+                        errorStyle={localFormState.touchedFields.gender && errors?.gender?.message ? true : false}
                         select={(e) => {
                           setGender(e);
                           props.onChange(e);
@@ -699,7 +699,7 @@ const ConnectionDetails = (_props) => {
                 />
               </div>
             </LabelFieldPair>
-            {localFormState.touched.gender && errors?.gender?.message && (
+            {localFormState.touchedFields.gender && errors?.gender?.message && (
               <CardLabelError style={errorStyle}>{errors?.gender?.message}</CardLabelError>
             )}
           </div>
@@ -717,12 +717,12 @@ const ConnectionDetails = (_props) => {
                     required: t("REQUIRED_FIELD"),
                   }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <div>
                       <TextInput
                         value={getValues("guardian") || ""}
                         autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "guardian"}
-                        errorStyle={localFormState.touched.guardian && errors?.guardian?.message ? true : false}
+                        errorStyle={localFormState.touchedFields.guardian && errors?.guardian?.message ? true : false}
                         onChange={(e) => {
                           setGuardian(e.target.value);
                           props.onChange(e.target.value);
@@ -764,7 +764,7 @@ const ConnectionDetails = (_props) => {
                 />
               </div>
             </LabelFieldPair>
-            {localFormState.touched.guardian && errors?.guardian?.message && (
+            {localFormState.touchedFields.guardian && errors?.guardian?.message && (
               <CardLabelError style={errorStyle}>{errors?.guardian?.message}</CardLabelError>
             )}
           </div> */}
@@ -778,14 +778,14 @@ const ConnectionDetails = (_props) => {
                   defaultValue={connectionHolderDetail?.relationship}
                   rules={{ required: t("REQUIRED_FIELD") }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <div>
                       <Dropdown
                         className="form-field"
                         selected={getValues("relationship")}
                         disable={false}
                         option={GuardianOptions}
-                        errorStyle={localFormState.touched.relationship && errors?.relationship?.message ? true : false}
+                        errorStyle={localFormState.touchedFields.relationship && errors?.relationship?.message ? true : false}
                         select={(e) => {
                           setRelationship(e);
                           props.onChange(e);
@@ -828,7 +828,7 @@ const ConnectionDetails = (_props) => {
                 />
               </div>
             </LabelFieldPair>
-            {localFormState.touched.relationship && errors?.relationship?.message && (
+            {localFormState.touchedFields.relationship && errors?.relationship?.message && (
               <CardLabelError style={errorStyle}>{errors?.relationship?.message}</CardLabelError>
             )}
           </div> */}
@@ -851,7 +851,7 @@ const ConnectionDetails = (_props) => {
                   }}
                   //type="number"
                   isMandatory={true}
-                  render={(props) => {
+                  render={({ field: props }) => {
                     const mobileValue = getValues("mobileNumber");
 
                     return (
@@ -862,7 +862,7 @@ const ConnectionDetails = (_props) => {
                           maxlength={10}
                           maxLength={10}
                           autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "mobileNumber"}
-                          errorStyle={localFormState.touched.mobileNumber && errors?.mobileNumber?.message}
+                          errorStyle={localFormState.touchedFields.mobileNumber && errors?.mobileNumber?.message}
                           onChange={(val) => {
                             const cleanVal = val && val.includes("*") ? val : (val || "").replace(/[^0-9]/g, "").slice(0, 10);
                             setMobileNumber(cleanVal);
@@ -912,7 +912,7 @@ const ConnectionDetails = (_props) => {
                 />
               </div>
             </LabelFieldPair>
-            {localFormState.touched.mobileNumber && errors?.mobileNumber?.message && (
+            {localFormState.touchedFields.mobileNumber && errors?.mobileNumber?.message && (
               <CardLabelError style={errorStyle}>{errors?.mobileNumber?.message}</CardLabelError>
             )}
           </div>
@@ -939,7 +939,7 @@ const ConnectionDetails = (_props) => {
                   }}
                   //type="number"
                   isMandatory={true}
-                  render={(props) => {
+                  render={({ field: props }) => {
                     const watsAppmobileValue = getValues("watsAppMobileNumber");
 
                     return (
@@ -950,7 +950,7 @@ const ConnectionDetails = (_props) => {
                           maxlength={10}
                           maxLength={10}
                           autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "watsAppMobileNumber"}
-                          errorStyle={localFormState.touched.watsAppMobileNumber && errors?.watsAppMobileNumber?.message}
+                          errorStyle={localFormState.touchedFields.watsAppMobileNumber && errors?.watsAppMobileNumber?.message}
                           onChange={(val) => {
                             const cleanVal = val && val.includes("*") ? val : (val || "").replace(/[^0-9]/g, "").slice(0, 10);
                             setWatsAppMobileNumber(cleanVal);
@@ -1000,12 +1000,12 @@ const ConnectionDetails = (_props) => {
                     control={control}
                     name="isWatsappSameAsMobile"
                     defaultValue={isWatsappSameAsMobile}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <CheckBox
                         label={t("WS_SAME_AS_MOBILE_NUMBER")}
                         name={"isWatsappSameAsMobile"}
                         autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "isWatsappSameAsMobile"}
-                        errorStyle={localFormState.touched.isWatsappSameAsMobile && errors?.isWatsappSameAsMobile?.message ? true : false}
+                        errorStyle={localFormState.touchedFields.isWatsappSameAsMobile && errors?.isWatsappSameAsMobile?.message ? true : false}
                         onChange={(e) => {
                           setIsWatsappSameAsMobile(e.target.checked);
                           props.onChange(e.target.checked);
@@ -1027,7 +1027,7 @@ const ConnectionDetails = (_props) => {
                 </div>
               </div>
             </LabelFieldPair>
-            {localFormState.touched.watsAppMobileNumber && errors?.watsAppMobileNumber?.message && (
+            {localFormState.touchedFields.watsAppMobileNumber && errors?.watsAppMobileNumber?.message && (
               <CardLabelError style={errorStyle}>{errors?.watsAppMobileNumber?.message}</CardLabelError>
             )}
           </div>
@@ -1043,12 +1043,12 @@ const ConnectionDetails = (_props) => {
                     validate: (e) => ((e && getPattern("Email").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
                   }}
                   isMandatory={false}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <div>
                       <TextInput
                         value={getValues("emailId") || ""}
                         autoFocus={focusIndex.index === connectionHolderDetail?.key && focusIndex.type === "emailId"}
-                        errorStyle={localFormState.touched.emailId && errors?.emailId?.message ? true : false}
+                        errorStyle={localFormState.touchedFields.emailId && errors?.emailId?.message ? true : false}
                         onChange={(e) => {
                           setEmailId(e.target.value);
                           props.onChange(e.target.value);
@@ -1092,7 +1092,7 @@ const ConnectionDetails = (_props) => {
                 />
               </div>
             </LabelFieldPair>
-            {localFormState.touched.emailId && errors?.emailId?.message && (
+            {localFormState.touchedFields.emailId && errors?.emailId?.message && (
               <CardLabelError style={errorStyle}>{errors?.emailId?.message}</CardLabelError>
             )}
           </div>

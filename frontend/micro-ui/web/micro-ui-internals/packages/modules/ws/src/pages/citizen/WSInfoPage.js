@@ -1576,8 +1576,9 @@ const WSInfoPage = () => {
           </div>
         )}
 
-        {/* Required Documents & Size Checklist */}
-        <div className="ws-docs-info-card">
+        {/* Required Documents & Size Checklist - Only show when NOT in OTP session (hasProperty !== 'YES') */}
+        {hasProperty?.code !== "YES" && (
+          <div className="ws-docs-info-card">
           <div className="ws-docs-info-header">
             <div style={{ flex: 1, minWidth: "240px" }}>
               <h3 className="ws-docs-info-title">
@@ -1687,7 +1688,8 @@ const WSInfoPage = () => {
                 })()}
               </div>
             ))}
-        </div>
+          </div>
+        )}
 
         {/* 2. Step 1: Property Verification Card & Action Bar (Only in Property YES / OTP flow) */}
         {hasProperty?.code === "YES" && (

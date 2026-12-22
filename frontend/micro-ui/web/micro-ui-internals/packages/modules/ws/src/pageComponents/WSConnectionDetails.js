@@ -800,7 +800,7 @@ const ConnectionDetails = (_props) => {
               defaultValue={connectionDetail?.serviceType || ""}
               rules={{ required: t("REQUIRED_FIELD") }}
               isMandatory={true}
-              render={(props) => (
+              render={({ field: props }) => (
                 <Dropdown
                   className="form-field"
                   selected={getValues("serviceType")}
@@ -825,13 +825,13 @@ const ConnectionDetails = (_props) => {
             defaultValue={connectionDetail?.categoryType || ""}
             rules={{ required: t("REQUIRED_FIELD") }}
             isMandatory={true}
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 className="form-field"
                 selected={getValues("categoryType")}
                 disable={false}
                 option={categoryTypeList}
-                errorStyle={localFormState.touched.categoryType && errors?.categoryType?.message ? true : false}
+                errorStyle={localFormState.touchedFields.categoryType && errors?.categoryType?.message ? true : false}
                 select={(e) => {
                   props.onChange(e);
                 }}
@@ -850,13 +850,13 @@ const ConnectionDetails = (_props) => {
             defaultValue={connectionDetail?.connectionType || ""}
             rules={{ required: t("REQUIRED_FIELD") }}
             isMandatory={true}
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 className="form-field"
                 selected={getValues("connectionType")}
                 disable={false}
                 option={connectionTypeList}
-                errorStyle={localFormState.touched.connectionType && errors?.connectionType?.message ? true : false}
+                errorStyle={localFormState.touchedFields.connectionType && errors?.connectionType?.message ? true : false}
                 select={(e) => {
                   props.onChange(e);
                 }}
@@ -876,13 +876,13 @@ const ConnectionDetails = (_props) => {
               defaultValue={connectionDetail?.temporaryType || ""}
               rules={{ required: t("REQUIRED_FIELD") }}
               isMandatory={true}
-              render={(props) => (
+              render={({ field: props }) => (
                 <Dropdown
                   className="form-field"
                   selected={getValues("temporaryType")}
                   disable={false}
                   option={temporaryTypeList}
-                  errorStyle={localFormState.touched.temporaryType && errors?.temporaryType?.message ? true : false}
+                  errorStyle={localFormState.touchedFields.temporaryType && errors?.temporaryType?.message ? true : false}
                   select={(e) => {
                     props.onChange(e);
                   }}
@@ -902,13 +902,13 @@ const ConnectionDetails = (_props) => {
             defaultValue={connectionDetail?.waterDemandType || ""}
             rules={{ required: t("REQUIRED_FIELD") }}
             isMandatory={true}
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 className="form-field"
                 selected={getValues("waterDemandType")}
                 disable={false}
                 option={waterDemandTypeList}
-                errorStyle={localFormState.touched.waterDemandType && errors?.waterDemandType?.message ? true : false}
+                errorStyle={localFormState.touchedFields.waterDemandType && errors?.waterDemandType?.message ? true : false}
                 select={(e) => {
                   props.onChange(e);
                 }}
@@ -927,13 +927,13 @@ const ConnectionDetails = (_props) => {
               defaultValue={connectionDetail?.applicantType || ""}
               rules={{ required: t("REQUIRED_FIELD") }}
               isMandatory={true}
-              render={(props) => (
+              render={({ field: props }) => (
                 <Dropdown
                   className="form-field"
                   selected={getValues("applicantType")}
                   disable={false}
                   option={applicantTypeList}
-                  errorStyle={localFormState.touched.applicantType && errors?.applicantType?.message ? true : false}
+                  errorStyle={localFormState.touchedFields.applicantType && errors?.applicantType?.message ? true : false}
                   select={(e) => {
                     props.onChange(e);
                   }}
@@ -954,13 +954,13 @@ const ConnectionDetails = (_props) => {
                 defaultValue={initialAddressValue || ""}
                 rules={{ required: t("REQUIRED_FIELD") }}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     className="form-field"
                     value={props.value ?? getValues("addressType") ?? ""}
                     disable={false}
                     disabled={false}
-                    errorStyle={localFormState.touched.addressType && errors?.addressType?.message ? true : false}
+                    errorStyle={localFormState.touchedFields.addressType && errors?.addressType?.message ? true : false}
                     onChange={(e) => {
                       isAddressUserEditedRef.current = true;
                       props.onChange(e.target.value);
@@ -985,7 +985,7 @@ const ConnectionDetails = (_props) => {
               defaultValue={connectionDetail?.domesticType || ""}
               rules={{ required: t("REQUIRED_FIELD") }}
               isMandatory={true}
-              render={(props) => (
+              render={({ field: props }) => (
                 <RadioButtons
                   className="form-field"
                   style={{ display: "flex", gap: "2rem", alignItems: "center" }}
@@ -1016,7 +1016,7 @@ const ConnectionDetails = (_props) => {
                   defaultValue={connectionDetail?.departmentType || { i18nKey: "WS_DEPARTMENT_TYPE_GOVERNMENT", code: "GOVERNMENT" }}
                   rules={{ required: t("REQUIRED_FIELD") }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <RadioButtons
                       className="form-field"
                       style={{ display: "flex", gap: "2rem", alignItems: "center" }}
@@ -1048,12 +1048,12 @@ const ConnectionDetails = (_props) => {
                   defaultValue={connectionDetail?.institutionName || ""}
                   rules={{ required: t("REQUIRED_FIELD") }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <TextInput
                       value={props.value}
                       placeholder={t("Enter Organization/Department Name")}
                       autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "institutionName"}
-                      errorStyle={localFormState.touched.institutionName && errors?.institutionName?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.institutionName && errors?.institutionName?.message ? true : false}
                       onChange={(e) => {
                         props.onChange(e.target.value);
                         setFocusIndex({ index: connectionDetail?.key, type: "institutionName" });
@@ -1073,12 +1073,12 @@ const ConnectionDetails = (_props) => {
                   defaultValue={connectionDetail?.natureOfWork || ""}
                   rules={{ required: t("REQUIRED_FIELD") }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <TextInput
                       value={props.value}
                       placeholder={t("Enter Nature of Work")}
                       autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "natureOfWork"}
-                      errorStyle={localFormState.touched.natureOfWork && errors?.natureOfWork?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.natureOfWork && errors?.natureOfWork?.message ? true : false}
                       onChange={(e) => {
                         props.onChange(e.target.value);
                         setFocusIndex({ index: connectionDetail?.key, type: "natureOfWork" });
@@ -1104,7 +1104,7 @@ const ConnectionDetails = (_props) => {
                     defaultValue={connectionDetail?.orgDeptDocument || ""}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <UploadFile
                         id={"orgDeptDocument"}
                         onUpload={handleSelectFile}
@@ -1188,13 +1188,13 @@ const ConnectionDetails = (_props) => {
                   required: isAuthorizedRepresentative(getValues("applicantType"), t) ? t("REQUIRED_FIELD") : false,
                 }}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <div>
                     <TextInput
                       className="form-field"
                       value={props.value || ""}
                       autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "authorizedRepresentativeName"}
-                      errorStyle={localFormState.touched.authorizedRepresentativeName && errors?.authorizedRepresentativeName?.message ? true : false}
+                      errorStyle={localFormState.touchedFields.authorizedRepresentativeName && errors?.authorizedRepresentativeName?.message ? true : false}
                       onChange={(e) => {
                         const val = e.target.value.replace(/[^a-zA-Z\s]/g, "").slice(0, 50);
                         props.onChange(val);
@@ -1203,7 +1203,7 @@ const ConnectionDetails = (_props) => {
                       onBlur={props.onBlur}
                       placeholder={t("Enter Name")}
                     />
-                    {localFormState.touched.authorizedRepresentativeName && errors?.authorizedRepresentativeName && (
+                    {localFormState.touchedFields.authorizedRepresentativeName && errors?.authorizedRepresentativeName && (
                       <CardLabelError style={{ width: "100%", fontSize: "12px" }}>{errors.authorizedRepresentativeName.message}</CardLabelError>
                     )}
                   </div>
@@ -1226,14 +1226,14 @@ const ConnectionDetails = (_props) => {
                   required: isAuthorizedRepresentative(getValues("applicantType"), t) ? t("REQUIRED_FIELD") : false,
                 }}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <div>
                     <TextInput
                       className="form-field"
                       value={props.value || ""}
                       autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "authorizedRepresentativeDesignation"}
                       errorStyle={
-                        localFormState.touched.authorizedRepresentativeDesignation && errors?.authorizedRepresentativeDesignation?.message
+                        localFormState.touchedFields.authorizedRepresentativeDesignation && errors?.authorizedRepresentativeDesignation?.message
                           ? true
                           : false
                       }
@@ -1245,7 +1245,7 @@ const ConnectionDetails = (_props) => {
                       onBlur={props.onBlur}
                       placeholder={t("Enter Designation")}
                     />
-                    {localFormState.touched.authorizedRepresentativeDesignation && errors?.authorizedRepresentativeDesignation && (
+                    {localFormState.touchedFields.authorizedRepresentativeDesignation && errors?.authorizedRepresentativeDesignation && (
                       <CardLabelError style={{ width: "100%", fontSize: "12px" }}>
                         {errors.authorizedRepresentativeDesignation.message}
                       </CardLabelError>
@@ -1272,7 +1272,7 @@ const ConnectionDetails = (_props) => {
                     required: isAuthorizedRepresentative(getValues("applicantType"), t) ? t("REQUIRED_FIELD") : false,
                   }}
                   isMandatory={true}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <div>
                       <MobileNumber
                         name="authorizedRepresentativeMobileNumber"
@@ -1281,7 +1281,7 @@ const ConnectionDetails = (_props) => {
                         maxLength={10}
                         autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "authorizedRepresentativeMobileNumber"}
                         errorStyle={
-                          localFormState.touched.authorizedRepresentativeMobileNumber && errors?.authorizedRepresentativeMobileNumber?.message
+                          localFormState.touchedFields.authorizedRepresentativeMobileNumber && errors?.authorizedRepresentativeMobileNumber?.message
                             ? true
                             : false
                         }
@@ -1294,7 +1294,7 @@ const ConnectionDetails = (_props) => {
                         hideSpan={false}
                         placeholder={t("CORE_COMMON_MOBILE_NUMBER")}
                       />
-                      {localFormState.touched.authorizedRepresentativeMobileNumber && errors?.authorizedRepresentativeMobileNumber && (
+                      {localFormState.touchedFields.authorizedRepresentativeMobileNumber && errors?.authorizedRepresentativeMobileNumber && (
                         <CardLabelError style={{ width: "100%", fontSize: "12px" }}>
                           {errors.authorizedRepresentativeMobileNumber.message}
                         </CardLabelError>
