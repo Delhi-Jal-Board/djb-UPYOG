@@ -21,6 +21,7 @@
     "micro-ui-internals/packages/modules/bills",
     "micro-ui-internals/packages/modules/dss",
     "micro-ui-internals/packages/react-components",
+    "micro-ui-internals/packages/modules/reports",
     "micro-ui-internals/packages/css"
   ],
   "engines": {
@@ -41,6 +42,7 @@
     "@djb25/digit-ui-module-hrms": "1.0.21",
     "@djb25/digit-ui-module-pgr": "1.0.4",
     "@djb25/digit-ui-module-pt": "1.0.22",
+    "@djb25/digit-ui-module-reports": "workspace:*",
     "@djb25/digit-ui-module-vendor": "1.0.92",
     "@djb25/digit-ui-module-ws": "1.0.144",
     "@djb25/digit-ui-module-wt": "1.0.84",

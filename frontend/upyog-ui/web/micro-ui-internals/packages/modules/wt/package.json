@@ -17,8 +17,10 @@
     "@djb25/digit-ui-react-components": "1.0.2",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.2",
+    "leaflet": "1.9.4",
     "lodash.merge": "^4.6.2",
     "react-hook-form": "^7.51.0",
+    "react-leaflet": "^5.0.0",
     "socket.io-client": "^4.8.1"
   }
 }
