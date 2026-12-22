@@ -245,7 +245,7 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
             <Controller
               control={control}
               name="agree"
-              render={(props) => (
+              render={({ field: props }) => (
                 <CheckBox
                   label={t("WS_I_AGREE_TO_ALL_DECLARATIONS") || "I agree to all the above declarations"}
                   checked={props.value}
@@ -267,7 +267,7 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
                 <Controller
                   control={control}
                   name="submittedBy"
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <Dropdown option={submittedByOptions} optionKey="i18nKey" selected={props.value} select={props.onChange} t={t} />
                   )}
                 />

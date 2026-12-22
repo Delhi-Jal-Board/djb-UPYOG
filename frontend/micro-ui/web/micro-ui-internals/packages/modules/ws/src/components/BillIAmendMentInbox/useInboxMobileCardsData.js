@@ -48,7 +48,7 @@ const useInboxMobileCardsData = ({ parentRoute, table }) => {
         <Controller
           name="sortOrder"
           control={controlSortForm}
-          render={({ onChange, value }) => (
+          render={({ field: { onChange, value } }) => (
             <RadioButtons
               onSelect={(e) => {
                 onChange(e.code);

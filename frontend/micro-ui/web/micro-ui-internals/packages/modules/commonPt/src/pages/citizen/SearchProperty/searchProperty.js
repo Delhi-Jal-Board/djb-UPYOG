@@ -65,9 +65,6 @@ const PropertySearchResults = ({
 
   const sanitizeParam = (param) => (param && param !== "undefined" ? param : null);
 
-  const finalMobileNumber = sanitizeParam(mobileNumber) || sanitizeParam(sbm);
-  if (finalMobileNumber) filters.mobileNumber = finalMobileNumber;
-
   const finalPropertyIds = sanitizeParam(propertyIds) || sanitizeParam(spi);
   if (finalPropertyIds) filters.propertyIds = finalPropertyIds;
 
@@ -82,6 +79,16 @@ const PropertySearchResults = ({
 
   const finalName = sanitizeParam(name) || sanitizeParam(searchQuery?.name);
   if (finalName) filters.name = finalName;
+
+  const loggedInMobile = Digit.UserService.getUser()?.info?.mobileNumber;
+  const rawMobile =
+    sanitizeParam(mobileNumber) ||
+    sanitizeParam(sbm) ||
+    (!finalPropertyIds && !finalOldPropertyIds && !finalLocality && !finalDoorNo && !finalName ? sanitizeParam(loggedInMobile) : null);
+  const finalMobileNumber = rawMobile ? String(rawMobile).replace(/\D/g, "").slice(-10) : null;
+  if (finalMobileNumber && /^[0-9]{10}$/.test(finalMobileNumber)) {
+    filters.mobileNumber = finalMobileNumber;
+  }
 
   filters.limit = filter1.limit;
   filters.sortOrder = filter1.sortOrder;
@@ -110,9 +117,12 @@ const PropertySearchResults = ({
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const scity = city || tId || searchQuery?.city || tenantId;
 
+  const hasSearchFilter = Boolean(finalMobileNumber || finalPropertyIds || finalOldPropertyIds || finalLocality || finalDoorNo || finalName);
+
   const searchArgs = scity ? { tenantId: scity, filters, auth } : { filters, auth };
 
   const result = Digit.Hooks.pt.usePropertySearch(searchArgs, {
+    enabled: hasSearchFilter,
     privacy: Digit.Utils.getPrivacyObject(),
   });
 

@@ -1563,7 +1563,7 @@ const NewApplication = () => {
                     name={"applicationSelection.serviceType"}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={props.value}
@@ -1591,7 +1591,7 @@ const NewApplication = () => {
                     name={"applicationSelection.applicantType"}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={props.value}
@@ -1620,7 +1620,7 @@ const NewApplication = () => {
                         control={control}
                         name="applicationSelection.ownerAuthorizationDoc"
                         rules={{ required: isTenantOrRelative ? "Owner Authorization is required" : false }}
-                        render={(props) => (
+                        render={({ field: props }) => (
                           <FileUploadField
                             error={getFieldError("applicationSelection.ownerAuthorizationDoc")}
                             id="owner-auth-doc"
@@ -1721,7 +1721,7 @@ const NewApplication = () => {
                     name={"applicationSelection.connectionType"}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={props.value}
@@ -1750,7 +1750,7 @@ const NewApplication = () => {
                       name={"applicationSelection.temporaryConnection"}
                       rules={{ required: connectionTypeIsTemporary ? t("REQUIRED_FIELD") : false }}
                       isMandatory={true}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <Dropdown
                           className="form-field"
                           selected={props.value}
@@ -1779,7 +1779,7 @@ const NewApplication = () => {
                     name={"applicationSelection.subCategory"}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={props.value}
@@ -1807,7 +1807,7 @@ const NewApplication = () => {
                     name={"applicationSelection.categoryType"}
                     rules={{ required: t("REQUIRED_FIELD") }}
                     isMandatory={true}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={props.value}
@@ -1835,7 +1835,7 @@ const NewApplication = () => {
                       control={control}
                       name="applicationSelection.domesticType"
                       rules={{ required: subCategoryIsDomestic ? t("REQUIRED_FIELD") : false }}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <RadioButtons
                           onSelect={props.onChange}
                           selectedOption={props.value}
@@ -1864,7 +1864,7 @@ const NewApplication = () => {
                       name={"applicationSelection.commercialType"}
                       rules={{ required: t("REQUIRED_FIELD") }}
                       isMandatory={true}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <RadioButtons
                           onSelect={props.onChange}
                           selectedOption={props.value}
@@ -1890,7 +1890,7 @@ const NewApplication = () => {
                         control={control}
                         name="applicationSelection.departmentType"
                         rules={{ required: activeType?.code === "ORGANIZATION" ? t("REQUIRED_FIELD") : false }}
-                        render={(props) => (
+                        render={({ field: props }) => (
                           <RadioButtons
                             onSelect={props.onChange}
                             selectedOption={props.value}
@@ -1950,7 +1950,7 @@ const NewApplication = () => {
                         control={control}
                         name="applicationSelection.govtOrganization.organizationDocument"
                         rules={{ required: activeType?.code === "ORGANIZATION" ? "Document is required" : false }}
-                        render={(props) => (
+                        render={({ field: props }) => (
                           <FileUploadField
                             error={getFieldError("applicationSelection.govtOrganization.organizationDocument")}
                             id="org-dept-doc"
@@ -1980,7 +1980,7 @@ const NewApplication = () => {
               <Controller
                 control={control}
                 name="governmentEmployee.isGovernmentEmployee"
-                render={(props) => (
+                render={({ field: props }) => (
                   <CheckBox
                     checked={!!props.value}
                     label={t("WS_APPLICANT_IS_GOVT_CONNECTION")}
@@ -2027,7 +2027,7 @@ const NewApplication = () => {
                       control={control}
                       name="governmentEmployee.organizationDocument"
                       rules={{ required: isGovernmentEmployee ? "Document is required" : false }}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <FileUploadField
                           error={getFieldError("governmentEmployee.organizationDocument")}
                           id="govt-org-doc"
@@ -2058,7 +2058,7 @@ const NewApplication = () => {
                   control={control}
                   name="applicant.UploadPicture"
                   rules={{ validate: (value) => !!value || "Applicant Picture is required." }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <ProfileImageUpload
                       error={getFieldError("applicant.UploadPicture")?.message}
                       isUploading={!!uploadingFields["applicant.UploadPicture"]}
@@ -2108,7 +2108,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.gender"
                     rules={{ required: "Gender is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         option={[
                           { name: "Male", code: "MALE", i18nKey: "MALE" },
@@ -2181,7 +2181,7 @@ const NewApplication = () => {
                   <Controller
                     control={control}
                     name="djbEmployee.isDjbEmployee"
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <CheckBox
                         checked={!!props.value}
                         label={t("WS_APPLICANT_IS_DJB_EMPLOYEE")}
@@ -2243,7 +2243,7 @@ const NewApplication = () => {
                   <Controller
                     control={control}
                     name="disability.isDivyangjan"
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <CheckBox
                         checked={!!props.value}
                         label="Divyangjan/Person with Disability?"
@@ -2266,7 +2266,7 @@ const NewApplication = () => {
                   <Controller
                     control={control}
                     name="rainWaterHarvesting.hasCertificate"
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <RadioButtons
                         className="form-field"
                         style={{ display: "flex", gap: "2rem", alignItems: "center" }}
@@ -2293,7 +2293,7 @@ const NewApplication = () => {
                     <Controller
                       control={control}
                       name="rainWaterHarvesting.hasAdequacyCertificate"
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <RadioButtons
                           className="form-field"
                           style={{ display: "flex", gap: "2rem", alignItems: "center" }}
@@ -2329,7 +2329,7 @@ const NewApplication = () => {
                       name={"zro"}
                       rules={{ required: t("REQUIRED_FIELD") }}
                       isMandatory={true}
-                      render={(props) => (
+                      render={({ field: props }) => (
                         <div>
                           <Dropdown
                             className="form-field"
@@ -2353,7 +2353,7 @@ const NewApplication = () => {
                     control={control}
                     name="propertyAddress.pinCode"
                     rules={{ required: "Pin Code is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         option={fetchedPincodes}
                         optionKey="i18nKey"
@@ -2382,7 +2382,7 @@ const NewApplication = () => {
                     control={control}
                     name="propertyAddress.locality"
                     rules={{ required: "Locality is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         option={filteredLocalities}
                         optionKey="i18nKey"
@@ -2409,7 +2409,7 @@ const NewApplication = () => {
                   <Controller
                     control={control}
                     name="propertyAddress.city"
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         className="form-field"
                         selected={props.value || city}
@@ -2481,7 +2481,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.propertyCategory"
                     rules={{ required: "Property Category is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown option={PROPERTY_CATEGORY_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
@@ -2491,7 +2491,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.propertyType"
                     rules={{ required: "Property Type is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown option={PROPERTY_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
@@ -2501,7 +2501,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.WaterConnectionUsageType"
                     rules={{ required: "Usage Type is required." }}
-                    render={(props) => <Dropdown option={USAGE_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />}
+                    render={({ field: props }) => <Dropdown option={USAGE_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />}
                   />
                 </FieldBlock>
 
@@ -2510,7 +2510,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.noOfFloors"
                     rules={{ required: "No. of Floors is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown option={NO_OF_FLOORS_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
@@ -2551,7 +2551,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.SelectYearofConstruction"
                     rules={{ required: "Select Year of Construction is required." }}
-                    render={(props) => <Dropdown option={yearOptions} optionKey="value" selected={props.value} select={props.onChange} t={t} />}
+                    render={({ field: props }) => <Dropdown option={yearOptions} optionKey="value" selected={props.value} select={props.onChange} t={t} />}
                   />
                 </FieldBlock>
 
@@ -2675,7 +2675,7 @@ const NewApplication = () => {
                 <Controller
                   control={control}
                   name="documents.applicantPhoto"
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <FileUploadField
                       error={getFieldError("documents.applicantPhoto")}
                       id="applicant-photo"
@@ -2731,7 +2731,7 @@ const NewApplication = () => {
                     control={control}
                     name="documents.proofOfIdentity"
                     rules={{ required: "Proof of Identity is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown option={PROOF_OF_IDENTITY_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
@@ -2749,7 +2749,7 @@ const NewApplication = () => {
                   control={control}
                   name="documents.identityProofFile"
                   rules={{ validate: (value) => !!value || "Upload Identity Proof is required." }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <FileUploadField
                       error={getFieldError("documents.identityProofFile")}
                       id="identity-proof-file"
@@ -2779,7 +2779,7 @@ const NewApplication = () => {
                     control={control}
                     name="documents.ownershipStatus"
                     rules={{ required: "Ownership Proof is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown option={OWNERSHIP_DOCUMENTS_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
@@ -2797,7 +2797,7 @@ const NewApplication = () => {
                   control={control}
                   name="documents.ownershipDocumentFile"
                   rules={{ validate: (value) => !!value || "Upload Ownership Document is required." }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <FileUploadField
                       error={getFieldError("documents.ownershipDocumentFile")}
                       id="ownership-document-file"
@@ -2826,7 +2826,7 @@ const NewApplication = () => {
                   <Controller
                     control={control}
                     name="documents.otherDocument"
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         option={
                           selectedApplicantType?.code === "TENANT"
@@ -2849,7 +2849,7 @@ const NewApplication = () => {
                 <Controller
                   control={control}
                   name="documents.otherDocumentFile"
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <FileUploadField
                       error={getFieldError("documents.otherDocumentFile")}
                       id="other-document-file"
@@ -2894,7 +2894,7 @@ const NewApplication = () => {
                     control={control}
                     name="declaration.submittedBy"
                     rules={{ required: "Submission type is required." }}
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <Dropdown
                         option={[
                           { code: "SELF", name: "SELF" },
@@ -2912,7 +2912,7 @@ const NewApplication = () => {
                 <Controller
                   control={control}
                   name="declaration.signatureFile"
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <FileUploadField
                       error={getFieldError("declaration.signatureFile")}
                       id="signature-file"

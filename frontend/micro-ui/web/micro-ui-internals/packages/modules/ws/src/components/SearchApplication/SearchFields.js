@@ -112,7 +112,7 @@ const SearchFields = ({ register, control, reset, tenantId, t, businessService, 
           <Controller
             control={control}
             name="applicationType"
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 selected={props.value}
                 select={props.onChange}
@@ -133,7 +133,7 @@ const SearchFields = ({ register, control, reset, tenantId, t, businessService, 
           <Controller
             control={control}
             name="applicationStatus"
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown selected={props.value} select={props.onChange} onBlur={props.onBlur} option={applicationStatuses} optionKey="i18nKey" t={t} />
             )}
           />
@@ -141,11 +141,11 @@ const SearchFields = ({ register, control, reset, tenantId, t, businessService, 
       )}
       <SearchField>
         <label>{t("WS_COMMON_FROM_DATE_LABEL")}</label>
-        <Controller render={(props) => <DatePicker date={props.value} onChange={props.onChange} />} name="fromDate" control={control} />
+        <Controller render={({ field: props }) => <DatePicker date={props.value} onChange={props.onChange} />} name="fromDate" control={control} />
       </SearchField>
       <SearchField>
         <label>{t("WS_COMMON_TO_DATE_LABEL")}</label>
-        <Controller render={(props) => <DatePicker date={props.value} onChange={props.onChange} />} name="toDate" control={control} />
+        <Controller render={({ field: props }) => <DatePicker date={props.value} onChange={props.onChange} />} name="toDate" control={control} />
       </SearchField>
       {!hideSubmitButton && (
         <SearchField className="submit">

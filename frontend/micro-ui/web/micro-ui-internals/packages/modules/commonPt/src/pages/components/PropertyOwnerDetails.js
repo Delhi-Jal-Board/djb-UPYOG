@@ -270,7 +270,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                         required: t("REQUIRED_FIELD"),
                         validate: (value) => (/[6-9]{1}[0-9]{9}/i.test(value) ? true : t("CORE_COMMON_APPLICANT_MOBILE_NUMBER_INVALID")),
                       }}
-                      render={({ value, onChange, onBlur }) => (
+                      render={({ field: { value, onChange, onBlur } }) => (
                         <MobileNumber
                           value={value}
                           name={"mobileNumber" + index}
@@ -318,7 +318,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           return /^[a-zA-Z ]+$/i.test(value) ? true : t("PT_NAME_ERROR_MESSAGE");
                         },
                       }}
-                      render={({ value, onChange, onBlur }) => (
+                      render={({ field: { value, onChange, onBlur } }) => (
                         <TextInput
                           t={t}
                           type={"text"}
@@ -357,7 +357,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           return !value || /^[a-zA-Z ]*$/i.test(value) ? true : t("PT_NAME_ERROR_MESSAGE");
                         },
                       }}
-                      render={({ value, onChange, onBlur }) => (
+                      render={({ field: { value, onChange, onBlur } }) => (
                         <TextInput
                           t={t}
                           type={"text"}
@@ -396,7 +396,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           return !value || /^[a-zA-Z ]*$/i.test(value) ? true : t("PT_NAME_ERROR_MESSAGE");
                         },
                       }}
-                      render={({ value, onChange, onBlur }) => (
+                      render={({ field: { value, onChange, onBlur } }) => (
                         <TextInput
                           t={t}
                           type={"text"}
@@ -436,7 +436,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value.trim()) ? true : t("CORE_COMMON_INVALID_EMAIL");
                         },
                       }}
-                      render={({ value, onChange, onBlur }) => (
+                      render={({ field: { value, onChange, onBlur } }) => (
                         <TextInput
                           t={t}
                           type={"email"}
@@ -476,7 +476,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                       rules={{
                         required: t("REQUIRED_FIELD"),
                       }}
-                      render={({ value, onChange, onBlur }) => (
+                      render={({ field: { value, onChange, onBlur } }) => (
                         <RadioOrSelect
                           name={"gender" + index}
                           options={menu}
@@ -516,7 +516,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           required: t("REQUIRED_FIELD"),
                           validate: (value) => (/^[a-zA-Z ]+$/i.test(value) ? true : t("PT_NAME_ERROR_MESSAGE")),
                         }}
-                        render={({ value, onChange, onBlur }) => (
+                        render={({ field: { value, onChange, onBlur } }) => (
                           <TextInput
                             t={t}
                             type={"text"}
@@ -554,7 +554,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                         rules={{
                           required: t("REQUIRED_FIELD"),
                         }}
-                        render={({ value, onChange, onBlur }) => (
+                        render={({ field: { value, onChange, onBlur } }) => (
                           <RadioOrSelect
                             name={"relationship" + index}
                             options={GuardianOptions}
@@ -591,7 +591,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                         rules={{
                           required: t("REQUIRED_FIELD"),
                         }}
-                        render={({ value, onChange, onBlur }) => (
+                        render={({ field: { value, onChange, onBlur } }) => (
                           <Dropdown
                             selected={Menu1?.length === 1 ? Menu1[0] : value}
                             disable={Menu1?.length === 1 || editScreen || isUpdateProperty || isEditProperty}

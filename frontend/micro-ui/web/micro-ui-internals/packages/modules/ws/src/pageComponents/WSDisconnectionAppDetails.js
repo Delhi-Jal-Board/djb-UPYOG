@@ -158,11 +158,11 @@ const PlumberDetails = (_props) => {
               defaultValue={disConnectionDetail?.consumerNumber}
               rules={{ required: t("REQUIRED_FIELD") }}
               isMandatory={true}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextInput
                   value={props.value}
                   autoFocus={focusIndex.index === disConnectionDetail?.key && focusIndex.type === "consumerNumber"}
-                  errorStyle={localFormState.touched.consumerNumber && errors?.consumerNumber?.message ? true : false}
+                  errorStyle={localFormState.touchedFields.consumerNumber && errors?.consumerNumber?.message ? true : false}
                   onChange={(e) => {
                     props.onChange(e.target.value);
                     setFocusIndex({ index: disConnectionDetail?.key, type: "consumerNumber" });
@@ -185,7 +185,7 @@ const PlumberDetails = (_props) => {
           defaultValue={disConnectionDetail?.disConnectionType}
           rules={{ required: t("REQUIRED_FIELD") }}
           isMandatory={true}
-          render={(props) => (
+          render={({ field: props }) => (
             <RadioButtons
               t={t}
               options={disconnectionTypeList}
@@ -207,7 +207,7 @@ const PlumberDetails = (_props) => {
                 props.onChange(e.code);
               }}
               labelKey="WS_DISCONNECTIONTYPE"
-              errorStyle={localFormState.touched.disConnectionType && errors?.disConnectionType?.message ? true : false}
+              errorStyle={localFormState.touchedFields.disConnectionType && errors?.disConnectionType?.message ? true : false}
               autoFocus={focusIndex.index === disConnectionDetail?.key && focusIndex.type === "disConnectionType"}
               style={{ display: "flex", gap: "0px 3rem" }}
               isDependent={true}
@@ -226,12 +226,12 @@ const PlumberDetails = (_props) => {
               // isMandatory={true}
               defaultValue={disConnectionDetail?.disConnectionProposeDate}
               control={control}
-              render={(props) => <DatePicker date={props.value} name="disConnectionProposeDate" onChange={props.onChange} />}
+              render={({ field: props }) => <DatePicker date={props.value} name="disConnectionProposeDate" onChange={props.onChange} />}
             />
           </div>
         </LabelFieldPair>
         <CardLabelError style={errorStyle}>
-          {localFormState.touched.disConnectionProposeDate ? errors?.disConnectionProposeDate?.message : ""}
+          {localFormState.touchedFields.disConnectionProposeDate ? errors?.disConnectionProposeDate?.message : ""}
         </CardLabelError>
         <LabelFieldPair>
           <CardLabel
@@ -244,14 +244,14 @@ const PlumberDetails = (_props) => {
               defaultValue={disConnectionDetail?.disConnectionReason}
               name={"disConnectionReason"}
               rules={{ required: t("REQUIRED_FIELD") }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextArea
                   t={t}
                   type={"text"}
                   isMandatory={false}
                   name={"disConnectionReason"}
                   value={props.value}
-                  errorStyle={localFormState.touched.disConnectionReason && errors?.disConnectionReason?.message ? true : false}
+                  errorStyle={localFormState.touchedFields.disConnectionReason && errors?.disConnectionReason?.message ? true : false}
                   autoFocus={focusIndex.index === disConnectionDetail?.key && focusIndex.type === "disConnectionReason"}
                   onChange={(e) => {
                     props.onChange(e);
@@ -263,7 +263,7 @@ const PlumberDetails = (_props) => {
             ></Controller>
           </div>
         </LabelFieldPair>
-        <CardLabelError style={errorStyle}>{localFormState.touched.disConnectionReason ? errors?.disConnectionReason?.message : ""}</CardLabelError>
+        <CardLabelError style={errorStyle}>{localFormState.touchedFields.disConnectionReason ? errors?.disConnectionReason?.message : ""}</CardLabelError>
       </div>
     </div>
   );

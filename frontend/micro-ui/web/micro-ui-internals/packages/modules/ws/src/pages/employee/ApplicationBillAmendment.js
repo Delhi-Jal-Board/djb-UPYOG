@@ -439,7 +439,7 @@ const ApplicationBillAmendment = () => {
                             return !!value || ischeckedAddition || !!getValues(`${servicev1}_ADDITIONAL_AMOUNT.VALUE`);
                           },
                         }}
-                        render={({ value, onChange }) => {
+                        render={({ field: { value, onChange } }) => {
                           return (
                             <div
                               style={{ paddingTop: "20px", marginLeft: "35px", cursor: "pointer" }}
@@ -491,7 +491,7 @@ const ApplicationBillAmendment = () => {
                             return !!value || ischeckedReduce || !!getValues(`${servicev1}_REDUCED_AMOUNT.VALUE`);
                           },
                         }}
-                        render={({ value, onChange }) => {
+                        render={({ field: { value, onChange } }) => {
                           return (
                             <div
                               style={{ paddingTop: "17px", marginLeft: "35px", cursor: "pointer" }}
@@ -635,7 +635,7 @@ const ApplicationBillAmendment = () => {
                 name="amendmentReason"
                 control={control}
                 rules={{ required: true }}
-                render={(props) => {
+                render={({ field: props }) => {
                   return (
                     <Dropdown
                       style={isMobile && isEmployee ? {} : { width: "640px" }}
@@ -672,7 +672,7 @@ const ApplicationBillAmendment = () => {
             <LabelFieldPair>
               <CardLabel style={{ fontWeight: "500" }}>{`${t("WS_BILL_AMEND_EFFECTIVE_FROM")} *`}</CardLabel>
               <Controller
-                render={(props) => (
+                render={({ field: props }) => (
                   <DatePicker
                     style={isMobile && isEmployee ? {} : { width: "640px" }}
                     date={props.value}
@@ -695,7 +695,7 @@ const ApplicationBillAmendment = () => {
                 <LabelFieldPair>
                   <CardLabel style={{ fontWeight: "500" }}>{`${t("WS_BILL_AMEND_EFFECTIVE_TILL")} *`}</CardLabel>
                   <Controller
-                    render={(props) => (
+                    render={({ field: props }) => (
                       <DatePicker
                         style={isMobile && isEmployee ? {} : { width: "640px" }}
                         date={props.value}
@@ -735,7 +735,7 @@ const ApplicationBillAmendment = () => {
                   name={`DOCUMENTS.${e?.documentType}`}
                   control={control}
                   rules={e?.required ? { required: true } : {}}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <UploadFile
                       id={`ws-doc-${e.documentType}`}
                       onUpload={(d) => functionToHandleFileUpload(d, e?.documentType, props)}

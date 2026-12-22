@@ -62,6 +62,26 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
   const tenantId = Digit.ULBService.getStateId?.() || Digit.ULBService.getCurrentTenantId();
 
+  const registerTextInput = (name, rules, { onChange: extraOnChange, onBlur: extraOnBlur } = {}) => {
+    const { ref, onChange, onBlur, ...rest } = register(name, rules);
+    return {
+      ...rest,
+      inputRef: ref,
+      onChange: extraOnChange
+        ? (e) => {
+            onChange(e);
+            extraOnChange(e);
+          }
+        : onChange,
+      onBlur: extraOnBlur
+        ? (e) => {
+            onBlur(e);
+            extraOnBlur(e);
+          }
+        : onBlur,
+    };
+  };
+
   const { data: ptServicesMastersData } = Digit.Hooks.pt.usePropertyMDMS(tenantId, "PropertyTax", [
     "PropertyCategory",
     "PropertyType",
@@ -94,7 +114,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
   useEffect(() => {
     if (props.register) {
-      props.register({ name: "cpt" });
+      props.register("cpt");
     }
   }, [props.register]);
 
@@ -1100,14 +1120,14 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                     return code && String(code).trim().length > 0 ? true : t("REQUIRED_FIELD");
                   },
                 }}
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
                     option={categoryOptions}
                     optionKey="name"
-                    selected={props.value}
+                    selected={field.value}
                     select={(selected) => handleCategoryChange(selected)}
                     t={t}
-                    onBlur={props.onBlur}
+                    onBlur={field.onBlur}
                     disable={isPropertyFound}
                     placeholder={t("WS_PROPERTY_CATEGORY")}
                   />
@@ -1140,13 +1160,13 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                     return code && String(code).trim().length > 0 ? true : t("REQUIRED_FIELD");
                   },
                 }}
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
                     option={propertyTypeOptions}
                     optionKey="name"
-                    selected={props.value}
+                    selected={field.value}
                     select={(selected) => {
-                      props.onChange(selected);
+                      field.onChange(selected);
                       setValue("useDetails.propertyType", selected, { shouldValidate: false, shouldDirty: true });
                       if (formClearErrors) formClearErrors("useDetails.propertyType");
                       if (clearErrors) clearErrors("useDetails.propertyType");
@@ -1154,7 +1174,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                       autoFillFromPropertyType(selected);
                     }}
                     t={t}
-                    onBlur={props.onBlur}
+                    onBlur={field.onBlur}
                     disable={isPropertyFound || !hasSelectedCategory}
                     placeholder={
                       !hasSelectedCategory
@@ -1269,13 +1289,13 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                     return code && String(code).trim().length > 0 ? true : t("REQUIRED_FIELD");
                   },
                 }}
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
                     option={availableCategoryOptions}
                     optionKey="i18nKey"
-                    selected={props.value}
+                    selected={field.value}
                     select={(selected) => {
-                      props.onChange(selected);
+                      field.onChange(selected);
                       if (formClearErrors) formClearErrors("useDetails.categoryType");
                       if (clearErrors) clearErrors("useDetails.categoryType");
                       if (categoryTypeRule?.rules) {
@@ -1289,7 +1309,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                       }
                     }}
                     t={t}
-                    onBlur={props.onBlur}
+                    onBlur={field.onBlur}
                     disable={true}
                     placeholder={t("WS_CATEGORY_TYPE")}
                   />
@@ -1326,14 +1346,14 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                     return code && String(code).trim().length > 0 ? true : t("REQUIRED_FIELD");
                   },
                 }}
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
                     option={usageTypeOptions}
                     optionKey="name"
-                    selected={props.value}
-                    select={props.onChange}
+                    selected={field.value}
+                    select={field.onChange}
                     t={t}
-                    onBlur={props.onBlur}
+                    onBlur={field.onBlur}
                     disable={true}
                     placeholder={t("WS_WATER_CONNECTION_USAGE_TYPE")}
                   />
@@ -1359,23 +1379,25 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
             <div className="form-field">
               <TextInput
                 t={t}
-                inputRef={register({
-                  required: t("REQUIRED_FIELD"),
-                  pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
-                  validate: (value) => {
-                    const built = parseFloat(watchBuiltUpArea);
-                    const plot = parseFloat(value);
-                    if (!isNaN(plot) && !isNaN(built) && plot < built) {
-                      return getPlotAreaError();
-                    }
-                    return true;
+                {...registerTextInput(
+                  "useDetails.plotArea",
+                  {
+                    required: t("REQUIRED_FIELD"),
+                    pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
+                    validate: (value) => {
+                      const built = parseFloat(watchBuiltUpArea);
+                      const plot = parseFloat(value);
+                      if (!isNaN(plot) && !isNaN(built) && plot < built) {
+                        return getPlotAreaError();
+                      }
+                      return true;
+                    },
                   },
-                })}
+                  { onBlur: handleAreaBlur }
+                )}
                 rules={{ required: t("REQUIRED_FIELD") }}
-                name="useDetails.plotArea"
                 disabled={isPropertyFound}
                 placeholder={t("WS_PLOT_AREA")}
-                onBlur={handleAreaBlur}
               />
               {errors?.useDetails?.plotArea && (
                 <CardLabelError style={{ fontSize: "12px", color: "#d4351c", marginTop: "4px" }}>{errors.useDetails.plotArea.message}</CardLabelError>
@@ -1388,23 +1410,25 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
             <div className="form-field">
               <TextInput
                 t={t}
-                inputRef={register({
-                  required: t("REQUIRED_FIELD"),
-                  pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
-                  validate: (value) => {
-                    const plot = parseFloat(watchPlotArea);
-                    const built = parseFloat(value);
-                    if (!isNaN(plot) && !isNaN(built) && plot < built) {
-                      return getPlotAreaError();
-                    }
-                    return true;
+                {...registerTextInput(
+                  "useDetails.builtUpArea",
+                  {
+                    required: t("REQUIRED_FIELD"),
+                    pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
+                    validate: (value) => {
+                      const plot = parseFloat(watchPlotArea);
+                      const built = parseFloat(value);
+                      if (!isNaN(plot) && !isNaN(built) && plot < built) {
+                        return getPlotAreaError();
+                      }
+                      return true;
+                    },
                   },
-                })}
-                name="useDetails.builtUpArea"
+                  { onBlur: handleAreaBlur }
+                )}
                 rules={{ required: t("REQUIRED_FIELD") }}
                 disabled={isPropertyFound}
                 placeholder={t("WS_BUILT_UP_AREA")}
-                onBlur={handleAreaBlur}
               />
               {errors?.useDetails?.builtUpArea ? (
                 <CardLabelError style={{ fontSize: "12px", color: "#d4351c", marginTop: "4px" }}>
@@ -1452,45 +1476,46 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
             <div className="form-field">
               <TextInput
                 t={t}
-                inputRef={register({
-                  required: t("REQUIRED_FIELD"),
-                  validate: (value) => {
-                    if (!value) return t("REQUIRED_FIELD");
-                    const usageCode =
-                      typeof watchWaterConnectionUsageType === "object"
-                        ? watchWaterConnectionUsageType?.code || watchWaterConnectionUsageType?.value || watchWaterConnectionUsageType?.name
-                        : watchWaterConnectionUsageType;
-                    const isNormal = normalizeCode(usageCode) === "NORMAL";
-                    const valStr = String(value).trim();
-                    if (isNormal) {
-                      if (!/^\d+(\.\d{1,2})?$/.test(valStr)) {
-                        const trans = t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR");
-                        return trans && trans !== "WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR"
-                          ? trans
-                          : "Height of the building can have up to two decimal places only.";
+                {...registerTextInput(
+                  "useDetails.heightOfTheBuilding",
+                  {
+                    required: t("REQUIRED_FIELD"),
+                    validate: (value) => {
+                      if (!value) return t("REQUIRED_FIELD");
+                      const usageCode =
+                        typeof watchWaterConnectionUsageType === "object"
+                          ? watchWaterConnectionUsageType?.code || watchWaterConnectionUsageType?.value || watchWaterConnectionUsageType?.name
+                          : watchWaterConnectionUsageType;
+                      const isNormal = normalizeCode(usageCode) === "NORMAL";
+                      const valStr = String(value).trim();
+                      if (isNormal) {
+                        if (!/^\d+(\.\d{1,2})?$/.test(valStr)) {
+                          const trans = t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR");
+                          return trans && trans !== "WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR"
+                            ? trans
+                            : "Height of the building can have up to two decimal places only.";
+                        }
+                        const height = parseFloat(valStr);
+                        if (!isNaN(height) && height > 17.5) {
+                          return getHeightErrorMessage();
+                        }
+                      } else {
+                        if (!/^\d+$/.test(valStr)) {
+                          const trans = t("WS_HEIGHT_INTEGER_ONLY_ERROR");
+                          return trans && trans !== "WS_HEIGHT_INTEGER_ONLY_ERROR"
+                            ? trans
+                            : "Decimal values are not allowed. Please enter a whole number.";
+                        }
                       }
-                      const height = parseFloat(valStr);
-                      if (!isNaN(height) && height > 17.5) {
-                        return getHeightErrorMessage();
-                      }
-                    } else {
-                      if (!/^\d+$/.test(valStr)) {
-                        const trans = t("WS_HEIGHT_INTEGER_ONLY_ERROR");
-                        return trans && trans !== "WS_HEIGHT_INTEGER_ONLY_ERROR"
-                          ? trans
-                          : "Decimal values are not allowed. Please enter a whole number.";
-                      }
-                    }
-                    return true;
+                      return true;
+                    },
                   },
-                })}
-                name="useDetails.heightOfTheBuilding"
+                  { onChange: handleHeightChange, onBlur: handleHeightBlur }
+                )}
                 rules={{ required: t("REQUIRED_FIELD") }}
                 disabled={isPropertyFound}
                 placeholder={t("WS_HEIGHT_OF_THE_BUILDING")}
                 value={watchHeightOfTheBuilding !== undefined && watchHeightOfTheBuilding !== null ? watchHeightOfTheBuilding : ""}
-                onChange={handleHeightChange}
-                onBlur={handleHeightBlur}
               />
               {errors?.useDetails?.heightOfTheBuilding ? (
                 <CardLabelError style={{ fontSize: "12px", color: "#d4351c", marginTop: "4px" }}>
@@ -1512,14 +1537,14 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                 control={control}
                 name="useDetails.SelectYearofConstruction"
                 // rules={{ required: t("REQUIRED_FIELD") }}
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
                     option={yearOptions}
                     optionKey="value"
-                    selected={props.value}
-                    select={props.onChange}
+                    selected={field.value}
+                    select={field.onChange}
                     t={t}
-                    onBlur={props.onBlur}
+                    onBlur={field.onBlur}
                     disable={isPropertyFound}
                     placeholder={t("WS_SELECT_YEAR_OF_CONSTRUCTION")}
                   />

@@ -68,7 +68,7 @@ const WSDivyangjan = ({ config, onSelect, userType, formData }) => {
             <Controller
               control={control}
               name="isDivyangjan"
-              render={(props) => (
+              render={({ field: props }) => (
                 <RadioButtons
                   className="form-field"
                   style={{ display: "flex", gap: "2rem", alignItems: "center" }}

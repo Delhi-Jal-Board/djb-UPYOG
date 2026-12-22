@@ -197,7 +197,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
             <Controller
               control={control}
               name="isDjbEmployee"
-              render={(props) => (
+              render={({ field: props }) => (
                 <RadioButtons
                   className="form-field"
                   style={{ display: "flex", gap: "2rem", alignItems: "center" }}
@@ -238,7 +238,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
                       return true;
                     },
                   }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <TextInput
                       type="text"
                       value={props.value}
@@ -257,7 +257,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
                     />
                   )}
                 />
-                {localFormState?.touched?.employeeId &&
+                {localFormState?.touchedFields?.employeeId &&
                   (localFormState?.errors?.employeeId?.message || djbErrors?.employeeId ? (
                     <CardLabelError style={errorStyle}>{localFormState?.errors?.employeeId?.message || djbErrors?.employeeId}</CardLabelError>
                   ) : null)}
@@ -273,7 +273,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
                   control={control}
                   name="dor"
                   rules={{ required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false }}
-                  render={(props) => <DatePicker date={props.value} onChange={(date) => props.onChange(date)} />}
+                  render={({ field: props }) => <DatePicker date={props.value} onChange={(date) => props.onChange(date)} />}
                 />
               </div>
             </LabelFieldPair>
@@ -287,7 +287,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
                   control={control}
                   name="designation"
                   rules={{ required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false }}
-                  render={(props) => (
+                  render={({ field: props }) => (
                     <TextInput
                       value={props.value}
                       onChange={(e) => {
@@ -302,7 +302,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
                     />
                   )}
                 />
-                {localFormState?.touched?.designation && !formValue?.designation?.trim?.() && (
+                {localFormState?.touchedFields?.designation && !formValue?.designation?.trim?.() && (
                   <CardLabelError style={errorStyle}>{t("CORE_COMMON_REQUIRED_ERRMSG")}</CardLabelError>
                 )}
               </div>

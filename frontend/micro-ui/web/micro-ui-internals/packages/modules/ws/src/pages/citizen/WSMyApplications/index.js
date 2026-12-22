@@ -624,7 +624,7 @@ export const WSMyApplications = () => {
           <Controller
             control={control}
             name="status"
-            render={(props) => (
+            render={({ field: props }) => (
               <Dropdown
                 selected={props.value}
                 select={props.onChange}

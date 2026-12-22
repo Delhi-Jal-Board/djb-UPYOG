@@ -958,6 +958,7 @@ export const createPayloadOfWS = async (data) => {
 };
 
 export const updatePayloadOfWS = async (data, type) => {
+  const useDetailsObject = data?.waterConnection?.useDetails || data?.useDetails || {};
   const { signatureFileStoreId, signatureFileName } = getSignatureDetails(data);
   let docsFromStorage =
     JSON.parse(

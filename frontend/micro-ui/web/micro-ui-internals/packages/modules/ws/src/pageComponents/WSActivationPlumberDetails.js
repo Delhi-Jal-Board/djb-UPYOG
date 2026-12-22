@@ -174,7 +174,7 @@ const PlumberDetails = (_props) => {
   };
 
   const isFieldTouched = (fieldName) => {
-    return Boolean(localFormState?.touched?.[fieldName] || touchedFields[fieldName] || formState?.submitCount > 0);
+    return Boolean(localFormState?.touchedFields?.[fieldName] || touchedFields[fieldName] || formState?.submitCount > 0);
   };
 
   const getActiveErrors = () => {
@@ -280,7 +280,7 @@ const PlumberDetails = (_props) => {
           name={"detailsProvidedBy"}
           defaultValue={initialPref}
           rules={{ required: t("REQUIRED_FIELD") }}
-          render={(props) => (
+          render={({ field: props }) => (
             <Dropdown
               className="form-field"
               selected={props.value || getValues("detailsProvidedBy")}
@@ -354,7 +354,7 @@ const PlumberDetails = (_props) => {
               name="jeOrFirmName"
               defaultValue={plumberDetail?.jeOrFirmName}
               rules={isDJB ? { required: t("REQUIRED_FIELD") } : {}}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextInput
                   value={props.value}
                   autoFocus={focusIndex.index === plumberDetail?.key && focusIndex.type === "jeOrFirmName"}
@@ -405,7 +405,7 @@ const PlumberDetails = (_props) => {
                       }
                     : {}
                 }
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     autoFocus={focusIndex.index === plumberDetail?.key && focusIndex.type === "plumberName"}
@@ -446,7 +446,7 @@ const PlumberDetails = (_props) => {
                 name="plumberLicenseNo"
                 defaultValue={plumberDetail?.plumberLicenseNo || appPlumber?.licenseNo || ""}
                 rules={isSelf ? { required: t("REQUIRED_FIELD") } : {}}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     value={props.value}
                     autoFocus={focusIndex.index === plumberDetail?.key && focusIndex.type === "plumberLicenseNo"}
@@ -499,7 +499,7 @@ const PlumberDetails = (_props) => {
                     : {}
                 }
                 type="mobileNumber"
-                render={(props) => (
+                render={({ field: props }) => (
                   <div style={{ display: "flex", alignItems: "baseline", marginRight: "unset" }}>
                     <div style={{ position: "relative", zIndex: "1", left: "35px", marginTop: "-24.5px", marginLeft: "-26px" }}>+91</div>
                     <TextInput

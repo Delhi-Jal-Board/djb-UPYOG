@@ -170,12 +170,12 @@ const ConnectionDetails = (_props) => {
                   required: t("REQUIRED_FIELD"),
                 }}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     type="number"
                     value={props.value}
                     autoFocus={focusIndex.index === activationDetail?.key && focusIndex.type === "meterId"}
-                    errorStyle={localFormState.touched.meterId && errors?.meterId?.message ? true : false}
+                    errorStyle={localFormState.touchedFields.meterId && errors?.meterId?.message ? true : false}
                     onChange={(e) => {
                       props.onChange(e.target.value);
                       setFocusIndex({ index: activationDetail?.key, type: "meterId" });
@@ -186,7 +186,7 @@ const ConnectionDetails = (_props) => {
                 )}
               />
             </div>
-            {localFormState.touched.meterId && errors?.meterId?.message ? (
+            {localFormState.touchedFields.meterId && errors?.meterId?.message ? (
               <CardLabelError style={errorStyle}>{errors?.meterId?.message}</CardLabelError>
             ) : null}
           </LabelFieldPair>
@@ -201,10 +201,10 @@ const ConnectionDetails = (_props) => {
                 isMandatory={true}
                 defaultValue={activationDetail?.meterInstallationDate}
                 control={control}
-                render={(props) => <DatePicker date={props.value} name="meterInstallationDate" onChange={props.onChange} />}
+                render={({ field: props }) => <DatePicker date={props.value} name="meterInstallationDate" onChange={props.onChange} />}
               />
             </div>
-            {localFormState.touched.meterInstallationDate && errors?.meterInstallationDate?.message ? (
+            {localFormState.touchedFields.meterInstallationDate && errors?.meterInstallationDate?.message ? (
               <CardLabelError style={errorStyle}>{errors?.meterInstallationDate?.message}</CardLabelError>
             ) : null}
           </LabelFieldPair>
@@ -223,12 +223,12 @@ const ConnectionDetails = (_props) => {
                 }}
                 defaultValue={activationDetail?.meterInitialReading}
                 isMandatory={true}
-                render={(props) => (
+                render={({ field: props }) => (
                   <TextInput
                     type="number"
                     value={props.value}
                     autoFocus={focusIndex.index === activationDetail?.key && focusIndex.type === "meterInitialReading"}
-                    errorStyle={localFormState.touched.meterInitialReading && errors?.meterInitialReading?.message ? true : false}
+                    errorStyle={localFormState.touchedFields.meterInitialReading && errors?.meterInitialReading?.message ? true : false}
                     onChange={(e) => {
                       props.onChange(e.target.value);
                       setFocusIndex({ index: activationDetail?.key, type: "meterInitialReading" });
@@ -239,7 +239,7 @@ const ConnectionDetails = (_props) => {
                 )}
               />
             </div>
-            {localFormState.touched.meterInitialReading && errors?.meterInitialReading?.message ? (
+            {localFormState.touchedFields.meterInitialReading && errors?.meterInitialReading?.message ? (
               <CardLabelError style={errorStyle}>{errors?.meterInitialReading?.message}</CardLabelError>
             ) : null}
           </LabelFieldPair>
@@ -256,18 +256,18 @@ const ConnectionDetails = (_props) => {
             isMandatory={true}
             defaultValue={activationDetail?.connectionExecutionDate}
             control={control}
-            render={(props) => (
+            render={({ field: props }) => (
               <DatePicker
                 date={props.value}
                 name="connectionExecutionDate"
                 onChange={props.onChange}
                 autoFocus={focusIndex.index === activationDetail?.key && focusIndex.type === "connectionExecutionDate"}
-                errorStyle={localFormState.touched.connectionExecutionDate && errors?.connectionExecutionDate?.message ? true : false}
+                errorStyle={localFormState.touchedFields.connectionExecutionDate && errors?.connectionExecutionDate?.message ? true : false}
               />
             )}
           />
         </div>
-        {localFormState.touched.connectionExecutionDate && errors?.connectionExecutionDate?.message ? (
+        {localFormState.touchedFields.connectionExecutionDate && errors?.connectionExecutionDate?.message ? (
           <CardLabelError style={errorStyle}>{errors?.connectionExecutionDate?.message}</CardLabelError>
         ) : null}
       </LabelFieldPair>
@@ -283,18 +283,18 @@ const ConnectionDetails = (_props) => {
               isMandatory={true}
               defaultValue={activationDetail?.dateEffectiveFrom}
               control={control}
-              render={(props) => (
+              render={({ field: props }) => (
                 <DatePicker
                   date={props.value}
                   name="dateEffectiveFrom"
                   onChange={props.onChange}
                   autoFocus={focusIndex.index === activationDetail?.key && focusIndex.type === "dateEffectiveFrom"}
-                  errorStyle={localFormState.touched.dateEffectiveFrom && errors?.dateEffectiveFrom?.message ? true : false}
+                  errorStyle={localFormState.touchedFields.dateEffectiveFrom && errors?.dateEffectiveFrom?.message ? true : false}
                 />
               )}
             />
           </div>
-          {localFormState.touched.dateEffectiveFrom && errors?.dateEffectiveFrom?.message ? (
+          {localFormState.touchedFields.dateEffectiveFrom && errors?.dateEffectiveFrom?.message ? (
             <CardLabelError style={errorStyle}>{errors?.dateEffectiveFrom?.message}</CardLabelError>
           ) : null}
         </LabelFieldPair>

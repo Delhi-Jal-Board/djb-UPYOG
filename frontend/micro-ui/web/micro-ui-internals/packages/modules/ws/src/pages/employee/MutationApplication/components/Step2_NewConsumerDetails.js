@@ -227,7 +227,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
                 minLength: { value: 2, message: "First name must be at least 2 characters" },
                 pattern: { value: /^[a-zA-Z\s.'-]+$/, message: "Only alphabets, spaces, dots and hyphens allowed" },
               }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextInput
                   value={props.value || ""}
                   onChange={(e) => {
@@ -257,7 +257,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
               rules={{
                 pattern: { value: /^[a-zA-Z\s.'-]*$/, message: "Only alphabets, spaces, dots and hyphens allowed" },
               }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextInput
                   value={props.value || ""}
                   onChange={(e) => {
@@ -287,7 +287,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
               rules={{
                 pattern: { value: /^[a-zA-Z\s.'-]*$/, message: "Only alphabets, spaces, dots and hyphens allowed" },
               }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextInput
                   value={props.value || ""}
                   onChange={(e) => {
@@ -313,7 +313,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
               control={control}
               name="gender"
               rules={{ required: "Please select gender" }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <Dropdown
                   selected={props.value}
                   option={genderOptions}
@@ -348,7 +348,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
                   },
                 },
               }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <MobileNumber
                   value={props.value || ""}
                   onChange={(val) => {
@@ -377,7 +377,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
               rules={{
                 pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter a valid email address" },
               }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <TextInput
                   value={props.value || ""}
                   onChange={(e) => {
@@ -403,7 +403,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
               control={control}
               name="reasonForNameChange"
               rules={{ required: "Please select a reason for mutation" }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <Dropdown
                   selected={props.value}
                   option={reasonOptions}
@@ -441,7 +441,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
               control={control}
               name="relationshipWithExistingConsumer"
               rules={{ required: isInheritance ? "Relationship is required when 'Inheritance' is selected" : false }}
-              render={(props) => (
+              render={({ field: props }) => (
                 <Dropdown
                   selected={props.value}
                   option={relationshipOptions}
