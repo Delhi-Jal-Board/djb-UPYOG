@@ -269,7 +269,10 @@ const MyConnections = ({ view }) => {
         </SearchField>
         <SearchField>
           <label>{t("WS_MYCONNECTIONS_CONSUMER_NO")}</label>
-          <TextInput name="connectionNo" inputRef={register({})} />
+          {(() => {
+            const { ref, ...rest } = register("connectionNo");
+            return <TextInput {...rest} inputRef={ref} />;
+          })()}
         </SearchField>
         <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "24px" }}>
           <p
