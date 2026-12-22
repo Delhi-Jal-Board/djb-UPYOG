@@ -1,5 +1,5 @@
 import React, { useState, Fragment, useEffect } from "react";
-import { useParams, useHistory } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   FormComposer,
@@ -21,7 +21,9 @@ import get from "lodash/get";
 import orderBy from "lodash/orderBy";
 import { getBusinessServices, convertDateToEpoch, downloadPdf, printPdf } from "../../../utils";
 import cloneDeep from "lodash/cloneDeep";
-
+import useBPADetailsPage from "../../../../../../libraries/src/hooks/obps/useBPADetailsPage";
+import useWorkflowDetails from "../../../../../../libraries/src/hooks/workflow";
+import useApplicationActions from "../../../../../../libraries/src/hooks/obps/useApplicationActions";
 const BpaApplicationDetail = () => {
   const { id } = useParams();
   const { t } = useTranslation();
@@ -29,7 +31,7 @@ const BpaApplicationDetail = () => {
   const [showToast, setShowToast] = useState(null);
   const [canSubmit, setSubmitValve] = useState(false);
   const defaultValues = {};
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   // delete
   const [_formData, setFormData, _clear] = Digit.Hooks.useSessionStorage("store-data", null);
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("EMPLOYEE_MUTATION_HAPPENED", false);
@@ -43,13 +45,13 @@ const BpaApplicationDetail = () => {
 
   const { isMdmsLoading, data: mdmsData } = Digit.Hooks.obps.useMDMS(stateId, "BPA", ["RiskTypeComputation"]);
 
-  const { data = {}, isLoading } = Digit.Hooks.obps.useBPADetailsPage(tenantId, { applicationNo: id });
+  const { data = {}, isLoading } = useBPADetailsPage(tenantId, { applicationNo: id });
 
   let businessService = [];
 
   if (data?.applicationData?.businessService === "BPA_LOW") {
     businessService = ["BPA.LOW_RISK_PERMIT_FEE"];
-  } else if (data?.applicationData?.businessService === "BPA") {
+  } else if (data?.applicationData?.businessService === "BPA" || data?.applicationData?.businessService === "BPA-PAP") {
     businessService = ["BPA.NC_APP_FEE", "BPA.NC_SAN_FEE"];
   } else if (data?.applicationData?.businessService === "BPA_OC") {
     businessService = ["BPA.NC_OC_APP_FEE", "BPA.NC_OC_SAN_FEE"];
@@ -64,7 +66,7 @@ const BpaApplicationDetail = () => {
             ob.WFState == "INPROGRESS" &&
             ob.RiskType == data?.applicationData?.riskType &&
             ob.ServiceType == data?.applicationData?.additionalDetails?.serviceType &&
-            ob.applicationType == data?.applicationData?.additionalDetails?.applicationType
+            ob.applicationType == data?.applicationData?.additionalDetails?.applicationType,
         );
         let documents = data?.applicationDetails?.filter((ob) => ob.title === "BPA_DOCUMENT_DETAILS_LABEL")[0]?.additionalDetails?.obpsDocuments?.[0]
           ?.values;
@@ -97,7 +99,26 @@ const BpaApplicationDetail = () => {
     if (payments?.fileStoreId) {
       response = { filestoreIds: [payments?.fileStoreId] };
     } else {
-      response = await Digit.PaymentService.generatePdf(stateId, { Payments: [{ ...payments }] }, "bpa-receipt");
+      const formattedStakeholderType = data?.applicationData?.additionalDetails?.typeOfArchitect;
+      const stakeholderType = formattedStakeholderType.charAt(0).toUpperCase() + formattedStakeholderType.slice(1).toLowerCase();
+      const updatedpayments = {
+        ...payments,
+
+        paymentDetails: [
+          {
+            ...payments.paymentDetails?.[0],
+            additionalDetails: {
+              ...payments.paymentDetails[0].additionalDetails,
+              propertyID: data?.applicationData?.additionalDetails?.propertyID,
+              stakeholderType: stakeholderType,
+              contact: data?.applicationData?.businessService === "BPA-PAP" ? t("APPLICANT_CONTACT") : `${stakeholderType} Contact`,
+              idType: data?.applicationData?.businessService === "BPA-PAP" ? t("APPLICATION_NUMBER") : `${stakeholderType} ID`,
+              name: data?.applicationData?.businessService === "BPA-PAP" ? t("APPLICANT_NAME") : `${stakeholderType} Name`,
+            },
+          },
+        ],
+      };
+      response = await Digit.PaymentService.generatePdf(stateId, { Payments: [{ ...updatedpayments }] }, "bpa-receipt");
     }
     const fileStore = await Digit.PaymentService.printReciept(stateId, { fileStoreIds: response.filestoreIds[0] });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
@@ -106,7 +127,7 @@ const BpaApplicationDetail = () => {
   async function getPermitOccupancyOrderSearch({ tenantId }, order, mode = "download") {
     let currentDate = new Date();
     data.applicationData.additionalDetails.runDate = convertDateToEpoch(
-      currentDate.getFullYear() + "-" + (currentDate.getMonth() + 1) + "-" + currentDate.getDate()
+      currentDate.getFullYear() + "-" + (currentDate.getMonth() + 1) + "-" + currentDate.getDate(),
     );
     let requestData = { ...data?.applicationData, edcrDetail: [{ ...data?.edcrDetails }] };
     let response = await Digit.PaymentService.generatePdf(tenantId, { Bpa: [requestData] }, order);
@@ -144,7 +165,7 @@ const BpaApplicationDetail = () => {
     data: updateResponse,
     error: updateError,
     mutate,
-  } = Digit.Hooks.obps.useApplicationActions(tenantId);
+  } = useApplicationActions(tenantId);
 
   const nocMutation = Digit.Hooks.obps.useObpsAPI(tenantId, true);
   let risType = "";
@@ -176,7 +197,7 @@ const BpaApplicationDetail = () => {
 
   let configs = newConfig?.InspectionReportConfig ? newConfig?.InspectionReportConfig : newConfigFI;
 
-  let workflowDetails = Digit.Hooks.useWorkflowDetails({
+  let workflowDetails = useWorkflowDetails({
     tenantId: tenantId,
     id: id,
     moduleCode: "BPA",
@@ -190,7 +211,7 @@ const BpaApplicationDetail = () => {
     risType = Digit.Utils.obps.calculateRiskType(
       mdmsData?.BPA?.RiskTypeComputation,
       data?.edcrDetails?.planDetail?.plot?.area,
-      data?.edcrDetails?.planDetail?.blocks
+      data?.edcrDetails?.planDetail?.blocks,
     );
     data?.applicationDetails?.map((detail) => {
       if (detail?.isInsert) {
@@ -222,9 +243,7 @@ const BpaApplicationDetail = () => {
     workflowDetails?.data?.nextActions?.forEach((action) => {
       if (action?.action === "PAY") {
         action.redirectionUrll = {
-          pathname: `${getBusinessServices(data?.applicationData?.businessService, data?.applicationData?.status)}/${
-            data?.applicationData?.applicationNo
-          }/${tenantId}?tenantId=${tenantId}`,
+          pathname: `${getBusinessServices(data?.applicationData?.businessService, data?.applicationData?.status)}/${data?.applicationData?.applicationNo}/${tenantId}?tenantId=${tenantId}`,
           state: tenantId,
         };
       }
@@ -296,7 +315,11 @@ const BpaApplicationDetail = () => {
         label: t("BPA_REVOCATION_PDF_LABEL"),
         onClick: () => getRevocationPDFSearch({ tenantId: data?.applicationData?.tenantId }),
       });
-  } else if (data && data?.applicationData?.businessService === "BPA" && data?.collectionBillDetails?.length > 0) {
+  } else if (
+    data &&
+    (data?.applicationData?.businessService === "BPA" || data?.applicationData?.businessService === "BPA-PAP") &&
+    data?.collectionBillDetails?.length > 0
+  ) {
     if (data?.applicationData?.status === "APPROVED") {
       dowloadOptions.push({
         order: 3,
@@ -345,10 +368,10 @@ const BpaApplicationDetail = () => {
   return (
     <Fragment>
       <div className={"employee-main-application-details"}>
-        <div className={"employee-application-detailsNew"} style={{ marginBottom: "15px", height: "auto !important", maxHeight: "none !important" }}>
+        <div className={`${"employee-application-detailsNew"} obps-index-bottom-spacing`}>
           <Header styles={{ marginLeft: "0px", paddingTop: "10px", fontSize: "32px" }}>{t("CS_TITLE_APPLICATION_DETAILS")}</Header>
-          <div style={{ zIndex: "10", display: "flex", flexDirection: "row-reverse", alignItems: "center", marginTop: "-25px" }}>
-            <div style={{ zIndex: "10", position: "relative" }}>
+          <div className="obps-index-flex-row">
+            <div className="obps-index-wrapper-9">
               {dowloadOptions && dowloadOptions.length > 0 && (
                 <MultiLink
                   className="multilinkWrapper"
@@ -360,7 +383,7 @@ const BpaApplicationDetail = () => {
                 />
               )}
             </div>
-            <LinkButton label={t("VIEW_TIMELINE")} style={{ color: "#A52A2A" }} onClick={handleViewTimeline}></LinkButton>
+            <LinkButton label={t("VIEW_TIMELINE")} className="obps-index-action-btn" onClick={handleViewTimeline}></LinkButton>
           </div>
           {data?.applicationData?.status === "FIELDINSPECTION_INPROGRESS" &&
             (userInfo?.info?.roles.filter((role) => role.code === "BPA_FIELD_INSPECTOR")).length > 0 && (
@@ -382,7 +405,7 @@ const BpaApplicationDetail = () => {
                 onFormValueChange={onFormValueChange}
                 breaklineStyle={{ border: "0px" }}
                 className={"employeeCard-override"}
-                cardFormClassName={"employeeCard-override"}
+                cardClassName={"employeeCard-override"}
               />
             )}
           <ApplicationDetailsTemplate
@@ -406,11 +429,7 @@ const BpaApplicationDetail = () => {
             setShowToast={setShowToast}
             closeToast={closeToast}
             statusAttribute={"state"}
-            timelineStatusPrefix={`WF_${
-              workflowDetails?.data?.applicationBusinessService
-                ? workflowDetails?.data?.applicationBusinessService
-                : data?.applicationData?.businessService
-            }_`}
+            timelineStatusPrefix={`WF_${workflowDetails?.data?.applicationBusinessService ? workflowDetails?.data?.applicationBusinessService : data?.applicationData?.businessService}_`}
           />
         </div>
       </div>

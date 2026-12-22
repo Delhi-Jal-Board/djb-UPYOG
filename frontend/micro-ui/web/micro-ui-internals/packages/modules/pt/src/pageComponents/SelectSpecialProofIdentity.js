@@ -8,9 +8,7 @@ const SelectSpecialProofIdentity = ({ t, config, onSelect, userType, formData, o
   const { pathname: url } = useLocation();
   const editScreen = url.includes("/modify-application/");
   const isMutation = url.includes("property-mutation");
-
   let index = isMutation ? ownerIndex : window.location.href.charAt(window.location.href.length - 1);
-
   const [uploadedFile, setUploadedFile] = useState(() => formData?.owners[index]?.documents?.specialProofIdentity?.fileStoreId || null);
   const [file, setFile] = useState(formData?.owners[index]?.documents?.specialProofIdentity);
   const [error, setError] = useState(null);
@@ -34,11 +32,9 @@ const SelectSpecialProofIdentity = ({ t, config, onSelect, userType, formData, o
       setTypeOfDropdownValue(dropdownData[0]);
     }
   }
-
   function setTypeOfDropdownValue(dropdownValue) {
     setDropdownValue(dropdownValue);
   }
-
   const handleSubmit = () => {
     let fileStoreId = uploadedFile;
     let fileDetails = file;
@@ -57,7 +53,6 @@ const SelectSpecialProofIdentity = ({ t, config, onSelect, userType, formData, o
     // onSelect(config.key, { specialProofIdentity: fileDetails }, "", index);
   };
   const onSkip = () => onSelect();
-
   useEffect(() => {
     if (formData.owners && formData.owners[index] && formData.owners[index].ownerType.code === "NONE") onSelect("", {}, true, index);
   }, [formData.owners && formData.owners[index] && formData.owners[index].ownerType.code]);
@@ -83,7 +78,6 @@ const SelectSpecialProofIdentity = ({ t, config, onSelect, userType, formData, o
       }
     })();
   }, [file]);
-
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? (
@@ -124,11 +118,10 @@ const SelectSpecialProofIdentity = ({ t, config, onSelect, userType, formData, o
           message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
           error={error}
         />
-        {error ? <div style={{ height: "20px", width: "100%", fontSize: "20px", color: "red", marginTop: "5px" }}>{error}</div> : ""}
-        <div style={{ disabled: "true", height: "20px", width: "100%" }}></div>
+        {error ? <div className="pt-select-special-proof-identity-full-width-title-md">{error}</div> : ""}
+        <div className="pt-select-special-proof-identity-full-width"></div>
       </FormStep>
     </React.Fragment>
   );
 };
-
 export default SelectSpecialProofIdentity;

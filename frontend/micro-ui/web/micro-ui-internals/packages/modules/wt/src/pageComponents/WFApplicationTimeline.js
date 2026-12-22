@@ -12,22 +12,16 @@ const WFApplicationTimeline = (props) => {
   const bookingCode = bookingNo && typeof bookingNo === "string" ? bookingNo.split("-")[0]?.toUpperCase() : "";
 
   const businessService =
-    bookingCode === "WT"
-      ? "watertanker"
-      : bookingCode === "MT"
-      ? "mobileToilet"
-      : bookingCode === "TP"
-      ? "treePruning"
-      : "watertanker";
+    bookingCode === "WT" ? "watertanker" : bookingCode === "MT" ? "mobileToilet" : bookingCode === "TP" ? "treePruning" : "watertanker";
 
   const moduleName =
     bookingCode === "WT"
       ? "request-service.water_tanker"
       : bookingCode === "MT"
-      ? "request-service.mobile_toilet"
-      : bookingCode === "TP"
-      ? "request-service.tree_pruning"
-      : "request-service.water_tanker";
+        ? "request-service.mobile_toilet"
+        : bookingCode === "TP"
+          ? "request-service.tree_pruning"
+          : "request-service.water_tanker";
 
   const tenantId =
     props?.application?.tenantId ||
@@ -128,10 +122,7 @@ const WFApplicationTimeline = (props) => {
             <ConnectingCheckPoints>
               {data?.timeline &&
                 data?.timeline.map((checkpoint, index) => {
-                  const stateLabel =
-                    data?.processInstances?.[index]?.state?.state ||
-                    checkpoint?.state ||
-                    "NA";
+                  const stateLabel = data?.processInstances?.[index]?.state?.state || checkpoint?.state || "NA";
 
                   return (
                     <React.Fragment key={index}>

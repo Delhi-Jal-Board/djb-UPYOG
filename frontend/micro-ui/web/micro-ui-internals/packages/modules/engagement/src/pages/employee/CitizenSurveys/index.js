@@ -1,5 +1,5 @@
 import React from "react";
-import { useRouteMatch, Switch } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import { PrivateRoute } from "@djb25/digit-ui-react-components";
 import Inbox from "./Inbox";
 import NewSurvey from "./NewSurvey";
@@ -10,20 +10,84 @@ import DeleteResponse from "./responses/delete";
 import SurveyDetails from "./SurveyDetails";
 import SurveyResults from "./SurveyResults";
 
-const Surveys = ({ tenants, parentRoute }) => {
-  const { path } = useRouteMatch();
+const Surveys = ({ match, tenants, parentRoute }) => {
+  // REMOVED: match.path destructuring (not needed in v6)
+
   return (
-    <Switch>
-      <PrivateRoute path={`${path}/inbox/create`} component={(props) => <NewSurvey {...props} />} />
-      <PrivateRoute path={`${path}/create`} component={(props) => <NewSurvey {...props} />} />
-      <PrivateRoute path={`${path}/inbox/details/:id`} component={(props) => <SurveyDetails {...props} />} />
-      {/* <PrivateRoute path={`${path}/inbox/edit/:id`} component={props => <EditSurvey {...props} />} /> */}
-      <PrivateRoute path={`${path}/inbox/results/:id`} component={(props) => <SurveyResults {...props} />} />
-      <PrivateRoute path={`${path}/inbox`} component={(props) => <Inbox {...props} tenants={tenants} parentRoute={parentRoute} />} />
-      <PrivateRoute path={`${path}/create-response`} component={(props) => <CreateResponse {...props} />} />
-      <PrivateRoute path={`${path}/update-response`} component={(props) => <UpdateResponse {...props} />} />
-      <PrivateRoute path={`${path}/delete-response`} component={(props) => <DeleteResponse {...props} />} />
-    </Switch>
+    <Routes>
+      <Route
+        path="inbox/create"
+        element={
+          <PrivateRoute>
+            <NewSurvey />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="create"
+        element={
+          <PrivateRoute>
+            <NewSurvey />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="inbox/details/:id"
+        element={
+          <PrivateRoute>
+            <SurveyDetails />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="inbox/results/:id"
+        element={
+          <PrivateRoute>
+            <SurveyResults />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="inbox"
+        element={
+          <PrivateRoute>
+            <Inbox tenants={tenants} parentRoute={parentRoute} />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="create-response"
+        element={
+          <PrivateRoute>
+            <CreateResponse />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="update-response"
+        element={
+          <PrivateRoute>
+            <UpdateResponse />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="update-response"
+        element={
+          <PrivateRoute>
+            <UpdateResponse />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="delete-response"
+        element={
+          <PrivateRoute>
+            <DeleteResponse />
+          </PrivateRoute>
+        }
+      />
+    </Routes>
   );
 };
 

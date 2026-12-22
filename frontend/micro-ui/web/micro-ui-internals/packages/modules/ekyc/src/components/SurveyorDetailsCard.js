@@ -1,11 +1,23 @@
 import React, { useState, Fragment } from "react";
-import { Card, SubmitBar, ActionBar, Menu, Loader, Table, Toast, MdDownloadIcon } from "@djb25/digit-ui-react-components";
+import {
+  Card,
+  SubmitBar,
+  ActionBar,
+  Menu,
+  Loader,
+  Table,
+  Toast,
+  MdDownloadIcon,
+  FaUsers,
+  FaCheckCircle,
+  FaClock,
+  FaChartLine,
+} from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useParams, useHistory } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import AssignEkycModal from "./AssignEkycModal";
-import { FaUsers, FaCheckCircle, FaClock, FaChartLine } from "react-icons/fa";
 import EkycFilterModal from "./EkycFilterModal";
-import { downloadEkycReport } from "../utils/ekycExcelData"
+import { downloadEkycReport } from "../utils/ekycExcelData";
 
 const SurveyorDetailsCard = () => {
   const tenantId = Digit.ULBService.getCurrentTenantId() || "dl.djb";
@@ -26,17 +38,17 @@ const SurveyorDetailsCard = () => {
   const ownerIds = Digit.SessionStorage.get("User")?.info?.uuid;
 
   const { t } = useTranslation();
-   const history = useHistory();
-   const userType = Digit.SessionStorage.get("User")?.info?.type?.toLowerCase() || "citizen";
+  const navigate = useNavigate();
+  const userType = Digit.SessionStorage.get("User")?.info?.type?.toLowerCase() || "citizen";
 
   const handleReview = (kno) => {
-    history.push(`/digit-ui/${userType}/ekyc/review/${kno}`);
+    navigate(`/digit-ui/${userType}/ekyc/review/${kno}`);
   };
 
   const { data: surveyorSearch, isLoading: isLoadingId } = Digit.Hooks.fsm.useSurveyorSearch(
     tenantId,
-    {ownerIds: surveyorId || ownerIds },
-    { enabled: !!tenantId && !!(surveyorId || ownerIds), staleTime: Infinity }
+    { ownerIds: surveyorId || ownerIds },
+    { enabled: !!tenantId && !!(surveyorId || ownerIds), staleTime: Infinity },
   );
 
   const roles = Digit.SessionStorage.get("User")?.info?.roles.map((ele) => ele.code);
@@ -44,24 +56,26 @@ const SurveyorDetailsCard = () => {
   const surveyor = surveyorSearch?.surveyors?.[0] || null;
 
   const { isLoading: isProgressLoading, data: progressData } = Digit.Hooks.ekyc.useEkycAssignmentProgress(
-    { ...(surveyorId?{vendorId: surveyor?.vendorId, surveyorId: surveyorId}:{}) },
+    { ...(surveyorId ? { vendorId: surveyor?.vendorId, surveyorId: surveyorId } : {}) },
     {
       enabled: !!tenantId && !!surveyor?.vendorId && !!(surveyorId || surveyor?.id),
       keepPreviousData: true,
-    }
+    },
   );
 
   const userRoles = Digit.UserService.getUser()?.info?.roles;
 
   const isSurveyor = userRoles?.some((role) => role.code === "EKYC_SURVEYOR");
 
-  const currentSurveyor = isSurveyor?progressData:progressData?.supervisorReport
-  ?.flatMap((supervisor) => supervisor?.surveyors || [])
-  ?.find((surveyor) => surveyor?.surveyorId === (surveyorId || ownerIds));
+  const currentSurveyor = isSurveyor
+    ? progressData
+    : progressData?.supervisorReport
+        ?.flatMap((supervisor) => supervisor?.surveyors || [])
+        ?.find((surveyor) => surveyor?.surveyorId === (surveyorId || ownerIds));
 
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
-  const [filterParams, setFilterParams] = useState("")
+  const [filterParams, setFilterParams] = useState("");
 
   const hasValidFilter =
     filterParams &&
@@ -77,14 +91,14 @@ const SurveyorDetailsCard = () => {
     ...(hasValidFilter ? filterParams : {}),
   };
 
-  const { isFetching: isDashboardLoading, data: dashboardData = {}, refetch: refetchDashboard } = Digit.Hooks.ekyc.useEkycSurveyorDashboard(
-    {},
-    queryParams,
-    {
-      enabled: !!queryParams.tenantId && !!queryParams.surveyorId,
-      keepPreviousData: true,
-    }
-  );
+  const {
+    isFetching: isDashboardLoading,
+    data: dashboardData = {},
+    refetch: refetchDashboard,
+  } = Digit.Hooks.ekyc.useEkycSurveyorDashboard({}, queryParams, {
+    enabled: !!queryParams.tenantId && !!queryParams.surveyorId,
+    keepPreviousData: true,
+  });
 
   const toTitleCase = (str) => {
     if (!str) return "";
@@ -228,11 +242,11 @@ const SurveyorDetailsCard = () => {
       t,
       setLoading: setEkycDownloadLoading,
       showToast,
-      surveyorId:surveyorId
+      surveyorId: surveyorId,
     });
   };
 
-  const searchParams = ({key, value}) => {
+  const searchParams = ({ key, value }) => {
     console.log(key, value);
     setFilterParams({ [key]: value });
   };

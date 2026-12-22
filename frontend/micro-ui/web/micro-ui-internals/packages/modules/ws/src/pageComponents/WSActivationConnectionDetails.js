@@ -31,12 +31,14 @@ const WSActivationConnectionDetails = ({ config, onSelect, userType, formData, s
   const filters = func.getQueryStringParams(window.location.search);
   const [connectionDetails, setConnectionDetails] = useState(() => {
     let details = window.location.href.includes("modify")
-      ? (formData?.connectionDetails ? [formData?.connectionDetails?.[0]] : [createConnectionDetails(filters?.service?.toUpperCase())])
-      : (formData?.connectionDetails || [createConnectionDetails(filters?.service?.toUpperCase())]);
+      ? formData?.connectionDetails
+        ? [formData?.connectionDetails?.[0]]
+        : [createConnectionDetails(filters?.service?.toUpperCase())]
+      : formData?.connectionDetails || [createConnectionDetails(filters?.service?.toUpperCase())];
     if (filters?.service?.toUpperCase() === "WATER" && details.length > 0) {
-      details = details.map(d => ({
+      details = details.map((d) => ({
         ...d,
-        connectionType: { code: "Metered", i18nKey: "WS_CONNECTIONTYPE_METERED", name: "Metered" }
+        connectionType: { code: "Metered", i18nKey: "WS_CONNECTIONTYPE_METERED", name: "Metered" },
       }));
     }
     return details;
@@ -74,7 +76,7 @@ const WSActivationConnectionDetails = ({ config, onSelect, userType, formData, s
 
     const waterSource = (mdmsData?.["ws-services-masters"]?.waterSource && cloneDeep(mdmsData?.["ws-services-masters"]?.waterSource)) || [];
     waterSource?.forEach(
-      (data) => (data.i18nKey = `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.code?.split(".")[0]?.toUpperCase(), " ", "_")}`)
+      (data) => (data.i18nKey = `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.code?.split(".")[0]?.toUpperCase(), " ", "_")}`),
     );
 
     var flags = [],
@@ -241,7 +243,7 @@ const ConnectionDetails = (_props) => {
       ) : null}
       {filters?.service === "WATER" ? (
         <React.Fragment>
-          {/* <LabelFieldPair>
+          <LabelFieldPair>
             <FieldLabelWithTooltip
               style={{ margin: 0 }}
               label={t("WS_SERV_DETAIL_CONN_TYPE")}
@@ -273,7 +275,7 @@ const ConnectionDetails = (_props) => {
             {localFormState.touched.connectionType && errors?.connectionType?.message ? (
               <CardLabelError style={errorStyle}> {errors?.connectionType?.message}</CardLabelError>
             ) : null}
-          </LabelFieldPair> */}
+          </LabelFieldPair>
           {/* <LabelFieldPair>
             <CardLabel>{t("WS_SERV_DETAIL_WATER_SOURCE")} <span style={{ color: "red" }}>*</span></CardLabel>
             <Controller

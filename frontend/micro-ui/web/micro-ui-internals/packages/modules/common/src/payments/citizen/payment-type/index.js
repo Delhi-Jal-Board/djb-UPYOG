@@ -16,34 +16,35 @@ import {
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import { useForm, Controller } from "react-hook-form";
-import { useParams, useHistory, useLocation, Redirect } from "react-router-dom";
+import { useParams, useLocation, Navigate } from "react-router-dom";
 import { stringReplaceAll } from "../bills/routes/bill-details/utils";
 import $ from "jquery";
 import { makePayment } from "./payGov";
 import TimerServices from "../timer-Services/timerServices";
 import { timerEnabledForBusinessService } from "../bills/routes/bill-details/utils";
+import { startHdfcPayment } from "./hdfcCollectNow";
 
 export const SelectPaymentType = (props) => {
-  const { state = {} } = useLocation();
+  const { state: rawState } = useLocation();
+  const state = rawState || {};
   const userInfo = Digit.UserService.getUser();
   const [showToast, setShowToast] = useState(null);
   const { tenantId: __tenantId, authorization, workflow: wrkflow, consumerCode: connectionNo } = Digit.Hooks.useQueryParams();
   const paymentAmount = state?.paymentAmount;
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const { pathname, search } = useLocation();
   // const menu = ["AXIS"];
-  let { consumerCode, businessService } = useParams();
-  const tenantId = state?.tenantId || __tenantId || Digit.ULBService.getCurrentTenantId();
+  let { consumerCode, businessService, tenantId: pathTenantId } = useParams();
+  const tenantId = state?.tenantId || pathTenantId || __tenantId || Digit.ULBService.getCurrentTenantId();
   const propertyId = state?.propertyId;
-  const kc = window.keycloak;
   const stateTenant = Digit.ULBService.getStateId();
   const { control, handleSubmit } = useForm();
   const [Time, setTime] = useState(0);
   const { data: menu, isLoading } = Digit.Hooks.useCommonMDMS(stateTenant, "DIGIT-UI", "PaymentGateway");
   const { data: paymentdetails, isLoading: paymentLoading } = Digit.Hooks.useFetchPayment(
     { tenantId: tenantId, consumerCode: wrkflow === "WNS" ? connectionNo : consumerCode, businessService },
-    {}
+    {},
   );
   if (window.location.href.includes("ISWSCON") || wrkflow === "WNS") consumerCode = decodeURIComponent(consumerCode);
   if (wrkflow === "WNS") consumerCode = stringReplaceAll(consumerCode, "+", "/");
@@ -57,7 +58,8 @@ export const SelectPaymentType = (props) => {
   }, []);
   const { name, mobileNumber } = state;
 
-  const billDetails = paymentdetails?.Bill?.length ? paymentdetails?.Bill[0] : {};
+  const billDetails = paymentdetails?.Bill ? paymentdetails?.Bill[0] : {};
+  sessionStorage.setItem("payerName", billDetails?.payerName);
 
   const onSubmit = async (d) => {
     const filterData = {
@@ -76,18 +78,16 @@ export const SelectPaymentType = (props) => {
           },
         ],
         user: {
-          uuid: userInfo?.info?.uuid || billDetails?.payerId,
           name: name || userInfo?.info?.name || billDetails?.payerName,
           mobileNumber: mobileNumber || userInfo?.info?.mobileNumber || billDetails?.mobileNumber,
           tenantId: billDetails?.tenantId,
-          emailId: userInfo?.info?.emailId || billDetails?.emailId,
-          username: userInfo?.info?.userName || billDetails?.userName,
+          emailId: "sriranjan.srivastava@owc.com",
         },
         // success
         callbackUrl:
           window.location.href.includes("mcollect") || wrkflow === "WNS"
-            ? `${window.location.protocol}//${window.location.host}/digit-ui/citizen/payment/success/${businessService}/${encodeURIComponent(consumerCode)}/${tenantId}?workflow=${wrkflow === "WNS" ? wrkflow : "mcollect"}`
-            : `${window.location.protocol}//${window.location.host}/digit-ui/citizen/payment/success/${businessService}/${encodeURIComponent(consumerCode)}/${tenantId}?propertyId=${encodeURIComponent(consumerCode)}`,
+            ? `${window.location.protocol}//${window.location.host}/upyog-ui/citizen/payment/success/${businessService}/${wrkflow === "WNS" ? consumerCode : consumerCode}/${tenantId}?workflow=${wrkflow === "WNS" ? wrkflow : "mcollect"}`
+            : `${window.location.protocol}//${window.location.host}/upyog-ui/citizen/payment/success/${businessService}/${wrkflow === "WNS" ? encodeURIComponent(consumerCode) : consumerCode}/${tenantId}?propertyId=${consumerCode}`,
         additionalDetails: {
           isWhatsapp: false,
         },
@@ -97,7 +97,7 @@ export const SelectPaymentType = (props) => {
     try {
       const data = await Digit.PaymentService.createCitizenReciept(billDetails?.tenantId, filterData);
       const redirectUrl = data?.Transaction?.redirectUrl;
-      if (d?.paymentType == "AXIS" || d?.paymentType == "NPCI") {
+      if (d?.paymentType == "AXIS" || d?.paymentType === "ICICI") {
         window.location = redirectUrl;
       } else if (d?.paymentType == "NTTDATA") {
         let redirect = redirectUrl.split("returnURL=");
@@ -110,6 +110,13 @@ export const SelectPaymentType = (props) => {
           returnUrl: redirect[1],
         };
         let atom = new AtomPaynetz(options, "uat");
+      } else if (d?.paymentType === "RAZORPAY") {
+        try {
+          startHdfcPayment(data);
+        } catch (e) {
+          console.log("Error in HDFC Payment Redirect ", e);
+          setShowToast({ key: true, label: "CS_PAYMENT_INIT_FAILED" });
+        }
       } else {
         // new payment gatewayfor UPYOG pay
         try {
@@ -165,7 +172,7 @@ export const SelectPaymentType = (props) => {
                 name: key,
                 value: gatewayParam[key],
                 // type: "hidden",
-              })
+              }),
             );
           }
           $(document.body).append(newForm);
@@ -188,10 +195,10 @@ export const SelectPaymentType = (props) => {
     }
   };
 
-  if (authorization === "true" && !kc.authenticated) {
+  if (authorization === "true" && !userInfo.access_token) {
     localStorage.clear();
     sessionStorage.clear();
-    window.location.href = `/digit-ui/citizen/login?from=${encodeURIComponent(pathname + search)}`;
+    window.location.href = `/upyog-ui/citizen/login?from=${encodeURIComponent(pathname + search)}`;
   }
 
   if (isLoading || paymentLoading) {
@@ -200,17 +207,12 @@ export const SelectPaymentType = (props) => {
 
   return (
     <React.Fragment>
-      {/* <BackButton>{t("CS_COMMON_BACK")}</BackButton> */}
+      <BackButton>{t("CS_COMMON_BACK")}</BackButton>
       <form onSubmit={handleSubmit(onSubmit)}>
-        {/* <Header>{t("PAYMENT_CS_HEADER")}</Header> */}
+        <Header>{t("PAYMENT_CS_HEADER")}</Header>
         <Card>
           {timerEnabledForBusinessService(businessService) && (
-            <CardSubHeader
-              style={{
-                textAlign: "right",
-                fontSize: "24px",
-              }}
-            >
+            <CardSubHeader className="cmn-bill-details-header">
               <TimerServices
                 businessService={businessService}
                 setTime={setTime}
@@ -220,7 +222,7 @@ export const SelectPaymentType = (props) => {
               />
             </CardSubHeader>
           )}
-          <div className="payment-amount-info">
+          <div className="payment-amount-info cmn-index-bottom-spacing">
             <CardLabel className="dark">{t("PAYMENT_CS_TOTAL_AMOUNT_DUE")}</CardLabel>
             <CardSectionHeader>
               {" "}
@@ -233,17 +235,15 @@ export const SelectPaymentType = (props) => {
               name="paymentType"
               defaultValue={menu[0]}
               control={control}
-              render={(props) => <RadioButtons selectedOption={props.value} options={menu} onSelect={props.onChange} />}
+              render={({ field }) => <RadioButtons selectedOption={field.value} options={menu} onSelect={field.onChange} />}
             />
           )}
           {!showToast && (
-            <div style={{ marginTop: "10px" }}>
-              <SubmitBar
-                label={t("PAYMENT_CS_BUTTON_LABEL")}
-                submit={true}
-                disabled={timerEnabledForBusinessService(businessService) ? Time === 0 : null}
-              />
-            </div>
+            <SubmitBar
+              label={t("PAYMENT_CS_BUTTON_LABEL")}
+              submit={true}
+              disabled={timerEnabledForBusinessService(businessService) ? Time === 0 : null}
+            />
           )}
         </Card>
       </form>

@@ -1,22 +1,20 @@
 import { SubmitBar } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
 
 const EmptyResultInbox = (props) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
 
   const addNewProprty = () => {
-    history.push("/digit-ui/employee/pt/new-application");
+    navigate("/upyog-ui/employee/pt/new-application");
   };
-
   return (
     <React.Fragment>
       {props.data ? (
         <React.Fragment>
-          <div style={{ textAlign: "center", marginTop: "50px", marginBottom: "24px" }}>{t("PT_NO_MATCHING_PROPERTY_FOUND")}</div>
-          <div style={{ textAlign: "center" }}>
+          <div className="pt-empty-result-center-text-mb-md">{t("PT_NO_MATCHING_PROPERTY_FOUND")}</div>
+          <div className="pt-empty-result-center-text">
             <SubmitBar onSubmit={addNewProprty} label={t("PT_ADD_NEW_PROPERTY_BUTTON")} />
           </div>
         </React.Fragment>
@@ -24,5 +22,4 @@ const EmptyResultInbox = (props) => {
     </React.Fragment>
   );
 };
-
 export default EmptyResultInbox;

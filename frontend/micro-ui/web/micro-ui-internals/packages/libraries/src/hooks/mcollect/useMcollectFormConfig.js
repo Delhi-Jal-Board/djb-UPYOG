@@ -1,34 +1,34 @@
 import React from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { MdmsService } from "../../services/elements/MDMS";
 
 const useMcollectFormConfig = {
 
   getFormConfig: (tenantId, config) =>
-    useQuery(
-      [tenantId, "FORM_CONFIG"],
-      () =>
-        MdmsService.getDataByCriteria(
-          tenantId,
+  useQuery({ queryKey:
+    [tenantId, "FORM_CONFIG"], queryFn:
+    () =>
+    MdmsService.getDataByCriteria(
+      tenantId,
+      {
+        details: {
+          tenantId: tenantId,
+          moduleDetails: [
           {
-            details: {
-              tenantId: tenantId,
-              moduleDetails: [
-                {
-                  moduleName: "mCollect",
-                  masterDetails: [
-                    {
-                      name: "CreateFieldsConfig",
-                    },
-                  ],
-                },
-              ],
-            },
-          },
-          "mCollect"
-        ),
-      { select: (d) => d.mCollect.CreateFieldsConfig, ...config }
+            moduleName: "mCollect",
+            masterDetails: [
+            {
+              name: "CreateFieldsConfig"
+            }]
+
+          }]
+
+        }
+      },
+      "mCollect"
     ),
+    select: (d) => d.mCollect.CreateFieldsConfig, ...config }
+  )
 };
 
 export default useMcollectFormConfig;

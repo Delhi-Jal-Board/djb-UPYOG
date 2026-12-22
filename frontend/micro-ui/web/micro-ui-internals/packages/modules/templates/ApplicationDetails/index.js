@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Loader, Modal } from "@djb25/digit-ui-react-components";
 
 import ActionModal from "./Modal";
 
-import { useHistory, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ApplicationDetailsContent from "./components/ApplicationDetailsContent";
 import ApplicationDetailsToast from "./components/ApplicationDetailsToast";
 import ApplicationDetailsActionBar from "./components/ApplicationDetailsActionBar";
@@ -27,7 +27,7 @@ const ApplicationDetails = (props) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const state = Digit.ULBService.getStateId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   let { id: applicationNumber } = useParams();
   const [displayMenu, setDisplayMenu] = useState(false);
   const [selectedAction, setSelectedAction] = useState(null);
@@ -72,9 +72,7 @@ const ApplicationDetails = (props) => {
   // While workflow is still loading, treat the checklist as valid so the button isn't blocked during load.
   // Once loaded, require all mandatory fields to be checked when in editable state.
   const approvalChecklistValid =
-    workflowDetails?.isLoading ||
-    !isChecklistEditable ||
-    isWSApprovalChecklistComplete(applicationData, approvalChecklist, workflowDetails);
+    workflowDetails?.isLoading || !isChecklistEditable || isWSApprovalChecklistComplete(applicationData, approvalChecklist, workflowDetails);
 
   // Track the last seeded combination so we don't re-seed (and wipe user changes)
   // every time workflowDetails reloads and currentWorkflowState flickers.
@@ -94,12 +92,9 @@ const ApplicationDetails = (props) => {
             pi?.additionalDetails?.sewerageFacility !== undefined ||
             pi?.additionalDetails?.infrastructureChargesApplicable !== undefined ||
             pi?.additionalDetails?.rainWaterHarvesting !== undefined ||
-            pi?.additionalDetails?.bulkConnectionVerification !== undefined
+            pi?.additionalDetails?.bulkConnectionVerification !== undefined,
         );
-        const sourceDetails =
-          applicationData?.additionalDetails ||
-          piWithChecklist?.additionalDetails ||
-          {};
+        const sourceDetails = applicationData?.additionalDetails || piWithChecklist?.additionalDetails || {};
         const initialChecklist = getWSApprovalChecklistFields(applicationData).reduce((values, field) => {
           const parsedVal = parseBool(sourceDetails?.[field.name]);
           if (parsedVal !== undefined) {
@@ -113,23 +108,19 @@ const ApplicationDetails = (props) => {
           return values;
         }, {});
         const piWithSatisfaction = workflowDetails?.data?.processInstances?.find(
-          (pi) => pi?.additionalDetails?.CompletelySatisfied !== undefined || pi?.additionalDetails?.isFullySatisfied !== undefined
+          (pi) => pi?.additionalDetails?.CompletelySatisfied !== undefined || pi?.additionalDetails?.isFullySatisfied !== undefined,
         );
-        const satDetails =
-          applicationData?.additionalDetails ||
-          piWithSatisfaction?.additionalDetails ||
-          sourceDetails ||
-          {};
+        const satDetails = applicationData?.additionalDetails || piWithSatisfaction?.additionalDetails || sourceDetails || {};
         const cameFromCitizenAction = checkCameFromCitizenAction(applicationData, workflowDetails);
         if (!cameFromCitizenAction) {
           const rawSatisfied =
             satDetails?.CompletelySatisfied !== undefined
               ? satDetails?.CompletelySatisfied
               : satDetails?.isFullySatisfied !== undefined
-              ? satDetails?.isFullySatisfied
-              : piWithSatisfaction?.additionalDetails?.CompletelySatisfied !== undefined
-              ? piWithSatisfaction?.additionalDetails?.CompletelySatisfied
-              : piWithSatisfaction?.additionalDetails?.isFullySatisfied;
+                ? satDetails?.isFullySatisfied
+                : piWithSatisfaction?.additionalDetails?.CompletelySatisfied !== undefined
+                  ? piWithSatisfaction?.additionalDetails?.CompletelySatisfied
+                  : piWithSatisfaction?.additionalDetails?.isFullySatisfied;
           const parsedSatisfied = parseBool(rawSatisfied);
           if (parsedSatisfied !== undefined) {
             initialChecklist.isFullySatisfied = parsedSatisfied;
@@ -172,9 +163,9 @@ const ApplicationDetails = (props) => {
       }
       if (action?.action === "PAY" && !action?.redirectionUrl && !action?.redirectionUrll) {
         if (window.location.href.includes("/employee")) {
-            history.push(`/digit-ui/employee/payment/collect/${businessService}/${applicationNumber}?tenantId=${tenantId}`);
+          navigate(`/digit-ui/employee/payment/collect/${businessService}/${applicationNumber}?tenantId=${tenantId}`);
         } else {
-            history.push(`/digit-ui/citizen/payment/my-bills/${businessService}/${applicationNumber}?tenantId=${tenantId}`);
+          navigate(`/digit-ui/citizen/payment/my-bills/${businessService}/${applicationNumber}?tenantId=${tenantId}`);
         }
         return;
       }
@@ -187,17 +178,14 @@ const ApplicationDetails = (props) => {
         if (action?.action === "ACTIVATE_CONNECTION" || action?.redirectionUrll?.action === "ACTIVATE_CONNECTION") {
           setShowModal(true);
         } else if (action?.redirectionUrll?.action === "RE-SUBMIT-APPLICATION") {
-          history.push(`${action?.redirectionUrll?.pathname}`, { data: action?.redirectionUrll?.state });
+          navigate(`${action?.redirectionUrll?.pathname}`, { state: { data: action?.redirectionUrll?.state } });
         } else {
           window.location.assign(`${window.location.origin}/digit-ui/employee/payment/collect/${action?.redirectionUrll?.pathname}`);
         }
       } else if (!action?.redirectionUrl) {
         setShowModal(true);
       } else {
-        history.push({
-          pathname: action.redirectionUrl?.pathname,
-          state: { ...action.redirectionUrl?.state },
-        });
+        navigate(action.redirectionUrl?.pathname, { state: { ...action.redirectionUrl?.state } });
       }
     }
     setSelectedAction(action);
@@ -271,38 +259,34 @@ const ApplicationDetails = (props) => {
               const waterConnection = data?.WaterConnection?.[0] || data?.WaterConnection || variables?.WaterConnection;
               const sewerageConnection = data?.SewerageConnections?.[0] || data?.SewerageConnections || variables?.SewerageConnection;
               const activatedConn = waterConnection || sewerageConnection || {};
-              const connNo =
-                activatedConn?.connectionNo ||
-                activatedConn?.connectionNumber ||
-                data?.connectionNo ||
-                data?.connectionNumber ||
-                "";
+              const connNo = activatedConn?.connectionNo || activatedConn?.connectionNumber || data?.connectionNo || data?.connectionNumber || "";
               const appNo = activatedConn?.applicationNo || applicationNumber;
               const isCitizen = window.location.href.includes("/citizen");
               const basePath = isCitizen ? "/digit-ui/citizen/ws" : "/digit-ui/employee/ws";
               const service = waterConnection ? "WATER" : sewerageConnection ? "SEWERAGE" : "WATER";
-              history.push({
-                pathname: `${basePath}/ws-response`,
-                search: `?${service === "WATER" ? "applicationNumber" : "applicationNumber1"}=${appNo}&service=${service}&connectionNo=${encodeURIComponent(connNo)}&action=ACTIVATE_CONNECTION`,
-                state: { connectionNo: connNo, data: data },
-              });
+              navigate(
+                `${basePath}/ws-response?${service === "WATER" ? "applicationNumber" : "applicationNumber1"}=${appNo}&service=${service}&connectionNo=${encodeURIComponent(connNo)}&action=ACTIVATE_CONNECTION`,
+                {
+                  state: { connectionNo: connNo, data: data },
+                },
+              );
               return;
             }
             if (isOBPS?.bpa) {
               data.selectedAction = selectedAction;
-              history.replace(`/digit-ui/employee/obps/response`, { data: data });
+              navigate(`/digit-ui/employee/obps/response`, { replace: true, state: { data } });
             }
             if (isOBPS?.isStakeholder) {
               data.selectedAction = selectedAction;
-              history.push(`/digit-ui/employee/obps/stakeholder-response`, { data: data });
+              navigate(`/digit-ui/employee/obps/stakeholder-response`, { state: { data } });
             }
             if (isOBPS?.isNoc) {
-              history.push(`/digit-ui/employee/noc/response`, { data: data });
+              navigate(`/digit-ui/employee/noc/response`, { state: { data } });
             }
             if (data?.Amendments?.length > 0) {
               //RAIN-6981 instead just show a toast here with appropriate message
               //show toast here and return
-              //history.push("/digit-ui/employee/ws/response-bill-amend", { status: true, state: data?.Amendments?.[0] })
+              //navigate("/digit-ui/employee/ws/response-bill-amend", { state: { status: true, state: data?.Amendments?.[0] } })
 
               if (variables?.AmendmentUpdate?.workflow?.action.includes("SEND_BACK")) {
                 setShowToast({ key: "success", label: t("ES_MODIFYSWCONNECTION_SEND_BACK_UPDATE_SUCCESS") });
@@ -396,7 +380,11 @@ const ApplicationDetails = (props) => {
           {showConfirmation ? (
             <Modal
               headerBarMain={<h1 className="heading-m">Confirmation</h1>}
-              headerBarEnd={<div onClick={() => setShowConfirmation(false)} style={{ cursor: "pointer", fontSize: "16px", padding: "10px" }}>✕</div>}
+              headerBarEnd={
+                <div onClick={() => setShowConfirmation(false)} style={{ cursor: "pointer", fontSize: "16px", padding: "10px" }}>
+                  ✕
+                </div>
+              }
               actionCancelLabel="Cancel"
               actionCancelOnSubmit={() => setShowConfirmation(false)}
               actionSaveLabel="Yes"

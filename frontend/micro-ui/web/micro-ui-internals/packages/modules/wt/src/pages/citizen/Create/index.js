@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Redirect, Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, Route, useNavigate, useLocation, Routes } from "react-router-dom";
 import { commonConfig } from "../../../config/config";
 import VerticalTimeline from "../../../components/VerticalTimeline"; // Import the new component
 
 const WTCreate = () => {
   const queryClient = useQueryClient();
-  const match = useRouteMatch();
+  const match = Digit.Hooks.useModuleBasePath();
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   let config = [];
   const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("WT_Create", {});
@@ -79,9 +79,9 @@ const WTCreate = () => {
     if (!routeObj) routeObj = config.find((routeObj) => routeObj.route === currentPath);
     let { nextStep = {} } = routeObj || {};
 
-    let redirectWithHistory = history.push;
+    let redirectWithHistory = (to) => navigate(to);
     if (skipStep) {
-      redirectWithHistory = history.replace;
+      redirectWithHistory = (to) => navigate(to, { replace: true });
     }
     if (isAddMultiple) {
       nextStep = key;
@@ -114,18 +114,18 @@ const WTCreate = () => {
     sessionStorage.getItem("docReqScreenByBack") !== "true"
   ) {
     clearParams();
-    queryClient.invalidateQueries("WT_Create");
+    queryClient.invalidateQueries({ queryKey: ["WT_Create"] });
   }
 
   const wt_create = async () => {
     if (params?.serviceType?.serviceType?.code === "WT") {
-      history.push(`${match.path}/wt-acknowledgement`);
+      navigate(`${match.path}/wt-acknowledgement`);
     }
     if (params?.serviceType?.serviceType?.code === "MobileToilet") {
-      history.push(`${match.path}/mt-acknowledgement`);
+      navigate(`${match.path}/mt-acknowledgement`);
     }
     if (params?.serviceType?.serviceType?.code === "TREE_PRUNING") {
-      history.push(`${match.path}/tp-acknowledgement`);
+      navigate(`${match.path}/tp-acknowledgement`);
     }
   };
 
@@ -149,7 +149,7 @@ const WTCreate = () => {
 
   const onSuccess = () => {
     clearParams();
-    queryClient.invalidateQueries("WT_Create");
+    queryClient.invalidateQueries({ queryKey: ["WT_Create"] });
   };
 
   let commonFields = commonConfig;
@@ -184,45 +184,26 @@ const WTCreate = () => {
       <div className="employee-form-section-wrapper">
         {!pathname.includes("/info") && <VerticalTimeline config={config} showFinalStep={true} />}
         <div className="employee-form-section">
-          <Switch>
-            <Route path={`${match.path}/check`}>
-              <CheckPage onSubmit={wt_create} value={params} />
-            </Route>
-            <Route path={`${match.path}/wt-acknowledgement`}>
-              <WTAcknowledgement data={params} onSuccess={onSuccess} />
-            </Route>
-            <Route path={`${match.path}/mt-acknowledgement`}>
-              <MTAcknowledgement data={params} onSuccess={onSuccess} />
-            </Route>
-            <Route path={`${match.path}/tp-acknowledgement`}>
-              <TPAcknowledgement data={params} onSuccess={onSuccess} />
-            </Route>
+          <Routes>
+            <Route path="check" element={<CheckPage onSubmit={wt_create} value={params} />} />
+            <Route path="wt-acknowledgement" element={<WTAcknowledgement data={params} onSuccess={onSuccess} />} />
+            <Route path="mt-acknowledgement" element={<MTAcknowledgement data={params} onSuccess={onSuccess} />} />
+            <Route path="tp-acknowledgement" element={<TPAcknowledgement data={params} onSuccess={onSuccess} />} />
             {config.map((routeObj, index) => {
               if (!formStepRoutes.includes(routeObj.route)) {
                 const { component, texts, inputs, key, additionaFields } = routeObj;
                 const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
-                return (
-                  <Route path={`${match.path}/${routeObj.route}`} key={index}>
-                    <Component
-                      config={{ ...routeObj,texts, inputs, key, additionaFields }}
-                      onSelect={handleSelect}
-                      t={t}
-                      formData={params}
-                      userDetails={userDetails?.user?.[0]}
-                    />
-                  </Route>
-                );
+                return <Route key={index} path={routeObj.route} element={<Component config={{ ...routeObj, texts, inputs, key, additionaFields }} onSelect={handleSelect} t={t} formData={params} userDetails={userDetails?.user?.[0]} />} />;
               }
               return null;
             })}
-            <Route path={formStepRoutes.map((route) => `${match.path}/${route}`)}>
-              <div className="single-page-form-container">
+            {formStepRoutes.map((formStepRoute) => <Route key={formStepRoute} path={formStepRoute} element={<div className="single-page-form-container">
                 {config
                   .filter((routeObj) => formStepRoutes.includes(routeObj.route))
                   .map((routeObj, index) => {
                     const { component, texts, inputs, key, additionaFields } = routeObj;
                     const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
-                    
+
                     // Hide request-details variants that don't match the current service type
                     const code = params?.serviceType?.serviceType?.code;
                     if (routeObj.route === "request-details" && code !== "WT") return null;
@@ -241,12 +222,9 @@ const WTCreate = () => {
                       </div>
                     );
                   })}
-              </div>
-            </Route>
-            <Route>
-              <Redirect to={`${match.path}/${config.indexRoute}`} />
-            </Route>
-          </Switch>
+              </div>} />)}
+            <Route path="*" element={<Navigate replace to={config.indexRoute} />} />
+          </Routes>
         </div>
       </div>
     </React.Fragment>

@@ -8,7 +8,7 @@
 // Returns:
 //  - Query result object containing MDMS breed type data or null if type is invalid
 // */
-// import { useQuery } from "react-query";
+// import { useQuery } from "@tanstack/react-query";
 
 // const useBreedTypeMDMS = (tenantId, moduleCode, type,  config = {}) => {
 //   const useBreed = () => {

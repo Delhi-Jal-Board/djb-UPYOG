@@ -414,7 +414,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     }
 
     return Array.from(catMap.values()).sort((a, b) =>
-      (a.name || a.code || "").localeCompare(b.name || b.code || "", undefined, { numeric: true, sensitivity: "base" })
+      (a.name || a.code || "").localeCompare(b.name || b.code || "", undefined, { numeric: true, sensitivity: "base" }),
     );
   }, [propertyType2List, ptServicesMastersData, watchPropertyCategory]);
 
@@ -571,7 +571,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     const normalizedAllowed = rawCats.map((c) => normalizeCode(c));
 
     const matchedOptions = categoryTypeList.filter(
-      (item) => normalizedAllowed.includes(normalizeCode(item.code)) || normalizedAllowed.includes(normalizeCode(item.name))
+      (item) => normalizedAllowed.includes(normalizeCode(item.code)) || normalizedAllowed.includes(normalizeCode(item.name)),
     );
 
     if (matchedOptions.length > 0) {
@@ -652,7 +652,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
         const currentAns = ruleAnswer || formData?.[config?.key]?.useDetails?.categoryTypeSelectionAnswer;
         if (currentAns) {
           const matchedRule = matched.categoryTypeSelectionRule?.rules?.find(
-            (r) => String(r.answer || "").toUpperCase() === String(currentAns).toUpperCase()
+            (r) => String(r.answer || "").toUpperCase() === String(currentAns).toUpperCase(),
           );
           if (matchedRule?.categoryType) {
             const normTarget = normalizeCode(matchedRule.categoryType);
@@ -714,7 +714,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
       if (matched?.propertyCategory) {
         const foundPropCat = categoryOptions.find(
           (c) =>
-            normalizeCode(c.code) === normalizeCode(matched.propertyCategory) || normalizeCode(c.name) === normalizeCode(matched.propertyCategory)
+            normalizeCode(c.code) === normalizeCode(matched.propertyCategory) || normalizeCode(c.name) === normalizeCode(matched.propertyCategory),
         ) || {
           code: matched.propertyCategory,
           name: matched.propertyCategory,
@@ -730,7 +730,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
         const foundUsage = usageTypeOptions.find(
           (u) =>
             normalizeCode(u.code) === normalizeCode(matched.waterConnectionUsageType) ||
-            normalizeCode(u.name) === normalizeCode(matched.waterConnectionUsageType)
+            normalizeCode(u.name) === normalizeCode(matched.waterConnectionUsageType),
         ) || {
           code: matched.waterConnectionUsageType,
           name: matched.waterConnectionUsageType,
@@ -757,7 +757,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
       ruleAnswer,
       formData,
       config,
-    ]
+    ],
   );
 
   const prevPropertyTypeCode = React.useRef(null);
@@ -836,7 +836,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     if (categoryTypeRule && ruleAnswer) {
       const qText = categoryTypeRule.question || "Is this shop located within a property that also contains residential units?";
       const existingIdx = list.findIndex(
-        (q) => (categoryTypeRule.questionCode && q.questionCode === categoryTypeRule.questionCode) || q.question === qText
+        (q) => (categoryTypeRule.questionCode && q.questionCode === categoryTypeRule.questionCode) || q.question === qText,
       );
       const ruleQObj = {
         question: qText,
@@ -958,27 +958,27 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
     const propCategoryMatch =
       categoryOptions?.find(
-        (o) => normalizeCode(o.code) === normalizeCode(usageCategory) || normalizeCode(o.name) === normalizeCode(usageCategory)
+        (o) => normalizeCode(o.code) === normalizeCode(usageCategory) || normalizeCode(o.name) === normalizeCode(usageCategory),
       ) || ptServicesMastersData?.PropertyTax?.PropertyCategory?.find((o) => normalizeCode(o.code) === normalizeCode(usageCategory));
     setValue(
       "useDetails.propertyCategory",
       propCategoryMatch
         ? { code: propCategoryMatch.code, name: propCategoryMatch.name }
         : usageCategory
-        ? { code: usageCategory, name: usageCategory }
-        : null
+          ? { code: usageCategory, name: usageCategory }
+          : null,
     );
 
     const propTypeList = propertyType2List?.length > 0 ? propertyType2List : ptServicesMastersData?.PropertyTax?.PropertyType || [];
     const propTypeMatch = propTypeList.find(
-      (o) => normalizeCode(o.code) === normalizeCode(getCode(additionalDetails.propertyType || details.propertyType))
+      (o) => normalizeCode(o.code) === normalizeCode(getCode(additionalDetails.propertyType || details.propertyType)),
     );
     setValue("useDetails.propertyType", propTypeMatch ? { code: propTypeMatch.code, name: propTypeMatch.name } : null);
     prevPropertyTypeCode.current = propTypeMatch?.code || null;
 
     const usageVal = getCode(additionalDetails.waterConnectionUsageType || additionalDetails.WaterConnectionUsageType);
     const usageTypeMatch = usageTypeOptions.find(
-      (o) => normalizeCode(o.code) === normalizeCode(usageVal) || normalizeCode(o.name) === normalizeCode(usageVal)
+      (o) => normalizeCode(o.code) === normalizeCode(usageVal) || normalizeCode(o.name) === normalizeCode(usageVal),
     );
     setValue("useDetails.WaterConnectionUsageType", usageTypeMatch || null);
     setValue("useDetails.plotArea", additionalDetails.plotArea || details?.landArea?.toString() || "");
@@ -993,7 +993,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
         details?.noOfDwellingUnits ||
         details?.numberOfDwellingUnits ||
         details?.NumberofDwellingUnits ||
-        ""
+        "",
     );
     setValue("useDetails.NumberofRooms", additionalDetails.numberOfRooms || additionalDetails.noOfRooms || details?.noOfRooms || "");
     setValue("useDetails.farArea", additionalDetails.farArea || details?.farArea?.toString() || "");
@@ -1210,8 +1210,8 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                                 ? t("CS_COMMON_YES")
                                 : "Yes"
                               : t("CS_COMMON_NO") && t("CS_COMMON_NO") !== "CS_COMMON_NO"
-                              ? t("CS_COMMON_NO")
-                              : "No",
+                                ? t("CS_COMMON_NO")
+                                : "No",
                         }
                       : null
                   }
@@ -1711,8 +1711,8 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                                 ? t("CS_COMMON_YES")
                                 : "Yes"
                               : t("CS_COMMON_NO") && t("CS_COMMON_NO") !== "CS_COMMON_NO"
-                              ? t("CS_COMMON_NO")
-                              : "No",
+                                ? t("CS_COMMON_NO")
+                                : "No",
                         }
                       : null
                   }
@@ -1731,22 +1731,6 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                   style={{ display: "flex", gap: "24px", alignItems: "center", marginBottom: "0px" }}
                 />
               </div>
-              {isInfraChargesPaid === "YES" && (
-                <div
-                  style={{
-                    marginTop: "10px",
-                    padding: "10px 14px",
-                    backgroundColor: "#EFF6FF",
-                    borderLeft: "4px solid #1D4ED8",
-                    borderRadius: "4px",
-                    color: "#1E3A8A",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                  }}
-                >
-                  {t("WS_INFRA_RECEIPT_UPLOAD_NOTE")}
-                </div>
-              )}
             </div>
 
             {/* If YES, show Add Details of Usage of Property */}
@@ -2011,7 +1995,11 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
       {/* Infra Charges & Previous Water Connection Card (after Proposed Usage Details) */}
       <CollapsibleCardPage
-        title={t("WS_INFRA_AND_PREV_CONN_DETAILS")}
+        title={
+          t("WS_INFRA_AND_PREV_CONN_DETAILS") && t("WS_INFRA_AND_PREV_CONN_DETAILS") !== "WS_INFRA_AND_PREV_CONN_DETAILS"
+            ? t("WS_INFRA_AND_PREV_CONN_DETAILS")
+            : "Infrastructure & Previous Connection Details"
+        }
         defaultOpen={config?.isAutomaticFill ? false : true}
         style={{ marginTop: "24px", ...props.style }}
       >
@@ -2044,8 +2032,8 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                               ? t("CS_COMMON_YES")
                               : "Yes"
                             : t("CS_COMMON_NO") && t("CS_COMMON_NO") !== "CS_COMMON_NO"
-                            ? t("CS_COMMON_NO")
-                            : "No",
+                              ? t("CS_COMMON_NO")
+                              : "No",
                       }
                     : null
                 }
@@ -2062,22 +2050,6 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                 style={{ display: "flex", gap: "24px", alignItems: "center", marginBottom: "0px" }}
               />
             </div>
-            {isInfraChargesPaid === "YES" && (
-              <div
-                style={{
-                  marginTop: "10px",
-                  padding: "10px 14px",
-                  backgroundColor: "#EFF6FF",
-                  borderLeft: "4px solid #1D4ED8",
-                  borderRadius: "4px",
-                  color: "#1E3A8A",
-                  fontSize: "14px",
-                  fontWeight: 500,
-                }}
-              >
-                {t("WS_INFRA_RECEIPT_UPLOAD_NOTE")}
-              </div>
-            )}
           </div>
 
           {isInfraChargesPaid === "NO" && (
@@ -2109,8 +2081,8 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                                 ? t("CS_COMMON_YES")
                                 : "Yes"
                               : t("CS_COMMON_NO") && t("CS_COMMON_NO") !== "CS_COMMON_NO"
-                              ? t("CS_COMMON_NO")
-                              : "No",
+                                ? t("CS_COMMON_NO")
+                                : "No",
                         }
                       : null
                   }
@@ -2123,22 +2095,6 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                   style={{ display: "flex", gap: "24px", alignItems: "center", marginBottom: "0px" }}
                 />
               </div>
-              {isPreviousWaterConnectionExist === "YES" && (
-                <div
-                  style={{
-                    marginTop: "10px",
-                    padding: "10px 14px",
-                    backgroundColor: "#EFF6FF",
-                    borderLeft: "4px solid #1D4ED8",
-                    borderRadius: "4px",
-                    color: "#1E3A8A",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                  }}
-                >
-                  {t("WS_PREV_CONN_UPLOAD_NOTE")}
-                </div>
-              )}
             </div>
           )}
         </div>

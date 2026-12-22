@@ -24,10 +24,10 @@ const WSRoadCuttingDetails = ({ config, onSelect, userType, formData, setError, 
   const { isMdmsLoading, data: mdmsData } = Digit.Hooks.ws.useMDMS(
     tenantId,
     window.location.href.includes("sewerage") ? "sw-services-calculation" : "ws-services-calculation",
-    ["RoadType"]
+    ["RoadType"],
   );
 
-  console.log(mdmsData,"yuyu")
+  console.log(mdmsData, "yuyu");
 
   const [roadCuttingDetails, setRoadCuttingDetails] = useState(formData?.roadCuttingDetails || [createRoadCuttingDetails()]);
   const [focusIndex, setFocusIndex] = useState({ index: -1, type: "" });
@@ -40,7 +40,7 @@ const WSRoadCuttingDetails = ({ config, onSelect, userType, formData, setError, 
   const removeroadCutt = (roadCutt) => {
     roadCutt?.id !== null
       ? setRoadCuttingDetails((prev) =>
-          prev.map((e) => (e.key == roadCutt.key && e.id !== null ? { ...roadCutt, id: e.id, status: "INACTIVE" } : { ...e }))
+          prev.map((e) => (e.key == roadCutt.key && e.id !== null ? { ...roadCutt, id: e.id, status: "INACTIVE" } : { ...e })),
         )
       : setRoadCuttingDetails((prev) => prev.filter((o) => o.key != roadCutt.key));
   };
@@ -114,11 +114,11 @@ const RoadCuttForm = (_props) => {
 
   const roadCuttingTypeMenu = useMemo(() => {
     const calculationModule = window.location.href.includes("sewerage") ? "sw-services-calculation" : "ws-services-calculation";
-    
+
     // Check both paths: mdmsData[calculationModule].RoadType and mdmsData.MdmsRes[calculationModule].RoadType (if wrapped)
     const RoadTypes = mdmsData?.[calculationModule]?.RoadType || mdmsData?.MdmsRes?.[calculationModule]?.RoadType || [];
-    
-    const filteredRoadTypes = Array.isArray(RoadTypes) ? RoadTypes.filter((data) => data?.isActive === true || data?.active === true) : []; 
+
+    const filteredRoadTypes = Array.isArray(RoadTypes) ? RoadTypes.filter((data) => data?.isActive === true || data?.active === true) : [];
     filteredRoadTypes.forEach((data) => (data.i18nKey = data.i18nKey || `WS_ROADTYPE_${stringReplaceAll(data?.code?.toUpperCase(), " ", "_")}`));
     return filteredRoadTypes;
   }, [mdmsData]);

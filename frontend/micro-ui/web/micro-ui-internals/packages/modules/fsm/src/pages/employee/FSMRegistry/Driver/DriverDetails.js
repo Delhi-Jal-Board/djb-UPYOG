@@ -19,9 +19,8 @@ import {
   AddIcon,
 } from "@djb25/digit-ui-react-components";
 
-import { useQueryClient } from "react-query";
-
-import { useHistory, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
 import ConfirmationBox from "../../../../components/Confirmation";
 
 const Heading = (props) => {
@@ -46,7 +45,7 @@ const DriverDetails = (props) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   // const state = Digit.ULBService.getStateId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const registryRoute = `${props.parentRoute || "/digit-ui/employee/fsm"}/registry`;
   const queryClient = useQueryClient();
   const { id: dsoId } = useParams();
@@ -60,17 +59,20 @@ const DriverDetails = (props) => {
 
   const [selectedOption, setSelectedOption] = useState({});
 
-  const { data: driverData, isLoading: isLoading, isSuccess: isDsoSuccess, error: dsoError, refetch } = Digit.Hooks.fsm.useDriverDetails(
-    tenantId,
-    { ids: dsoId },
-    { staleTime: Infinity }
-  );
+  const {
+    data: driverData,
+    isLoading: isLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+    refetch,
+  } = Digit.Hooks.fsm.useDriverDetails(tenantId, { ids: dsoId }, { staleTime: Infinity });
 
-  const { data: vendorData, isLoading: isVendorLoading, isSuccess: isVendorSuccess, error: vendorError } = Digit.Hooks.fsm.useDsoSearch(
-    tenantId,
-    { sortBy: "name", sortOrder: "ASC", status: "ACTIVE" },
-    {}
-  );
+  const {
+    data: vendorData,
+    isLoading: isVendorLoading,
+    isSuccess: isVendorSuccess,
+    error: vendorError,
+  } = Digit.Hooks.fsm.useDsoSearch(tenantId, { sortBy: "name", sortOrder: "ASC", status: "ACTIVE" }, {});
 
   const {
     isLoading: isDriverLoading,
@@ -111,9 +113,9 @@ const DriverDetails = (props) => {
       case "DELETE_VENDOR":
         return setShowModal(true);
       case "EDIT":
-        return history.push(`${registryRoute}/modify-driver/${dsoId}`);
+        return navigate(`${registryRoute}/modify-driver/${dsoId}`);
       case "HOME":
-        return history.push(`${registryRoute}?selectedTabs=DRIVER`);
+        return navigate(`${registryRoute}?selectedTabs=DRIVER`);
       default:
         break;
     }
@@ -154,11 +156,11 @@ const DriverDetails = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "DELETE_DRIVER" });
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
 
         setTimeout(() => {
           closeToast();
-          history.push(registryRoute);
+          navigate(registryRoute);
         }, 5000);
       },
     });
@@ -195,7 +197,7 @@ const DriverDetails = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "DELETE_VENDOR" });
-        queryClient.invalidateQueries("FSM_VENDOR_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["FSM_VENDOR_SEARCH"] });
         refetch();
         setTimeout(closeToast, 5000);
       },
@@ -225,7 +227,7 @@ const DriverDetails = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "ADD_VENDOR" });
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         refetch();
         setTimeout(closeToast, 5000);
       },
@@ -258,7 +260,7 @@ const DriverDetails = (props) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "EDIT_VENDOR" });
         refetch();
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         setTimeout(closeToast, 5000);
       },
     });
@@ -333,17 +335,29 @@ const DriverDetails = (props) => {
                         <div className="additional-value" style={{ color: "#a82227", display: "flex", gap: "20px", alignItems: "center" }}>
                           {t(value.value) || "N/A"}
                           {value.value === "ES_FSM_REGISTRY_DETAILS_ADD_VENDOR" && (
-                            <span className="add-details-link hover-button" onClick={() => onActionSelect("ADD_VENDOR")} style={{ cursor: "pointer" }}>
+                            <span
+                              className="add-details-link hover-button"
+                              onClick={() => onActionSelect("ADD_VENDOR")}
+                              style={{ cursor: "pointer" }}
+                            >
                               <AddIcon className="" fill="#a82227" />
                             </span>
                           )}
                           {value.value !== "ES_FSM_REGISTRY_DETAILS_ADD_VENDOR" && (
-                            <div className="add-details-link hover-button" onClick={() => onActionSelect("EDIT_VENDOR")} style={{ cursor: "pointer" }}>
+                            <div
+                              className="add-details-link hover-button"
+                              onClick={() => onActionSelect("EDIT_VENDOR")}
+                              style={{ cursor: "pointer" }}
+                            >
                               <EditIcon />
                             </div>
                           )}
                           {value.value !== "ES_FSM_REGISTRY_DETAILS_ADD_VENDOR" && (
-                            <div className="add-details-link hover-button" onClick={() => onActionSelect("DELETE_VENDOR")} style={{ cursor: "pointer" }}>
+                            <div
+                              className="add-details-link hover-button"
+                              onClick={() => onActionSelect("DELETE_VENDOR")}
+                              style={{ cursor: "pointer" }}
+                            >
                               <DeleteIcon className="delete" fill="#a82227" />
                             </div>
                           )}
@@ -352,9 +366,7 @@ const DriverDetails = (props) => {
                     ) : (
                       <React.Fragment key={index}>
                         <div className="additional-label">{t(value.title)}</div>
-                        <div className="additional-value">
-                          {t(value.value) || "N/A"}
-                        </div>
+                        <div className="additional-value">{t(value.value) || "N/A"}</div>
                       </React.Fragment>
                     );
                   })}

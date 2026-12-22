@@ -11,9 +11,7 @@ const ApplicationDetailsBillAmendment = () => {
   const isEmployee = window.location.href.includes("/employee");
   const tenantId =
     queryParams?.tenantId ||
-    (Digit.ULBService.getCurrentTenantId() && Digit.ULBService.getCurrentTenantId() !== "dl"
-      ? Digit.ULBService.getCurrentTenantId()
-      : "dl.djb");
+    (Digit.ULBService.getCurrentTenantId() && Digit.ULBService.getCurrentTenantId() !== "dl" ? Digit.ULBService.getCurrentTenantId() : "dl.djb");
   const { t } = useTranslation();
   let serviceType = "WATER";
   if (applicationNumber?.includes("SW")) serviceType = "SEWERAGE";
@@ -21,15 +19,15 @@ const ApplicationDetailsBillAmendment = () => {
   const [hideTimeline, setHideTimeline] = React.useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
   const menuRef = useRef();
 
-  const { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useWSApplicationDetailsBillAmendment(
-    t,
-    tenantId,
-    applicationNumber,
-    serviceType,
-    { enabled: !!applicationNumber }
-  );
+  const {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useWSApplicationDetailsBillAmendment(t, tenantId, applicationNumber, serviceType, { enabled: !!applicationNumber });
 
-  const businessService = applicationDetails?.processInstancesDetails?.[0]?.businessService || (serviceType === "WATER" ? "WS.AMENDMENT" : "SW.AMENDMENT");
+  const businessService =
+    applicationDetails?.processInstancesDetails?.[0]?.businessService || (serviceType === "WATER" ? "WS.AMENDMENT" : "SW.AMENDMENT");
   const workflowDetails = Digit.Hooks.useWorkflowDetails({
     tenantId,
     id: applicationNumber,
@@ -37,10 +35,7 @@ const ApplicationDetailsBillAmendment = () => {
     config: { enabled: !!applicationNumber },
   });
 
-  const allNextActions = [
-    ...(workflowDetails?.data?.actionState?.nextActions || []),
-    ...(workflowDetails?.data?.nextActions || []),
-  ];
+  const allNextActions = [...(workflowDetails?.data?.actionState?.nextActions || []), ...(workflowDetails?.data?.nextActions || [])];
 
   allNextActions.forEach((action) => {
     if (["RE-SUBMIT", "RESUBMIT", "RE_SUBMIT", "SUBMIT", "EDIT"].includes(action?.action)) {

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const useFillPointSearch = ({ tenantId, filters, auth }, config = {}) => {
   const client = useQueryClient();
@@ -9,14 +9,13 @@ const useFillPointSearch = ({ tenantId, filters, auth }, config = {}) => {
     return data;
   };
 
-  const { isLoading, error, data, isSuccess, refetch } = useQuery(
-    ["wtFillPointSearchList", tenantId, filters, auth, config],
-    () => Digit.WTService.SearchFillPoint(args),
-    {
-      select: defaultSelect,
-      ...config,
-    }
-  );
+  const queryKey = ["wtFillPointSearchList", tenantId, filters, auth];
+  const { isLoading, error, data, isSuccess, refetch } = useQuery({
+    queryKey,
+    queryFn: () => Digit.WTService.SearchFillPoint(args),
+    select: defaultSelect,
+    ...config,
+  });
 
   return {
     isLoading,
@@ -24,7 +23,7 @@ const useFillPointSearch = ({ tenantId, filters, auth }, config = {}) => {
     data,
     isSuccess,
     refetch,
-    revalidate: () => client.invalidateQueries(["wtFillPointSearchList", tenantId, filters, auth]),
+    revalidate: () => client.invalidateQueries({ queryKey }),
   };
 };
 

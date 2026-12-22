@@ -2,7 +2,7 @@ import React from "react";
 import { Table } from "@djb25/digit-ui-react-components";
 
 /**
- * Component developed to show the Details inside the Table in Inbox as well as My Request Components 
+ * Component developed to show the Details inside the Table in Inbox as well as My Request Components
  */
 
 const ApplicationTable = ({
@@ -20,7 +20,7 @@ const ApplicationTable = ({
   sortParams,
   totalRecords,
   styles,
-  isPaginationRequired
+  isPaginationRequired,
 }) => {
   return (
     <Table

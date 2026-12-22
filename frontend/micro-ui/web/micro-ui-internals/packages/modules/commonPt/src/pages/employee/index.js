@@ -1,7 +1,7 @@
-import { AppContainer, ArrowLeft, BreadCrumb, HomeIcon, LayoutWrapper, ModuleHeader, PrivateRoute } from "@djb25/digit-ui-react-components";
+import { AppContainer, ArrowLeft, BreadCrumb, HomeIcon, LayoutWrapper, ModuleHeader } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Switch, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { CommonPTLinks } from "../../Module";
 import EditProperty from "../citizen/EditProperty";
 import ViewProperty from "../pageComponents/ViewProperty";
@@ -11,12 +11,15 @@ import Search from "./Search";
 const EmployeeApp = ({ path, url, userType }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const urlpropertyId = new URLSearchParams(useLocation().search).get("propertyId");
-  const urltenantId = new URLSearchParams(useLocation().search).get("tenantId");
+  const navigate = useNavigate();
+
+  const urlpropertyId = new URLSearchParams(location.search).get("propertyId");
+  const urltenantId = new URLSearchParams(location.search).get("tenantId");
   const mobileView = innerWidth <= 640;
 
   const getBreadcrumbLabel = () => {
     const pathname = location.pathname;
+
     if (pathname.includes("/commonpt/new-application")) return "PT_CREATE_PROPERTY";
     else if (pathname.includes("/commonpt/search")) return "SEARCH_PROPERTY";
     else if (pathname.includes("/view-property")) return "PT_PROPERTY_INFORMATION";
@@ -37,25 +40,30 @@ const EmployeeApp = ({ path, url, userType }) => {
               {t("CS_COMMON_BACK")}
             </React.Fragment>
           }
-          onLeftClick={() => window.history.back()}
+          onLeftClick={() => navigate(-1)}
           breadcrumbs={breadcrumbs}
         />
+
         <div className="employee-form">
           <div className="employee-form-content">
-            <Switch>
-              <PrivateRoute exact path={`${path}/`} component={() => <CommonPTLinks matchPath={path} userType={userType} />} />
-              <PrivateRoute
-                path={`${path}/new-application`}
-                component={(props) => (
+            <Routes>
+              <Route index element={<CommonPTLinks matchPath={path} userType={userType} />} />
+
+              <Route
+                path="new-application/*"
+                element={
                   <LayoutWrapper layoutClass="action">
-                    <NewApplication {...props} />
+                    <NewApplication />
                   </LayoutWrapper>
-                )}
+                }
               />
-              <PrivateRoute path={`${path}/search`} component={Search} />
-              <PrivateRoute path={`${path}/view-property`} component={ViewProperty} />
-              <PrivateRoute path={`${path}/edit-property/:propertyId`} component={EditProperty} />
-            </Switch>
+
+              <Route path="search" element={<Search />} />
+
+              <Route path="view-property" element={<ViewProperty />} />
+
+              <Route path="edit-property/:propertyId/*" element={<EditProperty />} />
+            </Routes>
           </div>
         </div>
       </div>

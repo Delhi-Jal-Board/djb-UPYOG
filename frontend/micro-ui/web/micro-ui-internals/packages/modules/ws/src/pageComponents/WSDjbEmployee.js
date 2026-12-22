@@ -19,7 +19,7 @@ import Timeline from "../components/Timeline";
 const isAuthRep = (type, t) => {
   if (!type) return false;
   const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
-    Boolean
+    Boolean,
   );
   return candidates.some((cand) => {
     const s = String(cand).toLowerCase();
@@ -30,9 +30,7 @@ const isAuthRep = (type, t) => {
 const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formState, clearErrors }) => {
   const { t } = useTranslation();
   const applicantType =
-    formData?.ConnectionDetails?.[0]?.applicantType ||
-    formData?.ConnectionDetails?.applicantType ||
-    formData?.additionalDetails?.applicantType;
+    formData?.ConnectionDetails?.[0]?.applicantType || formData?.ConnectionDetails?.applicantType || formData?.additionalDetails?.applicantType;
   const isAuthorizedRep = isAuthRep(applicantType, t);
 
   const getInitialValues = () => {
@@ -43,36 +41,21 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
       djb?.isDjbEmployee !== undefined
         ? String(djb?.isDjbEmployee) === "true" || djb?.isDjbEmployee === true
         : add?.isDjbEmployee !== undefined
-        ? String(add?.isDjbEmployee) === "true" || add?.isDjbEmployee === true
-        : false;
+          ? String(add?.isDjbEmployee) === "true" || add?.isDjbEmployee === true
+          : false;
 
-    const empId =
-      djb?.employeeId !== undefined
-        ? djb?.employeeId
-        : add?.employeeId !== undefined
-        ? add?.employeeId
-        : "";
+    const empId = djb?.employeeId !== undefined ? djb?.employeeId : add?.employeeId !== undefined ? add?.employeeId : "";
 
-    const dorVal =
-      djb?.dor !== undefined
-        ? djb?.dor
-        : add?.dor !== undefined
-        ? add?.dor
-        : "";
+    const dorVal = djb?.dor !== undefined ? djb?.dor : add?.dor !== undefined ? add?.dor : "";
 
-    const desig =
-      djb?.designation !== undefined
-        ? djb?.designation
-        : add?.designation !== undefined
-        ? add?.designation
-        : "";
+    const desig = djb?.designation !== undefined ? djb?.designation : add?.designation !== undefined ? add?.designation : "";
 
     const doc =
       djb?.document !== undefined
-        ? (djb?.document?.fileStoreId || djb?.document || "")
+        ? djb?.document?.fileStoreId || djb?.document || ""
         : add?.document !== undefined
-        ? (add?.document?.fileStoreId || add?.document || "")
-        : "";
+          ? add?.document?.fileStoreId || add?.document || ""
+          : "";
 
     return {
       isDjbEmployee: !!isEmp,
@@ -85,7 +68,14 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
 
   const initialVals = getInitialValues();
 
-  const { control, watch, setValue, formState: localFormState, trigger, clearErrors: localClearErrors } = useForm({
+  const {
+    control,
+    watch,
+    setValue,
+    formState: localFormState,
+    trigger,
+    clearErrors: localClearErrors,
+  } = useForm({
     defaultValues: initialVals,
     mode: "all",
   });
@@ -202,11 +192,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
     >
       <div className="formcomposer-section-grid">
         <LabelFieldPair>
-          <FieldLabelWithTooltip
-            label={t("Are you a DJB Employee?")}
-            isMandatory={false}
-            infoText={t("WS_DJB_EMPLOYEE_INFO_MSG")}
-          />
+          <FieldLabelWithTooltip label={t("Are you a DJB Employee?")} isMandatory={false} infoText={t("WS_DJB_EMPLOYEE_INFO_MSG")} />
           <div className="field">
             <Controller
               control={control}
@@ -233,111 +219,96 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
 
       {isDjbEmployee && (
         <div className="formcomposer-section-grid">
-        <div>
-          <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("Employee ID")}
-              isMandatory={isDjbEmployee}
-              infoText={t("WS_EMPLOYEE_ID_INFO_MSG")}
-            />
-            <div className="field" style={{ width: "100%" }}>
-              <Controller
-                control={control}
-                name="employeeId"
-                rules={{
-                  required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false,
-                  validate: (val) => {
-                    if (!isDjbEmployee) return true;
-                    const trimmed = String(val || "").trim();
-                    if (!trimmed) return t("CORE_COMMON_REQUIRED_ERRMSG");
-                    if (!/^\d{8}$/.test(trimmed)) {
-                      return t("WS_EMPLOYEE_ID_8_DIGITS_ERRMSG") || "Employee ID must be exactly 8 digits (numbers only)";
-                    }
-                    return true;
-                  },
-                }}
-                render={(props) => (
-                  <TextInput
-                    type="text"
-                    value={props.value}
-                    maxlength={8}
-                    maxLength={8}
-                    onChange={(e) => {
-                      const cleanVal = e.target.value.replace(/\D/g, "").slice(0, 8);
-                      props.onChange(cleanVal);
-                      trigger("employeeId");
-                    }}
-                    onBlur={(e) => {
-                      props.onBlur(e);
-                      trigger("employeeId");
-                    }}
-                    placeholder={t("Employee ID")}
-                  />
-                )}
-              />
-              {localFormState?.touched?.employeeId && (
-                localFormState?.errors?.employeeId?.message || djbErrors?.employeeId ? (
-                  <CardLabelError style={errorStyle}>
-                    {localFormState?.errors?.employeeId?.message || djbErrors?.employeeId}
-                  </CardLabelError>
-                ) : null
-              )}
-            </div>
-          </LabelFieldPair>
-        </div>
+          <div>
+            <LabelFieldPair>
+              <FieldLabelWithTooltip label={t("Employee ID")} isMandatory={isDjbEmployee} infoText={t("WS_EMPLOYEE_ID_INFO_MSG")} />
+              <div className="field" style={{ width: "100%" }}>
+                <Controller
+                  control={control}
+                  name="employeeId"
+                  rules={{
+                    required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false,
+                    validate: (val) => {
+                      if (!isDjbEmployee) return true;
+                      const trimmed = String(val || "").trim();
+                      if (!trimmed) return t("CORE_COMMON_REQUIRED_ERRMSG");
+                      if (!/^\d{8}$/.test(trimmed)) {
+                        return t("WS_EMPLOYEE_ID_8_DIGITS_ERRMSG") || "Employee ID must be exactly 8 digits (numbers only)";
+                      }
+                      return true;
+                    },
+                  }}
+                  render={(props) => (
+                    <TextInput
+                      type="text"
+                      value={props.value}
+                      maxlength={8}
+                      maxLength={8}
+                      onChange={(e) => {
+                        const cleanVal = e.target.value.replace(/\D/g, "").slice(0, 8);
+                        props.onChange(cleanVal);
+                        trigger("employeeId");
+                      }}
+                      onBlur={(e) => {
+                        props.onBlur(e);
+                        trigger("employeeId");
+                      }}
+                      placeholder={t("Employee ID")}
+                    />
+                  )}
+                />
+                {localFormState?.touched?.employeeId &&
+                  (localFormState?.errors?.employeeId?.message || djbErrors?.employeeId ? (
+                    <CardLabelError style={errorStyle}>{localFormState?.errors?.employeeId?.message || djbErrors?.employeeId}</CardLabelError>
+                  ) : null)}
+              </div>
+            </LabelFieldPair>
+          </div>
 
-        <div>
-          <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("Date of Retirement")}
-              isMandatory={isDjbEmployee}
-              infoText={t("WS_DOR_INFO_MSG")}
-            />
-            <div className="field">
-              <Controller
-                control={control}
-                name="dor"
-                rules={{ required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false }}
-                render={(props) => <DatePicker date={props.value} onChange={(date) => props.onChange(date)} />}
-              />
-            </div>
-          </LabelFieldPair>
-        </div>
+          <div>
+            <LabelFieldPair>
+              <FieldLabelWithTooltip label={t("Date of Retirement")} isMandatory={isDjbEmployee} infoText={t("WS_DOR_INFO_MSG")} />
+              <div className="field">
+                <Controller
+                  control={control}
+                  name="dor"
+                  rules={{ required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false }}
+                  render={(props) => <DatePicker date={props.value} onChange={(date) => props.onChange(date)} />}
+                />
+              </div>
+            </LabelFieldPair>
+          </div>
 
-        <div>
-          <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("Employee Designation")}
-              isMandatory={isDjbEmployee}
-              infoText={t("WS_EMPLOYEE_DESIGNATION_INFO_MSG")}
-            />
-            <div className="field" style={{ width: "100%" }}>
-              <Controller
-                control={control}
-                name="designation"
-                rules={{ required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false }}
-                render={(props) => (
-                  <TextInput
-                    value={props.value}
-                    onChange={(e) => {
-                      props.onChange(e.target.value);
-                      trigger("designation");
-                    }}
-                    onBlur={(e) => {
-                      props.onBlur(e);
-                      trigger("designation");
-                    }}
-                    placeholder={t("Employee Designation")}
-                  />
+          <div>
+            <LabelFieldPair>
+              <FieldLabelWithTooltip label={t("Employee Designation")} isMandatory={isDjbEmployee} infoText={t("WS_EMPLOYEE_DESIGNATION_INFO_MSG")} />
+              <div className="field" style={{ width: "100%" }}>
+                <Controller
+                  control={control}
+                  name="designation"
+                  rules={{ required: isDjbEmployee ? t("CORE_COMMON_REQUIRED_ERRMSG") : false }}
+                  render={(props) => (
+                    <TextInput
+                      value={props.value}
+                      onChange={(e) => {
+                        props.onChange(e.target.value);
+                        trigger("designation");
+                      }}
+                      onBlur={(e) => {
+                        props.onBlur(e);
+                        trigger("designation");
+                      }}
+                      placeholder={t("Employee Designation")}
+                    />
+                  )}
+                />
+                {localFormState?.touched?.designation && !formValue?.designation?.trim?.() && (
+                  <CardLabelError style={errorStyle}>{t("CORE_COMMON_REQUIRED_ERRMSG")}</CardLabelError>
                 )}
-              />
-              {localFormState?.touched?.designation && !formValue?.designation?.trim?.() && (
-                <CardLabelError style={errorStyle}>{t("CORE_COMMON_REQUIRED_ERRMSG")}</CardLabelError>
-              )}
-            </div>
-          </LabelFieldPair>
+              </div>
+            </LabelFieldPair>
+          </div>
         </div>
-      </div>
       )}
     </CollapsibleCardPage>
   );
@@ -374,16 +345,18 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
                           to={{
                             pathname:
                               Digit.UserService.getUser()?.info?.type === "CITIZEN"
-                                ? `/digit-ui/citizen/payment/my-bills/${formData?.serviceName?.code === "WATER" || formData?.applicationType?.includes("WATER") ? "WS" : "SW"
-                                }/${dueItem?.kno?.replaceAll("/", "+")}`
-                                : `/digit-ui/employee/payment/collect/${formData?.serviceName?.code === "WATER" || formData?.applicationType?.includes("WATER") ? "WS" : "SW"
-                                }/${encodeURIComponent(dueItem?.kno || "")}/${tenantId}`,
+                                ? `/digit-ui/citizen/payment/my-bills/${
+                                    formData?.serviceName?.code === "WATER" || formData?.applicationType?.includes("WATER") ? "WS" : "SW"
+                                  }/${dueItem?.kno?.replaceAll("/", "+")}`
+                                : `/digit-ui/employee/payment/collect/${
+                                    formData?.serviceName?.code === "WATER" || formData?.applicationType?.includes("WATER") ? "WS" : "SW"
+                                  }/${encodeURIComponent(dueItem?.kno || "")}/${tenantId}`,
 
                             search:
                               Digit.UserService.getUser()?.info?.type === "CITIZEN"
                                 ? `?workflow=WNS&tenantId=${encodeURIComponent(tenantId || "")}&ConsumerName=${encodeURIComponent(
-                                  dueItem?.fullName || ""
-                                )}&consumerCode=${encodeURIComponent(dueItem?.kno || "")}`
+                                    dueItem?.fullName || "",
+                                  )}&consumerCode=${encodeURIComponent(dueItem?.kno || "")}`
                                 : `?tenantId=${encodeURIComponent(tenantId || "")}&ISWSCON=true`,
 
                             state: {

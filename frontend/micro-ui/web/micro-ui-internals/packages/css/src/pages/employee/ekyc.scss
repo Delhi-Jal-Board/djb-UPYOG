@@ -990,11 +990,10 @@
 }
 
 .status-search-composer-wrapper {
-  width: 100%;
   .inbox-container {
-    padding: 12px;
-    border-radius: 10px;
-    background: #fff;
+    padding: 0;
+    margin: 0;
+    background: transparent;
   }
 
   .employee-form-content {

@@ -61,7 +61,7 @@ export const configTLApproverApplication = ({
                 }}
                 message={uploadedFile ? `1 ${t(`ES_PT_ACTION_FILEUPLOADED`)}` : t(`CS_ACTION_NO_FILEUPLOADED`)}
               />
-            )
+            ),
           },
           //   {
           //     label: action.docUploadRequired ? t("ES_PT_UPLOAD_FILE") : null,

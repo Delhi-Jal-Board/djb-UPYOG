@@ -1,7 +1,7 @@
 import { CitizenHomeCard, CitizenTruck, Loader } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useRouteMatch } from "react-router-dom";
+import { Link, useResolvedPath } from "react-router-dom";
 import FSMCard from "./components/FsmCard";
 import CheckSlum from "./pageComponents/CheckSlum";
 import SelectAddress from "./pageComponents/SelectAddress";
@@ -68,13 +68,21 @@ import { getFSMRolePermissions } from "./utils";
 
 const FSMModule = ({ stateCode, userType, tenants }) => {
   const moduleCode = "FSM";
-  const { path, url } = useRouteMatch();
+  const { pathname, search } = useResolvedPath(".");
+  const path = pathname;
+  const url = `${pathname}${search}`;
+
   const language = Digit.StoreData.getCurrentLanguage();
-  const { isLoading } = Digit.Services.useStore({ stateCode, moduleCode, language });
+  const { isLoading } = Digit.Services.useStore({
+    stateCode,
+    moduleCode,
+    language,
+  });
 
   if (isLoading) {
     return <Loader />;
   }
+
   Digit.SessionStorage.set("FSM_TENANTS", tenants);
 
   if (userType === "citizen") {
@@ -96,7 +104,7 @@ const FSMLinks = ({ matchPath, userType }) => {
         locale: Digit.StoreData.getCurrentLanguage(),
         tenantId: Digit.ULBService.getCurrentTenantId(),
       }),
-    []
+    [],
   );
   const roleBasedLoginRoutes = [
     {
@@ -135,16 +143,8 @@ const FSMLinks = ({ matchPath, userType }) => {
 
     return <CitizenHomeCard header={t("CS_HOME_FSM_SERVICES")} links={links} Icon={CitizenTruck} />;
   } else {
-    const {
-      isDso,
-      canViewInbox,
-      canCreateApplication,
-      canSearchApplications,
-      canAccessRegistry,
-      canAccessFstp,
-      canViewReports,
-      canViewFstpReports,
-    } = getFSMRolePermissions();
+    const { isDso, canViewInbox, canCreateApplication, canSearchApplications, canAccessRegistry, canAccessFstp, canViewReports, canViewFstpReports } =
+      getFSMRolePermissions();
 
     return (
       <div className="employee-app-container">
@@ -206,7 +206,9 @@ const FSMLinks = ({ matchPath, userType }) => {
                 )}
                 {canViewFstpReports && (
                   <span className="link">
-                    <a href={`/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMFSTPPlantWithVehicleLogReport`}>{t("ES_FSM_VIEW_REPORTS_BUTTON")}</a>
+                    <a href={`/${window?.contextPath || "digit-ui"}/employee/reports/search/fsm/FSMFSTPPlantWithVehicleLogReport`}>
+                      {t("ES_FSM_VIEW_REPORTS_BUTTON")}
+                    </a>
                   </span>
                 )}
               </div>

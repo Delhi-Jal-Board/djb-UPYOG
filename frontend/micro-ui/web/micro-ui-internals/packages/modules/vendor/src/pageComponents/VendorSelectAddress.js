@@ -11,8 +11,8 @@ const VendorSelectAddress = ({ t, config, onSelect, userType, formData }) => {
     userType === "employee"
       ? allCities.filter((city) => city.code === tenantId)
       : pincode
-      ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
-      : allCities;
+        ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
+        : allCities;
   let property = sessionStorage?.getItem("Digit_FSM_PT");
   if (property !== "undefined") {
     property = JSON.parse(sessionStorage?.getItem("Digit_FSM_PT"));
@@ -30,7 +30,7 @@ const VendorSelectAddress = ({ t, config, onSelect, userType, formData }) => {
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
 
   const { data: fetchedWards } = Digit.Hooks.useBoundaryLocalities(
@@ -39,12 +39,12 @@ const VendorSelectAddress = ({ t, config, onSelect, userType, formData }) => {
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
 
   const [localities, setLocalities] = useState();
   const [selectedLocality, setSelectedLocality] = useState(
-    () => property?.propertyDetails?.address?.locality || formData?.cpt?.details?.address?.locality || formData?.address?.locality
+    () => property?.propertyDetails?.address?.locality || formData?.cpt?.details?.address?.locality || formData?.address?.locality,
   );
 
   const [wards, setWards] = useState();

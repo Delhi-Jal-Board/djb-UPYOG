@@ -1,11 +1,11 @@
 import { BackButton, CardHeader, CardLabelError, PageBasedInput, SearchOnRadioButtons } from "@djb25/digit-ui-react-components";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const LocationSelection = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const { data: cities, isLoading } = Digit.Hooks.useTenants();
 
@@ -17,7 +17,7 @@ const LocationSelection = () => {
       header: t("CS_COMMON_CHOOSE_LOCATION"),
       submitBarLabel: t("CORE_COMMON_CONTINUE"),
     }),
-    [t]
+    [t],
   );
 
   function selectCity(city) {
@@ -40,8 +40,8 @@ const LocationSelection = () => {
       Digit.SessionStorage.set("CITIZEN.COMMON.HOME.CITY", selectedCity);
       const redirectBackTo = location.state?.redirectBackTo;
       if (redirectBackTo) {
-        history.replace(redirectBackTo);
-      } else history.push("/digit-ui/citizen");
+        navigate(redirectBackTo);
+      } else navigate("/digit-ui/citizen");
     } else {
       setShowError(true);
     }

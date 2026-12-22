@@ -1,14 +1,24 @@
 import React, { Fragment, useState } from "react";
-import { Card, Loader, Table, MdDownloadIcon, Toast, DateRange } from "@djb25/digit-ui-react-components";
+import {
+  Card,
+  Loader,
+  Table,
+  MdDownloadIcon,
+  Toast,
+  DateRange,
+  FaUsers,
+  FaCheckCircle,
+  FaClock,
+  FaChartLine,
+} from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useParams, useHistory } from "react-router-dom";
-import { FaUsers, FaCheckCircle, FaClock, FaChartLine } from "react-icons/fa";
+import { useParams, useNavigate } from "react-router-dom";
 import EkycFilterModal from "./EkycFilterModal";
-import { downloadEkycReport } from "../utils/ekycExcelData"
+import { downloadEkycReport } from "../utils/ekycExcelData";
 
 const SupervisorDetailsCard = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const tenantId = Digit.ULBService.getCurrentTenantId() || "dl.djb";
   const ownerIds = Digit.SessionStorage.get("User")?.info?.uuid;
   const { id: supervisorId } = useParams();
@@ -23,7 +33,7 @@ const SupervisorDetailsCard = () => {
     label: "",
     error: false,
   });
-  const [filterDate,setFilterDate] = useState({ from: "", to: "" });
+  const [filterDate, setFilterDate] = useState({ from: "", to: "" });
 
   const showToast = ({ label, error = false }) => {
     setToast({
@@ -44,17 +54,22 @@ const SupervisorDetailsCard = () => {
   const { data, isLoading: isSupervisorSearchLoading } = Digit.Hooks.fsm.useSupervisorSearch(
     tenantId,
     { status: "ACTIVE", ...(supervisorId ? { ids: supervisorId } : { ownerIds: ownerIds }) },
-    { enabled: !!tenantId, staleTime: 300000 }
+    { enabled: !!tenantId, staleTime: 300000 },
   );
 
   const { supervisors: [supervisor] = [] } = data || {};
 
   const { isLoading: isProgressLoading, data: progressData } = Digit.Hooks.ekyc.useEkycAssignmentProgress(
-    { vendorId: supervisor?.vendorId, supervisorId: supervisorId || supervisor?.id, fromDate: filterDate?.startDate?.getTime(), toDate: filterDate?.endDate?.getTime() },
+    {
+      vendorId: supervisor?.vendorId,
+      supervisorId: supervisorId || supervisor?.id,
+      fromDate: filterDate?.startDate?.getTime(),
+      toDate: filterDate?.endDate?.getTime(),
+    },
     {
       enabled: !!tenantId && !!supervisor?.vendorId,
       keepPreviousData: true,
-    }
+    },
   );
 
   const userRoles = Digit.UserService.getUser()?.info?.roles;
@@ -122,7 +137,7 @@ const SupervisorDetailsCard = () => {
             style={{ color: "#1D70B8", fontWeight: "600", textDecoration: "none" }}
             onClick={(e) => {
               e.preventDefault();
-              history.push(targetPath);
+              navigate(targetPath);
             }}
           >
             {row.original?.surveyorName || "N/A"}

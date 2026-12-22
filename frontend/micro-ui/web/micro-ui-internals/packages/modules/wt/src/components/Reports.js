@@ -26,6 +26,14 @@ const Reports = ({ isLoading = false, t, onSubmit = () => {}, data = null, count
     defaultValues,
   });
 
+  const bookingNoField = register("bookingNo");
+  const applicantNameField = register("applicantName");
+  const mobileNumberField = register("mobileNumber", {
+    minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
+    maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
+    pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
+  });
+
   const fromDateValue = watch("fromDate");
 
   const GetCell = (value) => <span className="cell-text">{value}</span>;
@@ -64,7 +72,7 @@ const Reports = ({ isLoading = false, t, onSubmit = () => {}, data = null, count
         Cell: ({ row }) => GetCell(t(row.original["bookingStatus"])),
       },
     ],
-    [t, user.type]
+    [t, user.type],
   );
 
   const onSort = useCallback(
@@ -73,7 +81,7 @@ const Reports = ({ isLoading = false, t, onSubmit = () => {}, data = null, count
       setValue("sortBy", args.id);
       setValue("sortOrder", args.desc ? "DESC" : "ASC");
     },
-    [setValue]
+    [setValue],
   );
 
   const onPageSizeChange = (e) => {
@@ -122,11 +130,9 @@ const Reports = ({ isLoading = false, t, onSubmit = () => {}, data = null, count
                     <label>{t("WT_MOBILE_NUMBER")}</label>
                     <MobileNumber
                       name="mobileNumber"
-                      inputRef={register({
-                        minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
-                      })}
+                      inputRef={mobileNumberField.ref}
+                      onChange={mobileNumberField.onChange}
+                      onBlur={mobileNumberField.onBlur}
                       type="number"
                       maxlength={10}
                     />
@@ -135,7 +141,7 @@ const Reports = ({ isLoading = false, t, onSubmit = () => {}, data = null, count
 
                   {/* <div className="search-field-wrapper">
                     <label>{t("WT_APPLICANT_NAME")}</label>
-                    <TextInput name="applicantName" inputRef={register({})} />
+                    <TextInput name="applicantName" inputRef={applicantNameField.ref} onChange={applicantNameField.onChange} onBlur={applicantNameField.onBlur} />
                   </div> */}
                 </div>
               )}
@@ -145,23 +151,26 @@ const Reports = ({ isLoading = false, t, onSubmit = () => {}, data = null, count
                 <div className="formcomposer-section-grid">
                   <div className="search-field-wrapper">
                     <label>{t("WT_BOOKING_NO")}</label>
-                    <TextInput name="bookingNo" inputRef={register({})} />
+                    <TextInput name="bookingNo" inputRef={bookingNoField.ref} onChange={bookingNoField.onChange} onBlur={bookingNoField.onBlur} />
                   </div>
 
                   <div className="search-field-wrapper">
                     <label>{t("WT_APPLICANT_NAME")}</label>
-                    <TextInput name="applicantName" inputRef={register({})} />
+                    <TextInput
+                      name="applicantName"
+                      inputRef={applicantNameField.ref}
+                      onChange={applicantNameField.onChange}
+                      onBlur={applicantNameField.onBlur}
+                    />
                   </div>
 
                   <div className="search-field-wrapper">
                     <label>{t("WT_MOBILE_NUMBER")}</label>
                     <MobileNumber
                       name="mobileNumber"
-                      inputRef={register({
-                        minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
-                      })}
+                      inputRef={mobileNumberField.ref}
+                      onChange={mobileNumberField.onChange}
+                      onBlur={mobileNumberField.onBlur}
                       type="number"
                       maxlength={10}
                     />

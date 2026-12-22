@@ -11,9 +11,9 @@ import {
   CardHeader,
   SubmitBar,
   LabelFieldPair,
-  TextInput
+  TextInput,
 } from "@djb25/digit-ui-react-components";
-import { useHistory, useRouteMatch } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 function WSDisconnectionDocumentsForm({ t, config, onSelect, userType, formData }) {
   const tenantId = Digit.ULBService.getStateId();
@@ -22,8 +22,8 @@ function WSDisconnectionDocumentsForm({ t, config, onSelect, userType, formData 
   const [documents, setDocuments] = useState(storedData.WSDisconnectionForm.documents ? storedData.WSDisconnectionForm.documents : []);
   const [error, setError] = useState(null);
   const [checkRequiredFields, setCheckRequiredFields] = useState(false);
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = () => {
     onSelect(config.key, { WSDisconnectionDocumentsForm: documents });
@@ -32,7 +32,7 @@ function WSDisconnectionDocumentsForm({ t, config, onSelect, userType, formData 
     Digit.SessionStorage.set("WS_DISCONNECTION", { ...storedData, WSDisconnectionForm: { ...storedData.WSDisconnectionForm, documents: documents } });
   }, [documents]);
 
-  const { isLoading: wsDocsLoading, data: wsDocs } = Digit.Hooks.ws.WSSearchMdmsTypes.useWSServicesMasters(tenantId, 'DisconnectionDocuments');
+  const { isLoading: wsDocsLoading, data: wsDocs } = Digit.Hooks.ws.WSSearchMdmsTypes.useWSServicesMasters(tenantId, "DisconnectionDocuments");
 
   if (wsDocsLoading) {
     return <Loader />;
@@ -40,12 +40,12 @@ function WSDisconnectionDocumentsForm({ t, config, onSelect, userType, formData 
 
   return (
     <div className="employee-form-section-wrapper" style={{ marginTop: "19px" }}>
-      {userType === "citizen" && (<DisconnectTimeline currentStep={2} />)}
+      {userType === "citizen" && <DisconnectTimeline currentStep={2} />}
       <FormStep
         t={t}
         config={config}
         onSelect={handleSubmit}
-      // isDisabled={enableSubmit}
+        // isDisabled={enableSubmit}
       >
         {/* <CardHeader>{t(`WS_DISCONNECTION_UPLOAD_DOCUMENTS`)}</CardHeader> */}
         {wsDocs?.DisconnectionDocuments?.map((document, index) => {
@@ -66,7 +66,7 @@ function WSDisconnectionDocumentsForm({ t, config, onSelect, userType, formData 
           <SubmitBar
             label={t("CS_COMMON_NEXT")}
             onSubmit={() => {
-              history.push(match.path.replace("documents-upload", "check"));
+              navigate(location.pathname.replace("documents-upload", "check"));
             }}
             disabled={documents.length < 2 ? true : false}
           />
@@ -77,17 +77,7 @@ function WSDisconnectionDocumentsForm({ t, config, onSelect, userType, formData 
   );
 }
 
-function SelectDocument({
-  t,
-  key,
-  document: doc,
-  setDocuments,
-  error,
-  setError,
-  documents,
-  setCheckRequiredFields
-}) {
-
+function SelectDocument({ t, key, document: doc, setDocuments, error, setError, documents, setCheckRequiredFields }) {
   const filteredDocument = documents?.filter((item) => item?.documentType?.includes(doc?.code))[0];
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [selectedDocument, setSelectedDocument] = useState(
@@ -95,11 +85,13 @@ function SelectDocument({
       ? { ...filteredDocument, active: true, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType }
       : doc?.dropdownData?.length === 1
         ? doc?.dropdownData[0]
-        : {}
+        : {},
   );
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(() => filteredDocument?.fileStoreId || null);
-  const [documentNumber, setDocumentNumber] = useState(() => filteredDocument?.documentUid && filteredDocument?.documentUid !== filteredDocument?.fileStoreId ? filteredDocument?.documentUid : "");
+  const [documentNumber, setDocumentNumber] = useState(() =>
+    filteredDocument?.documentUid && filteredDocument?.documentUid !== filteredDocument?.fileStoreId ? filteredDocument?.documentUid : "",
+  );
   const [docNumberError, setDocNumberError] = useState(null);
 
   const validateDocumentNumber = (value, docTypeCode, isReq, hasFile) => {
@@ -155,13 +147,12 @@ function SelectDocument({
             documentUid: documentNumber ? documentNumber : selectedDocument?.documentUid ? selectedDocument?.documentUid : uploadedFile,
             documentNumber: documentNumber ? documentNumber : selectedDocument?.documentNumber ? selectedDocument?.documentNumber : "",
             fileName: file?.name || "",
-            status: "ACTIVE"
+            status: "ACTIVE",
           },
         ];
       });
     }
   }, [uploadedFile, selectedDocument, documentNumber]);
-
 
   useEffect(() => {
     (async () => {
@@ -187,16 +178,21 @@ function SelectDocument({
   }, [file]);
 
   return (
-    <div className="djb-responsive-grid-2" style={{
-      gridColumn: "span 2",
-      display: "grid",
-      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-      gap: "20px",
-      width: "100%",
-      marginBottom: "20px",
-    }}>
+    <div
+      className="djb-responsive-grid-2"
+      style={{
+        gridColumn: "span 2",
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        gap: "20px",
+        width: "100%",
+        marginBottom: "20px",
+      }}
+    >
       <div>
-        <CardLabel className="card-label-smaller" style={{ marginBottom: "8px" }}>{t(doc?.i18nKey) + "*"}</CardLabel>
+        <CardLabel className="card-label-smaller" style={{ marginBottom: "8px" }}>
+          {t(doc?.i18nKey) + "*"}
+        </CardLabel>
         <Dropdown
           t={t}
           isMandatory={false}
@@ -207,7 +203,9 @@ function SelectDocument({
         />
       </div>
       <div>
-        <CardLabel className="card-label-smaller" style={{ marginBottom: "8px" }}>{t(doc?.i18nKey) + " Document Number"}</CardLabel>
+        <CardLabel className="card-label-smaller" style={{ marginBottom: "8px" }}>
+          {t(doc?.i18nKey) + " Document Number"}
+        </CardLabel>
         <TextInput
           type="text"
           value={documentNumber}
@@ -236,11 +234,7 @@ function SelectDocument({
             setDocNumberError(validateDocumentNumber(documentNumber, selectedDocument?.code, true, !!uploadedFile));
           }}
           placeholder={t("WS_DOCUMENT_NO_PLACEHOLDER") || "Enter Document Number"}
-          style={
-            docNumberError
-              ? { border: "1px solid #d32f2f" }
-              : {}
-          }
+          style={docNumberError ? { border: "1px solid #d32f2f" } : {}}
           maxLength={
             selectedDocument?.code?.toUpperCase().includes("AADHAAR") || selectedDocument?.code?.toUpperCase().includes("AADHAR")
               ? 12
@@ -300,7 +294,6 @@ function SelectDocument({
       </div>
     </div>
   );
-
 }
 
 export default WSDisconnectionDocumentsForm;

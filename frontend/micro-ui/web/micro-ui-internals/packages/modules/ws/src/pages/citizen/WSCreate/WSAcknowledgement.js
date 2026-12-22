@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 //import { convertToEditTrade, convertToResubmitTrade, convertToTrade, convertToUpdateTrade, stringToBoolean } from "../../../utils";
 //import getPDFData from "../../../utils/getTLAcknowledgementData";
 //import getPDFData from "../TestAcknowledgment";
-import {convertToWSUpdate, convertToSWUpdate, convertToEditWSUpdate, convertToEditSWUpdate} from "../../../utils/index";
+import { convertToWSUpdate, convertToSWUpdate, convertToEditWSUpdate, convertToEditSWUpdate } from "../../../utils/index";
 import getPDFData from "../../../utils/getWSAcknowledgementData";
 const GetActionMessage = (props) => {
   const { t } = useTranslation();
@@ -23,14 +23,12 @@ const rowContainerStyle = {
   justifyContent: "space-between",
 };
 
-const getApplicationNumber = (water,sewerage) => {
-  if(water && sewerage && water?.WaterConnection?.[0]?.applicationNo && sewerage?.SewerageConnections?.[0]?.applicationNo)
-  return `${water?.WaterConnection?.[0]?.applicationNo} , ${sewerage?.SewerageConnections?.[0]?.applicationNo}`;
-  else if(water && water?.WaterConnection?.[0]?.applicationNo)
-  return `${water?.WaterConnection?.[0]?.applicationNo}`
-  else if(sewerage && sewerage?.SewerageConnections?.[0]?.applicationNo)
-  return `${sewerage?.SewerageConnections?.[0]?.applicationNo}`;
-}
+const getApplicationNumber = (water, sewerage) => {
+  if (water && sewerage && water?.WaterConnection?.[0]?.applicationNo && sewerage?.SewerageConnections?.[0]?.applicationNo)
+    return `${water?.WaterConnection?.[0]?.applicationNo} , ${sewerage?.SewerageConnections?.[0]?.applicationNo}`;
+  else if (water && water?.WaterConnection?.[0]?.applicationNo) return `${water?.WaterConnection?.[0]?.applicationNo}`;
+  else if (sewerage && sewerage?.SewerageConnections?.[0]?.applicationNo) return `${sewerage?.SewerageConnections?.[0]?.applicationNo}`;
+};
 
 const BannerPicker = (props) => {
   return (
@@ -49,25 +47,18 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
   const { t } = useTranslation();
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("CITIZEN_TL_MUTATION_HAPPENED", false);
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const WSmutation = Digit.Hooks.ws.useWSUpdateAPI(
-    "WATER"
-  );
-  const SWmutation = Digit.Hooks.ws.useWSUpdateAPI(
-   "SEWERAGE"
-  );
+  const WSmutation = Digit.Hooks.ws.useWSUpdateAPI("WATER");
+  const SWmutation = Digit.Hooks.ws.useWSUpdateAPI("SEWERAGE");
   let isEdit = window.location.href.includes("/edit-application") || window.location.href.includes("/modify-connection");
- 
+
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
   const { tenants } = storeData || {};
   const stateId = Digit.ULBService.getStateId();
 
   useEffect(() => {
-    if(sessionStorage.getItem("isCreateEnabled") !== "true")
-    window.history.forward();
-    else
-    sessionStorage.removeItem("isCreateEnabled");
-
-  })
+    if (sessionStorage.getItem("isCreateEnabled") !== "true") window.history.forward();
+    else sessionStorage.removeItem("isCreateEnabled");
+  });
 
   const mutationTriggeredRef = React.useRef(false);
   const swMutationTriggeredRef = React.useRef(false);
@@ -119,51 +110,62 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
   }, [data, WSmutation.isSuccess]);
 
   const handleDownloadPdfWater = () => {
-    const WSmutationdata =  WSmutation?.data?.WaterConnection?.[0];
+    const WSmutationdata = WSmutation?.data?.WaterConnection?.[0];
     const tenantInfo = tenants.find((tenant) => tenant.code === data?.cpt?.details?.tenantId);
-    const data1 = getPDFData({...WSmutationdata},{...data?.cpt?.details},tenantInfo?.code, t);
-      data1.then((ress) => Digit.Utils.pdf.generatev1(ress));
+    const data1 = getPDFData({ ...WSmutationdata }, { ...data?.cpt?.details }, tenantInfo?.code, t);
+    data1.then((ress) => Digit.Utils.pdf.generatev1(ress));
   };
 
   const handleDownloadPdfSewerage = () => {
     const SWmutationdata = SWmutation?.data?.SewerageConnections?.[0];
     const tenantInfo = tenants.find((tenant) => tenant.code === data?.cpt?.details?.tenantId);
-    const data2 = getPDFData({...SWmutationdata},{...data?.cpt?.details},tenantInfo?.code, t);
-      data2.then((ress) => Digit.Utils.pdf.generatev1(ress));
+    const data2 = getPDFData({ ...SWmutationdata }, { ...data?.cpt?.details }, tenantInfo?.code, t);
+    data2.then((ress) => Digit.Utils.pdf.generatev1(ress));
   };
-
 
   const handleDownloadPdf = () => {
-
-    const WSmutationdata =  WSmutation?.data?.WaterConnection?.[0];
+    const WSmutationdata = WSmutation?.data?.WaterConnection?.[0];
     const SWmutationdata = SWmutation?.data?.SewerageConnections?.[0];
     const tenantInfo = tenants.find((tenant) => tenant.code === data?.cpt?.details?.tenantId);
-    if(data?.serviceName?.code === "WATER")
-    {
-      const data1 = getPDFData({...WSmutationdata},{...data?.cpt?.details},tenantInfo?.code, t);
+    if (data?.serviceName?.code === "WATER") {
+      const data1 = getPDFData({ ...WSmutationdata }, { ...data?.cpt?.details }, tenantInfo?.code, t);
       data1.then((ress) => Digit.Utils.pdf.generatev1(ress));
-
-    }
-    else if(data?.serviceName?.code === "SEWERAGE")
-    {
-      const data2 = getPDFData({...SWmutationdata},{...data?.cpt?.details},tenantInfo?.code, t);
+    } else if (data?.serviceName?.code === "SEWERAGE") {
+      const data2 = getPDFData({ ...SWmutationdata }, { ...data?.cpt?.details }, tenantInfo?.code, t);
       data2.then((ress) => Digit.Utils.pdf.generatev1(ress));
-    }
-    else
-    {
-      const data1 = getPDFData({...WSmutationdata},{...data?.cpt?.details},tenantInfo?.code, t);
-      const data2 = getPDFData({...SWmutationdata},{...data?.cpt?.details},tenantInfo?.code, t);
+    } else {
+      const data1 = getPDFData({ ...WSmutationdata }, { ...data?.cpt?.details }, tenantInfo?.code, t);
+      const data2 = getPDFData({ ...SWmutationdata }, { ...data?.cpt?.details }, tenantInfo?.code, t);
       data1.then((ress) => Digit.Utils.pdf.generatev1(ress));
       data2.then((ress) => Digit.Utils.pdf.generatev1(ress));
     }
   };
 
-  return (data?.serviceName?.code === "WATER"? WSmutation.isLoading || WSmutation.isIdle : (data?.serviceName?.code === "SEWERAGE") ? SWmutation.isLoading || SWmutation.isIdle : (WSmutation.isLoading || WSmutation.isIdle || SWmutation.isLoading || SWmutation.isIdle)) ? (
+  return (
+    data?.serviceName?.code === "WATER"
+      ? WSmutation.isLoading || WSmutation.isIdle
+      : data?.serviceName?.code === "SEWERAGE"
+        ? SWmutation.isLoading || SWmutation.isIdle
+        : WSmutation.isLoading || WSmutation.isIdle || SWmutation.isLoading || SWmutation.isIdle
+  ) ? (
     <Loader />
   ) : (
     <Card>
-      <BannerPicker t={t} clearParams={clearParams} Waterdata={WSmutation.data } Seweragedata={SWmutation.data} isSuccess={data?.serviceName?.code === "WATER"? WSmutation.isSuccess : SWmutation.isSuccess} isLoading={data?.serviceName?.code === "WATER"? WSmutation.isLoading || WSmutation.isIdle : (data?.serviceName?.code === "SEWERAGE") ? SWmutation.isLoading || SWmutation.isIdle : (WSmutation.isLoading || WSmutation.isIdle || SWmutation.isLoading || SWmutation.isIdle)} />
-      {(data?.serviceName?.code === "WATER"? WSmutation.isSuccess : SWmutation.isSuccess) && <CardText>{t("WS_FILE_RESPONSE")}</CardText>}
+      <BannerPicker
+        t={t}
+        clearParams={clearParams}
+        Waterdata={WSmutation.data}
+        Seweragedata={SWmutation.data}
+        isSuccess={data?.serviceName?.code === "WATER" ? WSmutation.isSuccess : SWmutation.isSuccess}
+        isLoading={
+          data?.serviceName?.code === "WATER"
+            ? WSmutation.isLoading || WSmutation.isIdle
+            : data?.serviceName?.code === "SEWERAGE"
+              ? SWmutation.isLoading || SWmutation.isIdle
+              : WSmutation.isLoading || WSmutation.isIdle || SWmutation.isLoading || SWmutation.isIdle
+        }
+      />
+      {(data?.serviceName?.code === "WATER" ? WSmutation.isSuccess : SWmutation.isSuccess) && <CardText>{t("WS_FILE_RESPONSE")}</CardText>}
       {/* {(data?.serviceName?.code === "WATER"? WSmutation.isSuccess : SWmutation.isSuccess) && (
         <LinkButton
           label={
@@ -213,10 +215,10 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
       //style={{ width: "100px" }}
       onClick={handleDownloadPdfSewerage}
     />} */}
-      {((WSmutation?.data?.WaterConnection?.[0]?.applicationStatus?.includes("INFRA_PAYMENT") ||
-         WSmutation?.data?.WaterConnection?.[0]?.applicationStatus === "PENDING_FOR_PAYMENT") ||
-        (SWmutation?.data?.SewerageConnections?.[0]?.applicationStatus?.includes("INFRA_PAYMENT") ||
-         SWmutation?.data?.SewerageConnections?.[0]?.applicationStatus === "PENDING_FOR_PAYMENT")) && (
+      {(WSmutation?.data?.WaterConnection?.[0]?.applicationStatus?.includes("INFRA_PAYMENT") ||
+        WSmutation?.data?.WaterConnection?.[0]?.applicationStatus === "PENDING_FOR_PAYMENT" ||
+        SWmutation?.data?.SewerageConnections?.[0]?.applicationStatus?.includes("INFRA_PAYMENT") ||
+        SWmutation?.data?.SewerageConnections?.[0]?.applicationStatus === "PENDING_FOR_PAYMENT") && (
         <div style={{ marginTop: "10px", marginBottom: "10px" }}>
           <Link
             to={{
@@ -235,9 +237,11 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
           </Link>
         </div>
       )}
-      <Link to={{
-        pathname: `/digit-ui/${window.location.pathname.includes("employee") ? "employee" : "citizen"}`,
-      }}>
+      <Link
+        to={{
+          pathname: `/digit-ui/${window.location.pathname.includes("employee") ? "employee" : "citizen"}`,
+        }}
+      >
         <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
       </Link>
     </Card>
@@ -245,4 +249,3 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
 };
 
 export default WSAcknowledgement;
-

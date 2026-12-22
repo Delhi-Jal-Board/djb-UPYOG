@@ -53,7 +53,13 @@ const Inbox = ({
   //   middlewareSearch,
   // });
 
-  const { isLoading: hookLoading, isError, error, data, ...rest } = Digit.Hooks.mcollect.useMCollectSearch({
+  const {
+    isLoading: hookLoading,
+    isError,
+    error,
+    data,
+    ...rest
+  } = Digit.Hooks.mcollect.useMCollectSearch({
     tenantId,
     filters: { ...searchParams, ...paginationParams },
     isMcollectAppChanged,
@@ -116,7 +122,7 @@ const Inbox = ({
       totalAmount: businessIdToOwnerMappings[data.challanNo]?.totalAmount || 0,
       dueDate: businessIdToOwnerMappings[data.challanNo]?.dueDate || "NA",
       tenantId: data?.tenantId,
-      receiptNumber:data?.receiptNumber
+      receiptNumber: data?.receiptNumber,
     });
   });
 

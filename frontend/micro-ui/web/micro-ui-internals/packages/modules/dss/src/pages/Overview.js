@@ -14,12 +14,13 @@ const Overview = () => {
   return (
     <div className="overview">
       <div className="overview-sidebar"></div>
-      <div> <Header>{t(response?.[0]?.name)}</Header>
-      {response?.responseData?.[0]?.visualizations.map((item, key) => (
-        <Layout rowData={item} key={key} />
-      ))}
+      <div>
+        {" "}
+        <Header>{t(response?.[0]?.name)}</Header>
+        {response?.responseData?.[0]?.visualizations.map((item, key) => (
+          <Layout rowData={item} key={key} />
+        ))}
       </div>
-     
     </div>
   );
 };

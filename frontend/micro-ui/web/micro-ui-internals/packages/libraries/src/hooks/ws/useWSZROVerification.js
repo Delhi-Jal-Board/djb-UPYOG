@@ -1,17 +1,17 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { WSService } from "../../services/elements/WS";
 
 const useWSZROVerification = ({ tenantId, filters, config = {} }) => {
   const queryClient = useQueryClient();
   const queryKey = ["WS_ZRO_VERIFICATION", tenantId, filters];
 
-  const { isLoading, data, isError, isFetching } = useQuery(
-    queryKey,
+  const { isLoading, data, isError, isFetching } = useQuery({ queryKey:
+    queryKey, queryFn:
     () => WSService.searchZROVerification({ tenantId, ...filters }),
-    {
-      ...config,
-      select: (data) => (config.select ? config.select(data) : data?.cases),
-    }
+
+    ...config,
+    select: (data) => config.select ? config.select(data) : data?.cases }
+
   );
 
   return {
@@ -19,7 +19,7 @@ const useWSZROVerification = ({ tenantId, filters, config = {} }) => {
     isFetching,
     data,
     isError,
-    revalidate: () => queryClient.invalidateQueries(queryKey),
+    revalidate: () => queryClient.invalidateQueries({ queryKey })
   };
 };
 

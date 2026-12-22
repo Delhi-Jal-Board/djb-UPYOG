@@ -10,7 +10,7 @@
 //   Returns:
 //   - Pet data from MDMS based on the provided type.
 // */
-// import { useQuery } from "react-query";
+// import { useQuery } from "@tanstack/react-query";
 
 // const usePTRPetMDMS = (tenantId, moduleCode, type, config = {}) => {
 //   const usePTRPet = () => {

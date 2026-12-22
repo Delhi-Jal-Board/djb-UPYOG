@@ -60,7 +60,7 @@ const ConsumptionDetails = ({ view }) => {
           setMeterReadingDetailsModal(false);
           setIsLoadingDetails(false);
         },
-      }
+      },
     );
   };
 
@@ -115,9 +115,7 @@ const ConsumptionDetails = ({ view }) => {
         Header: t("WS_CONSUMPTION_DETAILS_LAST_READING_DATE_LABEL"),
         accessor: "lastReadingDate",
         disableSortBy: true,
-        Cell: ({ row }) => (
-          <span>{row.original?.lastReadingDate ? Digit.DateUtils.ConvertEpochToDate(row.original?.lastReadingDate) : t("NA")}</span>
-        ),
+        Cell: ({ row }) => <span>{row.original?.lastReadingDate ? Digit.DateUtils.ConvertEpochToDate(row.original?.lastReadingDate) : t("NA")}</span>,
       },
       {
         Header: t("WS_SERV_DETAIL_CUR_METER_READ"),
@@ -163,7 +161,7 @@ const ConsumptionDetails = ({ view }) => {
         ),
       },
     ],
-    [t]
+    [t],
   );
 
   if (isLoading) {
@@ -177,32 +175,32 @@ const ConsumptionDetails = ({ view }) => {
       {/* <div className="employee-form-section-wrapper" style={{ display: "flex", gap: "16px", width: "100%" }}>
         <VerticalTimeline config={[{ timeLine: [{ actions: "WS_VIEW_CONSUMPTION", currentStep: 1 }] }]} showFinalStep={false} /> */}
 
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px", minWidth: 0, overflowX: "auto" }}>
-          {meterReadings?.length > 0 ? (
-            <Table
-              t={t}
-              data={meterReadings}
-              columns={columns}
-              totalRecords={meterReadings?.length}
-              manualPagination={false}
-              isPaginationRequired={true}
-              pageSizeLimit={10}
-              disableSort={true}
-              autoSort={false}
-              getCellProps={() => ({
-                style: {
-                  whiteSpace: "nowrap",
-                  padding: "16px 14px",
-                  fontSize: "14px",
-                },
-              })}
-            />
-          ) : (
-            <Card>
-              <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("WS_NO_CONSUMPTION_FOUND")}</p>
-            </Card>
-          )}
-        </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px", minWidth: 0, overflowX: "auto" }}>
+        {meterReadings?.length > 0 ? (
+          <Table
+            t={t}
+            data={meterReadings}
+            columns={columns}
+            totalRecords={meterReadings?.length}
+            manualPagination={false}
+            isPaginationRequired={true}
+            pageSizeLimit={10}
+            disableSort={true}
+            autoSort={false}
+            getCellProps={() => ({
+              style: {
+                whiteSpace: "nowrap",
+                padding: "16px 14px",
+                fontSize: "14px",
+              },
+            })}
+          />
+        ) : (
+          <Card>
+            <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("WS_NO_CONSUMPTION_FOUND")}</p>
+          </Card>
+        )}
+      </div>
       {/* </div> */}
 
       {meterReadingDetailsModal && (

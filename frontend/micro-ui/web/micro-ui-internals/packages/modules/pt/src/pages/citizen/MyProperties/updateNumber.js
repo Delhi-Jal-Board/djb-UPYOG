@@ -8,14 +8,16 @@ import {
   SearchForm,
   StatusTable,
   SubmitBar,
-  Toast
+  Toast,
 } from "@djb25/digit-ui-react-components";
 import React, { useCallback, useReducer } from "react";
 import { Controller, useForm } from "react-hook-form";
-
-const TYPE_REGISTER = { type: "register" };
-const TYPE_LOGIN = { type: "login" };
-
+const TYPE_REGISTER = {
+  type: "register",
+};
+const TYPE_LOGIN = {
+  type: "login",
+};
 const defaultState = {
   otpSentTo: false,
   isNewUser: false,
@@ -29,13 +31,30 @@ const defaultState = {
   previousAction: null,
   disable: false,
 };
-
 const compStateReducer = (state, action) => {
   switch (action.type) {
     case "verifiedotp":
-      return { ...state, previousAction: action.type, message: "", disable: false, showToast: false, error: true, warning: false, invalid: true };
+      return {
+        ...state,
+        previousAction: action.type,
+        message: "",
+        disable: false,
+        showToast: false,
+        error: true,
+        warning: false,
+        invalid: true,
+      };
     case "verifyotp":
-      return { ...state, previousAction: action.type, message: "", disable: true, showToast: false, error: true, warning: false, invalid: false };
+      return {
+        ...state,
+        previousAction: action.type,
+        message: "",
+        disable: true,
+        showToast: false,
+        error: true,
+        warning: false,
+        invalid: false,
+      };
     case "otpsent":
       return {
         ...state,
@@ -48,20 +67,50 @@ const compStateReducer = (state, action) => {
         warning: false,
       };
     case "resettoast":
-      return { ...state, previousAction: action.type, message: "", showToast: false, error: false, warning: false };
+      return {
+        ...state,
+        previousAction: action.type,
+        message: "",
+        showToast: false,
+        error: false,
+        warning: false,
+      };
     case "success":
-      return { ...state, previousAction: action.type, message: action.value, showToast: true, warning: false, error: false };
+      return {
+        ...state,
+        previousAction: action.type,
+        message: action.value,
+        showToast: true,
+        warning: false,
+        error: false,
+      };
     case "warning":
-      return { ...state, previousAction: action.type, message: action.value, showToast: true, warning: true, error: false };
+      return {
+        ...state,
+        previousAction: action.type,
+        message: action.value,
+        showToast: true,
+        warning: true,
+        error: false,
+      };
     case "error":
-      return { ...state, previousAction: action.type, message: action.value, showToast: true, error: true };
+      return {
+        ...state,
+        previousAction: action.type,
+        message: action.value,
+        showToast: true,
+        error: true,
+      };
     case "reset":
-      return { ...defaultState };
+      return {
+        ...defaultState,
+      };
     default:
-      return { ...defaultState };
+      return {
+        ...defaultState,
+      };
   }
 };
-
 const sendOtp = async (data, stateCode) => {
   try {
     const res = await Digit.UserService.sendOtp(data, stateCode);
@@ -74,50 +123,96 @@ const sendOtp = async (data, stateCode) => {
 // TODO make this component to reuse for multiple module
 const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNumberConfig }) => {
   const stateCode = Digit.ULBService.getStateId();
-  const [compState, compStateDispatch] = useReducer(compStateReducer, { ...defaultState, name: name, mobileNumber: mobileNumber });
+  const [compState, compStateDispatch] = useReducer(compStateReducer, {
+    ...defaultState,
+    name: name,
+    mobileNumber: mobileNumber,
+  });
   const SelectOtp = Digit?.ComponentRegistryService?.getComponent("SelectOtp");
-
   const onSubmit = useCallback(
     async (_data) => {
-      compStateDispatch({ type: "resettoast" });
-
+      compStateDispatch({
+        type: "resettoast",
+      });
       let invalidNo = (UpdateNumberConfig?.invalidNumber === _data?.mobileNumber && "PTUPNO_INVALIDNO_HEADER") || false;
       invalidNo = _data?.mobileNumber === compState.mobileNumber ? "PT_SEC_SAME_NUMBER" : invalidNo;
       if (invalidNo) {
-        compStateDispatch({ type: "warning", value: invalidNo });
+        compStateDispatch({
+          type: "warning",
+          value: invalidNo,
+        });
         return;
       } else {
-        const requestData = { mobileNumber: _data?.mobileNumber, tenantId: stateCode, userType: "CITIZEN" };
+        const requestData = {
+          mobileNumber: _data?.mobileNumber,
+          tenantId: stateCode,
+          userType: "CITIZEN",
+        };
         if (compState.otpSentTo == false) {
           /* send otp or create user flow */
-          const [res, err] = await sendOtp({ otp: { ...requestData, ...TYPE_LOGIN } }, stateCode);
+          const [res, err] = await sendOtp(
+            {
+              otp: {
+                ...requestData,
+                ...TYPE_LOGIN,
+              },
+            },
+            stateCode,
+          );
           if (err) {
-            const [registerResponse, registerError] = await sendOtp({ otp: { ...requestData, name: compState?.name, ...TYPE_REGISTER } }, stateCode);
+            const [registerResponse, registerError] = await sendOtp(
+              {
+                otp: {
+                  ...requestData,
+                  name: compState?.name,
+                  ...TYPE_REGISTER,
+                },
+              },
+              stateCode,
+            );
             if (!registerError) {
-              compStateDispatch({ type: "otpsent", value: _data?.mobileNumber, isNewUser: true });
+              compStateDispatch({
+                type: "otpsent",
+                value: _data?.mobileNumber,
+                isNewUser: true,
+              });
             } else {
-              compStateDispatch({ type: "error", value: registerError });
+              compStateDispatch({
+                type: "error",
+                value: registerError,
+              });
             }
           } else {
-            compStateDispatch({ type: "otpsent", value: _data?.mobileNumber });
+            compStateDispatch({
+              type: "otpsent",
+              value: _data?.mobileNumber,
+            });
           }
         } else {
           /* authenticate or register user flow */
           loginOrRegister(_data, (d) => {
-            compStateDispatch({ type: "success", value: "PT_MOBILE_NUM_UPDATED_SUCCESS" });
+            compStateDispatch({
+              type: "success",
+              value: "PT_MOBILE_NUM_UPDATED_SUCCESS",
+            });
           });
         }
       }
     },
-    [compState]
+    [compState],
   );
-
   const loginOrRegister = async (_data, onSuccess) => {
     try {
-      compStateDispatch({ type: "verifyotp" });
+      compStateDispatch({
+        type: "verifyotp",
+      });
       const { mobileNumber, otp } = _data;
       if (!compState?.isNewUser) {
-        const { ResponseInfo, UserRequest: info, ...tokens } = await Digit.UserService.authenticate({
+        const {
+          ResponseInfo,
+          UserRequest: info,
+          ...tokens
+        } = await Digit.UserService.authenticate({
           username: mobileNumber,
           password: otp,
           tenantId: stateCode,
@@ -125,22 +220,27 @@ const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNu
         });
         onValidation && onValidation(_data, onSuccess);
       } else {
-        const { ResponseInfo, UserRequest: info, ...tokens } = await Digit.UserService.registerUser(
+        const {
+          ResponseInfo,
+          UserRequest: info,
+          ...tokens
+        } = await Digit.UserService.registerUser(
           {
             name: compState?.name,
             username: mobileNumber,
             otpReference: otp,
             tenantId: stateCode,
           },
-          stateCode
+          stateCode,
         );
         onValidation && onValidation(_data, onSuccess);
       }
     } catch (err) {
-      compStateDispatch({ type: "verifiedotp" });
+      compStateDispatch({
+        type: "verifiedotp",
+      });
     }
   };
-
   const resendOtp = useCallback(async () => {
     const data = {
       mobileNumber: compState?.otpSentTo,
@@ -148,19 +248,33 @@ const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNu
       userType: "CITIZEN",
     };
     if (compState?.isNewUser) {
-      const [res, err] = await sendOtp({ otp: { ...data, ...TYPE_REGISTER } }, stateCode);
+      const [res, err] = await sendOtp(
+        {
+          otp: {
+            ...data,
+            ...TYPE_REGISTER,
+          },
+        },
+        stateCode,
+      );
     } else {
-      const [res, err] = await sendOtp({ otp: { ...data, ...TYPE_LOGIN } }, stateCode);
+      const [res, err] = await sendOtp(
+        {
+          otp: {
+            ...data,
+            ...TYPE_LOGIN,
+          },
+        },
+        stateCode,
+      );
     }
   }, [compState]);
-
   const { register, control, handleSubmit, getValues, reset, formState } = useForm({
     defaultValues: {
       mobileNumber: "",
       otp: "",
     },
   });
-
   return (
     <div className="popup-module updatePropertyNumber">
       <div className="popup-close-icon" onClick={() => showPopup(false)}>
@@ -171,11 +285,11 @@ const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNu
         <StatusTable>
           <Row label={t("PTUPNO_OWNER_NAME")} text={`${compState?.name || t("CS_NA")}`} />
           <Row label={t("PTUPNO_CURR_NO")} text={`${compState?.mobileNumber || t("CS_NA")}`} />
-          <CardLabel style={{ marginBottom: "8px" }}>{t("PT_UPDATE_NEWNO")}</CardLabel>
+          <CardLabel className="pt-update-number-label">{t("PT_UPDATE_NEWNO")}</CardLabel>
           <MobileNumber
             className="field pt-update-no-field"
             name="mobileNumber"
-            inputRef={register({
+            {...register("mobileNumber", {
               value: getValues("mobileNumber"),
               shouldUnregister: true,
               ...{
@@ -196,7 +310,7 @@ const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNu
             })}
             disable={compState?.otpSentTo && true}
           />
-          <CardLabelError style={{ marginTop: "-10px" }}>{t(formState?.errors?.mobileNumber?.message)}</CardLabelError>
+          <CardLabelError className="pt-update-number-card">{t(formState?.errors?.mobileNumber?.message)}</CardLabelError>
           {compState?.otpSentTo && (
             <Controller
               control={control}
@@ -208,17 +322,17 @@ const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNu
                   message: "CORE_COMMON_OTP_ERROR",
                 },
               }}
-              render={(props, customProps) => (
+              render={({ field }, customProps) => (
                 <SelectOtp
                   userType="employee"
                   config={{ header: "OTPVERIFICATION", cardText: "ENTEROTP", nextText: "Next", submitBarLabel: "Next" }}
                   onOtpChange={(d) => {
-                    props.onChange(d);
+                    field.onChange(d);
                   }}
                   onResend={resendOtp}
                   error={!compState.invalid}
                   t={t}
-                  otp={props.value}
+                  otp={field.value}
                 />
               )}
             />
@@ -230,7 +344,9 @@ const UpdateNumber = ({ showPopup, t, onValidation, mobileNumber, name, UpdateNu
             warning={compState.warning}
             label={t(compState.message)}
             onClose={() => {
-              compStateDispatch({ type: "resettoast" });
+              compStateDispatch({
+                type: "resettoast",
+              });
             }}
           />
         )}

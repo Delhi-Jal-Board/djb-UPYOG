@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { Loader, TypeSelectCard } from "@djb25/digit-ui-react-components";
-import { FormStep, RadioOrSelect, RadioButtons, CitizenInfoLabel } from "@djb25/digit-ui-react-components";
+import { RadioOrSelect, RadioButtons, CitizenInfoLabel } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/TLTimeline";
-
+import { FormStep } from "@djb25/digit-ui-react-components";
 const SelectBuildingType = ({ t, config, onSelect, userType, formData }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
   const [BuildingType, setBuildingType] = useState(formData?.TradeDetails?.BuildingType);
   const { isLoading, data: Menu = {} } = Digit.Hooks.tl.useTradeLicenseMDMS(stateId, "common-masters", "StructureType");
-  const isEdit = window.location.href.includes("/edit-application/")||window.location.href.includes("renew-trade");
+  const isEdit = window.location.href.includes("/edit-application/") || window.location.href.includes("renew-trade");
   let menu = [];
   Menu &&
     Menu["common-masters"] &&
@@ -35,17 +35,20 @@ const SelectBuildingType = ({ t, config, onSelect, userType, formData }) => {
   }
   return (
     <React.Fragment>
-    {window.location.href.includes("/citizen") ? <Timeline /> : null}
+      {window.location.href.includes("/citizen") ? <Timeline /> : null}
       <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!BuildingType}>
-      {!isLoading ? <RadioButtons
-          t={t}
-          optionsKey="i18nKey"
-          isMandatory={config.isMandatory}
-          options={menu}
-          selectedOption={BuildingType}
-          onSelect={selectBuildingType}
-        />
-      :<Loader />}
+        {!isLoading ? (
+          <RadioButtons
+            t={t}
+            optionsKey="i18nKey"
+            isMandatory={config.isMandatory}
+            options={menu}
+            selectedOption={BuildingType}
+            onSelect={selectBuildingType}
+          />
+        ) : (
+          <Loader />
+        )}
       </FormStep>
       {<CitizenInfoLabel info={t("CS_FILE_APPLICATION_INFO_LABEL")} text={t("TL_BUILDING_TYPE_INFO_MSG")} />}
       {isEdit && <CitizenInfoLabel info={t("CS_FILE_APPLICATION_INFO_LABEL")} text={t("Structure type cant be modified")} />}

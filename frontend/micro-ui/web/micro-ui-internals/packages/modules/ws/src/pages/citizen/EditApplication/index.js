@@ -1,10 +1,10 @@
 import { Loader, VerticalTimeline, SubmitBar, CollapsibleCardPage } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Redirect, Route, Switch, useHistory, useLocation, useParams, useRouteMatch, Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Route, Routes, useNavigate, useLocation, useParams, Link } from "react-router-dom";
 import { newConfig as newConfigWS } from "../../../config/wsCreateConfig";
-import { getCommencementDataFormat, stringReplaceAll, getNormalizedBankDetails } from "../../../utils/index";
+import { getNormalizedBankDetails } from "../../../utils/index";
 
 const getPath = (path, params) => {
   params &&
@@ -25,11 +25,11 @@ const mapPropertyToFormFields = (property) => {
 
   const dwellingUnits = String(
     addDet.numberOfDwellingUnits ||
-    addDet.noOfDwellingUnits ||
-    addDet.NumberofDwellingUnits ||
-    property.noOfDwellingUnits ||
-    property.numberOfDwellingUnits ||
-    ""
+      addDet.noOfDwellingUnits ||
+      addDet.NumberofDwellingUnits ||
+      property.noOfDwellingUnits ||
+      property.numberOfDwellingUnits ||
+      "",
   );
 
   return {
@@ -53,13 +53,17 @@ const mapPropertyToFormFields = (property) => {
         categoryType: categoryType ? { code: categoryType, name: categoryType, i18nKey: `WS_CATEGORY_${categoryType}` } : null,
         propertyCategory: usageCategory ? { code: usageCategory, name: usageCategory, i18nKey: usageCategory } : null,
         propertyType: propertyType ? { code: propertyType, name: propertyType, i18nKey: propertyType } : null,
-        WaterConnectionUsageType: waterConnectionUsageType ? { code: waterConnectionUsageType, name: waterConnectionUsageType, value: waterConnectionUsageType } : null,
+        WaterConnectionUsageType: waterConnectionUsageType
+          ? { code: waterConnectionUsageType, name: waterConnectionUsageType, value: waterConnectionUsageType }
+          : null,
         noOfFloors: numberOfFloors ? { code: String(numberOfFloors), i18nKey: `PT_NO_OF_FLOORS_${numberOfFloors}` } : null,
         plotArea: String(addDet.plotArea || property.landArea || ""),
         builtUpArea: String(addDet.builtUpArea || property.superBuiltUpArea || ""),
         heightOfTheBuilding: String(addDet.heightOfTheBuilding || property.heightOfTheBuilding || ""),
         farArea: String(addDet.farArea || property.farArea || ""),
-        SelectYearofConstruction: addDet.yearOfConstruction ? { value: String(addDet.yearOfConstruction), name: String(addDet.yearOfConstruction) } : null,
+        SelectYearofConstruction: addDet.yearOfConstruction
+          ? { value: String(addDet.yearOfConstruction), name: String(addDet.yearOfConstruction) }
+          : null,
         NumberofDwellingUnits: dwellingUnits,
         NumberofRooms: String(addDet.numberOfRooms || addDet.noOfRooms || property.noOfRooms || ""),
         numberOfBeds: String(addDet.numberOfBeds || property.numberOfBeds || ""),
@@ -156,25 +160,20 @@ const getEditDetails = (waterResult, sewerageresult, t, latestProperty) => {
       proposedTaps: waterResult?.proposedTaps,
     };
     const rawAddressType =
-      waterResult?.additionalDetails?.addressType ||
-      waterResult?.ConnectionDetails?.[0]?.addressType ||
-      waterResult?.addressType;
+      waterResult?.additionalDetails?.addressType || waterResult?.ConnectionDetails?.[0]?.addressType || waterResult?.addressType;
     const addressTypeObj =
       typeof rawAddressType === "object" && rawAddressType?.code
         ? rawAddressType
         : String(rawAddressType).toUpperCase() === "PERMANENT"
-        ? { i18nKey: "Permanent", code: "PERMANENT" }
-        : String(rawAddressType).toUpperCase() === "CORRESPONDENCE"
-        ? { i18nKey: "Correspondence", code: "CORRESPONDENCE" }
-        : rawAddressType
-        ? { i18nKey: rawAddressType, code: rawAddressType }
-        : null;
+          ? { i18nKey: "Permanent", code: "PERMANENT" }
+          : String(rawAddressType).toUpperCase() === "CORRESPONDENCE"
+            ? { i18nKey: "Correspondence", code: "CORRESPONDENCE" }
+            : rawAddressType
+              ? { i18nKey: rawAddressType, code: rawAddressType }
+              : null;
 
     const completeAddressStr =
-      waterResult?.additionalDetails?.completeAddress ||
-      waterResult?.ConnectionDetails?.[0]?.completeAddress ||
-      waterResult?.completeAddress ||
-      "";
+      waterResult?.additionalDetails?.completeAddress || waterResult?.ConnectionDetails?.[0]?.completeAddress || waterResult?.completeAddress || "";
 
     waterResult.ConnectionDetails = [
       {
@@ -207,20 +206,13 @@ const getEditDetails = (waterResult, sewerageresult, t, latestProperty) => {
     ];
     waterResult.addressType = addressTypeObj;
     waterResult.completeAddress = completeAddressStr;
-    const bankSrc =
-      waterResult?.additionalDetails?.bankDetails ||
-      waterResult?.additionalDetails ||
-      {};
+    const bankSrc = waterResult?.additionalDetails?.bankDetails || waterResult?.additionalDetails || {};
     waterResult.bankDetails = {
       bankName: bankSrc?.bankName || "",
       bankBranchName: bankSrc?.bankBranchName || bankSrc?.branchName || "",
       ifscCode: bankSrc?.ifscCode || "",
       accountNumber: bankSrc?.bankAccountNumber || bankSrc?.accountNumber || "",
-      confirmAccountNumber:
-        bankSrc?.confirmAccountNumber ||
-        bankSrc?.bankAccountNumber ||
-        bankSrc?.accountNumber ||
-        "",
+      confirmAccountNumber: bankSrc?.confirmAccountNumber || bankSrc?.bankAccountNumber || bankSrc?.accountNumber || "",
       accountHolderName: bankSrc?.accountHolderName || bankSrc?.ownerName || "",
     };
     waterResult.djbEmployee = {
@@ -272,7 +264,10 @@ const getEditDetails = (waterResult, sewerageresult, t, latestProperty) => {
             documentType: "",
             filestoreId: null,
             gender: (latestProperty || sewerageresult?.property)?.owners?.[0]?.gender
-              ? { code: (latestProperty || sewerageresult?.property)?.owners?.[0]?.gender, i18nKey: `COMMON_GENDER_${(latestProperty || sewerageresult?.property)?.owners?.[0]?.gender}` }
+              ? {
+                  code: (latestProperty || sewerageresult?.property)?.owners?.[0]?.gender,
+                  i18nKey: `COMMON_GENDER_${(latestProperty || sewerageresult?.property)?.owners?.[0]?.gender}`,
+                }
               : null,
             guardian: (latestProperty || sewerageresult?.property)?.owners?.[0]?.fatherOrHusbandName,
             isOwnerSame: sewerageresult?.connectionHolders ? false : true,
@@ -310,19 +305,17 @@ const getEditDetails = (waterResult, sewerageresult, t, latestProperty) => {
       proposedWaterClosets: sewerageresult?.proposedWaterClosets,
     };
     const rawAddressTypeSewerage =
-      sewerageresult?.additionalDetails?.addressType ||
-      sewerageresult?.ConnectionDetails?.[0]?.addressType ||
-      sewerageresult?.addressType;
+      sewerageresult?.additionalDetails?.addressType || sewerageresult?.ConnectionDetails?.[0]?.addressType || sewerageresult?.addressType;
     const addressTypeObjSewerage =
       typeof rawAddressTypeSewerage === "object" && rawAddressTypeSewerage?.code
         ? rawAddressTypeSewerage
         : String(rawAddressTypeSewerage).toUpperCase() === "PERMANENT"
-        ? { i18nKey: "Permanent", code: "PERMANENT" }
-        : String(rawAddressTypeSewerage).toUpperCase() === "CORRESPONDENCE"
-        ? { i18nKey: "Correspondence", code: "CORRESPONDENCE" }
-        : rawAddressTypeSewerage
-        ? { i18nKey: rawAddressTypeSewerage, code: rawAddressTypeSewerage }
-        : null;
+          ? { i18nKey: "Permanent", code: "PERMANENT" }
+          : String(rawAddressTypeSewerage).toUpperCase() === "CORRESPONDENCE"
+            ? { i18nKey: "Correspondence", code: "CORRESPONDENCE" }
+            : rawAddressTypeSewerage
+              ? { i18nKey: rawAddressTypeSewerage, code: rawAddressTypeSewerage }
+              : null;
 
     const completeAddressStrSewerage =
       sewerageresult?.additionalDetails?.completeAddress ||
@@ -358,20 +351,13 @@ const getEditDetails = (waterResult, sewerageresult, t, latestProperty) => {
     ];
     sewerageresult.addressType = addressTypeObjSewerage;
     sewerageresult.completeAddress = completeAddressStrSewerage;
-    const bankSrcSewerage =
-      sewerageresult?.additionalDetails?.bankDetails ||
-      sewerageresult?.additionalDetails ||
-      {};
+    const bankSrcSewerage = sewerageresult?.additionalDetails?.bankDetails || sewerageresult?.additionalDetails || {};
     sewerageresult.bankDetails = {
       bankName: bankSrcSewerage?.bankName || "",
       bankBranchName: bankSrcSewerage?.bankBranchName || bankSrcSewerage?.branchName || "",
       ifscCode: bankSrcSewerage?.ifscCode || "",
       accountNumber: bankSrcSewerage?.bankAccountNumber || bankSrcSewerage?.accountNumber || "",
-      confirmAccountNumber:
-        bankSrcSewerage?.confirmAccountNumber ||
-        bankSrcSewerage?.bankAccountNumber ||
-        bankSrcSewerage?.accountNumber ||
-        "",
+      confirmAccountNumber: bankSrcSewerage?.confirmAccountNumber || bankSrcSewerage?.bankAccountNumber || bankSrcSewerage?.accountNumber || "",
       accountHolderName: bankSrcSewerage?.accountHolderName || bankSrcSewerage?.ownerName || "",
     };
     sewerageresult.djbEmployee = {
@@ -389,14 +375,13 @@ const getEditDetails = (waterResult, sewerageresult, t, latestProperty) => {
 
 const EditApplication = ({ parentRoute }) => {
   const queryClient = useQueryClient();
-  let match = useRouteMatch();
   const { t } = useTranslation();
   let { tenantId: tenantIdFromUrl } = useParams();
   const searchParams = new URLSearchParams(useLocation().search);
   const applicationNumberParam = searchParams.get("applicationNumber");
   let tenantId = tenantIdFromUrl || searchParams.get("tenantId") || Digit.ULBService.getCurrentTenantId();
   const { pathname, state } = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   let applicationNumber = applicationNumberParam || state?.id || sessionStorage.getItem("ApplicationNoState");
   let config = [];
   let waterapplication = {};
@@ -421,20 +406,16 @@ const EditApplication = ({ parentRoute }) => {
   //filter1 = {tenantId: tenantId, applicationNumber: applicationNobyData }
   const { data: Waterresult } = Digit.Hooks.ws.useWaterSearch(
     { tenantId, filters: { ...filter1, isInternalCall: true }, BusinessService: "WS", t },
-    { enabled: applicationNumber && applicationNumber.includes("WS") ? true : false }
+    { enabled: applicationNumber && applicationNumber.includes("WS") ? true : false },
   );
   const { data: Sewarageresult } = Digit.Hooks.ws.useSewarageSearch(
     { tenantId, filters: { ...filter1, isInternalCall: true }, BusinessService: "SW", t },
-    { enabled: applicationNumber && applicationNumber.includes("SW") ? true : false }
+    { enabled: applicationNumber && applicationNumber.includes("SW") ? true : false },
   );
   let isModifyEdit = window.location.href.includes("/modify-connection") || window.location.href.includes("/edit-application");
 
   const propertyId =
-    Waterresult?.propertyId ||
-    Sewarageresult?.propertyId ||
-    params?.propertyId ||
-    params?.cptId?.id ||
-    params?.cpt?.details?.propertyId;
+    Waterresult?.propertyId || Sewarageresult?.propertyId || params?.propertyId || params?.cptId?.id || params?.cpt?.details?.propertyId;
 
   const propertyTenantId =
     Waterresult?.property?.tenantId ||
@@ -451,7 +432,7 @@ const EditApplication = ({ parentRoute }) => {
       tenantId: propertyTenantId,
       enabled: !!(propertyId && propertyId !== ""),
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
   const latestProperty = ptData?.Properties?.[0];
 
@@ -477,10 +458,7 @@ const EditApplication = ({ parentRoute }) => {
       params?.auditDetails?.lastModifiedTime &&
       params?.auditDetails?.lastModifiedTime !== currentApp?.auditDetails?.lastModifiedTime;
 
-    const isStatusChanged =
-      currentApp?.applicationStatus &&
-      params?.applicationStatus &&
-      params?.applicationStatus !== currentApp?.applicationStatus;
+    const isStatusChanged = currentApp?.applicationStatus && params?.applicationStatus && params?.applicationStatus !== currentApp?.applicationStatus;
 
     const prevProp = params?.cpt?.details || params?.property;
     const isPropertyUpdated =
@@ -490,10 +468,7 @@ const EditApplication = ({ parentRoute }) => {
         prevProp.auditDetails?.lastModifiedTime !== latestProperty.auditDetails?.lastModifiedTime ||
         (JSON.stringify(prevProp) !== JSON.stringify(latestProperty) && prevProp.propertyId === latestProperty.propertyId));
 
-    if (
-      isAppLoaded &&
-      (isNotHydrated || isDifferentApp || isSatisfiedChanged || isAuditChanged || isStatusChanged)
-    ) {
+    if (isAppLoaded && (isNotHydrated || isDifferentApp || isSatisfiedChanged || isAuditChanged || isStatusChanged)) {
       if (window.location.href.includes("edit-application")) {
         if (waterapplication) {
           waterapplication.isEditApplication = true;
@@ -539,18 +514,10 @@ const EditApplication = ({ parentRoute }) => {
                   propMapped.waterConnection?.useDetails?.NumberofDwellingUnits ||
                   prevParams?.waterConnection?.useDetails?.NumberofDwellingUnits ||
                   "",
-                plotArea:
-                  propMapped.waterConnection?.useDetails?.plotArea ||
-                  prevParams?.waterConnection?.useDetails?.plotArea ||
-                  "",
-                builtUpArea:
-                  propMapped.waterConnection?.useDetails?.builtUpArea ||
-                  prevParams?.waterConnection?.useDetails?.builtUpArea ||
-                  "",
+                plotArea: propMapped.waterConnection?.useDetails?.plotArea || prevParams?.waterConnection?.useDetails?.plotArea || "",
+                builtUpArea: propMapped.waterConnection?.useDetails?.builtUpArea || prevParams?.waterConnection?.useDetails?.builtUpArea || "",
                 heightOfTheBuilding:
-                  propMapped.waterConnection?.useDetails?.heightOfTheBuilding ||
-                  prevParams?.waterConnection?.useDetails?.heightOfTheBuilding ||
-                  "",
+                  propMapped.waterConnection?.useDetails?.heightOfTheBuilding || prevParams?.waterConnection?.useDetails?.heightOfTheBuilding || "",
               },
             },
           };
@@ -566,16 +533,15 @@ const EditApplication = ({ parentRoute }) => {
         });
       }
       const addrType = currentApp?.additionalDetails?.addressType || currentApp?.ConnectionDetails?.[0]?.addressType || currentApp?.addressType;
-      const compAddr = currentApp?.additionalDetails?.completeAddress || currentApp?.ConnectionDetails?.[0]?.completeAddress || currentApp?.completeAddress;
+      const compAddr =
+        currentApp?.additionalDetails?.completeAddress || currentApp?.ConnectionDetails?.[0]?.completeAddress || currentApp?.completeAddress;
       const needsAddressSync =
-        (!params?.ConnectionDetails?.[0]?.addressType && addrType) ||
-        (!params?.ConnectionDetails?.[0]?.completeAddress && compAddr);
+        (!params?.ConnectionDetails?.[0]?.addressType && addrType) || (!params?.ConnectionDetails?.[0]?.completeAddress && compAddr);
       const needsDueSync =
         currentApp && currentApp.dueVerification && JSON.stringify(currentApp.dueVerification) !== JSON.stringify(params.dueVerification);
 
       const backendSatisfied = currentApp?.additionalDetails?.CompletelySatisfied;
-      const needsSatisfiedSync =
-        backendSatisfied !== undefined && params?.additionalDetails?.CompletelySatisfied !== backendSatisfied;
+      const needsSatisfiedSync = backendSatisfied !== undefined && params?.additionalDetails?.CompletelySatisfied !== backendSatisfied;
 
       if (needsAddressSync || needsDueSync || needsSatisfiedSync) {
         setParams((prevParams) => {
@@ -585,12 +551,12 @@ const EditApplication = ({ parentRoute }) => {
               typeof addrType === "object" && addrType?.code
                 ? addrType
                 : String(addrType).toUpperCase() === "PERMANENT"
-                ? { i18nKey: "Permanent", code: "PERMANENT" }
-                : String(addrType).toUpperCase() === "CORRESPONDENCE"
-                ? { i18nKey: "Correspondence", code: "CORRESPONDENCE" }
-                : addrType
-                ? { i18nKey: addrType, code: addrType }
-                : null;
+                  ? { i18nKey: "Permanent", code: "PERMANENT" }
+                  : String(addrType).toUpperCase() === "CORRESPONDENCE"
+                    ? { i18nKey: "Correspondence", code: "CORRESPONDENCE" }
+                    : addrType
+                      ? { i18nKey: addrType, code: addrType }
+                      : null;
             const updatedConnDetails = prevParams?.ConnectionDetails
               ? [
                   {
@@ -638,7 +604,7 @@ const EditApplication = ({ parentRoute }) => {
 
   // Stepper navigation removed for long form implementation
   const onSuccess = () => {
-    queryClient.invalidateQueries("WS_CREATE");
+    queryClient.invalidateQueries({ queryKey: ["WS_CREATE"] });
     sessionStorage.removeItem("WS_EDIT_APPLICATION_V5");
     sessionStorage.removeItem("WaterInitialObject");
     sessionStorage.removeItem("SewerageInitialObject");
@@ -648,9 +614,7 @@ const EditApplication = ({ parentRoute }) => {
       params.documents = { documents: params.DocumentsRequired.documents };
     }
     const currentApp = Waterresult || Sewarageresult;
-    const existingSig = currentApp?.documents?.find(
-      (d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE")
-    );
+    const existingSig = currentApp?.documents?.find((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"));
     const sigFsId =
       params?.additionalDetails?.signatureFileStoreId ||
       params?.additionalDetails?.signature ||
@@ -665,9 +629,7 @@ const EditApplication = ({ parentRoute }) => {
         signatureFile: { fileStoreId: sigFsId, fileName: existingSig?.fileName || params?.additionalDetails?.signatureFileName || "signature.png" },
       };
       if (params?.documents?.documents && Array.isArray(params.documents.documents)) {
-        const hasSig = params.documents.documents.some(
-          (d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE")
-        );
+        const hasSig = params.documents.documents.some((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"));
         if (!hasSig) {
           params.documents.documents.push({
             documentType: "OWNER.SIGNATURE",
@@ -758,36 +720,34 @@ const EditApplication = ({ parentRoute }) => {
     const isPropertyTimeUpdated = Boolean(
       latestProperty?.auditDetails?.lastModifiedTime &&
       ((appProp?.auditDetails?.lastModifiedTime && latestProperty.auditDetails.lastModifiedTime > appProp.auditDetails.lastModifiedTime) ||
-       (currentApp?.auditDetails?.lastModifiedTime && latestProperty.auditDetails.lastModifiedTime > currentApp.auditDetails.lastModifiedTime) ||
-       (currentApp?.auditDetails?.createdTime && latestProperty.auditDetails.lastModifiedTime > currentApp.auditDetails.createdTime))
+        (currentApp?.auditDetails?.lastModifiedTime && latestProperty.auditDetails.lastModifiedTime > currentApp.auditDetails.lastModifiedTime) ||
+        (currentApp?.auditDetails?.createdTime && latestProperty.auditDetails.lastModifiedTime > currentApp.auditDetails.createdTime)),
     );
 
     const isPropertyFieldUpdated = Boolean(
-      latestProperty && appProp && (
-        (latestProperty?.additionalDetails?.plotArea && latestProperty?.additionalDetails?.plotArea != appProp?.additionalDetails?.plotArea) ||
-        (latestProperty?.additionalDetails?.builtUpArea && latestProperty?.additionalDetails?.builtUpArea != appProp?.additionalDetails?.builtUpArea) ||
-        (latestProperty?.additionalDetails?.propertyCategory && latestProperty?.additionalDetails?.propertyCategory != appProp?.additionalDetails?.propertyCategory) ||
+      latestProperty &&
+      appProp &&
+      ((latestProperty?.additionalDetails?.plotArea && latestProperty?.additionalDetails?.plotArea != appProp?.additionalDetails?.plotArea) ||
+        (latestProperty?.additionalDetails?.builtUpArea &&
+          latestProperty?.additionalDetails?.builtUpArea != appProp?.additionalDetails?.builtUpArea) ||
+        (latestProperty?.additionalDetails?.propertyCategory &&
+          latestProperty?.additionalDetails?.propertyCategory != appProp?.additionalDetails?.propertyCategory) ||
         (latestProperty?.propertyType && latestProperty?.propertyType != appProp?.propertyType) ||
         (latestProperty?.noOfFloors && latestProperty?.noOfFloors != appProp?.noOfFloors) ||
         ((latestProperty?.additionalDetails?.numberOfDwellingUnits || latestProperty?.additionalDetails?.noOfDwellingUnits) &&
-         (latestProperty?.additionalDetails?.numberOfDwellingUnits || latestProperty?.additionalDetails?.noOfDwellingUnits) !=
-           (appProp?.additionalDetails?.numberOfDwellingUnits || appProp?.additionalDetails?.noOfDwellingUnits)) ||
-        (latestProperty?.additionalDetails?.heightOfTheBuilding && latestProperty?.additionalDetails?.heightOfTheBuilding != appProp?.additionalDetails?.heightOfTheBuilding)
-      )
+          (latestProperty?.additionalDetails?.numberOfDwellingUnits || latestProperty?.additionalDetails?.noOfDwellingUnits) !=
+            (appProp?.additionalDetails?.numberOfDwellingUnits || appProp?.additionalDetails?.noOfDwellingUnits)) ||
+        (latestProperty?.additionalDetails?.heightOfTheBuilding &&
+          latestProperty?.additionalDetails?.heightOfTheBuilding != appProp?.additionalDetails?.heightOfTheBuilding)),
     );
 
-    const isPropUpdated = Boolean(
-      isPropertySessionUpdated ||
-      isPropertyTimeUpdated ||
-      isPropertyFieldUpdated ||
-      params?.isPropertyUpdated === true
-    );
+    const isPropUpdated = Boolean(isPropertySessionUpdated || isPropertyTimeUpdated || isPropertyFieldUpdated || params?.isPropertyUpdated === true);
 
     params.isPropertyUpdated = isPropUpdated;
     params.workflowAction = isPropUpdated ? "RESUBMIT_FOR_INFRA_PAYMENT" : "RESUBMIT_APPLICATION";
     sessionStorage.setItem("WS_WORKFLOW_ACTION", params.workflowAction);
 
-    history.push(`${getPath(match.path, match.params)}/acknowledgement`);
+    navigate("acknowledgement", { relative: "path" });
   };
 
   const handleSelect = (key, data, skipStep, isFromCreateApi) => {
@@ -806,7 +766,7 @@ const EditApplication = ({ parentRoute }) => {
             employeeId: isEmp ? (data?.employeeId ?? "") : "",
             designation: isEmp ? (data?.designation ?? "") : "",
             dor: isEmp ? (data?.dor ?? "") : "",
-            document: isEmp ? (data?.document?.fileStoreId || data?.document || "") : "",
+            document: isEmp ? data?.document?.fileStoreId || data?.document || "" : "",
           },
           additionalDetails: {
             ...prev?.additionalDetails,
@@ -815,7 +775,7 @@ const EditApplication = ({ parentRoute }) => {
             employeeId: isEmp ? (data?.employeeId ?? "") : "",
             designation: isEmp ? (data?.designation ?? "") : "",
             dor: isEmp ? (data?.dor ?? "") : "",
-            document: isEmp ? (data?.document?.fileStoreId || data?.document || "") : "",
+            document: isEmp ? data?.document?.fileStoreId || data?.document || "" : "",
           },
         };
       });
@@ -926,18 +886,18 @@ const EditApplication = ({ parentRoute }) => {
   const Acknowledgement = Digit?.ComponentRegistryService?.getComponent("WSAcknowledgement");
 
   return (
-    <Switch>
-      <Route path={`${getPath(match.path, match.params)}/acknowledgement`}>
-        <Acknowledgement data={params} onSuccess={onSuccess} clearParams={clearParams} />
-      </Route>
-      <Route>
-        <div className="citizen-single-screen-edit">
-          <style>{`
+    <Routes>
+      <Route path="acknowledgement" element={<Acknowledgement data={params} onSuccess={onSuccess} clearParams={clearParams} />} />
+      <Route
+        path="*"
+        element={
+          <div className="citizen-single-screen-edit">
+            <style>{`
             .citizen-single-screen-edit .timeline-container { display: none !important; }
             .citizen-single-screen-edit .form-step-footer { display: none !important; }
           `}</style>
-          <div style={{ display: "flex", flexDirection: "row", gap: "24px", alignItems: "flex-start", marginBottom: "2rem" }}>
-            {/* 
+            <div style={{ display: "flex", flexDirection: "row", gap: "24px", alignItems: "flex-start", marginBottom: "2rem" }}>
+              {/* 
             <div style={{ flex: "0 0 280px", position: "sticky", top: "100px", height: "calc(100vh - 100px)", overflowY: "auto" }}>
               <VerticalTimeline 
                 config={config} 
@@ -948,32 +908,33 @@ const EditApplication = ({ parentRoute }) => {
               />
             </div>
             */}
-            <div style={{ flex: "1", display: "flex", flexDirection: "column", gap: "24px" }}>
-              {config.map((routeObj, index) => {
-                const { component, texts, inputs, key, isSkipEnabled } = routeObj;
-                const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
-                return (
-                  <div id={`step-${index}`} key={routeObj.route || index}>
-                    <Component
-                      key={routeObj.route || index}
-                      config={{ texts, inputs, key, isSkipEnabled }}
-                      onSelect={handleSelect}
-                      onSkip={handleSkip}
-                      t={t}
-                      formData={params}
-                      userType={"employee"}
-                    />
-                  </div>
-                );
-              })}
-              <div>
-                <SubmitBar label={t("SUBMIT")} onSubmit={createApplication} />
+              <div style={{ flex: "1", display: "flex", flexDirection: "column", gap: "24px" }}>
+                {config.map((routeObj, index) => {
+                  const { component, texts, inputs, key, isSkipEnabled } = routeObj;
+                  const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
+                  return (
+                    <div id={`step-${index}`} key={routeObj.route || index}>
+                      <Component
+                        key={routeObj.route || index}
+                        config={{ texts, inputs, key, isSkipEnabled }}
+                        onSelect={handleSelect}
+                        onSkip={handleSkip}
+                        t={t}
+                        formData={params}
+                        userType={"employee"}
+                      />
+                    </div>
+                  );
+                })}
+                <div>
+                  <SubmitBar label={t("SUBMIT")} onSubmit={createApplication} />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </Route>
-    </Switch>
+        }
+      />
+    </Routes>
   );
 };
 

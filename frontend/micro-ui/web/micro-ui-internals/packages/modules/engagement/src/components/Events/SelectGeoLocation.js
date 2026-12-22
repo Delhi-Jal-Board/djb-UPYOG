@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 const SelectGeolocation = ({ onSelect, config, formData }) => {
   const { t } = useTranslation();
   const onChange = (pincode, position) => {
-    onSelect(config?.key, position)
-  }
+    onSelect(config?.key, position);
+  };
   return (
     <Fragment>
       <LabelFieldPair>
@@ -16,7 +16,7 @@ const SelectGeolocation = ({ onSelect, config, formData }) => {
         </div>
       </LabelFieldPair>
     </Fragment>
-  )
-}
+  );
+};
 
-export default SelectGeolocation; 
+export default SelectGeolocation;

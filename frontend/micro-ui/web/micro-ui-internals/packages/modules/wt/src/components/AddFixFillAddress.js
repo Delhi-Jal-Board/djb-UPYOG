@@ -25,7 +25,7 @@ const AddFixFillAddress = ({ t, config, formData, onSelect, isEdit, userDetails 
   const [addressType, setAddressType] = useState(
     formData?.address?.addressType
       ? allOptions.find((a) => a.code === formData.address.addressType) || formData.address.addressType
-      : allOptions.find((a) => a.code === "PERMANENT")
+      : allOptions.find((a) => a.code === "PERMANENT"),
   );
   const [zone, setZone] = useState(formData?.address?.zone || "");
   const [block, setBlock] = useState(formData?.address?.block || "");
@@ -191,7 +191,7 @@ const AddFixFillAddress = ({ t, config, formData, onSelect, isEdit, userDetails 
       setAddressLine1(addressData.addressLine1 || "");
       setAddressLine2(addressData.addressLine2 || "");
       setAddressType(
-        allOptions.find((a) => a.code === addressData.addressType) || addressData.addressType || allOptions.find((a) => a.code === "PERMANENT")
+        allOptions.find((a) => a.code === addressData.addressType) || addressData.addressType || allOptions.find((a) => a.code === "PERMANENT"),
       );
       setZone(addressData.zone || "");
       setBlock(addressData.block || addressData.ward || "");
@@ -202,7 +202,7 @@ const AddFixFillAddress = ({ t, config, formData, onSelect, isEdit, userDetails 
       // Phase 2: Wait for structuredLocality or if there is no cityCode to wait for
       if (structuredLocality?.length > 0 || !addressData.cityCode) {
         const localityObj = structuredLocality.find(
-          (l) => l.code === addressData.localityCode || l.code === addressData.locality || l.i18nkey === addressData.locality
+          (l) => l.code === addressData.localityCode || l.code === addressData.locality || l.i18nkey === addressData.locality,
         );
         setLocality(localityObj || addressData.locality || null);
 
@@ -229,7 +229,7 @@ const AddFixFillAddress = ({ t, config, formData, onSelect, isEdit, userDetails 
         setLatitude(pos.coords.latitude);
         setLongitude(pos.coords.longitude);
       },
-      () => { }
+      () => {},
     );
   }, []);
 

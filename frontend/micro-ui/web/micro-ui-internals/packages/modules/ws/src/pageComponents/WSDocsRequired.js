@@ -1,27 +1,16 @@
 import React, { useState } from "react";
-import {
-  Card,
-  CardHeader,
-  SubmitBar,
-  CitizenInfoLabel,
-  CardText,
-  Loader,
-  CardSubHeader,
-  ActionBar,
-} from "@djb25/digit-ui-react-components";
+import { Card, CardHeader, SubmitBar, CitizenInfoLabel, CardText, Loader, CardSubHeader, ActionBar } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const WSDocsRequired = ({ onSelect, userType, onSkip, config }) => {
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getStateId();
   const goNext = () => {
     onSelect("DocsReq", "");
   };
- 
-
 
   sessionStorage.removeItem("Digit.PT_CREATE_EMP_WS_NEW_FORM");
   sessionStorage.removeItem("IsDetailsExists");
@@ -62,7 +51,7 @@ const WSDocsRequired = ({ onSelect, userType, onSkip, config }) => {
                         <span key={index}>{`${t(value?.i18nKey)}, `}</span>
                       ) : (
                         <span key={index}>{`${t(value?.i18nKey)}`}</span>
-                      )
+                      ),
                     )}
                   </div>
                 </div>
@@ -74,7 +63,6 @@ const WSDocsRequired = ({ onSelect, userType, onSkip, config }) => {
       </React.Fragment>
     );
   }
-
 
   return (
     <div className="employee-form-content-with-action-bar">
@@ -115,7 +103,7 @@ const WSDocsRequired = ({ onSelect, userType, onSkip, config }) => {
             <SubmitBar
               label={t("ACTION_TEST_APPLY")}
               onSubmit={() => {
-                history.push(match.path.replace("create-application", "new-application"));
+                navigate(location.pathname.replace("create-application", "new-application"));
               }}
             />
           }

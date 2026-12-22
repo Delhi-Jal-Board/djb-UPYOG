@@ -12,18 +12,24 @@ export const configBPAApproverApplication = ({
   setUploadedFile,
   assigneeLabel,
   businessService,
-  error
+  error,
 }) => {
   let isRejectOrRevocate = false;
-  if(action?.action == "REVOCATE" || action?.action == "REJECT" || action.action == "SKIP_PAYMENT" || action?.action == "SEND_BACK_TO_CITIZEN" || action?.action == "APPROVE") {
+  if (
+    action?.action == "REVOCATE" ||
+    action?.action == "REJECT" ||
+    action.action == "SKIP_PAYMENT" ||
+    action?.action == "SEND_BACK_TO_CITIZEN" ||
+    action?.action == "APPROVE"
+  ) {
     isRejectOrRevocate = true;
   }
 
   let isCommentRequired = false;
-  if(action?.action == "REVOCATE" || action?.action == "REJECT") {
+  if (action?.action == "REVOCATE" || action?.action == "REJECT") {
     isCommentRequired = true;
   }
-  
+
   return {
     label: {
       heading: `WF_${action?.action}_APPLICATION`,
@@ -36,16 +42,17 @@ export const configBPAApproverApplication = ({
           {
             label: action.isTerminateState || isRejectOrRevocate ? null : t(assigneeLabel || `WF_ROLE_${action.assigneeRoles?.[0]}`),
             type: "dropdown",
-            populators: action.isTerminateState || isRejectOrRevocate ? null : (
-              <Dropdown
-                option={approvers}
-                autoComplete="off"
-                optionKey="name"
-                id="fieldInspector"
-                select={setSelectedApprover}
-                selected={selectedApprover}
-              />
-            ),
+            populators:
+              action.isTerminateState || isRejectOrRevocate ? null : (
+                <Dropdown
+                  option={approvers}
+                  autoComplete="off"
+                  optionKey="name"
+                  id="fieldInspector"
+                  select={setSelectedApprover}
+                  selected={selectedApprover}
+                />
+              ),
           },
           {
             label: t("WF_COMMON_COMMENTS"),
@@ -65,7 +72,7 @@ export const configBPAApproverApplication = ({
                   setUploadedFile(null);
                 }}
                 message={uploadedFile ? `1 ${t(`ES_PT_ACTION_FILEUPLOADED`)}` : t(`CS_ACTION_NO_FILEUPLOADED`)}
-                accept= "image/*, .pdf, .png, .jpeg, .jpg"
+                accept="image/*, .pdf, .png, .jpeg, .jpg"
                 iserror={error}
               />
             ),

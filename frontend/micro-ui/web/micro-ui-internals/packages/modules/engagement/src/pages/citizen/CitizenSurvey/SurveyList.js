@@ -1,7 +1,6 @@
 import { Header, Loader } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
 import SurveyListCard from "../../../components/Surveys/SurveyListCard";
 const isActive = (startDate, endDate) => {
   const currentDate = new Date().getTime();
@@ -13,22 +12,22 @@ const isActive = (startDate, endDate) => {
 
 const SurveyList = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const tenantIds = Digit.ULBService.getCitizenCurrentTenant();
   const user = Digit.UserService.getUser();
-  
-  let ServiceDefinitionCriteria =  {
-    "tenantId": tenantIds,
-    "code": [],
-    "module": ["Engagement"],
-  }
+
+  let ServiceDefinitionCriteria = {
+    tenantId: tenantIds,
+    code: [],
+    module: ["engagement"],
+  };
 
   let Pagination = {
-    "limit": 100,
-    "offSet": 0,
-    "sortBy": "string",
-    "order": "asc"
-  }
+    limit: 100,
+    offSet: 0,
+    sortBy: "string",
+    order: "asc",
+  };
 
   let ServiceCriteria = {
     tenantId: tenantIds,
@@ -36,8 +35,8 @@ const SurveyList = () => {
     serviceDefIds: [],
     referenceIds: [],
     accountId: user?.info?.uuid || "dda30b0a-ae2d-4f87-8b52-d1fc73ed7643",
-  }
-  const { data: selecedSurveyData } = Digit.Hooks.survey.useSelectedSurveySearch({ServiceCriteria},{})
+  };
+  const { data: selecedSurveyData } = Digit.Hooks.survey.useSelectedSurveySearch({ ServiceCriteria }, {});
   const { data, isLoading: isLoadingSurveys } = Digit.Hooks.survey.useCfdefinitionsearch(
     { ServiceDefinitionCriteria, Pagination },
     {
@@ -55,7 +54,7 @@ const SurveyList = () => {
         const inactiveSurveysList = [];
         let surveyListId = [];
         ServiceDefinition?.map((element, index) => {
-          surveyListId.push(element.code)
+          surveyListId.push(element.code);
           if (element.isActive && isActive(element.additionalDetails.startDate, element.additionalDetails.endDate)) {
             element.hasResponded = false;
             element.responseStatus = "CS_SURVEY_YT_TO_RESPOND";
@@ -63,32 +62,32 @@ const SurveyList = () => {
           } else if (element.additionalDetails.endDate) {
             element.hasResponded = false;
             element.responseStatus = "CANNOT_RESPOND_MSG";
-            inactiveSurveysList.push(element)
+            inactiveSurveysList.push(element);
           }
-        })
+        });
 
         activeSurveysList.reverse();
         inactiveSurveysList.reverse();
-        
+
         return {
           activeSurveysList,
           inactiveSurveysList,
-          surveyListId
+          surveyListId,
         };
       },
-    }
+    },
   );
 
-  ( async() => {
-    if (data?.surveyListId && selecedSurveyData){
-      data?.activeSurveysList.map((element,index)=>{
-        selecedSurveyData.Service.map((ele)=>{
-          if (element.code === ele.referenceId ){
+  (async () => {
+    if (data?.surveyListId && selecedSurveyData) {
+      data?.activeSurveysList.map((element, index) => {
+        selecedSurveyData.Service.map((ele) => {
+          if (element.code === ele.referenceId) {
             data.activeSurveysList[index].hasResponded = true;
             data.activeSurveysList[index].responseStatus = "CS_SURVEY_RESPONDED";
           }
-        })
-      })
+        });
+      });
 
       // data?.inactiveSurveysList.map((element,index)=>{
       //   selecedSurveyData.Service.map((ele)=>{
@@ -109,14 +108,12 @@ const SurveyList = () => {
   //           data.activeSurveysList[index].hasResponded = true;
   //           data.activeSurveysList[index].responseStatus = "CS_SURVEY_RESPONDED";
   //         }
-  
+
   //       })
-  
+
   //     })
   //   }
   // },[data,selecedSurveyData])
-  
-
 
   // const { data, isLoading: isLoadingSurveys } = Digit.Hooks.survey.useSearch(
   //   { tenantIds },
@@ -150,19 +147,16 @@ const SurveyList = () => {
   //   }
   // );
 
-
-
   // const handleCardClick = (details) => {
-  //     history.push("/digit-ui/citizen/engagement/surveys/fill-survey", details);
+  //     navigate("/upyog-ui/citizen/engagement/surveys/fill-survey", details);
   // };
 
   //trying to implement like this-> If user already responded then open ShowSurvey
   const handleCardClick = (details) => {
-    
     if (!details.hasResponded) {
-      history.push(`/digit-ui/citizen/engagement/surveys/fill-survey?applicationNumber=${details?.code}&tenantId=${details?.tenantId}`, details);
+      navigate(`/upyog-ui/citizen/engagement/surveys/fill-survey?applicationNumber=${details?.code}&tenantId=${details?.tenantId}`, details);
     } else {
-      history.push("/digit-ui/citizen/engagement/surveys/show-survey", details);
+      navigate("/upyog-ui/citizen/engagement/surveys/show-survey", details);
     }
   };
 

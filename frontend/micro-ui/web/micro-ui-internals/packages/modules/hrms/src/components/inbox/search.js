@@ -60,13 +60,26 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
             <div style={!mobileView ? { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px", alignItems: "end" } : {}}>
               {searchFields
                 ?.filter((e) => true)
-                ?.map((input, index) =>
-                  input.name === "phone" ? (
-                    <LabelFieldPair key={index}>
-                      <CardLabel>{input.label}</CardLabel>
-                      <MobileNumber {...input} inputRef={register} name={input.label} />
-                    </LabelFieldPair>
-                  ) : (
+                ?.map((input, index) => {
+                  if (input.name === "phone") {
+                    return (
+                      <LabelFieldPair key={index}>
+                        <CardLabel>{input.label}</CardLabel>
+                        <Controller
+                          name={input.name}
+                          control={control}
+                          defaultValue=""
+                          render={({ field }) => (
+                            <MobileNumber {...input} inputRef={field.ref} value={field.value || ""} onChange={field.onChange} onBlur={field.onBlur} />
+                          )}
+                        />
+                      </LabelFieldPair>
+                    );
+                  }
+
+                  const { ref: inputRef, ...registerProps } = input.type !== "date" ? register(input.name) : {};
+
+                  return (
                     <div key={index} className="input-fields">
                       <LabelFieldPair>
                         <CardLabel>{input.label}</CardLabel>
@@ -75,11 +88,18 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
                             {input?.componentInFront ? (
                               <span className="employee-card-input employee-card-input--front phone-country-code">{input?.componentInFront}</span>
                             ) : null}
-                            <TextInput {...input} inputRef={register} className="field desktop-w-full" watch={watch} shouldUpdate={true} />
+                            <TextInput
+                              {...input}
+                              {...registerProps}
+                              inputRef={inputRef}
+                              className="field desktop-w-full"
+                              watch={watch}
+                              shouldUpdate={true}
+                            />
                           </div>
                         ) : (
                           <Controller
-                            render={(props) => <DatePicker date={props.value} onChange={props.onChange} />}
+                            render={({ field }) => <DatePicker date={field.value} onChange={field.onChange} />}
                             name={input.name}
                             control={control}
                             defaultValue={null}
@@ -87,8 +107,8 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
                         )}{" "}
                       </LabelFieldPair>
                     </div>
-                  )
-                )}
+                  );
+                })}
             </div>
             {!mobileView && (
               <div className="formcomposer-section-button" style={{ display: "flex", gap: "10px", justifyContent: "flex-end", marginTop: "24px" }}>

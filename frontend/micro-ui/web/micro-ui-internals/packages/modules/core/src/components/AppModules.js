@@ -1,69 +1,96 @@
 import React from "react";
-import { Route, Switch, useRouteMatch, Redirect, useLocation } from "react-router-dom";
+import { Route, Routes, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { AppHome } from "./Home";
 import ChangePassword from "../pages/employee/ChangePassword/index";
 import ForgotPassword from "../pages/employee/ForgotPassword/index";
-import { ExpandedViewContext, ExpandedViewPage } from "@djb25/digit-ui-react-components";
-// import UserProfile from "./userProfile";
 
-const getTenants = (codes, tenants) => {
-  return tenants.filter((tenant) => codes?.map?.((item) => item.code).includes(tenant.code));
+import { ExpandedViewContext, ExpandedViewPage } from "@djb25/digit-ui-react-components";
+
+const getTenants = (codes = [], tenants = []) => {
+  const tenantCodes = codes.map((item) => item.code);
+
+  return tenants.filter((tenant) => tenantCodes.includes(tenant.code));
 };
 
-export const AppModules = ({ stateCode, userType, modules, appTenants }) => {
-  const { path } = useRouteMatch();
+export const AppModules = ({ stateCode, userType, modules = [], appTenants = [] }) => {
+  const appBasePath = `/digit-ui/${userType}`;
   const location = useLocation();
+  const navigate = useNavigate();
 
   const user = Digit.UserService.getUser();
   const kc = window.keycloak;
 
-  if (!user || !kc.authenticated || !user?.info) {
-    return <Redirect to={{ pathname: "/digit-ui/employee/user/login", state: { from: location.pathname + location.search } }} />;
+  // Authentication check
+  if (!user || !kc?.authenticated || !user?.info) {
+    return (
+      <Navigate
+        to={`${appBasePath}/user/login`}
+        state={{
+          from: location.pathname + location.search,
+        }}
+        replace
+      />
+    );
   }
 
-  const appRoutes = modules.map(({ code, tenants }, index) => {
+  // Dynamically generate module routes
+  const appRoutes = modules.map(({ code, tenants }) => {
     const Module = Digit.ComponentRegistryService.getComponent(`${code}Module`);
-    return Module ? (
-      <Route key={index} path={`${path}/${code.toLowerCase()}`}>
-        <Module stateCode={stateCode} moduleCode={code} userType={userType} tenants={getTenants(tenants, appTenants)} />
-      </Route>
-    ) : (
-      <Route key={index} path={`${path}/${code.toLowerCase()}`}>
-        <Redirect to={{ pathname: "/digit-ui/employee/user/error?type=notfound", state: { from: location.pathname + location.search } }} />
-      </Route>
+
+    return (
+      <Route
+        key={code}
+        path={`${code.toLowerCase()}/*`}
+        element={
+          Module ? (
+            <Module stateCode={stateCode} moduleCode={code} userType={userType} tenants={getTenants(tenants, appTenants)} />
+          ) : (
+            <Navigate
+              to={`${appBasePath}/user/error?type=notfound`}
+              state={{
+                from: location.pathname + location.search,
+              }}
+              replace
+            />
+          )
+        }
+      />
     );
   });
 
+  // Render module sidebar
   const renderSidebar = () => {
     const pathname = location.pathname;
+
     const isTopLevelPage =
       pathname.includes("/login") ||
       pathname.includes("/forgot-password") ||
       pathname.includes("/change-password") ||
-      pathname.endsWith("/employee") ||
+      pathname === appBasePath ||
       pathname.includes("/module/details");
 
     if (isTopLevelPage) return null;
 
-    const modulePrefix = `/digit-ui/employee/`;
+    const modulePrefix = `${appBasePath}/`;
+
     const modulePathPart = pathname.replace(modulePrefix, "").split("/")[0];
-    const activeModule = modules.find((m) => m.code.toLowerCase() === modulePathPart.toLowerCase());
+
+    const activeModule = modules.find((module) => module.code.toLowerCase() === modulePathPart.toLowerCase());
 
     if (!activeModule) return null;
 
-    let CardComponent = Digit.ComponentRegistryService.getComponent(`${activeModule.code}Card`);
+    const CardComponent = Digit.ComponentRegistryService.getComponent(`${activeModule.code}Card`);
 
-    if (CardComponent) {
-      return (
-        <div className="collapsible-sidebar-container">
-          <ExpandedViewContext.Provider value={{ isModuleSidebar: true }}>
-            <CardComponent />
-          </ExpandedViewContext.Provider>
-        </div>
-      );
-    }
-    return null;
+    if (!CardComponent) return null;
+
+    return (
+      <div className="collapsible-sidebar-container">
+        <ExpandedViewContext.Provider value={{ isModuleSidebar: true }}>
+          <CardComponent />
+        </ExpandedViewContext.Provider>
+      </div>
+    );
   };
 
   const sidebarContent = renderSidebar();
@@ -73,27 +100,38 @@ export const AppModules = ({ stateCode, userType, modules, appTenants }) => {
   return (
     <div style={{ display: "flex", width: "100vw", height: "100%" }}>
       {sidebarContent}
-      <div className={appWrapperClass}>
-        <Switch>
-          {appRoutes}
-          <Route path={`${path}/login`}>
-            <Redirect to={{ pathname: "/digit-ui/employee/user/login", state: { from: location.pathname + location.search } }} />
-          </Route>
-          <Route path={`${path}/forgot-password`}>
-            <ForgotPassword />
-          </Route>
-          <Route path={`${path}/change-password`}>
-            <ChangePassword />
-          </Route>
-          <Route path={`${path}/module/details`}>
-            <ExpandedViewPage modules={modules} />
-          </Route>
 
-          <Route>
-            <AppHome userType={userType} modules={modules} />
-          </Route>
-          {/* <Route path={`${path}/user-profile`}> <UserProfile /></Route> */}
-        </Switch>
+      <div className={appWrapperClass}>
+        <Routes>
+          {/* Dynamic module routes */}
+          {appRoutes}
+
+          {/* Login redirect */}
+          <Route
+            path="login"
+            element={
+              <Navigate
+                to={`${appBasePath}/user/login`}
+                state={{
+                  from: location.pathname + location.search,
+                }}
+                replace
+              />
+            }
+          />
+
+          {/* Forgot password */}
+          <Route path="forgot-password" element={<ForgotPassword />} />
+
+          {/* Change password */}
+          <Route path="change-password" element={<ChangePassword />} />
+
+          {/* Expanded module details */}
+          <Route path="module/details" element={<ExpandedViewPage modules={modules} />} />
+
+          {/* Default application home */}
+          <Route path="*" element={<AppHome userType={userType} modules={modules} />} />
+        </Routes>
       </div>
     </div>
   );

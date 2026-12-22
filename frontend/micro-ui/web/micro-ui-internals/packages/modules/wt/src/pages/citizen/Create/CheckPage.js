@@ -12,7 +12,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React, { useState, Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { checkForNA } from "../../../utils";
 import { convertTo12HourFormat, formatDate, APPLICATION_PATH } from "../../../utils";
 
@@ -22,9 +22,9 @@ In Parent Component,  we are passing the data as a props coming through params (
 
 const ActionButton = ({ jumpTo }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   function routeTo() {
-    history.push(jumpTo);
+    navigate(jumpTo);
   }
   return (
     <LinkButton
@@ -70,9 +70,7 @@ const WTCheckPage = ({ onSubmit, value = {} }) => {
   const immediateRequired = requestDetails?.extraCharge ? "YES" : "NO";
   const [fileUrl, setFileUrl] = useState(null);
 
-  const baseUrl = pathname.includes("citizen")
-    ? `${APPLICATION_PATH}/citizen/wt/request-service`
-    : `${APPLICATION_PATH}/employee/wt/request-service`;
+  const baseUrl = pathname.includes("citizen") ? `${APPLICATION_PATH}/citizen/wt/request-service` : `${APPLICATION_PATH}/employee/wt/request-service`;
 
   const setdeclarationhandler = () => {
     setAgree(!agree);

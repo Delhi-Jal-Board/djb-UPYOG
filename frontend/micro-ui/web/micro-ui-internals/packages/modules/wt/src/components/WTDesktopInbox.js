@@ -44,38 +44,41 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
 
   // Fetch image URL from fileStoreId
-  const fetchImageUrl = useCallback(async (fileStoreId) => {
-    if (!fileStoreId) return null;
-    try {
-      const res = await Digit.UploadServices.Filefetch([fileStoreId], tenantId);
-      if (res?.data?.[fileStoreId]) {
-        return res.data[fileStoreId].split(",")[0];
+  const fetchImageUrl = useCallback(
+    async (fileStoreId) => {
+      if (!fileStoreId) return null;
+      try {
+        const res = await Digit.UploadServices.Filefetch([fileStoreId], tenantId);
+        if (res?.data?.[fileStoreId]) {
+          return res.data[fileStoreId].split(",")[0];
+        }
+        // Fallback: try fileStoreIds array format
+        if (res?.data?.fileStoreIds?.[0]?.url) {
+          return res.data.fileStoreIds[0].url.split(",")[0];
+        }
+      } catch (err) {
+        console.error("Error fetching image URL:", err);
       }
-      // Fallback: try fileStoreIds array format
-      if (res?.data?.fileStoreIds?.[0]?.url) {
-        return res.data.fileStoreIds[0].url.split(",")[0];
-      }
-    } catch (err) {
-      console.error("Error fetching image URL:", err);
-    }
-    return null;
-  }, [tenantId]);
+      return null;
+    },
+    [tenantId],
+  );
 
   // View image handler - opens modal with start/end trip images
-  const handleViewImage = useCallback(async ({ startFileStoreId, endFileStoreId, bookingNo }) => {
-    setShowImageModal(true);
-    setImageModalData({ startUrl: null, endUrl: null, bookingNo: bookingNo || "", isLoading: true });
-    try {
-      const [startUrl, endUrl] = await Promise.all([
-        fetchImageUrl(startFileStoreId),
-        fetchImageUrl(endFileStoreId),
-      ]);
-      setImageModalData({ startUrl, endUrl, bookingNo: bookingNo || "", isLoading: false });
-    } catch (err) {
-      console.error("Error loading images:", err);
-      setImageModalData((prev) => ({ ...prev, isLoading: false }));
-    }
-  }, [fetchImageUrl]);
+  const handleViewImage = useCallback(
+    async ({ startFileStoreId, endFileStoreId, bookingNo }) => {
+      setShowImageModal(true);
+      setImageModalData({ startUrl: null, endUrl: null, bookingNo: bookingNo || "", isLoading: true });
+      try {
+        const [startUrl, endUrl] = await Promise.all([fetchImageUrl(startFileStoreId), fetchImageUrl(endFileStoreId)]);
+        setImageModalData({ startUrl, endUrl, bookingNo: bookingNo || "", isLoading: false });
+      } catch (err) {
+        console.error("Error loading images:", err);
+        setImageModalData((prev) => ({ ...prev, isLoading: false }));
+      }
+    },
+    [fetchImageUrl],
+  );
 
   // Download image helper
   const downloadImage = useCallback(async (url, filename) => {
@@ -99,17 +102,23 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
   }, []);
 
   // Download image handler - downloads both start/end trip images
-  const handleDownloadImage = useCallback(async ({ startFileStoreId, endFileStoreId, bookingNo }) => {
-    const [startUrl, endUrl] = await Promise.all([
-      fetchImageUrl(startFileStoreId),
-      fetchImageUrl(endFileStoreId),
-    ]);
-    const prefix = bookingNo || "trip";
-    if (startUrl) downloadImage(startUrl, `${prefix}_start_trip.jpg`);
-    if (endUrl) downloadImage(endUrl, `${prefix}_end_trip.jpg`);
-  }, [fetchImageUrl, downloadImage]);
+  const handleDownloadImage = useCallback(
+    async ({ startFileStoreId, endFileStoreId, bookingNo }) => {
+      const [startUrl, endUrl] = await Promise.all([fetchImageUrl(startFileStoreId), fetchImageUrl(endFileStoreId)]);
+      const prefix = bookingNo || "trip";
+      if (startUrl) downloadImage(startUrl, `${prefix}_start_trip.jpg`);
+      if (endUrl) downloadImage(endUrl, `${prefix}_end_trip.jpg`);
+    },
+    [fetchImageUrl, downloadImage],
+  );
 
-  const columns = React.useMemo(() => (props.isSearch ? tableConfig.searchColumns(props) : tableConfig.inboxColumns({ ...props, onViewImage: handleViewImage, onDownloadImage: handleDownloadImage }) || []), [handleViewImage, handleDownloadImage]);
+  const columns = React.useMemo(
+    () =>
+      props.isSearch
+        ? tableConfig.searchColumns(props)
+        : tableConfig.inboxColumns({ ...props, onViewImage: handleViewImage, onDownloadImage: handleDownloadImage }) || [],
+    [handleViewImage, handleDownloadImage],
+  );
 
   const inboxCsvColumns = React.useMemo(() => {
     const csvColumns = [
@@ -163,7 +172,9 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           if (Array.isArray(driverTripReport) && driverTripReport.length > 0) {
             const lastModifiedTime = driverTripReport[0]?.auditDetails?.lastModifiedTime;
             if (lastModifiedTime) {
-              return sanitizeForCsv(`${Digit.DateUtils.ConvertEpochToDate(lastModifiedTime)} ${Digit.DateUtils.ConvertEpochToTimeInHours(lastModifiedTime)}`);
+              return sanitizeForCsv(
+                `${Digit.DateUtils.ConvertEpochToDate(lastModifiedTime)} ${Digit.DateUtils.ConvertEpochToTimeInHours(lastModifiedTime)}`,
+              );
             }
           }
           return "-";
@@ -184,14 +195,13 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
         exportAccessor: (row) => {
           const searchData = row?.searchData;
           const mappedVehicle = searchData?.vehicle || searchData?.vendor?.vehicles?.find((vehicle) => vehicle?.id === searchData?.vehicleId);
-          const val = (
+          const val =
             mappedVehicle?.registrationNumber ||
             mappedVehicle?.name ||
             mappedVehicle?.type ||
             searchData?.vehicleName ||
             searchData?.vehicleRegistrationNo ||
-            "-"
-          );
+            "-";
           return sanitizeForCsv(val);
         },
       });
@@ -206,7 +216,7 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
             searchData?.driver ||
             searchData?.vendor?.drivers?.find(
               (driver) =>
-                driver?.id === searchData?.driverId || driver?.ownerId === searchData?.driverId || driver?.owner?.uuid === searchData?.driverId
+                driver?.id === searchData?.driverId || driver?.ownerId === searchData?.driverId || driver?.owner?.uuid === searchData?.driverId,
             );
           const val = mappedDriver?.name || mappedDriver?.owner?.name || searchData?.driverName || "-";
           return sanitizeForCsv(val);
@@ -469,7 +479,10 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           }
           headerBarEnd={
             <div
-              onClick={() => { setShowImageModal(false); setImageModalData({ startUrl: null, endUrl: null, bookingNo: "", isLoading: false }); }}
+              onClick={() => {
+                setShowImageModal(false);
+                setImageModalData({ startUrl: null, endUrl: null, bookingNo: "", isLoading: false });
+              }}
               style={{
                 cursor: "pointer",
                 width: "32px",
@@ -491,7 +504,10 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
           }
           hideSubmit={true}
           actionCancelLabel={t("CS_COMMON_CLOSE")}
-          actionCancelOnSubmit={() => { setShowImageModal(false); setImageModalData({ startUrl: null, endUrl: null, bookingNo: "", isLoading: false }); }}
+          actionCancelOnSubmit={() => {
+            setShowImageModal(false);
+            setImageModalData({ startUrl: null, endUrl: null, bookingNo: "", isLoading: false });
+          }}
           popmoduleClassName="wt-delivery-image-modal"
         >
           <div style={{ minHeight: "200px", padding: "16px" }}>
@@ -541,18 +557,20 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
                       </button>
                     </div>
                   ) : (
-                    <div style={{
-                      width: "200px",
-                      height: "200px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "#f8fafc",
-                      borderRadius: "10px",
-                      border: "2px dashed #e2e8f0",
-                      color: "#94a3b8",
-                      fontSize: "13px",
-                    }}>
+                    <div
+                      style={{
+                        width: "200px",
+                        height: "200px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        background: "#f8fafc",
+                        borderRadius: "10px",
+                        border: "2px dashed #e2e8f0",
+                        color: "#94a3b8",
+                        fontSize: "13px",
+                      }}
+                    >
                       {t("CS_NO_IMAGE_AVAILABLE")}
                     </div>
                   )}
@@ -597,18 +615,20 @@ const WTDesktopInbox = ({ tableConfig, filterComponent, ...props }) => {
                       </button>
                     </div>
                   ) : (
-                    <div style={{
-                      width: "200px",
-                      height: "200px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "#f8fafc",
-                      borderRadius: "10px",
-                      border: "2px dashed #e2e8f0",
-                      color: "#94a3b8",
-                      fontSize: "13px",
-                    }}>
+                    <div
+                      style={{
+                        width: "200px",
+                        height: "200px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        background: "#f8fafc",
+                        borderRadius: "10px",
+                        border: "2px dashed #e2e8f0",
+                        color: "#94a3b8",
+                        fontSize: "13px",
+                      }}
+                    >
                       {t("CS_NO_IMAGE_AVAILABLE")}
                     </div>
                   )}

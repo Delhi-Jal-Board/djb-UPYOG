@@ -2,17 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import {
-  Header,
-  Card,
-  CardLabel,
-  TextInput,
-  SubmitBar,
-  Table,
-  Loader,
-  CardText,
-  Toast,
-} from "@djb25/digit-ui-react-components";
+import { Header, Card, CardLabel, TextInput, SubmitBar, Table, Loader, CardText, Toast } from "@djb25/digit-ui-react-components";
 
 const SearchBillAmendment = () => {
   const { t } = useTranslation();
@@ -82,7 +72,9 @@ const SearchBillAmendment = () => {
           const service = row.original?.businessService?.includes("SW") ? "SEWERAGE" : "WATER";
           return (
             <span className="link">
-              <Link to={`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${row.original.amendmentId}&tenantId=${tenantId}&service=${service}&from=WS_BILL_AMENDMENT_SEARCH_APPLICATION`}>
+              <Link
+                to={`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${row.original.amendmentId}&tenantId=${tenantId}&service=${service}&from=WS_BILL_AMENDMENT_SEARCH_APPLICATION`}
+              >
                 {row.original.amendmentId}
               </Link>
             </span>
@@ -118,7 +110,9 @@ const SearchBillAmendment = () => {
           const service = row.original?.businessService?.includes("SW") ? "SEWERAGE" : "WATER";
           return (
             <span className="link">
-              <Link to={`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${row.original.amendmentId}&tenantId=${tenantId}&service=${service}&from=WS_BILL_AMENDMENT_SEARCH_APPLICATION`}>
+              <Link
+                to={`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${row.original.amendmentId}&tenantId=${tenantId}&service=${service}&from=WS_BILL_AMENDMENT_SEARCH_APPLICATION`}
+              >
                 {t("ES_COMMON_VIEW")}
               </Link>
             </span>
@@ -126,37 +120,23 @@ const SearchBillAmendment = () => {
         },
       },
     ],
-    [t, tenantId]
+    [t, tenantId],
   );
 
   return (
     <div className="employee-wrapper" style={{ padding: "16px" }}>
-      <Header styles={{ fontSize: "32px", marginBottom: "16px" }}>
-        {t("WS_SEARCH_BILL_AMENDMENT_APPLICATION")}
-      </Header>
+      <Header styles={{ fontSize: "32px", marginBottom: "16px" }}>{t("WS_SEARCH_BILL_AMENDMENT_APPLICATION")}</Header>
 
       <Card style={{ padding: "24px", marginBottom: "24px" }}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="djb-responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
             <div>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>
-                {t("WS_ACK_COMMON_APP_NO_LABEL")}
-              </CardLabel>
-              <TextInput
-                name="amendmentId"
-                inputRef={register()}
-                placeholder={t("WS_SEARCH_APP_NO_PLACEHOLDER")}
-              />
+              <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>{t("WS_ACK_COMMON_APP_NO_LABEL")}</CardLabel>
+              <TextInput name="amendmentId" inputRef={register()} placeholder={t("WS_SEARCH_APP_NO_PLACEHOLDER")} />
             </div>
             <div>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>
-                {t("WS_MYCONNECTIONS_CONSUMER_NO")}
-              </CardLabel>
-              <TextInput
-                name="consumerCode"
-                inputRef={register()}
-                placeholder={t("WS_SEARCH_CONSUMER_NO_PLACEHOLDER")}
-              />
+              <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>{t("WS_MYCONNECTIONS_CONSUMER_NO")}</CardLabel>
+              <TextInput name="consumerCode" inputRef={register()} placeholder={t("WS_SEARCH_CONSUMER_NO_PLACEHOLDER")} />
             </div>
           </div>
 
@@ -199,23 +179,14 @@ const SearchBillAmendment = () => {
               })}
             />
           ) : (
-            <CardText style={{ textAlign: "center", padding: "24px" }}>
-              {t("ES_COMMON_NO_DATA")}
-            </CardText>
+            <CardText style={{ textAlign: "center", padding: "24px" }}>{t("ES_COMMON_NO_DATA")}</CardText>
           )}
         </Card>
       )}
 
-      {showToast && (
-        <Toast
-          error={showToast.error}
-          label={showToast.label}
-          onClose={() => setShowToast(null)}
-        />
-      )}
+      {showToast && <Toast error={showToast.error} label={showToast.label} onClose={() => setShowToast(null)} />}
     </div>
   );
 };
 
 export default SearchBillAmendment;
-

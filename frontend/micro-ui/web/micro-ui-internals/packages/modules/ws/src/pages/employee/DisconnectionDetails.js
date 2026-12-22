@@ -25,12 +25,17 @@ const GetDisconnectionDetails = () => {
   sessionStorage.removeItem("IsDetailsExists");
   sessionStorage.setItem("disconnectionURL", JSON.stringify({ url: `${location?.pathname}${location.search}` }));
 
-  let { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useDisConnectionDetails(t, tenantId, applicationNumber, serviceType, { privacy: Digit.Utils.getPrivacyObject() });
+  let {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useDisConnectionDetails(t, tenantId, applicationNumber, serviceType, { privacy: Digit.Utils.getPrivacyObject() });
   const propertyId = applicationDetails?.applicationData?.propertyId;
   const propertyTenantId = applicationDetails?.applicationData?.tenantId || tenantId;
   const { data: propertySearchData, isLoading: isPropertyLoading } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId: propertyTenantId },
-    { filters: { propertyIds: propertyId }, tenantId: propertyTenantId, enabled: !!propertyId, privacy: Digit.Utils.getPrivacyObject() }
+    { filters: { propertyIds: propertyId }, tenantId: propertyTenantId, enabled: !!propertyId, privacy: Digit.Utils.getPrivacyObject() },
   );
   const propertyDetails = propertySearchData?.Properties?.[0] || applicationDetails?.propertyDetails;
   const detailsWithPropertyAddress = propertySearchData?.Properties?.[0]
@@ -44,14 +49,16 @@ const GetDisconnectionDetails = () => {
                 values: section.values?.map((value) =>
                   value?.title === "WS_PROPERTY_ADDRESS_LABEL"
                     ? { ...value, value: func.getAddress(propertyDetails?.address, t) || t("CS_NA") }
-                    : value
+                    : value,
                 ),
               }
-            : section
+            : section,
         ),
       }
     : applicationDetails;
-  const { isServicesMasterLoading, data: servicesMasterData } = Digit.Hooks.ws.useMDMS(stateCode, "ws-services-masters", ["WSEditApplicationByConfigUser"]);
+  const { isServicesMasterLoading, data: servicesMasterData } = Digit.Hooks.ws.useMDMS(stateCode, "ws-services-masters", [
+    "WSEditApplicationByConfigUser",
+  ]);
   const appStatus = applicationDetails?.applicationData?.applicationStatus || "";
 
   let workflowDetails = Digit.Hooks.useWorkflowDetails(
@@ -62,7 +69,7 @@ const GetDisconnectionDetails = () => {
     },
     {
       enabled: applicationDetails?.processInstancesDetails?.[0]?.businessService ? true : false,
-    }
+    },
   );
 
   const {
@@ -98,7 +105,6 @@ const GetDisconnectionDetails = () => {
     });
   }
 
-
   if (applicationDetails?.applicationData?.applicationStatus == "DISCONNECTION_EXECUTED") {
     if (workflowDetails?.data?.actionState?.nextActions) workflowDetails.data.actionState.nextActions = [];
     if (workflowDetails?.data?.nextActions) workflowDetails.data.nextActions = [];
@@ -109,8 +115,9 @@ const GetDisconnectionDetails = () => {
   workflowDetails?.data?.nextActions?.forEach((action) => {
     if (action?.action === "PAY") {
       action.redirectionUrll = {
-        pathname: `${serviceType == "WATER" ? "WS.DISCONNECTION" : "SW.DISCONNECTION"}/${applicationNo}/${applicationDetails?.tenantId || tenantId}?tenantId=${applicationDetails?.tenantId || tenantId
-          }&ISWSAPP&applicationNumber=${applicationNo}&IsDisconnectionFlow=${true}`,
+        pathname: `${serviceType == "WATER" ? "WS.DISCONNECTION" : "SW.DISCONNECTION"}/${applicationNo}/${applicationDetails?.tenantId || tenantId}?tenantId=${
+          applicationDetails?.tenantId || tenantId
+        }&ISWSAPP&applicationNumber=${applicationNo}&IsDisconnectionFlow=${true}`,
         state: applicationDetails?.tenantId || tenantId,
       };
     }
@@ -119,8 +126,9 @@ const GetDisconnectionDetails = () => {
   workflowDetails?.data?.actionState?.nextActions?.forEach((action) => {
     if (action?.action === "PAY") {
       action.redirectionUrll = {
-        pathname: `${serviceType == "WATER" ? "WS.DISCONNECTION" : "SW.DISCONNECTION"}/${applicationNo}/${applicationDetails?.tenantId || tenantId}?tenantId=${applicationDetails?.tenantId || tenantId
-          }&ISWSAPP&applicationNumber=${applicationNo}&IsDisconnectionFlow=${true}`,
+        pathname: `${serviceType == "WATER" ? "WS.DISCONNECTION" : "SW.DISCONNECTION"}/${applicationNo}/${applicationDetails?.tenantId || tenantId}?tenantId=${
+          applicationDetails?.tenantId || tenantId
+        }&ISWSAPP&applicationNumber=${applicationNo}&IsDisconnectionFlow=${true}`,
         state: applicationDetails?.tenantId || tenantId,
       };
     }
@@ -137,7 +145,7 @@ const GetDisconnectionDetails = () => {
         isFieldInspector = ifUserRoleExists(role);
         if (isFieldInspector) return false;
         else return true;
-      })
+      });
       if (isFieldInspector && appStatus === mdmsApplicationStatus) {
         pathName = `/digit-ui/employee/ws/config-by-disconnection-application?applicationNumber=${applicationNumber}&service=${serviceType}`;
       }
@@ -146,7 +154,7 @@ const GetDisconnectionDetails = () => {
         pathname: pathName,
         state: {
           applicationDetails: applicationDetails,
-          action: "VERIFY_AND_FORWARD"
+          action: "VERIFY_AND_FORWARD",
         },
       };
     }
@@ -157,7 +165,7 @@ const GetDisconnectionDetails = () => {
         pathname: pathName,
         state: {
           applicationDetails: applicationDetails,
-          action: "VERIFY_AND_FORWARD"
+          action: "VERIFY_AND_FORWARD",
         },
       };
     }
@@ -200,13 +208,15 @@ const GetDisconnectionDetails = () => {
 
   async function getDisconnectionNoticeSearch() {
     let key = "ws-waterdisconnectionnotice";
-    let details = { WaterConnection: [{ ...applicationDetails?.applicationData, property: propertyDetails }] }
+    let details = { WaterConnection: [{ ...applicationDetails?.applicationData, property: propertyDetails }] };
     if (!applicationDetails?.applicationData?.applicationType?.includes("WATER")) {
       key = "ws-seweragedisconnectionnotice";
-      details = { SewerageConnection: [{ ...applicationDetails?.applicationData, property: propertyDetails }] }
+      details = { SewerageConnection: [{ ...applicationDetails?.applicationData, property: propertyDetails }] };
     }
     let response = await Digit.WSService.WSDisconnectionNotice(applicationDetails?.applicationData?.tenantId, details, key);
-    const fileStore = await Digit.PaymentService.printReciept(applicationDetails?.applicationData?.tenantId, { fileStoreIds: response.filestoreIds[0] });
+    const fileStore = await Digit.PaymentService.printReciept(applicationDetails?.applicationData?.tenantId, {
+      fileStoreIds: response.filestoreIds[0],
+    });
     window.open(fileStore[response?.filestoreIds[0]], "_blank");
   }
 

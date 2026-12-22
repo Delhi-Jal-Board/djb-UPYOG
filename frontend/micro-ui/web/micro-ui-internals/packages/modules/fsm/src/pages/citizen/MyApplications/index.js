@@ -22,7 +22,6 @@ export const MyApplications = () => {
     return Array.isArray(applicationsList) ? applicationsList.filter((app) => app && app.applicationNo) : [];
   }, [applicationsList]);
 
-
   const columns = useMemo(
     () => [
       {
@@ -91,7 +90,7 @@ export const MyApplications = () => {
         },
       },
     ],
-    [t]
+    [t],
   );
 
   if (isLoading) {
@@ -156,9 +155,7 @@ export const MyApplications = () => {
           <p style={{ marginLeft: "16px", marginTop: "24px" }}>
             {t("CS_NOT_ABLE_TO_FIND_THE_APPLICATION", "Not able to find your application?")}{" "}
             <span className="link" style={{ display: "block", marginTop: "8px" }}>
-              <Link to="/digit-ui/citizen/fsm/new-application">
-                {t("CS_HOME_APPLY_FOR_DESLUDGING", "Apply for Desludging")}
-              </Link>
+              <Link to="/digit-ui/citizen/fsm/new-application">{t("CS_HOME_APPLY_FOR_DESLUDGING", "Apply for Desludging")}</Link>
             </span>
           </p>
         )}

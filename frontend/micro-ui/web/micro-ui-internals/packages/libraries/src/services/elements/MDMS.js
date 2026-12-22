@@ -1992,6 +1992,18 @@ const transformResponse = (type, MdmsRes, moduleCode, moduleName, tenantId, mast
       return getSubPropertyOwnerShipCategory(MdmsRes);
     case "Documents":
       return getDocumentRequiredScreen(MdmsRes);
+    // case "Documents":
+    //   return getPetDocumentsRequiredScreen(MdmsRes);
+    // case "Documents":
+    //   return getAssetDocuments(MdmsRes);
+    // case "Documents":
+    //   return getSVDocuments(MdmsRes);
+    // case "Documents":
+    //   return getADSDocuments(MdmsRes);
+    // case "AssetSubTypeParent":
+    //   return AssetSubTypeParent(MdmsRes);
+    // case "Documents":
+    //   return getChbDocuments(MdmsRes);
     case "TLDocuments":
       return getTLDocumentRequiredScreen(MdmsRes);
     case "MapConfig":
@@ -2054,8 +2066,6 @@ const transformResponse = (type, MdmsRes, moduleCode, moduleName, tenantId, mast
       return GetReceivedPaymentType(MdmsRes);
     case "UrcConfig":
       return getUrcConfig(MdmsRes);
-    case "Documents":
-      return getPetDocumentsRequiredScreen(MdmsRes);
     case "PetType":
       return getPetType(MdmsRes);
     case "BreedType":
@@ -2077,8 +2087,8 @@ const transformResponse = (type, MdmsRes, moduleCode, moduleName, tenantId, mast
 
     case "Asset_Classification":
       return Asset_Classification(MdmsRes);
-    case "Asset_Classification":
-      return Asset_Classification(MdmsRes);
+    // case "Asset_Classification":
+    //   return Asset_Classification(MdmsRes);
     case "assetParentCategory":
       return getAssetParent(MdmsRes);
 
@@ -2091,19 +2101,10 @@ const transformResponse = (type, MdmsRes, moduleCode, moduleName, tenantId, mast
     case "AssetTypeParent":
       return AssetTypeParent(MdmsRes);
 
-    case "Documents":
-      return getAssetDocuments(MdmsRes);
-    case "AssetSubTypeParent":
-      return AssetSubTypeParent(MdmsRes);
-
     case "Assetcommondetail":
       return Assetcommondetail(MdmsRes);
     case "AST_PARENT":
       return AST_PARENT(MdmsRes);
-    case "Documents":
-      return getSVDocuments(MdmsRes);
-    case "Documents":
-      return getADSDocuments(MdmsRes);
     case "ProductName":
       return getProductPrice(MdmsRes);
     case "VendorName":
@@ -2122,9 +2123,6 @@ const transformResponse = (type, MdmsRes, moduleCode, moduleName, tenantId, mast
 
     case "ChbCommunityHalls":
       return getChbCommunityHalls(MdmsRes);
-
-    case "Documents":
-      return getChbDocuments(MdmsRes);
 
     case "i18nKey":
       return getDataWithi18nkey(MdmsRes, moduleName, masterName, i18nKeyString);

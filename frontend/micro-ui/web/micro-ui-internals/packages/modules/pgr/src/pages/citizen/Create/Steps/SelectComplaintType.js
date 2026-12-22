@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
 import { TypeSelectCard } from "@djb25/digit-ui-react-components";
 import { Dropdown } from "@djb25/digit-ui-react-components";
-import { useRouteMatch, useHistory } from "react-router-dom";
-import { useQueryClient } from "react-query";
+
+import { useQueryClient } from "@tanstack/react-query";
 import { FormComposer } from "../../../../components/FormComposer";
 
 //import { createComplaint } from "../../../../redux/actions";
@@ -60,7 +59,7 @@ const SelectComplaintType = ({ t, config, onSelect, value }) => {
     (async () => {
       if (pttype == "PT") {
         setComplaintType(valuenew);
-        setSubTypeMenu(await serviceDefinitions.getSubMenu(Digit.ULBService.getCurrentTenantId(), valuenew, t));
+        setSubTypeMenu(await serviceDefinitions.getSubMenu("pg.citya", valuenew, t));
       }
     })();
   }, []);
@@ -104,7 +103,7 @@ const SelectComplaintType = ({ t, config, onSelect, value }) => {
       } else {
         setSubType({ name: "" });
         setComplaintType(value);
-        setSubTypeMenu(await serviceDefinitions.getSubMenu(Digit.ULBService.getCurrentTenantId(), value, t));
+        setSubTypeMenu(await serviceDefinitions.getSubMenu("pg.citya", value, t));
       }
     }
   }
@@ -119,7 +118,15 @@ const SelectComplaintType = ({ t, config, onSelect, value }) => {
       heading={t("ES_CREATECOMPLAINT_NEW_COMPLAINT")}
       config={config1}
       onSubmit={goNext}
-      isDisabled={Object.keys(complaintType).length === 0 || complaintType === null ? true : false}
+      isDisabled={
+        !complaintType ||
+        Object.keys(complaintType).length === 0 ||
+        !subType ||
+        !subType.name ||
+        subType.name === "" ||
+        !priorityLevel ||
+        Object.keys(priorityLevel).length === 0
+      }
       label={"NEXT"}
     />
   );

@@ -18,7 +18,6 @@ const CheckBox = ({
   pageType,
   index,
   isLabelFirst,
-  className,
   errorStyle, // 👈 explicitly remove it
   ...props
 }) => {
@@ -33,7 +32,7 @@ const CheckBox = ({
   const customClass = isEmployee ? "custom-checkbox-emp" : "custom-checkbox";
 
   return (
-    <div className={`${wrapperClass} ${className}`}>
+    <div className={wrapperClass}>
       {isLabelFirst && (
         <React.Fragment>
           {typeof index === "number" && <span className="checkbox-index">{index + 1}.</span>}

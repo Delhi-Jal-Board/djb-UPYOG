@@ -12,7 +12,7 @@ const EditApplication = () => {
   const { t } = useTranslation();
   let { state } = useLocation();
   state = state ? (typeof state === "string" ? JSON.parse(state) : state) : {};
-  // const history = useHistory();
+  // const navigate = useNavigate();
   let filters = func.getQueryStringParams(location.search);
   const [canSubmit, setSubmitValve] = useState(false);
   const [showToast, setShowToast] = useState(null);
@@ -38,7 +38,7 @@ const EditApplication = () => {
     tenantId,
     details?.applicationNo,
     details?.applicationData?.serviceType,
-    { privacy: Digit.Utils.getPrivacyObject() }
+    { privacy: Digit.Utils.getPrivacyObject() },
   );
   details = applicationDetails;
   const [propertyId, setPropertyId] = useState(new URLSearchParams(useLocation().search).get("propertyId"));
@@ -52,7 +52,7 @@ const EditApplication = () => {
       tenantId: tenantId,
       enabled: propertyId && propertyId !== "" ? true : false,
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
 
   useEffect(() => {

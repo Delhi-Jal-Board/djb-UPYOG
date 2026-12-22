@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FormComposer, Toast, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { newConfig } from "../components/config/config";
 
 const Stepper = ({ customSteps, currentStep, onStepClick, t }) => {
@@ -47,7 +47,7 @@ const CreateEmployee = () => {
   const [showToast, setShowToast] = useState(null);
   const [phonecheck, setPhonecheck] = useState(false);
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const isMobile = window.Digit.Utils.browser.isMobile();
   // const [activeStep, setActiveStep] = useState(0); Commented for development by Avinash
   const [activeStep, setActiveStep] = useState(0); // Only used during development
@@ -243,7 +243,7 @@ const CreateEmployee = () => {
   };
 
   const navigateToAcknowledgement = (Employees) => {
-    history.replace("/digit-ui/employee/hrms/response", { Employees, key: "CREATE", action: "CREATE" });
+    navigate("/digit-ui/employee/hrms/response", { replace: true, state: { Employees, key: "CREATE", action: "CREATE" } });
   };
 
   const onSubmit = (data) => {
@@ -263,7 +263,7 @@ const CreateEmployee = () => {
             acc[sum.tenantId] = acc[sum.tenantId] ? acc[sum.tenantId] + 1 : 1;
           }
           return acc;
-        }, {})
+        }, {}),
       ).every((s) => s == 1)
     ) {
       setShowToast({ key: true, label: "ERR_INVALID_JURISDICTION" });
@@ -321,7 +321,7 @@ const CreateEmployee = () => {
   };
 
   const handleSecondaryAction = () => {
-    history.goBack();
+    navigate(-1);
   };
 
   const handleStepClick = (index) => {

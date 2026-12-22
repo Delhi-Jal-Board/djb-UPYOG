@@ -25,18 +25,13 @@ const ApplicationAudit = ({ parentRoute }) => {
         accessor: "what",
       },
     ],
-    []
+    [],
   );
 
   const whenList = auditResponse?.fsmAudit?.map((e) => new Date(e.when).toLocaleString());
   const uuids = auditResponse?.fsmAudit?.map((e) => e.who);
 
-  const userList = Digit.Hooks.useUserSearch(
-    null,
-    { uuid: uuids },
-    {},
-    { enabled: uuids ? true : false }
-  );
+  const userList = Digit.Hooks.useUserSearch(null, { uuid: uuids }, {}, { enabled: uuids ? true : false });
 
   const getUserFromUUID = (uuid) => {
     let fetchedUsers = userList?.data?.user;

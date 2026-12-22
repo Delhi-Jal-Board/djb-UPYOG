@@ -1,5 +1,5 @@
 import React, { Fragment, useState, useEffect, useRef } from "react";
-import { useParams, useHistory, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import TimePicker from "react-time-picker";
 import { Dropdown, Header, MultiUploadWrapper, RadioButtons, TextArea } from "@djb25/digit-ui-react-components";
 import {
@@ -16,9 +16,11 @@ import {
   Row,
   LabelFieldPair,
   Menu,
+  CollapsibleCardPage,
+  VerticalTimeline,
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import CustomTimePicker from "../../components/CustomTimePicker";
 import ActionModal from "./ApplicationDetails/Modal/index";
 
@@ -38,7 +40,7 @@ const FstpOperatorDetails = () => {
   const stateId = Digit.ULBService.getStateId();
   let isMobile = window.Digit.Utils.browser.isMobile();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const allCities = Digit.Hooks.fsm.useTenants();
@@ -74,7 +76,7 @@ const FstpOperatorDetails = () => {
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
   var { data: fetchedGramPanchayats } = Digit.Hooks.useBoundaryLocalities(
     selectedCity?.code,
@@ -82,13 +84,13 @@ const FstpOperatorDetails = () => {
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
   const [filters, setFilters] = useState(applicationNos != undefined ? { applicationNos } : { applicationNos: "null" });
   const [isVehicleSearchCompleted, setIsVehicleSearchCompleted] = useState(false);
   const [searchParams, setSearchParams] = useState({});
   const [showToast, setShowToast] = useState(null);
-  const [vehicleCapacity, setVehicleCapacity]=useState(null);
+  const [vehicleCapacity, setVehicleCapacity] = useState(null);
   const [wasteCollected, setWasteCollected] = useState(null);
   const [errors, setErrors] = useState({});
   const [tripStartTime, setTripStartTime] = useState(null);
@@ -144,14 +146,13 @@ const FstpOperatorDetails = () => {
 
   const { isLoading: totalload, isSuccess: totalsuccess, data: totalvehicle } = Digit.Hooks.fsm.useVehicleSearch({ tenantId, totalconfig });
   const { isLoading, isSuccess, data: vehicle } = Digit.Hooks.fsm.useVehicleSearch({ tenantId, filters, config });
-  const { isLoading: isSearchLoading, isIdle, data: { data: { table: tripDetails } = {} } = {} } = Digit.Hooks.fsm.useSearchAll(
-    tenantId,
-    searchParams,
-    null,
-    {
-      enabled: !!isVehicleSearchCompleted,
-    }
-  );
+  const {
+    isLoading: isSearchLoading,
+    isIdle,
+    data: { data: { table: tripDetails } = {} } = {},
+  } = Digit.Hooks.fsm.useSearchAll(tenantId, searchParams, null, {
+    enabled: !!isVehicleSearchCompleted,
+  });
   useEffect(() => {
     if (fetchedLocalities && fetchedLocalities.length > 0) {
       setLocalities(fetchedLocalities);
@@ -217,7 +218,7 @@ const FstpOperatorDetails = () => {
   useEffect(() => {
     if (totalsuccess) {
       const temp = totalvehicle?.vehicleTrip?.filter(
-        (c, i, r) => c?.tripDetails[0]?.referenceNo === appId && c?.applicationStatus === "WAITING_FOR_DISPOSAL"
+        (c, i, r) => c?.tripDetails[0]?.referenceNo === appId && c?.applicationStatus === "WAITING_FOR_DISPOSAL",
       );
       setFilterVehicle(temp);
     }
@@ -357,7 +358,7 @@ const FstpOperatorDetails = () => {
       vehicleNumber: newVehicleNumber || applicationNos,
       dsoName: newDsoName,
       locality: newLocality,
-      vehiclecapacity : vehicleCapacity,
+      vehiclecapacity: vehicleCapacity,
       fileStoreId: uploadedFile,
       comments: comments,
       gramPanchayat: selectedGp,
@@ -413,11 +414,11 @@ const FstpOperatorDetails = () => {
       setShowModal(false);
     }
     /* Show Toast on success */
-    queryClient.invalidateQueries("FSM_VEHICLE_DATA");
+    queryClient.invalidateQueries({ queryKey: ["FSM_VEHICLE_DATA"] });
     setShowToast({ key: "success", action: `ES_FSM_DISPOSE_UPDATE_SUCCESS` });
     setTimeout(() => {
       closeToast();
-      history.push(`/digit-ui/employee`);
+      navigate(`/digit-ui/employee`);
     }, 5000);
   };
 
@@ -427,7 +428,7 @@ const FstpOperatorDetails = () => {
       setSelectedAction(null);
     }
     /* Show Toast on error */
-    queryClient.invalidateQueries("FSM_VEHICLE_DATA");
+    queryClient.invalidateQueries({ queryKey: ["FSM_VEHICLE_DATA"] });
     setShowToast({ key: "error", action: `ES_FSM_DISPOSE_UPDATE_FAILURE` });
     setTimeout(() => {
       closeToast();
@@ -534,65 +535,70 @@ const FstpOperatorDetails = () => {
     setSelectedLocality(locality);
   }
 
+  const renderFormField = (label, content, { isMandatory = false, error = null, fullWidth = false, fieldRef = null } = {}) => (
+    <div ref={fieldRef} style={{ gridColumn: fullWidth && !isMobile ? "span 2" : "span 1" }}>
+      <LabelFieldPair>
+        <CardLabel>
+          {label}
+          {isMandatory ? <span className="check-page-link-button"> * </span> : null}
+        </CardLabel>
+        <div className="field">{content}</div>
+      </LabelFieldPair>
+      {error ? <CardLabelError>{t(error)}</CardLabelError> : null}
+    </div>
+  );
+
   return (
-    <div>
-      <Header styles={{ marginLeft: "16px" }}>{t("ES_INBOX_VEHICLE_LOG")}</Header>
-      <Card>
-        <StatusTable>
-          {vehicleData?.map((row, index) => (
-            <Row
-              rowContainerStyle={
-                isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-              }
-              textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-              key={row.title}
-              label={row.title}
-              text={row.value || "N/A"}
-              last={false}
-              labelStyle={{ fontWeight: "normal" }}
-            />
-          ))}
-          {isNew && isUrcEnable && (
-            <div
-              style={
-                !isMobile && history.location.pathname.includes("new-vehicle-entry")
-                  ? {
-                      display: "flex",
-                      justifyContent: "space-between",
-                      paddingBottom: "8px",
-                      marginBottom: "8px",
-                    }
-                  : {}
-              }
-            >
-              <CardLabel>{`${t("CS_PROPERTY_LOCATION")} *`}</CardLabel>
-              <div style={!isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "50%" } : {}}>
+    <React.Fragment>
+      <VerticalTimeline
+        config={[
+          {
+            route: "fstp-details",
+            timeLine: [{ actions: t("ES_INBOX_VEHICLE_LOG"), currentStep: 1 }],
+          },
+        ]}
+        currentActiveIndex={0}
+        showFinalStep={false}
+      />
+      <div style={{ flex: "1", overflowY: "auto" }}>
+        <CollapsibleCardPage title={t("ES_INBOX_VEHICLE_LOG")} defaultOpen={true}>
+          <div className="formcomposer-section-grid">
+            {vehicleData?.map((row) => {
+              const isStringVal = typeof row.value === "string" || !row.value;
+              return (
+                <div key={row.title}>
+                  {renderFormField(
+                    row.title.replace(/\s*\*\s*$/, ""),
+                    isStringVal ? <TextInput value={row.value || "N/A"} disable={true} /> : row.value,
+                    { isMandatory: row.title.includes("*") },
+                  )}
+                </div>
+              );
+            })}
+
+            {isNew &&
+              isUrcEnable &&
+              renderFormField(
+                t("CS_PROPERTY_LOCATION"),
                 <RadioButtons
                   selectedOption={selectLocation}
                   onSelect={selectedValue}
-                  style={!isMobile && history.location.pathname.includes("new-vehicle-entry") ? { marginBottom: 0 } : {}}
+                  style={{ marginBottom: 0 }}
                   innerStyles={{ marginLeft: "10px" }}
                   options={inputs}
                   optionsKey="i18nKey"
-                  // disabled={editScreen}
-                />
-              </div>
-            </div>
-          )}
-          {(selectLocation?.code === "FROM_GRAM_PANCHAYAT" ||
-            (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "Village") ||
-            (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "GP")) && (
-            <div>
-              <Row
-                rowContainerStyle={
-                  isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                }
-                textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                key={t("CS_GRAM_PANCHAYAT")}
-                label={`${t("CS_GRAM_PANCHAYAT")} * `}
-                text={
+                />,
+                { isMandatory: true },
+              )}
+
+            {(selectLocation?.code === "FROM_GRAM_PANCHAYAT" ||
+              (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "Village") ||
+              (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "GP")) && (
+              <Fragment>
+                {renderFormField(
+                  t("CS_GRAM_PANCHAYAT"),
                   tripDetails && tripDetails.length > 0 ? (
-                    tripDetails[0]?.address?.additionalDetails?.gramPanchayat?.name
+                    <TextInput value={tripDetails[0]?.address?.additionalDetails?.gramPanchayat?.name || "N/A"} disable={true} />
                   ) : (
                     <Dropdown
                       className="form-field"
@@ -604,64 +610,37 @@ const FstpOperatorDetails = () => {
                       style={{ width: "100%" }}
                       t={t}
                     />
-                  )
-                }
-                last={false}
-                labelStyle={{ fontWeight: "normal" }}
-              />
-              {selectedGp?.name === "Other" && (
-                <div>
-                  <Row
-                    rowContainerStyle={
-                      isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                    }
-                    textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                    key={t("ES_INBOX_PLEASE_SPECIFY_GRAM_PANCHAYAT")}
-                    label={`${t("ES_INBOX_PLEASE_SPECIFY_GRAM_PANCHAYAT")} * `}
-                    text={
+                  ),
+                  { isMandatory: true },
+                )}
+
+                {selectedGp?.name === "Other" && (
+                  <Fragment>
+                    {renderFormField(
+                      t("ES_INBOX_PLEASE_SPECIFY_GRAM_PANCHAYAT"),
                       tripDetails && tripDetails.length > 0 ? (
-                        tripDetails[0]?.address?.locality?.name
+                        <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
                       ) : (
                         <TextInput onChange={(e) => onChangeGramPanchayat(e.target.value)} value={newGramPanchayat} />
-                      )
-                    }
-                    last={false}
-                    labelStyle={{ fontWeight: "normal" }}
-                  />
-                  <Row
-                    rowContainerStyle={
-                      isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                    }
-                    textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                    key={t("ES_INBOX_PLEASE_SPECIFY_VILLAGE")}
-                    label={`${t("ES_INBOX_PLEASE_SPECIFY_VILLAGE")}`}
-                    text={
+                      ),
+                      { isMandatory: true },
+                    )}
+                    {renderFormField(
+                      t("ES_INBOX_PLEASE_SPECIFY_VILLAGE"),
                       tripDetails && tripDetails.length > 0 ? (
-                        tripDetails[0]?.address?.locality?.name
+                        <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
                       ) : (
                         <TextInput onChange={(e) => onChangeVillage(e.target.value)} value={newVillage} />
-                      )
-                    }
-                    last={false}
-                    labelStyle={{ fontWeight: "normal" }}
-                  />
-                </div>
-              )}
-              {selectedGp?.name !== "Other" && (
-                <Row
-                  rowContainerStyle={
-                    isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                  }
-                  textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                  key={t("CS_VILLAGE_NAME")}
-                  label={`${t("CS_VILLAGE_NAME")}`}
-                  text={
+                      ),
+                    )}
+                  </Fragment>
+                )}
+
+                {selectedGp?.name !== "Other" &&
+                  renderFormField(
+                    t("CS_VILLAGE_NAME"),
                     tripDetails && tripDetails.length > 0 ? (
-                      tripDetails[0]?.address?.additionalDetails?.village?.name ? (
-                        tripDetails[0]?.address?.additionalDetails?.village?.name
-                      ) : (
-                        "N/A"
-                      )
+                      <TextInput value={tripDetails[0]?.address?.additionalDetails?.village?.name || "N/A"} disable={true} />
                     ) : villages.length > 0 ? (
                       <Dropdown
                         className="form-field"
@@ -675,46 +654,29 @@ const FstpOperatorDetails = () => {
                       />
                     ) : (
                       <TextInput onChange={(e) => onChangeVillage(e.target.value)} value={newVillage} />
-                    )
-                  }
-                  last={false}
-                  labelStyle={{ fontWeight: "normal" }}
-                />
-              )}
-              {selectedVillage?.code === "OTHER" && (
-                <Row
-                  rowContainerStyle={
-                    isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                  }
-                  textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                  key={t("ES_INBOX_PLEASE_SPECIFY_VILLAGE")}
-                  label={`${t("ES_INBOX_PLEASE_SPECIFY_VILLAGE")} * `}
-                  text={
+                    ),
+                  )}
+
+                {selectedVillage?.code === "OTHER" &&
+                  renderFormField(
+                    t("ES_INBOX_PLEASE_SPECIFY_VILLAGE"),
                     tripDetails && tripDetails.length > 0 ? (
-                      tripDetails[0]?.address?.locality?.name
+                      <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
                     ) : (
                       <TextInput onChange={(e) => onChangeVillage(e.target.value)} value={newVillage} />
-                    )
-                  }
-                  last={false}
-                  labelStyle={{ fontWeight: "normal" }}
-                />
-              )}
-            </div>
-          )}
-          {(selectLocation?.code === "WITHIN_ULB_LIMITS" ||
-            (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "Locality")) && (
-            <div>
-              <Row
-                rowContainerStyle={
-                  isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                }
-                textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                key={t("ES_INBOX_LOCALITY")}
-                label={`${t("ES_INBOX_LOCALITY")} * `}
-                text={
+                    ),
+                    { isMandatory: true },
+                  )}
+              </Fragment>
+            )}
+
+            {(selectLocation?.code === "WITHIN_ULB_LIMITS" ||
+              (tripDetails && tripDetails.length > 0 && tripDetails[0]?.address?.additionalDetails?.boundaryType === "Locality")) && (
+              <Fragment>
+                {renderFormField(
+                  t("ES_INBOX_LOCALITY"),
                   tripDetails && tripDetails.length > 0 ? (
-                    tripDetails[0]?.address?.locality?.name
+                    <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
                   ) : (
                     <Dropdown
                       className="form-field"
@@ -726,132 +688,65 @@ const FstpOperatorDetails = () => {
                       style={{ width: "100%" }}
                       t={t}
                     />
-                  )
-                }
-                last={false}
-                labelStyle={{ fontWeight: "normal" }}
-              />
-              {selectedLocality?.name === "Other" && (
-                <Row
-                  rowContainerStyle={
-                    isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                  }
-                  textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                  key={t("ES_INBOX_PLEASE_SPECIFY_LOCALITY")}
-                  label={`${t("ES_INBOX_PLEASE_SPECIFY_LOCALITY")} * `}
-                  text={
+                  ),
+                  { isMandatory: true },
+                )}
+                {selectedLocality?.name === "Other" &&
+                  renderFormField(
+                    t("ES_INBOX_PLEASE_SPECIFY_LOCALITY"),
                     tripDetails && tripDetails.length > 0 ? (
-                      tripDetails[0]?.address?.locality?.name
+                      <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
                     ) : (
                       <TextInput onChange={(e) => onChangeLocality(e.target.value)} value={newLocality} />
-                    )
-                  }
-                  last={false}
-                  labelStyle={{ fontWeight: "normal" }}
-                />
+                    ),
+                    { isMandatory: true },
+                  )}
+              </Fragment>
+            )}
+
+            {selectLocation?.code === "FROM_OTHER_ULB" &&
+              renderFormField(
+                t("ES_INBOX_LOCALITY"),
+                tripDetails && tripDetails.length > 0 ? (
+                  <TextInput value={tripDetails[0]?.address?.locality?.name || "N/A"} disable={true} />
+                ) : (
+                  <TextInput onChange={(e) => onChangeLocality(e.target.value)} value={newLocality} />
+                ),
+                { isMandatory: true },
               )}
-            </div>
-          )}
-          {selectLocation?.code === "FROM_OTHER_ULB" && (
-            <div>
-              <Row
-                rowContainerStyle={
-                  isMobile && history.location.pathname.includes("new-vehicle-entry") ? { display: "block" } : { justifyContent: "space-between" }
-                }
-                textStyle={isMobile && history.location.pathname.includes("new-vehicle-entry") ? { width: "100%" } : {}}
-                key={t("ES_INBOX_LOCALITY")}
-                label={`${t("ES_INBOX_LOCALITY")} * `}
-                text={
-                  tripDetails && tripDetails.length > 0 ? (
-                    tripDetails[0]?.address?.locality?.name
-                  ) : (
-                    <TextInput onChange={(e) => onChangeLocality(e.target.value)} value={newLocality} />
-                  )
-                }
-                last={false}
-                labelStyle={{ fontWeight: "normal" }}
-              />
-            </div>
-          )}
-          <div ref={tripStartTimeRef}>
-            <CardLabelError>{t(errors.tripStartTime)}</CardLabelError>
-          </div>
-          <form>
-            <Row
-              key={t("ES_VEHICLE_IN_TIME")}
-              label={`${t("ES_VEHICLE_IN_TIME")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-              text={
-                <div>
-                  <CustomTimePicker name="tripStartTime" onChange={(val) => handleTimeChange(val, setTripStartTime)} value={tripStartTime} />
-                </div>
-              }
-            />
-            <Row
-              key={t("ES_VEHICLE_CAPACITY")}
-              label={`${t("ES_VEHICLE_CAPACITY")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              text={
-                <div>
-                  <TextInput type="number" name="vehicleCapacity" value={vehicleCapacity} onChange={(e) => onChangeVehicleCapacity(e.target.value)} disable={true} />
-                </div>
-              }
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-            />
-            <div ref={wasteRecievedRef}>
-              <CardLabelError>{t(errors.wasteRecieved)}</CardLabelError>
-            </div>
-            <Row
-              key={t("ES_VEHICLE_SEPTAGE_DUMPED")}
-              label={`${t("ES_VEHICLE_SEPTAGE_DUMPED")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              text={
-                <div>
-                  <TextInput type="number" name="wasteRecieved" value={wasteCollected} onChange={handleChange} />
-                </div>
-              }
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-            />
-            <div ref={tripTimeRef}>
-              <CardLabelError>{t(errors.tripTime)}</CardLabelError>
-            </div>
-            <Row
-              key={t("ES_VEHICLE_OUT_TIME")}
-              label={`${t("ES_VEHICLE_OUT_TIME")} * `}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-              text={
-                <div>
-                  <CustomTimePicker name="tripTime" onChange={(val) => handleTimeChange(val, setTripTime)} value={tripTime} />
-                </div>
-              }
-            />
-            {/* {!isSearchLoading && !isIdle && tripDetails && currentTrip ?
-              <Row
-                key={t("ES_VEHICLE_TRIP_NO")}
-                label={`${t("ES_VEHICLE_TRIP_NO")} * `}
-                rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between" }}
-                textStyle={isMobile ? { width: "100%" } : {}}
-                labelStyle={{ fontWeight: "normal" }}
-                text={
-                  <div>
-                    <Dropdown
-                      disable
-                      selected={{ "name": `${currentTrip} of ${tripDetails[0]?.noOfTrips ? tripDetails[0]?.noOfTrips : 1}` }}
-                      t={t}
-                      optionKey="name"
-                      style={{ width: '100%' }} />
-                  </div>
-                }
-              >
-              </Row> : null} */}
-            <div className={!isMobile && "row"} style={isMobile ? {} : { diplay: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <CardLabel style={{ fontWeight: "normal" }}> {t("ES_FSM_ADDITIONAL_DETAILS")} </CardLabel>
+
+            {renderFormField(
+              t("ES_VEHICLE_IN_TIME"),
+              <CustomTimePicker name="tripStartTime" onChange={(val) => handleTimeChange(val, setTripStartTime)} value={tripStartTime} />,
+              { isMandatory: true, error: errors.tripStartTime, fieldRef: tripStartTimeRef },
+            )}
+
+            {renderFormField(
+              t("ES_VEHICLE_CAPACITY"),
+              <TextInput
+                type="number"
+                name="vehicleCapacity"
+                value={vehicleCapacity}
+                onChange={(e) => onChangeVehicleCapacity(e.target.value)}
+                disable={true}
+              />,
+              { isMandatory: true },
+            )}
+
+            {renderFormField(
+              t("ES_VEHICLE_SEPTAGE_DUMPED"),
+              <TextInput type="number" name="wasteRecieved" value={wasteCollected} onChange={handleChange} />,
+              { isMandatory: true, error: errors.wasteRecieved, fieldRef: wasteRecievedRef },
+            )}
+
+            {renderFormField(
+              t("ES_VEHICLE_OUT_TIME"),
+              <CustomTimePicker name="tripTime" onChange={(val) => handleTimeChange(val, setTripTime)} value={tripTime} />,
+              { isMandatory: true, error: errors.tripTime, fieldRef: tripTimeRef },
+            )}
+
+            {renderFormField(
+              t("ES_FSM_ADDITIONAL_DETAILS"),
               <TextArea
                 className="form-field"
                 onChange={(e) => {
@@ -861,109 +756,57 @@ const FstpOperatorDetails = () => {
                     setComments(e.target.value);
                   }
                 }}
-                style={isMobile ? { width: "100%" } : { width: "100%", marginLeft: "35%" }}
-              />
-            </div>
+              />,
+            )}
 
-            <Row
-              key={t("ES_FSM_ATTACHMENTS")}
-              label={`${t("ES_FSM_ATTACHMENT")}`}
-              labelStyle={{ minWidth: "fit-content", fontWeight: "normal" }}
-              textStyle={isMobile ? { width: "100%" } : {}}
-              rowContainerStyle={isMobile ? { display: "block" } : { justifyContent: "space-between", alignItems: "center" }}
-              text={<MultiUploadWrapper t={t} module="fsm" tenantId={stateId} getFormState={(e) => getData(e)} />}
-            />
-
-            {!workflowDetails?.isLoading &&
-              workflowDetails?.data?.nextActions?.length > 0 &&
-              (workflowDetails?.data?.nextActions?.length === 1 ? (
-                <ActionBar>
-                  <SubmitBar
-                    label={t(`CS_ACTION_${workflowDetails?.data?.nextActions?.[0]?.action}`)}
-                    onSubmit={() => onActionSelect(workflowDetails?.data?.nextActions?.[0]?.action)}
-                  />
-                </ActionBar>
-              ) : (
-                <ActionBar>
-                  {displayMenu && workflowDetails?.data?.nextActions ? (
-                    <Menu
-                      localeKeyPrefix={""}
-                      options={workflowDetails?.data?.nextActions.map((action) => action.action)}
-                      t={t}
-                      onSelect={onActionSelect}
-                    />
-                  ) : null}
-                  <SubmitBar label={t("ES_COMMON_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
-                </ActionBar>
-              ))}
-          </form>
-          {showModal ? (
-            <ActionModal
-              t={t}
-              action={selectedAction}
-              tenantId={tenantId}
-              state={state}
-              id={applicationNos}
-              closeModal={closeModal}
-              submitAction={handleDecline}
-              actionData={workflowDetails?.data?.timeline}
-            />
-          ) : null}
-          {/* <LabelFieldPair>
-            <CardLabel>{t("ES_VEHICLE_WASTE_RECIEVED")}</CardLabel>
-            <div className="field-container">
-              <TextInput name="wasteRecieved" value={wasteCollected} onChange={handleChange} />
-            </div>
-            {errors.wasteRecieved && <CardLabelError>{t(errors.wasteRecieved)}</CardLabelError>}
-          </LabelFieldPair>
-          <LabelFieldPair>
-            <CardLabel>{t("ES_COMMON_TIME")}</CardLabel>
-            <div>
-              <TimePicker
-                className="time-picker"
-                name="tripTime"
-                onChange={setTripTime}
-                value={tripTime}
-                locale="en-US"
-                format="hh:mm a"
-                clearIcon={null}
-              />
-            </div>
-          </LabelFieldPair> */}
-        </StatusTable>
-      </Card>
-      {/* <h2 style={{ fontWeight: "bold", fontSize: "16px", marginLeft: "8px", marginTop: "16px" }}>{t("ES_FSTP_OPERATOR_DETAILS_WASTE_GENERATORS")}</h2>
-      {isSearchLoading || isIdle ? (
-        <Loader />
-      ) : (
-        <Card>
-          <StatusTable>
-            {tripDetails?.map((trip, index) => {
-              return (
-                <>
-                  <Row key={index} label={t("CS_FILE_DESLUDGING_APPLICATION_NO")} text={trip.applicationNo} />
-                  <Row
-                    rowContainerStyle={{ justifyContent: "space-between" }}
-                    key={index}
-                    label={t("ES_INBOX_LOCALITY")}
-                    text={t(`${trip?.tenantId?.toUpperCase()?.split(".")?.join("_")}_REVENUE_${trip?.address?.locality?.code}`)}
-                  />
-                  <Row key={index} label={t("ES_USAGE")} text={t(`PROPERTYTYPE_MASTERS_${trip.propertyUsage}`)} />
-                  <Row key={index} label={t("ES_WASTE_RECIEVED")} text={vehicle.tripDetails[index].volume} />
-                </>
-              );
+            {renderFormField(t("ES_FSM_ATTACHMENT"), <MultiUploadWrapper t={t} module="fsm" tenantId={stateId} getFormState={(e) => getData(e)} />, {
+              fullWidth: true,
             })}
-          </StatusTable>
-        </Card>
-      )} */}
-      {showToast && (
-        <Toast
-          error={showToast.key === "error" ? true : false}
-          label={t(showToast.key === "success" ? showToast.action : showToast.action)}
-          onClose={closeToast}
-        />
-      )}
-    </div>
+          </div>
+        </CollapsibleCardPage>
+        {showModal ? (
+          <ActionModal
+            t={t}
+            action={selectedAction}
+            tenantId={tenantId}
+            state={state}
+            id={applicationNos}
+            closeModal={closeModal}
+            submitAction={handleDecline}
+            actionData={workflowDetails?.data?.timeline}
+          />
+        ) : null}
+        {!workflowDetails?.isLoading &&
+          workflowDetails?.data?.nextActions?.length > 0 &&
+          (workflowDetails?.data?.nextActions?.length === 1 ? (
+            <ActionBar>
+              <SubmitBar
+                label={t(`CS_ACTION_${workflowDetails?.data?.nextActions?.[0]?.action}`)}
+                onSubmit={() => onActionSelect(workflowDetails?.data?.nextActions?.[0]?.action)}
+              />
+            </ActionBar>
+          ) : (
+            <ActionBar>
+              {displayMenu && workflowDetails?.data?.nextActions ? (
+                <Menu
+                  localeKeyPrefix={""}
+                  options={workflowDetails?.data?.nextActions.map((action) => action.action)}
+                  t={t}
+                  onSelect={onActionSelect}
+                />
+              ) : null}
+              <SubmitBar label={t("ES_COMMON_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+            </ActionBar>
+          ))}
+        {showToast && (
+          <Toast
+            error={showToast.key === "error" ? true : false}
+            label={t(showToast.key === "success" ? showToast.action : showToast.action)}
+            onClose={closeToast}
+          />
+        )}
+      </div>
+    </React.Fragment>
   );
 };
 

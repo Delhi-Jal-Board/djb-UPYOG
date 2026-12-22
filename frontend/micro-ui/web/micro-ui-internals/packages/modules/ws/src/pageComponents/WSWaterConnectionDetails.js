@@ -41,59 +41,62 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
   const onSkip = () => onSelect();
 
   const handleSubmit = () => {
-
-    if (!(formData?.WaterConnectionResult && formData?.WaterConnectionResult?.WaterConnection?.[0]?.id) && formData?.serviceName?.code === "WATER" || formData?.isModifyConnection) {
+    if (
+      (!(formData?.WaterConnectionResult && formData?.WaterConnectionResult?.WaterConnection?.[0]?.id) && formData?.serviceName?.code === "WATER") ||
+      formData?.isModifyConnection
+    ) {
       setIsDisableForNext(true);
       let payload = {};
-      if(formData?.isModifyConnection)
-      {
+      if (formData?.isModifyConnection) {
         payload = {
-          "WaterConnection":{...formData?.WaterConnectionResult?.WaterConnection?.[0],
-            "processInstance": {
-              "action": "INITIATE"
+          WaterConnection: {
+            ...formData?.WaterConnectionResult?.WaterConnection?.[0],
+            processInstance: {
+              action: "INITIATE",
+            },
+            channel: "CITIZEN",
           },
-          "channel": "CITIZEN"
-          },
-          reconnectRequest:false, disconnectRequest:false
-        }
-      }
-      else{
-      payload = {
-        "WaterConnection": {
-          "water": true,
-          "sewerage": false,
-          "property": {...formData?.cpt?.details},
-          "proposedTaps": proposedTaps,
-          "proposedPipeSize": proposedPipeSize?.code,
-          "proposedWaterClosets": null,
-          "proposedToilets": null,
-          "connectionHolders": formData?.ConnectionHolderDetails?.isOwnerSame ? null : [{
-            correspondenceAddress: formData?.ConnectionHolderDetails?.address,
-            fatherOrHusbandName: formData?.ConnectionHolderDetails?.guardian,
-            gender: formData?.ConnectionHolderDetails?.gender?.code,
-            mobileNumber: formData?.ConnectionHolderDetails?.mobileNumber,
-            name: formData?.ConnectionHolderDetails?.name,
-            emailId: formData?.ConnectionHolderDetails?.emailId,
-            ownerType: formData?.ConnectionHolderDetails?.specialCategoryType?.code || "NONE",
-            relationship: formData?.ConnectionHolderDetails?.relationship?.code,
-            sameAsPropertyAddress: false,
-          }],
-          "service": "Water",
-          "roadCuttingArea": null,
-          "noOfTaps": null,
-          "noOfWaterClosets": null,
-          "noOfToilets": null,
-          "propertyId": formData?.cptId?.id || formData?.cpt?.details?.propertyId,
-          "additionalDetails": {
-              "initialMeterReading": null,
-              "detailsProvidedBy": "",
-              "locality": formData?.cpt?.details?.address?.locality?.code,
-              "completeAddress": formData?.ConnectionDetails?.[0]?.completeAddress || "",
-              "addressType": formData?.ConnectionDetails?.[0]?.addressType?.code || formData?.ConnectionDetails?.[0]?.addressType || "",
-              questions:
-                formData?.waterConnection?.useDetails?.questions ||
-                formData?.cpt?.details?.additionalDetails?.questions ||
-                [],
+          reconnectRequest: false,
+          disconnectRequest: false,
+        };
+      } else {
+        payload = {
+          WaterConnection: {
+            water: true,
+            sewerage: false,
+            property: { ...formData?.cpt?.details },
+            proposedTaps: proposedTaps,
+            proposedPipeSize: proposedPipeSize?.code,
+            proposedWaterClosets: null,
+            proposedToilets: null,
+            connectionHolders: formData?.ConnectionHolderDetails?.isOwnerSame
+              ? null
+              : [
+                  {
+                    correspondenceAddress: formData?.ConnectionHolderDetails?.address,
+                    fatherOrHusbandName: formData?.ConnectionHolderDetails?.guardian,
+                    gender: formData?.ConnectionHolderDetails?.gender?.code,
+                    mobileNumber: formData?.ConnectionHolderDetails?.mobileNumber,
+                    name: formData?.ConnectionHolderDetails?.name,
+                    emailId: formData?.ConnectionHolderDetails?.emailId,
+                    ownerType: formData?.ConnectionHolderDetails?.specialCategoryType?.code || "NONE",
+                    relationship: formData?.ConnectionHolderDetails?.relationship?.code,
+                    sameAsPropertyAddress: false,
+                  },
+                ],
+            service: "Water",
+            roadCuttingArea: null,
+            noOfTaps: null,
+            noOfWaterClosets: null,
+            noOfToilets: null,
+            propertyId: formData?.cptId?.id || formData?.cpt?.details?.propertyId,
+            additionalDetails: {
+              initialMeterReading: null,
+              detailsProvidedBy: "",
+              locality: formData?.cpt?.details?.address?.locality?.code,
+              completeAddress: formData?.ConnectionDetails?.[0]?.completeAddress || "",
+              addressType: formData?.ConnectionDetails?.[0]?.addressType?.code || formData?.ConnectionDetails?.[0]?.addressType || "",
+              questions: formData?.waterConnection?.useDetails?.questions || formData?.cpt?.details?.additionalDetails?.questions || [],
               categoryTypeSelectionQuestion:
                 formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
                 formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
@@ -106,38 +109,39 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
                 formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
                 formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
                 null,
+            },
+            tenantId: formData?.cpt?.details?.tenantId,
+            processInstance: {
+              action: "INITIATE",
+            },
+            channel: "CITIZEN",
           },
-          "tenantId": formData?.cpt?.details?.tenantId,
-          "processInstance": {
-              "action": "INITIATE"
-          },
-          "channel": "CITIZEN"
-      },
-      reconnectRequest:false, disconnectRequest:false
+          reconnectRequest: false,
+          disconnectRequest: false,
+        };
       }
-    }
 
       Digit.WSService.create(payload, "WATER")
         .then((result, err) => {
           setIsDisableForNext(false);
-          let data = {...formData, WaterConnectionResult: result, waterConectionDetails : {proposedTaps : proposedTaps, proposedPipeSize : proposedPipeSize}  }
+          let data = {
+            ...formData,
+            WaterConnectionResult: result,
+            waterConectionDetails: { proposedTaps: proposedTaps, proposedPipeSize: proposedPipeSize },
+          };
           //1, units
           onSelect("", data, "", true);
-
         })
         .catch((e) => {
           setIsDisableForNext(false);
           setShowToast({ key: "error" });
           setError(e?.response?.data?.Errors[0]?.message || null);
         });
-    }
-    else {
-     
-    let details = {};
-    details.proposedTaps = proposedTaps;
-    details.proposedPipeSize = proposedPipeSize;
-    onSelect(config.key, details);
-
+    } else {
+      let details = {};
+      details.proposedTaps = proposedTaps;
+      details.proposedPipeSize = proposedPipeSize;
+      onSelect(config.key, details);
     }
   };
 
@@ -145,7 +149,14 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
     <div>
       {userType === "citizen" && <Timeline currentStep={2} />}
       {!wsServiceCalculationLoading ? (
-        <FormStep t={t} config={config} onSelect={handleSubmit} onSkip={onSkip} isDisabled={!proposedTaps || !proposedPipeSize || isDisableForNext || showToast} onAdd={onAdd}>
+        <FormStep
+          t={t}
+          config={config}
+          onSelect={handleSubmit}
+          onSkip={onSkip}
+          isDisabled={!proposedTaps || !proposedPipeSize || isDisableForNext || showToast}
+          onAdd={onAdd}
+        >
           <CardLabel>{t("WS_NO_OF_TAPS_PROPOSED")}*</CardLabel>
           <TextInput
             isMandatory={false}
@@ -178,7 +189,17 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
       ) : (
         <Loader />
       )}
-      {showToast && <Toast error={showToast?.key === "error" ? true : false} label={error} isDleteBtn={true} onClose={() => { setShowToast(null); setError(null); }} />}
+      {showToast && (
+        <Toast
+          error={showToast?.key === "error" ? true : false}
+          label={error}
+          isDleteBtn={true}
+          onClose={() => {
+            setShowToast(null);
+            setError(null);
+          }}
+        />
+      )}
     </div>
   );
 };

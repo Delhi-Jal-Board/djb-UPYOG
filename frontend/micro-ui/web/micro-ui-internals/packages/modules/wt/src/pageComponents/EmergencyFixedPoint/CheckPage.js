@@ -12,7 +12,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React, { useState, Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { checkForNA } from "../../utils";
 import { convertTo12HourFormat, formatDate, APPLICATION_PATH } from "../../utils";
 
@@ -22,9 +22,9 @@ In Parent Component,  we are passing the data as a props coming through params (
 
 const ActionButton = ({ jumpTo }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   function routeTo() {
-    history.push(jumpTo);
+    navigate(jumpTo);
   }
   return (
     <LinkButton
@@ -96,7 +96,11 @@ const WTEmergencyFixedPointCheckPage = ({ onSubmit, value = {} }) => {
           <CardSubHeader>{t("ES_APPLICANT_DETAILS")}</CardSubHeader>
           <StatusTable style={{ marginTop: "30px", marginBottom: "30px" }}>
             <Row
-              label={owner?.isExistingFixedPoint?.code === "YES" || owner?.type === "FIXED-POINT" ? t("WT_FIXED_POINT_DELIVERY_POINT", "Fixed Point/Delivery Point") : t("COMMON_APPLICANT_NAME")}
+              label={
+                owner?.isExistingFixedPoint?.code === "YES" || owner?.type === "FIXED-POINT"
+                  ? t("WT_FIXED_POINT_DELIVERY_POINT", "Fixed Point/Delivery Point")
+                  : t("COMMON_APPLICANT_NAME")
+              }
               text={`${t(checkForNA(owner?.applicantName))}`}
               actionButton={<ActionButton jumpTo={`${baseUrl}/fp-applicant-details`} />}
             />
@@ -119,9 +123,15 @@ const WTEmergencyFixedPointCheckPage = ({ onSubmit, value = {} }) => {
             <Row label={t("PINCODE")} text={`${t(checkForNA(address?.pincode))}`} />
             <Row label={t("LATITUDE")} text={`${t(checkForNA(address?.latitude))}`} />
             <Row label={t("LONGITUDE")} text={`${t(checkForNA(address?.longitude))}`} />
-            <Row label={t("ASSEMBLY")} text={`${t(checkForNA(typeof address?.assembly === 'string' ? address?.assembly : address?.assembly?.name))}`} />
-            <Row label={t("BLOCK")} text={`${t(checkForNA(typeof address?.block === 'string' ? address?.block : (address?.block?.name || address?.ward?.name)))}`} />
-            <Row label={t("ZONE")} text={`${t(checkForNA(typeof address?.zone === 'string' ? address?.zone : address?.zone?.name))}`} />
+            <Row
+              label={t("ASSEMBLY")}
+              text={`${t(checkForNA(typeof address?.assembly === "string" ? address?.assembly : address?.assembly?.name))}`}
+            />
+            <Row
+              label={t("BLOCK")}
+              text={`${t(checkForNA(typeof address?.block === "string" ? address?.block : address?.block?.name || address?.ward?.name))}`}
+            />
+            <Row label={t("ZONE")} text={`${t(checkForNA(typeof address?.zone === "string" ? address?.zone : address?.zone?.name))}`} />
             <Row label={t("LANDMARK")} text={`${t(checkForNA(address?.landmark))}`} />
             <Row label={t("STREET_NAME")} text={`${t(checkForNA(address?.streetName))}`} />
           </StatusTable>

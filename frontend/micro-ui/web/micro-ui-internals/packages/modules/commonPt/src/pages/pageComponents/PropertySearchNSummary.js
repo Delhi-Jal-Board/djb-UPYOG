@@ -13,7 +13,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import _ from "lodash";
-import { useLocation, Link, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const getAddress = (address, t, property) => {
   if (!address && !property) return "";
@@ -40,12 +40,7 @@ const getAddress = (address, t, property) => {
 
   // 2. Building / Colony Name
   const building =
-    addrObj?.buildingName ||
-    addrObj?.buildingColonyName ||
-    propAddr?.buildingName ||
-    propAddr?.buildingColonyName ||
-    property?.buildingName ||
-    "";
+    addrObj?.buildingName || addrObj?.buildingColonyName || propAddr?.buildingName || propAddr?.buildingColonyName || property?.buildingName || "";
   if (building && String(building).trim() && String(building).trim() !== "NA") {
     parts.push(String(building).trim());
   }
@@ -66,33 +61,19 @@ const getAddress = (address, t, property) => {
   }
 
   // 4. AddressLine2
-  const addressLine2 =
-    addrObj?.addressLine2 ||
-    propAddr?.addressLine2 ||
-    property?.addressLine2 ||
-    "";
+  const addressLine2 = addrObj?.addressLine2 || propAddr?.addressLine2 || property?.addressLine2 || "";
   if (addressLine2 && String(addressLine2).trim() && String(addressLine2).trim() !== "NA") {
     parts.push(String(addressLine2).trim());
   }
 
   // 5. Landmark
-  const landmark =
-    addrObj?.landmark ||
-    addrObj?.landmarkName ||
-    propAddr?.landmark ||
-    propAddr?.landmarkName ||
-    property?.landmark ||
-    "";
+  const landmark = addrObj?.landmark || addrObj?.landmarkName || propAddr?.landmark || propAddr?.landmarkName || property?.landmark || "";
   if (landmark && String(landmark).trim() && String(landmark).trim() !== "NA") {
     parts.push(String(landmark).trim());
   }
 
   // 6. Locality
-  const tenantId =
-    addrObj?.tenantId ||
-    propAddr?.tenantId ||
-    property?.tenantId ||
-    Digit.ULBService.getCurrentTenantId();
+  const tenantId = addrObj?.tenantId || propAddr?.tenantId || property?.tenantId || Digit.ULBService.getCurrentTenantId();
   const localityRaw = addrObj?.locality || propAddr?.locality || property?.locality;
   const localityCode = localityRaw?.code || (typeof localityRaw === "string" ? localityRaw : null);
 
@@ -178,13 +159,7 @@ const getAddress = (address, t, property) => {
   }
 
   // 11. Pincode
-  const pincode =
-    addrObj?.pincode ||
-    addrObj?.pinCode ||
-    propAddr?.pincode ||
-    propAddr?.pinCode ||
-    property?.pincode ||
-    "";
+  const pincode = addrObj?.pincode || addrObj?.pinCode || propAddr?.pincode || propAddr?.pinCode || property?.pincode || "";
   if (pincode && String(pincode).trim() && String(pincode).trim() !== "NA") {
     parts.push(String(pincode).trim());
   }
@@ -202,7 +177,7 @@ const getAddress = (address, t, property) => {
 
 const PropertySearchNSummary = ({ config, onSelect, userType, formData, setError, formState, clearErrors }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   let { pathname, state } = useLocation();
   state = state && (typeof state === "string" || state instanceof String) ? JSON.parse(state) : state;
   const isEditScreen = pathname.includes("/modify-application/");
@@ -225,30 +200,33 @@ const PropertySearchNSummary = ({ config, onSelect, userType, formData, setError
 
   const [selectedProperty, setSelectedProperty] = useState(formData?.cpt?.details || null);
 
-  const searchFilters =
-    searchPropertyId
-      ? { propertyIds: searchPropertyId }
-      : isCitizen && isWsApplication
+  const searchFilters = searchPropertyId
+    ? { propertyIds: searchPropertyId }
+    : isCitizen && isWsApplication
       ? { mobileNumber: userMobileNumber }
       : searchMobileNumber
-      ? { mobileNumber: searchMobileNumber }
-      : {};
+        ? { mobileNumber: searchMobileNumber }
+        : {};
 
-  const { isLoading, isError, error, data: propertyDetails } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading,
+    isError,
+    error,
+    data: propertyDetails,
+  } = Digit.Hooks.pt.usePropertySearch(
     { filters: searchFilters, tenantId: tenantId },
     {
       filters: searchFilters,
       tenantId: tenantId,
-      enabled:
-        searchPropertyId
-          ? true
-          : (isCitizen && isWsApplication && userMobileNumber) ||
+      enabled: searchPropertyId
+        ? true
+        : (isCitizen && isWsApplication && userMobileNumber) ||
             (!isCitizen && (searchPropertyId || searchMobileNumber)) ||
             (isCitizen && !isWsApplication && (searchPropertyId || searchMobileNumber))
           ? true
           : false,
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
 
   useEffect(() => {
@@ -266,7 +244,7 @@ const PropertySearchNSummary = ({ config, onSelect, userType, formData, setError
     const currentCptId = formData?.cpt?.details?.propertyId;
     if (propertyDetails?.Properties?.length > 0) {
       if (urlPropertyId && (!selectedProperty || selectedProperty.propertyId !== urlPropertyId)) {
-        const matchingProp = propertyDetails.Properties.find(p => p.propertyId === urlPropertyId);
+        const matchingProp = propertyDetails.Properties.find((p) => p.propertyId === urlPropertyId);
         if (matchingProp) {
           setSelectedProperty(matchingProp);
           if (currentCptId !== urlPropertyId) {
@@ -299,11 +277,12 @@ const PropertySearchNSummary = ({ config, onSelect, userType, formData, setError
     setSearchMobileNumber(mobileNumber);
     if (propertyId) {
       if (window.location.pathname.includes("/tl/new-application")) {
-        history.push(`/digit-ui/employee/tl/new-application?propertyId=${propertyId}`);
+        navigate(`/digit-ui/employee/tl/new-application?propertyId=${propertyId}`);
         const scrollConst = 1600;
         setTimeout(() => window.scrollTo(0, scrollConst), 0);
-      } else if (window.location.pathname.includes("/ws/new-application"))
-        history.push(`/digit-ui/employee/ws/new-application?propertyId=${propertyId}`);
+      } else if (window.location.pathname.includes("/ws/new-application")) {
+        navigate(`/digit-ui/employee/ws/new-application?propertyId=${propertyId}`);
+      }
     }
   };
 
@@ -376,7 +355,7 @@ const PropertySearchNSummary = ({ config, onSelect, userType, formData, setError
                           ) : (
                             <span
                               onClick={() =>
-                                history.push(
+                                navigate(
                                   `/digit-ui/${userType}/${pathname.split("/")[3]}/create-application/create-property?redirectToUrl=${
                                     window.location.pathname
                                   }`,
@@ -446,7 +425,7 @@ const PropertySearchNSummary = ({ config, onSelect, userType, formData, setError
                         <span style={{ color: "#d60505", fontWeight: "bold", fontSize: "12px", lineHeight: "1" }}>No property created this number</span>
                         <span
                           onClick={() =>
-                            history.push(
+                            navigate(
                               `/digit-ui/${userType}/${pathname.split("/")[3]}/create-application/create-property?redirectToUrl=${
                                 window.location.pathname
                               }`,

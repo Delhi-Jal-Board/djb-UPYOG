@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 /**
  * useSearchPGRAI Hook
  * 
@@ -28,10 +28,10 @@ import { useQuery, useQueryClient } from "react-query";
 const useSearchPGRAI = ({ tenantId, filters, auth = true }, config = {}) => {
 
   const client = useQueryClient();
-    
+
   const defaultSelect = (data) => {
     if (!data) return { ServiceWrappers: [], complaintsResolved: 0, averageResolutionTime: 0, complaintTypes: 0 };
-    
+
     return {
       ...data,
       ServiceWrappers: data.ServiceWrappers || [],
@@ -40,20 +40,20 @@ const useSearchPGRAI = ({ tenantId, filters, auth = true }, config = {}) => {
       complaintTypes: data.complaintTypes || 0
     };
   };
-  
-  const { isLoading, error, data } = useQuery(
-    ["searchPGRAI", tenantId, filters, auth, config], 
-    () => Digit.PGRAIService.search(tenantId, filters), 
-    {
-      // select: defaultSelect,
-      ...config,
-    }
+
+  const { isLoading, error, data } = useQuery({ queryKey:
+    ["searchPGRAI", tenantId, filters, auth, config], queryFn:
+    () => Digit.PGRAIService.search(tenantId, filters),
+
+    // select: defaultSelect,
+    ...config }
+
   );
 
-  return { 
-    isLoading, 
-    error, 
-    data: data || { ServiceWrappers: [], complaintsResolved: 0, averageResolutionTime: 0, complaintTypes: 0 }, 
+  return {
+    isLoading,
+    error,
+    data: data || { ServiceWrappers: [], complaintsResolved: 0, averageResolutionTime: 0, complaintTypes: 0 },
     revalidate: () => client.invalidateQueries(["searchPGRAI", tenantId, filters, auth])
   };
 };

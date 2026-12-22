@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, Switch, Route, useLocation } from "react-router-dom";
+import { useNavigate, Routes, Route, useLocation } from "react-router-dom";
 import SelectMobileNumber from "./SelectMobileNumber";
 import SelectOtp from "./SelectOtp";
 import { StatusTable, Row, Toast, Loader, TickMark, SideBar } from "@djb25/digit-ui-react-components";
@@ -10,8 +10,8 @@ import RegistrationSuccess from "./RegistrationSuccess";
 
 const Register = ({ stateCode }) => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const { path } = useRouteMatch();
+  const navigate = useNavigate();
+  const { path } = Digit.Hooks.useModuleBasePath();
   const [params, setParams] = Digit.Hooks.useSessionStorage("CITIZEN_REGISTRATION_DATA", {});
   const [isRegistered, setIsRegistered] = useState(false);
   const [showToast, setShowToast] = useState(null);
@@ -30,19 +30,27 @@ const Register = ({ stateCode }) => {
             tenantId: stateCode,
           },
         },
-        stateCode
+        stateCode,
       );
       if (response?.error) {
         setIsLoading(false);
-        const errorMessage = response?.data?.error?.fields?.[0]?.message || response?.data?.error?.message || response?.data?.Errors?.[0]?.message || t("CORE_COMMON_OTP_SEND_FAILED", "Failed to send OTP");
+        const errorMessage =
+          response?.data?.error?.fields?.[0]?.message ||
+          response?.data?.error?.message ||
+          response?.data?.Errors?.[0]?.message ||
+          t("CORE_COMMON_OTP_SEND_FAILED", "Failed to send OTP");
         setShowToast({ label: errorMessage, error: true });
         return;
       }
       setIsLoading(false);
-      history.push(`${path}/otp`);
+      navigate(`${path}/otp`);
     } catch (err) {
       setIsLoading(false);
-      const errorMessage = err?.response?.data?.error?.fields?.[0]?.message || err?.response?.data?.error?.message || err?.response?.data?.Errors?.[0]?.message || t("CORE_COMMON_OTP_SEND_FAILED", "Failed to send OTP");
+      const errorMessage =
+        err?.response?.data?.error?.fields?.[0]?.message ||
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.Errors?.[0]?.message ||
+        t("CORE_COMMON_OTP_SEND_FAILED", "Failed to send OTP");
       setShowToast({ label: errorMessage, error: true });
       console.error("OTP send failed:", err);
     }
@@ -59,16 +67,24 @@ const Register = ({ stateCode }) => {
             tenantId: stateCode,
           },
         },
-        stateCode
+        stateCode,
       );
       if (response?.error) {
-        const errorMessage = response?.data?.error?.fields?.[0]?.message || response?.data?.error?.message || response?.data?.Errors?.[0]?.message || t("CORE_COMMON_OTP_RESEND_FAILED", "Failed to resend OTP");
+        const errorMessage =
+          response?.data?.error?.fields?.[0]?.message ||
+          response?.data?.error?.message ||
+          response?.data?.Errors?.[0]?.message ||
+          t("CORE_COMMON_OTP_RESEND_FAILED", "Failed to resend OTP");
         setShowToast({ label: errorMessage, error: true });
         return;
       }
       setShowToast({ label: t("CORE_COMMON_OTP_RESENT", "OTP Resent Successfully") });
     } catch (err) {
-      const errorMessage = err?.response?.data?.error?.fields?.[0]?.message || err?.response?.data?.error?.message || err?.response?.data?.Errors?.[0]?.message || t("CORE_COMMON_OTP_RESEND_FAILED", "Failed to resend OTP");
+      const errorMessage =
+        err?.response?.data?.error?.fields?.[0]?.message ||
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.Errors?.[0]?.message ||
+        t("CORE_COMMON_OTP_RESEND_FAILED", "Failed to resend OTP");
       setShowToast({ label: errorMessage, error: true });
       console.error("OTP resend failed:", err);
     }
@@ -76,7 +92,7 @@ const Register = ({ stateCode }) => {
 
   const handleOtpSelect = (data) => {
     setParams({ ...params, ...data });
-    history.push(`${path}/name`);
+    navigate(`${path}/name`);
   };
 
   const handleNameSelect = async (data) => {
@@ -95,7 +111,7 @@ const Register = ({ stateCode }) => {
     try {
       const response = await Digit.UserService.registerUser(finalData, stateCode);
       setIsLoading(false);
-      
+
       if (response instanceof Error || response?.error) {
         const err = response;
         const isLoginError = err?.response?.data?.Errors?.[0]?.code === "LOGIN_ERROR";
@@ -104,7 +120,12 @@ const Register = ({ stateCode }) => {
           setIsRegistered(true);
           Digit.SessionStorage.del("CITIZEN_REGISTRATION_DATA");
         } else {
-          const errorMessage = err?.response?.data?.error?.fields?.[0]?.message || err?.response?.data?.error?.message || err?.response?.data?.Errors?.[0]?.message || err?.message || t("CORE_COMMON_REGISTRATION_FAILED", "Registration Failed");
+          const errorMessage =
+            err?.response?.data?.error?.fields?.[0]?.message ||
+            err?.response?.data?.error?.message ||
+            err?.response?.data?.Errors?.[0]?.message ||
+            err?.message ||
+            t("CORE_COMMON_REGISTRATION_FAILED", "Registration Failed");
           setShowToast({ label: errorMessage, error: true });
           console.error("Registration failed:", err);
         }
@@ -123,7 +144,11 @@ const Register = ({ stateCode }) => {
         setIsRegistered(true);
         Digit.SessionStorage.del("CITIZEN_REGISTRATION_DATA");
       } else {
-        const errorMessage = err?.response?.data?.error?.fields?.[0]?.message || err?.response?.data?.error?.message || err?.response?.data?.Errors?.[0]?.message || t("CORE_COMMON_REGISTRATION_FAILED", "Registration Failed");
+        const errorMessage =
+          err?.response?.data?.error?.fields?.[0]?.message ||
+          err?.response?.data?.error?.message ||
+          err?.response?.data?.Errors?.[0]?.message ||
+          t("CORE_COMMON_REGISTRATION_FAILED", "Registration Failed");
         setShowToast({ label: errorMessage, error: true });
         console.error("Registration failed:", err);
       }
@@ -157,7 +182,7 @@ const Register = ({ stateCode }) => {
   return (
     <div className="Citizen_register registration-page-container">
       <div className="registration-card">
-        <Switch>
+        <Routes>
           <Route path={path}>
             <RegistrationFlow
               t={t}
@@ -169,7 +194,7 @@ const Register = ({ stateCode }) => {
               stateCode={stateCode}
             />
           </Route>
-        </Switch>
+        </Routes>
       </div>
       {showToast && <Toast label={showToast.label} error={showToast.error} onClose={closeToast} />}
     </div>
@@ -190,8 +215,8 @@ function RegistrationFlow({ t, handleMobileNumberSelect, handleOtpSelect, handle
     emailId: "",
     gender: "",
   });
-  const history = useHistory();
-  const { path } = useRouteMatch();
+  const navigate = useNavigate();
+  const { path } = Digit.Hooks.useModuleBasePath();
   const [toast, setToast] = useState(null);
 
   const inputRefs = useRef([]);
@@ -231,7 +256,7 @@ function RegistrationFlow({ t, handleMobileNumberSelect, handleOtpSelect, handle
   };
 
   const handleEditNumber = () => {
-    history.push(`${path}/mobile-number`);
+    navigate(`${path}/mobile-number`);
   };
 
   const handleVerifyOtp = () => {
@@ -248,7 +273,14 @@ function RegistrationFlow({ t, handleMobileNumberSelect, handleOtpSelect, handle
 
   const handleComplete = () => {
     if (profileData.fullName && profileData.dob && profileData.gender) {
-      handleNameSelect({ otp: params.otp, mobileNumber: params.mobileNumber, name: profileData.fullName, dob: profileData.dob, emailId: profileData.emailId, gender: profileData.gender });
+      handleNameSelect({
+        otp: params.otp,
+        mobileNumber: params.mobileNumber,
+        name: profileData.fullName,
+        dob: profileData.dob,
+        emailId: profileData.emailId,
+        gender: profileData.gender,
+      });
     }
   };
 
@@ -293,7 +325,9 @@ function RegistrationFlow({ t, handleMobileNumberSelect, handleOtpSelect, handle
         )}
 
         {/* STEP 3 */}
-        {currentStep === 3 && <SelectName t={t} profileData={profileData} setProfileData={setProfileData} handleComplete={handleComplete} stateCode={stateCode} />}
+        {currentStep === 3 && (
+          <SelectName t={t} profileData={profileData} setProfileData={setProfileData} handleComplete={handleComplete} stateCode={stateCode} />
+        )}
       </div>
       {toast && <Toast warning={toast.type === "warning"} error={toast.type === "error"} label={toast.message} onClose={() => setToast(null)} />}
     </div>

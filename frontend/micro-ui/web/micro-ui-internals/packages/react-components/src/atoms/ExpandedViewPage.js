@@ -1,5 +1,5 @@
 import React, { Fragment, useEffect, useState, useMemo } from "react";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import ModuleHeader from "./ModuleHeader";
 import { ArrowLeft, HomeIcon } from "./svgindex";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,7 @@ const engagementModuleCodes = [
 
 const ExpandedViewPage = ({ modules = [] }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
 
   const sessionData = Digit.SessionStorage.get("MODULE_DETAILS") || null;
@@ -40,12 +40,12 @@ const ExpandedViewPage = ({ modules = [] }) => {
     (module) =>
       !engagementModuleCodes.includes(module.code) &&
       Digit.Utils.hasEmployeeModuleAccess(module) &&
-      Digit.ComponentRegistryService.getComponent(`${module.code}Card`)
+      Digit.ComponentRegistryService.getComponent(`${module.code}Card`),
   );
 
   useEffect(() => {
     if (!moduleName && !location.state) {
-      history.push("/digit-ui/employee");
+      navigate("/digit-ui/employee");
       return;
     }
 
@@ -60,7 +60,7 @@ const ExpandedViewPage = ({ modules = [] }) => {
         setActiveModuleCode(moduleName);
       }
     }
-  }, [location.state, moduleName, history, sidebarList, t]);
+  }, [location.state, moduleName, navigate, sidebarList, t]);
 
   const activeModuleLabel = useMemo(() => {
     if (!activeModuleCode) return "";

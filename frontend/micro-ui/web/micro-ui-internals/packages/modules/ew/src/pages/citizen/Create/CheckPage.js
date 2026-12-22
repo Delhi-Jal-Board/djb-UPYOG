@@ -2,6 +2,8 @@ import {
   Card,
   CardHeader,
   CardSubHeader,
+  CardSectionHeader,
+  CardText,
   CheckBox,
   LinkButton,
   Row,
@@ -10,24 +12,23 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
-import { checkForNA } from "../../../utils";
+
+import { checkForNA, getFixedFilename } from "../../../utils";
 import Timeline from "../../../components/EWASTETimeline";
 import ApplicationTable from "../../../components/inbox/ApplicationTable";
 
 /**
  * Navigation button component for editing form sections
- * 
+ *
  * @param {Object} props Component properties
  * @param {string} props.jumpTo Target route path
  * @returns {JSX.Element} Link button for navigation
  */
 const ActionButton = ({ jumpTo }) => {
   const { t } = useTranslation();
-  const history = useHistory();
-
+  const navigate = Digit.Hooks.useCustomNavigate();
   function routeTo() {
-    history.push(jumpTo);
+    navigate(jumpTo);
   }
 
   return <LinkButton label={t("CS_COMMON_CHANGE")} className="check-page-link-button" onClick={routeTo} />;
@@ -45,7 +46,7 @@ const ActionButton = ({ jumpTo }) => {
  */
 const CheckPage = ({ onSubmit, value = {} }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
 
   const { address, ownerKey, ewdet } = value;
 
@@ -67,15 +68,13 @@ const CheckPage = ({ onSubmit, value = {} }) => {
       name: product.code,
       quantity: ewdet?.prlistQuantity[index].code,
       unit_price: product.price,
-      total_price: ewdet?.prlistQuantity[index].code * product.price,
+      total_price: parseFloat((ewdet?.prlistQuantity[index].code * product.price).toFixed(2)),
     })) || [];
 
   const [agree, setAgree] = useState(false);
-
   const setdeclarationhandler = () => {
     setAgree(!agree);
   };
-
   return (
     <React.Fragment>
       {/* Display the timeline if the user is on the citizen portal */}
@@ -87,7 +86,7 @@ const CheckPage = ({ onSubmit, value = {} }) => {
         <div>
           {/* Section for product details */}
           <CardSubHeader>{t("EWASTE_TITLE_PRODUCT_DETAILS")}</CardSubHeader>
-          <div style={{ border: "2px solid #ccc", borderRadius: "8px", padding: "20px", margin: "20px 0" }}>
+          <div className="ew-check-page-container-padding">
             <ApplicationTable
               t={t}
               data={productRows}
@@ -105,11 +104,11 @@ const CheckPage = ({ onSubmit, value = {} }) => {
             />
             <br />
             {/* Displaying the net price */}
-            <StatusTable style={{ marginLeft: "20px" }}>
+            <StatusTable className="ew-ewasteproduct-list-table-cell">
               <Row
                 label={t("EWASTE_NET_PRICE")}
-                text={<div style={{ marginLeft: "295px" }}>{"₹ " + ewdet?.calculatedAmount}</div>}
-                actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/productdetails`}`} />}
+                text={<div className="ew-check-page-spacing">{"₹ " + ewdet?.calculatedAmount}</div>}
+                actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/productdetails`}`} />}
               />
             </StatusTable>
           </div>
@@ -121,17 +120,17 @@ const CheckPage = ({ onSubmit, value = {} }) => {
             <Row
               label={t("EWASTE_APPLICANT_NAME")}
               text={`${t(checkForNA(ownerKey?.applicantName))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/owner-details`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/owner-details`}`} />}
             />
             <Row
               label={t("EWASTE_MOBILE_NUMBER")}
               text={`${t(checkForNA(ownerKey?.mobileNumber))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/owner-details`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/owner-details`}`} />}
             />
             <Row
               label={t("EWASTE_EMAIL_ID")}
               text={`${t(checkForNA(ownerKey?.emailId))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/owner-details`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/owner-details`}`} />}
             />
           </StatusTable>
           <br />
@@ -143,42 +142,42 @@ const CheckPage = ({ onSubmit, value = {} }) => {
             <Row
               label={t("EWASTE_SEARCH_PINCODE")}
               text={`${t(checkForNA(address?.pincode))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/pincode`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/pincode`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_CITY")}
               text={`${t(checkForNA(address?.city?.name))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/address`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/address`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_STREET_NAME")}
               text={`${t(checkForNA(address?.street))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/street`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/street`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_HOUSE_NO")}
               text={`${t(checkForNA(address?.doorNo))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/street`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/street`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_HOUSE_NAME")}
               text={`${t(checkForNA(address?.buildingName))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/street`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/street`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_ADDRESS_LINE1")}
               text={`${t(checkForNA(address?.addressLine1))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/street`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/street`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_ADDRESS_LINE2")}
               text={`${t(checkForNA(address?.addressLine2))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/street`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/street`}`} />}
             />
             <Row
               label={t("EWASTE_SEARCH_LANDMARK")}
               text={`${t(checkForNA(address?.landmark))}`}
-              actionButton={<ActionButton jumpTo={`${`/digit-ui/citizen/ew/raiseRequest/street`}`} />}
+              actionButton={<ActionButton jumpTo={`${`/upyog-ui/citizen/ew/raiseRequest/street`}`} />}
             />
           </StatusTable>
           <br />

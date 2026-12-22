@@ -15,7 +15,7 @@ const DocumentNotificationTable = ({
   onPrevPage,
   onPageSizeChange,
   onSort,
-  sortParams
+  sortParams,
 }) => {
   return (
     <Table
@@ -36,7 +36,7 @@ const DocumentNotificationTable = ({
       onSort={onSort}
       sortParams={sortParams}
     />
-  )
-}
+  );
+};
 
 export default DocumentNotificationTable;

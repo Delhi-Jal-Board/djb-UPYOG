@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import headerConfig from "./configs/headerConfig";
 import ChangeLanguage from "../../components/ChangeLanguage";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
    ========================= */
 const HeaderBar = ({ logoUrl, stateInfo }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const { topBar, branding, navbar } = headerConfig;
 
   /* =========================
@@ -349,7 +349,7 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
                             e.preventDefault();
                             setLoginDropdownOpen(false);
                             setMobileMenuOpen(false);
-                            history.push(child.link);
+                            navigate(child.link);
                           }}
                         >
                           {t(child.label)}
@@ -374,7 +374,7 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
                     setMobileMenuOpen(false);
                     if (item.link) {
                       e.preventDefault();
-                      history.push(item.link);
+                      navigate(item.link);
                     }
                   }}
                 >
@@ -399,7 +399,7 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
                     e.preventDefault();
                   } else if (item.link && !item.external) {
                     e.preventDefault();
-                    history.push(item.link);
+                    navigate(item.link);
                   }
                 }}
               >

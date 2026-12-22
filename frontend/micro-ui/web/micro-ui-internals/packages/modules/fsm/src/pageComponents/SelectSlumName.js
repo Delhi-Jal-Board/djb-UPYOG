@@ -27,25 +27,25 @@ const SelectSlumName = ({ config, onSelect, t, userType, formData }) => {
     if (userType === "employee" && !slumDataLoading && slumData) {
       const optionalSlumData = slumData[locality]
         ? [
-          {
-            code: null,
-            active: true,
-            name: "Not residing in slum area",
-            i18nKey: "ES_APPLICATION_NOT_SLUM_AREA",
-          },
-          ...slumData[locality],
-        ]
+            {
+              code: null,
+              active: true,
+              name: "Not residing in slum area",
+              i18nKey: "ES_APPLICATION_NOT_SLUM_AREA",
+            },
+            ...slumData[locality],
+          ]
         : [
-          {
-            code: null,
-            active: true,
-            name: "Not residing in slum area",
-            i18nKey: "ES_APPLICATION_NOT_SLUM_AREA",
-          },
-          ...Object.keys(slumData)
-            .map((key) => slumData[key])
-            .reduce((prev, curr) => [...prev, ...curr]),
-        ];
+            {
+              code: null,
+              active: true,
+              name: "Not residing in slum area",
+              i18nKey: "ES_APPLICATION_NOT_SLUM_AREA",
+            },
+            ...Object.keys(slumData)
+              .map((key) => slumData[key])
+              .reduce((prev, curr) => [...prev, ...curr]),
+          ];
       setSlumMenu(optionalSlumData);
 
       if (!formData?.address?.slum) {

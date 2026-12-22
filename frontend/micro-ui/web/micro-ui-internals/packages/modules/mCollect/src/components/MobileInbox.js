@@ -87,7 +87,8 @@ const MobileInbox = ({
               <span className="link">
                 <Link
                   to={{
-                    pathname: `/digit-ui/employee/payment/collect/${original?.["businessService"]}/${original?.["challanNo"]}/tenantId=${original?.["tenantId"]}?workflow=mcollect`,
+                    pathname: `/upyog-ui/employee/payment/collect/${original?.["businessService"]}/${original?.["challanNo"]}/${original?.["tenantId"]}`,
+                    search: `?workflow=mcollect`,
                   }}
                 >
                   {t(`UC_${action}`)}
@@ -102,10 +103,7 @@ const MobileInbox = ({
                 <Link>
                   <a
                     href="javascript:void(0)"
-                    style={{
-                      color: "#FE7A51",
-                      cursor: "pointer",
-                    }}
+                    className="mc-mobile-inbox-clickable"
                     onClick={(value) => {
                       printReciept(original?.["businessService"], original?.["challanNo"]);
                     }}
@@ -138,13 +136,13 @@ const MobileInbox = ({
   };
 
   return (
-    <div style={{ padding: 0 }}>
+    <div className="mc-mobile-inbox-container-padding">
       <div className="inbox-container">
         <div className="filters-container">
           {!isSearch && <ApplicationLinks linkPrefix={parentRoute} allLinks = {[
           {
             text: t("UC_GENERATE_NEW_CHALLAN"),
-            link: "/digit-ui/employee/mcollect/new-application",
+            link: "/upyog-ui/employee/mcollect/new-application",
             roles: [],
           }]} 
           headerText={t("ACTION_TEST_MCOLLECT")}

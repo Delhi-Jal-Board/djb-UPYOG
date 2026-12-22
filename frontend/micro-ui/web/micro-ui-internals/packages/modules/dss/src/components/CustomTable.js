@@ -1,11 +1,12 @@
+import { DownwardArrow, Loader, Rating, RemoveableTag, UpwardArrow, Table } from "@djb25/digit-ui-react-components";
+import { differenceInCalendarDays, subYears } from "date-fns";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { CustomTooltip, Loader, Rating, RemoveableTag, Table } from "@djb25/digit-ui-react-components";
-import { subYears } from "date-fns";
 import { useTranslation } from "react-i18next";
 import FilterContext from "./FilterContext";
 import NoData from "./NoData";
 import { ArrowDownwardElement } from "./ArrowDownward";
 import { ArrowUpwardElement } from "./ArrowUpward";
+import ReactTooltip from "react-tooltip";
 
 const rowNamesToBeLocalised = ["Department", "", "Usage Type", "Ward", "Wards", "City Name"];
 
@@ -16,26 +17,26 @@ const InsightView = ({ rowValue, insight, t, isFinance }) => {
       {!isFinance && (
         <div>
           {` `}
-          {insight >= 0 ? ArrowUpwardElement() : ArrowDownwardElement()}
+          {/* {insight >= 0 ? ArrowUpwardElement() : ArrowDownwardElement()} */}
           {` `}
-          {isNaN(insight) ? `0%` : `${Digit.Utils.dss.formatter(Math.abs(insight), "number", "Lac", true, t)}%`}
+          {/* {isNaN(insight) ? `0%` : `${Digit.Utils.dss.formatter(Math.abs(insight), "number", "Lac", true, t)}%`} */}
         </div>
       )}
     </span>
   );
 };
 
-// const calculateFSTPCapacityUtilization = (value, totalCapacity, numberOfDays = 1) => {
-//   if (value === undefined) return value;
-//   return Math.round((value / (totalCapacity * numberOfDays)) * 100);
-// };
+const calculateFSTPCapacityUtilization = (value, totalCapacity, numberOfDays = 1) => {
+  if (value === undefined) return value;
+  return Math.round((value / (totalCapacity * numberOfDays)) * 100);
+};
 
 const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, moduleCode }) => {
   const { id } = data;
   const [chartKey, setChartKey] = useState(id);
   const [filterStack, setFilterStack] = useState([{ id: chartKey }]);
   const { t } = useTranslation();
-  const { value } = useContext(FilterContext);
+  const { value, setValue, ulbTenants, fstpMdmsData } = useContext(FilterContext);
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const dssTenants = Digit.SessionStorage.get("DSS_TENANTS");
   let isFinance = window.location.href.includes("/employee/dss/dashboard/finance");
@@ -96,9 +97,15 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
     setChartKey(id);
     setFilterStack([{ id: id }]);
   }, [data, value]);
+
+  useEffect(() => {
+    if (response?.responseData?.data?.[0]?.headerSymbol && setChartDenomination) {
+      setChartDenomination(response?.responseData?.data?.[0]?.headerSymbol);
+    }
+  }, [response?.responseData?.data?.[0]?.headerSymbol, setChartDenomination]);
+
   const tableData = useMemo(() => {
     if (!response || !lastYearResponse) return;
-    setChartDenomination(response?.responseData?.data?.[0]?.headerSymbol);
     return response?.responseData?.data?.map((rows, id) => {
       const lyData = lastYearResponse?.responseData?.data?.find((lyRow) => lyRow?.headerName === rows?.headerName);
       return rows?.plots?.reduce((acc, row, currentIndex) => {
@@ -150,15 +157,13 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
         return acc;
       }, {});
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [response, lastYearResponse]);
 
   useEffect(() => {
     if (tableData) {
-      if (window.location.href.includes("national-propertytax") && tableData?.[0]?.State === "Jharkhand") {
+      if (window.location.href.includes("national-propertytax") && tableData?.[0]?.State == "Jharkhand") {
         const updatedData = addMissingFinancialYears(tableData);
 
-        console.log("updatedData", updatedData);
         const result = updatedData?.map((row) => {
           console.log("tableDatatableData", tableData);
           return Object.keys(row).reduce((acc, key) => {
@@ -170,7 +175,6 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
         setChartData(result);
       } else {
         const result = tableData?.map((row) => {
-          console.log("tableDatatableData", tableData);
           return Object.keys(row).reduce((acc, key) => {
             if (key === "key") return acc;
             acc[key] = typeof row?.[key] === "object" ? row?.[key]?.value : row?.[key];
@@ -183,7 +187,6 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
       const result = [];
       setChartData(result);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableData]);
 
   const filterValue = useCallback((rows, id, filterValue = "") => {
@@ -217,7 +220,6 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
       });
       return res;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const renderUnits = (denomination) => {
@@ -248,7 +250,7 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
         currentValue = dssTenants
           ?.filter((tenant) => tenant?.city?.ddrName === value || tenant?.code === value || tenant?.description === value)
           .map((tenant) => tenant?.code);
-        if (currentValue?.length === 0 && value) {
+        if (currentValue?.length == 0 && value) {
           currentValue = [value];
         }
         /*  Removed this mdms active tenants filter logic as per RAIN-5454
@@ -259,12 +261,12 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
 
       let newStack = { id: response?.responseData?.drillDownChartId, name: value, filterKey, filterValue: currentValue, label };
       if (filters.length > 1) {
-        let newFilter = filters.filter((ele) => ele.key !== filterKey);
+        let newFilter = filters.filter((ele) => ele.key != filterKey);
         newStack["addlFilter"] = { [newFilter?.[0]?.key]: filterStack?.[filterStack?.length - 1]?.filterValue };
-        newFilter.forEach((fil) => {
+        newFilter.map((fil) => {
           newStack["addlFilter"][fil?.key] =
-            filterStack?.filter((e) => e.filterKey === fil?.key)?.[0]?.filterValue ||
-            filterStack?.filter((e) => e.filterKey === "tenantId")?.[0]?.filterValue;
+            filterStack?.filter((e) => e.filterKey == fil?.key)?.[0]?.filterValue ||
+            filterStack?.filter((e) => e.filterKey == "tenantId")?.[0]?.filterValue;
         });
       }
       setFilterStack([...filterStack, newStack]);
@@ -301,35 +303,35 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
       return originalRow[name];
     };
   };
-  // const isMobile = window.Digit.Utils.browser.isMobile();
+  const isMobile = window.Digit.Utils.browser.isMobile();
 
-  // const getTooltipStyles = (name) => {
-  //   if (isMobile)
-  //     return {
-  //       height: "fit-content",
-  //       background: "#555",
-  //       padding: "5px",
-  //       wordBreak: name?.length > 100 ? "break-all" : "break-word",
-  //       overflowWrap: "break-word",
-  //       borderRadius: "6px",
-  //       maxWidth: "205px",
-  //     };
-  //   else
-  //     return {
-  //       height: "fit-content",
-  //       background: "#555",
-  //       width: "fit-content",
-  //       padding: "5px",
-  //       wordBreak: name?.length > 100 ? "break-all" : "break-word",
-  //       overflowWrap: "break-word",
-  //       borderRadius: "6px",
-  //     };
-  // };
+  const getTooltipStyles = (name) => {
+    if (isMobile)
+      return {
+        height: "fit-content",
+        background: "#555",
+        padding: "5px",
+        wordBreak: name?.length > 100 ? "break-all" : "break-word",
+        overflowWrap: "break-word",
+        borderRadius: "6px",
+        maxWidth: "205px",
+      };
+    else
+      return {
+        height: "fit-content",
+        background: "#555",
+        width: "fit-content",
+        padding: "5px",
+        wordBreak: name?.length > 100 ? "break-all" : "break-word",
+        overflowWrap: "break-word",
+        borderRadius: "6px",
+      };
+  };
 
   const tableColumns = useMemo(() => {
     // const columns = response?.responseData?.data?.find((row) =>!!row);
     let columns = [];
-    if (chartKey === "xptFyByStatesv3") {
+    if (chartKey == "xptFyByStatesv3") {
       columns = {
         headerName: "",
         headerValue: 5,
@@ -374,7 +376,7 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
           },
         ],
       };
-    } else if (chartKey === "xptFyByUlbv3") {
+    } else if (chartKey == "xptFyByUlbv3") {
       columns = {
         headerName: "",
         headerValue: 5,
@@ -419,7 +421,7 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
           },
         ],
       };
-    } else if (chartKey === "xptFyByWardv3") {
+    } else if (chartKey == "xptFyByWardv3") {
       columns = {
         headerName: "",
         headerValue: 5,
@@ -465,7 +467,7 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
       };
     } else {
       columns = response?.responseData?.data?.find((row) => !!row);
-      if (columns?.plots?.length === 13) {
+      if (columns?.plots?.length == 13) {
         columns?.plots?.splice(3, 6);
       }
     }
@@ -473,30 +475,12 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
       ?.filter((plot) => plot?.name !== "TankCapacity")
       .map((plot, index) => ({
         Header: (
-          <span className="tooltip" data-tip="React-tooltip" data-for={`jk-table-${index}`}>
+          <span className="tooltip" data-tip data-for={`jk-table-${index}`}>
             {renderHeader(plot)}
 
-            <CustomTooltip textColor="#fff" backgroundColor="#555" place="bottom" type="info" effect="solid" id={`jk-table-${index}`}>
+            <ReactTooltip id={`jk-table-${index}`} place="bottom" effect="solid">
               {t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`)}
-            </CustomTooltip>
-            {/* <span
-              className="tooltiptext"
-              style={{
-                fontSize: "14px",
-                marginLeft:
-                  t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`).length < 10 ? -40 : tableData?.length > 2 ? -100 : -160,
-                height: "35px",
-                bottom: "0%",
-                top: "100%",
-                background: "none",
-                width:
-                  tableData?.length > 2 || t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`).length < 42 ? "150px" : "250px",
-              }}
-            >
-              <div style={getTooltipStyles(t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`))}>
-                {t(`TIP_DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`)}
-              </div>
-            </span> **/}
+            </ReactTooltip>
           </span>
         ),
         accessor: accessData(plot),
@@ -512,13 +496,13 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
           if (response?.responseData?.drillDownChartId !== "none" && filter !== undefined) {
             return (
               <span
-                style={{ color: "#a82227", cursor: "pointer" }}
+                className="dss-custom-table-clickable"
                 onClick={() =>
                   getDrilldownCharts(
                     cellValue?.includes("DSS_TB_") ? row?.original?.key : cellValue,
                     filter?.key,
                     t(`DSS_HEADER_${Digit.Utils.locale.getTransformedLocale(plot?.name)}`),
-                    response?.responseData?.filter
+                    response?.responseData?.filter,
                   )
                 }
               >
@@ -539,7 +523,6 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
           return String(t(cellValue));
         },
       }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [response, value?.denomination, value?.range]);
 
   const convertDenomination = (val) => {
@@ -566,15 +549,11 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
     return <Loader />;
   }
   return (
-    <div style={{ width: "100%" }}>
-      {!isFinance && (
-        <span className={"dss-table-subheader"} style={{ position: "sticky", left: 0 }}>
-          {t("DSS_CMN_TABLE_INFO")}
-        </span>
-      )}
+    <div className="dss-custom-table-fullwidth">
+      {!isFinance && <span className={`${"dss-table-subheader"} dss-custom-pie-chart-wrapper`}>{t("DSS_CMN_TABLE_INFO")}</span>}
       {filterStack?.length > 1 && (
         <div className="tag-container">
-          <span style={{ marginTop: "20px" }}>{t("DSS_FILTERS_APPLIED")}: </span>
+          <span className="dss-custom-pie-chart-top-spacing">{t("DSS_FILTERS_APPLIED")}: </span>
           {filterStack.map((filter, id) =>
             id > 0 ? (
               <RemoveableTag
@@ -582,14 +561,12 @@ const CustomTable = ({ data = {}, onSearch, setChartData, setChartDenomination, 
                 text={`${filter?.label}: ${t(`DSS_TB_${Digit.Utils.locale.getTransformedLocale(filter?.name)}`)}`}
                 onClick={() => removeULB(id)}
               />
-            ) : null
+            ) : null,
           )}
         </div>
       )}
       {filterStack?.length > 2 && data?.showOptionalInfo && (
-        <span className={"dss-table-subheader"} style={{ position: "sticky", left: 0, color: "red" }}>
-          {t(data?.optionalInfo)}
-        </span>
+        <span className={`${"dss-table-subheader"} dss-custom-table-required-asterisk`}>{t(data?.optionalInfo)}</span>
       )}
 
       {!tableColumns || !tableData ? (

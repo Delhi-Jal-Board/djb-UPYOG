@@ -1,10 +1,9 @@
-
-# Upyog-ui-module-chb
+# digit-ui-module-chb
 
 ## Install
 
 ```bash
-npm install --save @nudmcdgnpm/digit-ui-module-chb
+npm install --save @djb25/digit-ui-module-chb
 ```
 
 ## Limitation
@@ -22,7 +21,7 @@ frontend/micro-ui/web/package.json
 ```
 
 ```json
-"@nudmcdgnpm/digit-ui-module-chb":"^1.2.7",
+"@djb25/digit-ui-module-chb":"^1.2.7",
 ```
 
 then navigate to App.js
@@ -31,11 +30,10 @@ then navigate to App.js
  frontend/micro-ui/web/src/App.js
 ```
 
-
 ```jsx
 /** add this import **/
 
-import { initCHBComponents } from "@upyog/digit-ui-module-chb";
+import { initCHBComponents } from "@djb25/digit-ui-module-chb";
 
 /** inside enabledModules add this new module key **/
 

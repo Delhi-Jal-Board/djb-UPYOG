@@ -11,10 +11,10 @@ import {
   Toast,
   Table,
   MdClose,
-  Modal
+  Modal,
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 const checkForNA = (value) => (value !== null && value !== undefined && value !== "" ? value : "N/A");
 
@@ -70,7 +70,7 @@ const headerMapping = [
   { key: "parentSpouse", label: "PARENT_SPOUSE" },
   { key: "email", label: "EMAIL" },
   { key: "whatsappNo", label: "WHATSAPP_NO" },
-  { key: "informantIsConsumer", label: "INFORMANT_IS_CONSUMER", isBool:true },
+  { key: "informantIsConsumer", label: "INFORMANT_IS_CONSUMER", isBool: true },
   { key: "informantName", label: "INFORMANT_NAME" },
   { key: "informantRelation", label: "INFORMANT_RELATION" },
   // { key: "panFilestoreId", label: "PAN_FILE_STORE_ID" },
@@ -106,7 +106,7 @@ const headerMapping = [
 
 const Review = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   let { kno, applicationId } = useParams();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [agree, setAgree] = useState(false);
@@ -122,10 +122,10 @@ const Review = () => {
   const options = [{ action: t("APPROVE") }, { action: t("REJECT") }];
 
   const activeKno = kno || applicationId;
-  
+
   const { data: searchData } = Digit.Hooks.ekyc.useSearchConnection(
     { tenantId, details: { kno: activeKno, fetchType: "REVIEW" } },
-    { enabled: !!activeKno }
+    { enabled: !!activeKno },
   );
 
   const newData = searchData?.applicationReview?.newData;
@@ -180,7 +180,7 @@ const Review = () => {
 
   const userRoles = Digit.SessionStorage.get("User")?.info?.roles?.map((ele) => ele.code) || [];
 
-   const userInfo = Digit.UserService.getUser()?.info;
+  const userInfo = Digit.UserService.getUser()?.info;
   const userType = userInfo?.type;
 
   const isZRO = userRoles.includes("EKYC_ZRO") || userRoles.includes("ZRO");
@@ -229,7 +229,7 @@ const Review = () => {
       setShowToast(true);
 
       setTimeout(() => {
-        history.push(`/digit-ui/${userType.toLowerCase()}/ekyc/inbox`);
+        navigate(`/digit-ui/${userType.toLowerCase()}/ekyc/inbox`);
       }, 2000);
     } catch (err) {
       console.error("Reject Error:", err);
@@ -277,7 +277,7 @@ const Review = () => {
       setShowToast(true);
 
       setTimeout(() => {
-        history.push(`/digit-ui/${userType.toLowerCase()}/ekyc/inbox`);
+        navigate(`/digit-ui/${userType.toLowerCase()}/ekyc/inbox`);
       }, 2000);
     } catch (err) {
       console.error("Approve Error:", err);
@@ -321,7 +321,7 @@ const Review = () => {
       });
 
       setPreviewError(false);
-      setDocumentName({name:selectedDoc, documentType:type});
+      setDocumentName({ name: selectedDoc, documentType: type });
       setShowPreview(true);
     } catch (error) {
       console.error("Error fetching document:", error);
@@ -371,13 +371,7 @@ const Review = () => {
       accessor: "fileStoreId",
       disableSortBy: true,
       Cell: ({ value }) => (
-        <span
-          className={`review-document-status ${
-            value
-              ? "review-document-status--available"
-              : "review-document-status--missing"
-          }`}
-        >
+        <span className={`review-document-status ${value ? "review-document-status--available" : "review-document-status--missing"}`}>
           <span className="review-document-status__dot" />
           {value ? t("EKYC_PHOTO_AVAILABLE") : t("CS_NA")}
         </span>
@@ -394,13 +388,7 @@ const Review = () => {
           <button
             type="button"
             className="review-document-button"
-            onClick={() =>
-              handleViewDocument(
-                document.fileStoreId,
-                document.label,
-                document.type
-              )
-            }
+            onClick={() => handleViewDocument(document.fileStoreId, document.label, document.type)}
             aria-label={`${t("EKYC_OPEN_DOCUMENT")} ${document.label}`}
           >
             <GenericFileIcon />

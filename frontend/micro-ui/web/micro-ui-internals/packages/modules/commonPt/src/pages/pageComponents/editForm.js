@@ -1,7 +1,7 @@
 import { FormComposer, Loader, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { newConfig } from "../../config/Create/config";
 import _ from "lodash";
 
@@ -26,21 +26,13 @@ const mapPropertyToFormData = (property = {}) => {
   // ---- water-connection / proposed-usage section ----
   // PropertyWaterConnection initializes useForm with formData[config.key] = formData.waterConnection
   const useDetails = {
-    categoryType: categoryType
-      ? { code: categoryType, i18nKey: `WS_CATEGORY_${categoryType}` }
-      : null,
-    propertyCategory: usageCategory
-      ? { code: usageCategory, i18nKey: `PROPERTYTAX_BILLING_SLAB_${usageCategory?.split(".")?.pop()}` }
-      : null,
-    propertyType: propertyType
-      ? { code: propertyType, i18nKey: `PROPERTYTAX_BILLING_SLAB_${propertyType?.split(".")?.pop()}` }
-      : null,
+    categoryType: categoryType ? { code: categoryType, i18nKey: `WS_CATEGORY_${categoryType}` } : null,
+    propertyCategory: usageCategory ? { code: usageCategory, i18nKey: `PROPERTYTAX_BILLING_SLAB_${usageCategory?.split(".")?.pop()}` } : null,
+    propertyType: propertyType ? { code: propertyType, i18nKey: `PROPERTYTAX_BILLING_SLAB_${propertyType?.split(".")?.pop()}` } : null,
     WaterConnectionUsageType: waterConnectionUsageType
       ? { code: waterConnectionUsageType, i18nKey: `WS_SERVICES_MASTERS_WSCAT_${waterConnectionUsageType}` }
       : null,
-    noOfFloors: numberOfFloors
-      ? { code: String(numberOfFloors), i18nKey: `PT_NO_OF_FLOORS_${numberOfFloors}` }
-      : null,
+    noOfFloors: numberOfFloors ? { code: String(numberOfFloors), i18nKey: `PT_NO_OF_FLOORS_${numberOfFloors}` } : null,
     plotArea: String(addDet.plotArea || property.landArea || ""),
     builtUpArea: String(addDet.builtUpArea || property.superBuiltUpArea || ""),
     heightOfTheBuilding: String(addDet.heightOfTheBuilding || property.heightOfTheBuilding || ""),
@@ -77,9 +69,7 @@ const mapPropertyToFormData = (property = {}) => {
     cpt: { details: property },
     locationDet: {
       ...property.address,
-      noOfFloors: numberOfFloors
-        ? { code: String(numberOfFloors), i18nKey: `PT_NO_OF_FLOORS_${numberOfFloors}` }
-        : null,
+      noOfFloors: numberOfFloors ? { code: String(numberOfFloors), i18nKey: `PT_NO_OF_FLOORS_${numberOfFloors}` } : null,
       totalNoOfFloors: addDet.totalNoOfFloors || addDet.totalFloors || property.address?.totalNoOfFloors || property.address?.totalFloors || "",
       totalFloors: addDet.totalNoOfFloors || addDet.totalFloors || property.address?.totalNoOfFloors || property.address?.totalFloors || "",
     },
@@ -96,19 +86,21 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
   const [showToast, setShowToast] = useState(null);
   const { t } = useTranslation();
   const location = useLocation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
+  const { propertyId: routePropertyId } = useParams();
+
+  const basePath = location.pathname.replace(/\/$/, "");
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const isMobile = window.Digit.Utils.browser.isMobile();
 
   // Extract propertyId from URL: /edit-property/:propertyId
-  const propertyId = match.params.propertyId || window.location.href.split("?")[0].split("/").pop();
+  const propertyId = routePropertyId || window.location.href.split("?")[0].split("/").pop();
 
   // Fetch existing property using citizen-level search (no isSearchInternal)
   const { isLoading: isPTLoading, data: propertyData } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId, tenantId } },
-    { filters: { propertyIds: propertyId, tenantId } }
+    { filters: { propertyIds: propertyId, tenantId } },
   );
 
   const [initialFormValue, setInitialFormValue] = useState(null);
@@ -120,17 +112,13 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
   useEffect(() => {
     if (propertyData?.Properties?.length > 0 && !initialized) {
       const mapped = mapPropertyToFormData(propertyData.Properties[0]);
-      setInitialFormValue(mapped);    // used as defaultValues — set ONCE, never changes
-      setCurrentFormValue(mapped);    // tracks changes for submit
+      setInitialFormValue(mapped); // used as defaultValues — set ONCE, never changes
+      setCurrentFormValue(mapped); // tracks changes for submit
       setInitialized(true);
     }
   }, [propertyData, initialized]);
 
-  const { data: mdmsData, isLoading: isMdmsLoading } = Digit.Hooks.pt.useMDMS(
-    Digit.ULBService.getStateId(),
-    "PropertyTax",
-    "CommonFieldsConfig"
-  );
+  const { data: mdmsData, isLoading: isMdmsLoading } = Digit.Hooks.pt.useMDMS(Digit.ULBService.getStateId(), "PropertyTax", "CommonFieldsConfig");
 
   const updateMutation = Digit.Hooks.pt.usePropertyAPI(tenantId, false /* update */);
 
@@ -165,9 +153,10 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
       const plotTrans = t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") || t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA");
       setShowToast({
         key: true,
-        label: plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
-          ? plotTrans
-          : "Plot area should always be more than or equal to built up area.",
+        label:
+          plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
+            ? plotTrans
+            : "Plot area should always be more than or equal to built up area.",
       });
       return;
     }
@@ -181,9 +170,10 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
       if (!/^\d+(\.\d{1,2})?$/.test(heightStr)) {
         setShowToast({
           key: true,
-          label: t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") && t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") !== "WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR"
-            ? t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR")
-            : "Height of the building can have up to two decimal places only.",
+          label:
+            t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") && t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") !== "WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR"
+              ? t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR")
+              : "Height of the building can have up to two decimal places only.",
         });
         return;
       }
@@ -191,9 +181,10 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
         const heightTrans = t("WS_HEIGHT_OF_BUILDING_NORMAL_ERROR");
         setShowToast({
           key: true,
-          label: heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
-            ? heightTrans
-            : "Height of the building must be 17.5 meters or less for Normal connection.",
+          label:
+            heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
+              ? heightTrans
+              : "Height of the building must be 17.5 meters or less for Normal connection.",
         });
         return;
       }
@@ -201,18 +192,17 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
       if (!/^\d+$/.test(heightStr)) {
         setShowToast({
           key: true,
-          label: t("WS_HEIGHT_INTEGER_ONLY_ERROR") && t("WS_HEIGHT_INTEGER_ONLY_ERROR") !== "WS_HEIGHT_INTEGER_ONLY_ERROR"
-            ? t("WS_HEIGHT_INTEGER_ONLY_ERROR")
-            : "Decimal values are not allowed. Please enter a whole number.",
+          label:
+            t("WS_HEIGHT_INTEGER_ONLY_ERROR") && t("WS_HEIGHT_INTEGER_ONLY_ERROR") !== "WS_HEIGHT_INTEGER_ONLY_ERROR"
+              ? t("WS_HEIGHT_INTEGER_ONLY_ERROR")
+              : "Decimal values are not allowed. Please enter a whole number.",
         });
         return;
       }
     }
 
     if (Array.isArray(useDetails?.questions) && useDetails.questions.length > 0) {
-      const hasUnansweredQuestion = useDetails.questions.some(
-        (q) => !q?.answer || String(q?.answer).trim() === ""
-      );
+      const hasUnansweredQuestion = useDetails.questions.some((q) => !q?.answer || String(q?.answer).trim() === "");
       if (hasUnansweredQuestion) {
         setShowToast({ key: true, label: t("Please fill all the mandatory fields") });
         return;
@@ -220,21 +210,19 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
     }
 
     // Validation for Mixed Occupancy - only applicable for Institutional property category
-    const catCode = typeof useDetails?.propertyCategory === "object"
-      ? useDetails?.propertyCategory?.code || useDetails?.propertyCategory?.name
-      : useDetails?.propertyCategory;
-    const isInstitutional = String(catCode || "").toUpperCase().includes("INSTITUTIONAL");
+    const catCode =
+      typeof useDetails?.propertyCategory === "object"
+        ? useDetails?.propertyCategory?.code || useDetails?.propertyCategory?.name
+        : useDetails?.propertyCategory;
+    const isInstitutional = String(catCode || "")
+      .toUpperCase()
+      .includes("INSTITUTIONAL");
 
     const isMixedOcc = isInstitutional
-      ? (useDetails?.isMixedOccupancy ||
-          latestFormValue?.waterConnection?.isMixedOccupancy ||
-          latestFormValue?.isMixedOccupancy)
+      ? useDetails?.isMixedOccupancy || latestFormValue?.waterConnection?.isMixedOccupancy || latestFormValue?.isMixedOccupancy
       : null;
     const mixedRows = isInstitutional
-      ? (useDetails?.mixedOccupancyDetails ||
-          latestFormValue?.waterConnection?.mixedOccupancyDetails ||
-          latestFormValue?.mixedOccupancyDetails ||
-          [])
+      ? useDetails?.mixedOccupancyDetails || latestFormValue?.waterConnection?.mixedOccupancyDetails || latestFormValue?.mixedOccupancyDetails || []
       : [];
     if (isMixedOcc === "YES") {
       if (!Array.isArray(mixedRows) || mixedRows.length === 0) {
@@ -306,16 +294,11 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
 
     // Build the owners array — use updated form owners if edited, preserving raw IDs
     const formOwners =
-      Array.isArray(latestFormValue?.owners) && latestFormValue.owners.length > 0
-        ? latestFormValue.owners
-        : rawProperty.owners || [];
+      Array.isArray(latestFormValue?.owners) && latestFormValue.owners.length > 0 ? latestFormValue.owners : rawProperty.owners || [];
 
     const ownersPayload = formOwners.map((owner, index) => {
       const rawOwner = rawProperty.owners?.[index] || {};
-      const fullName =
-        owner.name ||
-        [owner.firstName, owner.middleName, owner.lastName].filter(Boolean).join(" ").trim() ||
-        rawOwner.name;
+      const fullName = owner.name || [owner.firstName, owner.middleName, owner.lastName].filter(Boolean).join(" ").trim() || rawOwner.name;
       const genderVal = typeof owner.gender === "object" ? owner.gender?.code || owner.gender?.value : owner.gender;
       const relVal = typeof owner.relationship === "object" ? owner.relationship?.code : owner.relationship;
       const ownerTypeVal = typeof owner.ownerType === "object" ? owner.ownerType?.code : owner.ownerType;
@@ -403,8 +386,18 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
           yearOfConstruction: useDetails?.SelectYearofConstruction?.value || rawProperty.additionalDetails?.yearOfConstruction || "",
           numberOfDwellingUnits: useDetails?.NumberofDwellingUnits || rawProperty.additionalDetails?.numberOfDwellingUnits || "",
           numberOfFloors: floorsCode || rawProperty.additionalDetails?.numberOfFloors || "",
-          totalNoOfFloors: loc?.totalNoOfFloors || loc?.totalFloors || rawProperty.additionalDetails?.totalNoOfFloors || rawProperty.additionalDetails?.totalFloors || "",
-          totalFloors: loc?.totalNoOfFloors || loc?.totalFloors || rawProperty.additionalDetails?.totalNoOfFloors || rawProperty.additionalDetails?.totalFloors || "",
+          totalNoOfFloors:
+            loc?.totalNoOfFloors ||
+            loc?.totalFloors ||
+            rawProperty.additionalDetails?.totalNoOfFloors ||
+            rawProperty.additionalDetails?.totalFloors ||
+            "",
+          totalFloors:
+            loc?.totalNoOfFloors ||
+            loc?.totalFloors ||
+            rawProperty.additionalDetails?.totalNoOfFloors ||
+            rawProperty.additionalDetails?.totalFloors ||
+            "",
           plotArea: useDetails?.plotArea || rawProperty.additionalDetails?.plotArea || "",
           builtUpArea: useDetails?.builtUpArea || rawProperty.additionalDetails?.builtUpArea || "",
           farArea: useDetails?.farArea || rawProperty.additionalDetails?.farArea || "",
@@ -413,7 +406,12 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
           numberOfStudents: useDetails?.numberOfStudents || rawProperty.additionalDetails?.numberOfStudents || "",
           numberOfRooms: useDetails?.NumberofRooms || rawProperty.additionalDetails?.numberOfRooms || "",
           heightOfTheBuilding: useDetails?.heightOfTheBuilding || rawProperty.additionalDetails?.heightOfTheBuilding || "",
-          questions: useDetails?.questions || useDetails?.questionAnswers || rawProperty.additionalDetails?.questions || rawProperty.additionalDetails?.questionAnswers || [],
+          questions:
+            useDetails?.questions ||
+            useDetails?.questionAnswers ||
+            rawProperty.additionalDetails?.questions ||
+            rawProperty.additionalDetails?.questionAnswers ||
+            [],
           isMixedOccupancy: isMixedOcc,
           mixedOccupancyDetails: isMixedOcc === "YES" ? mixedRows : [],
           isInfraChargesPaid:
@@ -444,11 +442,11 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
       onSuccess: (data) => {
         const errors = data?.response?.data?.Errors || data?.Errors;
         const isError = errors?.length > 0 || data instanceof Error || data?.isAxiosError || data?.response?.status >= 400;
-        
+
         if (isError) {
           const errorMsg = errors?.[0]?.message || data?.response?.data?.message || data?.message || t("PT_COMMON_FAILED_TO_UPDATE_PROPERTY");
           sessionStorage.setItem("PT_ERROR_MSG", errorMsg);
-          history.push(`${match.url}/save-property`, { isError: true, errorMsg: errorMsg });
+          navigate(`${match.url}/save-property`, { isError: true, errorMsg: errorMsg });
           return;
         }
         setShowToast({ key: false, label: t("CS_PROPERTY_UPDATE_APPLICATION_SUCCESS") });
@@ -464,17 +462,21 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
           if (onSelect) {
             onSelect("editProperty", { property: data?.Properties?.[0] });
           } else {
-            history.push(`${match.url}/save-property`, { property: data?.Properties?.[0], isEdit: true, isUpdate: true });
+            navigate(`${match.url}/save-property`, { property: data?.Properties?.[0], isEdit: true, isUpdate: true });
           }
         }, 2000);
       },
       onError: (error) => {
         sessionStorage.setItem("PT_ERROR_MSG", error?.response?.data?.Errors?.[0]?.message || t("PT_COMMON_FAILED_TO_UPDATE_PROPERTY"));
-        history.push(`${match.url}/save-property`, { isError: true, isEdit: true, isUpdate: true, errorMsg: error?.response?.data?.Errors?.[0]?.message || t("PT_COMMON_FAILED_TO_UPDATE_PROPERTY") });
+        navigate(`${match.url}/save-property`, {
+          isError: true,
+          isEdit: true,
+          isUpdate: true,
+          errorMsg: error?.response?.data?.Errors?.[0]?.message || t("PT_COMMON_FAILED_TO_UPDATE_PROPERTY"),
+        });
       },
     });
   };
-
 
   // Use ref to avoid infinite loop:
   // FormComposer calls onFormValueChange on every render; if we call setState here without
@@ -489,10 +491,7 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
   return (
     <React.Fragment>
       <div className="employee-form-section-wrapper">
-        <VerticalTimeline
-          config={[{ timeLine: [{ actions: t("PT_UPDATE_PROPERTY_BUTTON"), currentStep: 1 }] }]}
-          showFinalStep={false}
-        />
+        <VerticalTimeline config={[{ timeLine: [{ actions: t("PT_UPDATE_PROPERTY_BUTTON"), currentStep: 1 }] }]} showFinalStep={false} />
         <FormComposer
           onSubmit={onSubmit}
           noBoxShadow
@@ -505,14 +504,7 @@ const EditPropertyForm = ({ config, onSelect, userType }) => {
           noCard={true}
         />
       </div>
-      {showToast && (
-        <Toast
-          error={showToast.key}
-          label={showToast.label}
-          isDleteBtn={true}
-          onClose={() => setShowToast(null)}
-        />
-      )}
+      {showToast && <Toast error={showToast.key} label={showToast.label} isDleteBtn={true} onClose={() => setShowToast(null)} />}
     </React.Fragment>
   );
 };

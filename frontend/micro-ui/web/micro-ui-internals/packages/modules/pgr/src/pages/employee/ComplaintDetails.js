@@ -33,9 +33,8 @@ import {
 
 import { Close } from "../../Icons";
 import { useTranslation } from "react-i18next";
-import { isError, useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import StarRated from "../../components/timelineInstances/StarRated";
-import TimeLine from "../../components/TimeLine";
 
 const MapView = (props) => {
   return (
@@ -58,38 +57,37 @@ const CloseBtn = (props) => {
 };
 
 const TLCaption = ({ data, comments }) => {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
   return (
     <div>
       {data?.date && <p>{data?.date}</p>}
       <p>{data?.name}</p>
       <p>{data?.mobileNumber}</p>
       {data?.source && <p>{t("ES_COMMON_FILED_VIA_" + data?.source.toUpperCase())}</p>}
-      {comments?.map( e => 
+      {comments?.map((e) => (
         <div className="TLComments">
           <h3>{t("WF_COMMON_COMMENTS")}</h3>
-          <p style={{overflowX:"scroll"}}>{e}</p>
+          <p className="pgr-complaint-details-wrapper-2">{e}</p>
         </div>
-      )}
+      ))}
     </div>
   );
 };
 
 const ComplaintDetailsModal = ({ workflowDetails, complaintDetails, close, popup, selectedAction, onAssign, tenantId, t }) => {
-  
   // RAIN-5692 PGR : GRO is assigning complaint, Selecting employee and assign. Its not getting assigned.
   // Fix for next action  assignee dropdown issue
-  const stateArray = workflowDetails?.data?.initialActionState?.nextActions?.filter( ele => ele?.action == selectedAction );  
+  const stateArray = workflowDetails?.data?.initialActionState?.nextActions?.filter((ele) => ele?.action == selectedAction);
   const useEmployeeData = Digit.Hooks.pgr.useEmployeeFilter(
-    tenantId, 
+    tenantId,
     stateArray?.[0]?.assigneeRoles?.length > 0 ? stateArray?.[0]?.assigneeRoles?.join(",") : "",
     complaintDetails,
-    true
-    );
+    true,
+  );
   const employeeData = useEmployeeData
     ? useEmployeeData.map((departmentData) => {
-      return { heading: departmentData.department, options: departmentData.employees };
-    })
+        return { heading: departmentData.department, options: departmentData.employees };
+      })
     : null;
 
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -173,12 +171,10 @@ const ComplaintDetailsModal = ({ workflowDetails, complaintDetails, close, popup
               : t("CS_COMMON_RESOLVE")
       }
       actionSaveOnSubmit={() => {
-        if(!comments)
-        setError(t("CS_MANDATORY_COMMENTS"));
+        if (!comments) setError(t("CS_MANDATORY_COMMENTS"));
         // if(selectedAction === "REJECT" && !comments)
         // setError(t("CS_MANDATORY_COMMENTS"));
-        else
-        onAssign(selectedEmployee, comments, uploadedFile);
+        else onAssign(selectedEmployee, comments, uploadedFile);
       }}
       error={error}
       setError={setError}
@@ -222,29 +218,28 @@ export const ComplaintDetails = (props) => {
   // const [actionCalled, setActionCalled] = useState(false);
   const [toast, setToast] = useState(false);
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const { isLoading, complaintDetails, revalidate: revalidateComplaintDetails } = Digit.Hooks.pgr.useComplaintDetails({ tenantId, id });
+  const { isLoading, data: complaintDetails, refetch: revalidateComplaintDetails } = Digit.Hooks.pgr.useComplaintDetails({ tenantId, id });
   const workflowDetails = Digit.Hooks.useWorkflowDetails({ tenantId, id, moduleCode: "PGR", role: "EMPLOYEE" });
-  const { data: ComplainMaxIdleTime } = Digit.Hooks.pgr.useMDMS.ComplainClosingTime(tenantId?.split(".")[0]);
-  const [imagesToShowBelowComplaintDetails, setImagesToShowBelowComplaintDetails] = useState([])
-  
+  const [imagesToShowBelowComplaintDetails, setImagesToShowBelowComplaintDetails] = useState([]);
+
   // RAIN-5692 PGR : GRO is assigning complaint, Selecting employee and assign. Its not getting assigned.
   // Fix for next action  assignee dropdown issue
-  if (workflowDetails && workflowDetails?.data){
-    workflowDetails.data.initialActionState=workflowDetails?.data?.initialActionState || {...workflowDetails?.data?.actionState } || {} ;
-      workflowDetails.data.actionState = { ...workflowDetails.data };
-    }
+  if (workflowDetails && workflowDetails?.data) {
+    workflowDetails.data.initialActionState = workflowDetails?.data?.initialActionState || { ...workflowDetails?.data?.actionState } || {};
+    workflowDetails.data.actionState = { ...workflowDetails.data };
+  }
 
-  useEffect(()=>{
-    if(workflowDetails){
-      const {data:{timeline: complaintTimelineData}={}} = workflowDetails
-      if(complaintTimelineData){
-        const actionByCitizenOnComplaintCreation = complaintTimelineData?.find( e => e?.performedAction === "APPLY")
-        const { thumbnailsToShow } = actionByCitizenOnComplaintCreation
-        thumbnailsToShow ? setImagesToShowBelowComplaintDetails(thumbnailsToShow) : null
+  useEffect(() => {
+    if (workflowDetails) {
+      const { data: { timeline: complaintTimelineData } = {} } = workflowDetails;
+      if (complaintTimelineData) {
+        const actionByCitizenOnComplaintCreation = complaintTimelineData?.find((e) => e?.performedAction === "APPLY");
+        const { thumbnailsToShow } = actionByCitizenOnComplaintCreation;
+        thumbnailsToShow ? setImagesToShowBelowComplaintDetails(thumbnailsToShow) : null;
       }
     }
-  },[workflowDetails])
-  const [showAllTimeline, setShowAllTimeline]=useState(false);
+  }, [workflowDetails]);
+  const [showAllTimeline, setShowAllTimeline] = useState(false);
   const [displayMenu, setDisplayMenu] = useState(false);
   const [popup, setPopup] = useState(false);
   const [selectedAction, setSelectedAction] = useState(null);
@@ -252,7 +247,6 @@ export const ComplaintDetails = (props) => {
   const [loader, setLoader] = useState(false);
   const [rerender, setRerender] = useState(1);
   const [viewTimeline, setViewTimeline] = useState(false);
-  const [hideTimeline, setHideTimeline] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
   const client = useQueryClient();
   function popupCall(option) {
     setDisplayMenu(false);
@@ -301,16 +295,16 @@ export const ComplaintDetails = (props) => {
   function zoomImage(imageSource, index) {
     setImageZoom(imageSource);
   }
-  function zoomImageWrapper(imageSource, index){
+  function zoomImageWrapper(imageSource, index) {
     zoomImage(imagesToShowBelowComplaintDetails?.fullImage[index]);
   }
   function onCloseImageZoom() {
     setImageZoom(null);
   }
 
-  function redirectToPage(redirectingUrl){
-      window.location.href=redirectingUrl;
-    }
+  function redirectToPage(redirectingUrl) {
+    window.location.href = redirectingUrl;
+  }
   function onActionSelect(action) {
     setSelectedAction(action);
     switch (action) {
@@ -335,10 +329,10 @@ export const ComplaintDetails = (props) => {
         setDisplayMenu(false);
         break;
       case "EDIT":
-        let url=window.location.href;
-        let redirectingUrl=url.split("complaint")[0]+"modify-application/"+url.split("details/")[1];
-        redirectToPage(redirectingUrl);    
-        break;   
+        let url = window.location.href;
+        let redirectingUrl = url.split("complaint")[0] + "modify-application/" + url.split("details/")[1];
+        redirectToPage(redirectingUrl);
+        break;
       default:
         setDisplayMenu(false);
     }
@@ -363,179 +357,167 @@ export const ComplaintDetails = (props) => {
   if (isLoading || workflowDetails.isLoading || loader) {
     return <Loader />;
   }
-  const toggleTimeline=()=>{
-    setShowAllTimeline((prev)=>!prev);
-  }
+  const toggleTimeline = () => {
+    setShowAllTimeline((prev) => !prev);
+  };
 
   if (workflowDetails.isError) return <React.Fragment>{workflowDetails.error}</React.Fragment>;
-    const handleViewTimeline=()=>{
-      setViewTimeline(true);
-     
-        const timelineSection=document.getElementById('timeline');
-        if(timelineSection){
-          timelineSection.scrollIntoView({behavior: 'smooth'});
-        } 
-    };
+  const handleViewTimeline = () => {
+    setViewTimeline(true);
+
+    const timelineSection = document.getElementById("timeline");
+    if (timelineSection) {
+      timelineSection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
   const getTimelineCaptions = (checkpoint, index, arr) => {
-    const {wfComment: comment, thumbnailsToShow} = checkpoint;
-    function zoomImageTimeLineWrapper(imageSource, index,thumbnailsToShow){
-      let newIndex=thumbnailsToShow.thumbs?.findIndex(link=>link===imageSource);
-      zoomImage((newIndex>-1&&thumbnailsToShow?.fullImage?.[newIndex])||imageSource);
+    const { wfComment: comment, thumbnailsToShow } = checkpoint;
+    function zoomImageTimeLineWrapper(imageSource, index, thumbnailsToShow) {
+      let newIndex = thumbnailsToShow.thumbs?.findIndex((link) => link === imageSource);
+      zoomImage((newIndex > -1 && thumbnailsToShow?.fullImage?.[newIndex]) || imageSource);
     }
     const captionForOtherCheckpointsInTL = {
       date: checkpoint?.auditDetails?.lastModified,
       name: checkpoint?.assigner?.name,
       mobileNumber: checkpoint?.assigner?.mobileNumber,
-      ...checkpoint.status === "COMPLAINT_FILED" && complaintDetails?.audit ? {
-        source: complaintDetails.audit.source,
-      } : {}
-    }
-    const isFirstPendingForAssignment = arr.length - (index + 1) === 1 ? true : false
+      ...(checkpoint.status === "COMPLAINT_FILED" && complaintDetails?.audit
+        ? {
+            source: complaintDetails.audit.source,
+          }
+        : {}),
+    };
+    const isFirstPendingForAssignment = arr.length - (index + 1) === 1 ? true : false;
     if (checkpoint.status === "PENDINGFORASSIGNMENT" && complaintDetails?.audit) {
-      if(isFirstPendingForAssignment){
+      if (isFirstPendingForAssignment) {
         const caption = {
           date: Digit.DateUtils.ConvertTimestampToDate(complaintDetails.audit.details.createdTime),
         };
-        return <TLCaption data={caption} comments={checkpoint?.wfComment}/>;
+        return <TLCaption data={caption} comments={checkpoint?.wfComment} />;
       } else {
         const caption = {
           date: Digit.DateUtils.ConvertTimestampToDate(complaintDetails.audit.details.createdTime),
         };
-        return <>
-          {checkpoint?.wfComment ? <div>{checkpoint?.wfComment?.map( e => 
-            <div className="TLComments">
-              <h3>{t("WF_COMMON_COMMENTS")}</h3>
-              <p>{e}</p>
-            </div>
-          )}</div> : null}
-          {checkpoint.status !== "COMPLAINT_FILED" && thumbnailsToShow?.thumbs?.length > 0 ? <div className="TLComments">
-            <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
-            <DisplayPhotos srcs={thumbnailsToShow.thumbs} onClick={(src, index) => zoomImageTimeLineWrapper(src, index,thumbnailsToShow)} />
-          </div> : null}
-          {caption?.date ? <TLCaption data={caption}/> : null}
-        </>
+        return (
+          <>
+            {checkpoint?.wfComment ? (
+              <div>
+                {checkpoint?.wfComment?.map((e) => (
+                  <div className="TLComments">
+                    <h3>{t("WF_COMMON_COMMENTS")}</h3>
+                    <p>{e}</p>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {checkpoint.status !== "COMPLAINT_FILED" && thumbnailsToShow?.thumbs?.length > 0 ? (
+              <div className="TLComments">
+                <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
+                <DisplayPhotos srcs={thumbnailsToShow.thumbs} onClick={(src, index) => zoomImageTimeLineWrapper(src, index, thumbnailsToShow)} />
+              </div>
+            ) : null}
+            {caption?.date ? <TLCaption data={caption} /> : null}
+          </>
+        );
       }
-    }   
+    }
     // return (checkpoint.caption && checkpoint.caption.length !== 0) || checkpoint?.wfComment?.length > 0 ? <TLCaption data={checkpoint?.caption?.[0]} comments={checkpoint?.wfComment} /> : null;
-    return <>
-      {comment ? <div>{comment?.map( e => 
-        <div className="TLComments">
-          <h3>{t("WF_COMMON_COMMENTS")}</h3>
-          <p style={{overflowX:"scroll"}}>{e}</p>
-        </div>
-      )}</div> : null}
-      {checkpoint.status !== "COMPLAINT_FILED" && thumbnailsToShow?.thumbs?.length > 0 ? <div className="TLComments">
-        <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
-        <DisplayPhotos srcs={thumbnailsToShow.thumbs} onClick={(src, index) => zoomImageTimeLineWrapper(src, index,thumbnailsToShow)} />
-      </div> : null}
-      {captionForOtherCheckpointsInTL?.date ? <TLCaption data={captionForOtherCheckpointsInTL}/> : null}
-      {(checkpoint.status == "CLOSEDAFTERRESOLUTION" && complaintDetails.workflow.action == "RATE" && index <= 1) && complaintDetails.audit.rating ? <StarRated text={t("CS_ADDCOMPLAINT_YOU_RATED")} rating={complaintDetails.audit.rating} />: null}
-    </>
-  }
-
-  const getRowLabel = (key) => {
-    if (key === "CS_ADDCOMPLAINT_PRIORITY_LEVEL") return t("CS_PRIORITY_LEVEL") !== "CS_PRIORITY_LEVEL" ? t("CS_PRIORITY_LEVEL") : "Priority Level";
-    const translated = t(key);
-    if (translated === key) {
-      return key
-        .replace(/^(CS_ADDCOMPLAINT_|CS_COMPLAINT_|CS_|ES_)/, "")
-        .replace(/_/g, " ")
-        .toLowerCase()
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-    return translated;
-  };
-
-  const getRowValue = (val) => {
-    if (val === undefined || val === null || val === "") return "N/A";
-    if (Array.isArray(val)) {
-      const items = val
-        .map((v) => {
-          if (typeof v === "object") return t(v?.code) || v?.code || "";
-          const translated = t(v);
-          if (translated === v && typeof v === "string" && v.startsWith("SERVICEDEFS.")) {
-            return v
-              .replace(/^SERVICEDEFS\./, "")
-              .replace(/_/g, " ")
-              .toLowerCase()
-              .replace(/\b\w/g, (c) => c.toUpperCase());
-          }
-          return translated || v;
-        })
-        .filter(Boolean);
-      return items.length > 0 ? items.join(", ") : "N/A";
-    }
-    const translatedVal = t(val);
-    if (translatedVal === val && typeof val === "string" && val.startsWith("SERVICEDEFS.")) {
-      return val
-        .replace(/^SERVICEDEFS\./, "")
-        .replace(/_/g, " ")
-        .toLowerCase()
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-    if (translatedVal === val && typeof val === "string" && val.startsWith("CS_COMMON_")) {
-      return val
-        .replace(/^CS_COMMON_/, "")
-        .replace(/_/g, " ")
-        .toLowerCase()
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-    return translatedVal || val;
+    return (
+      <>
+        {comment ? (
+          <div>
+            {comment?.map((e) => (
+              <div className="TLComments">
+                <h3>{t("WF_COMMON_COMMENTS")}</h3>
+                <p className="pgr-complaint-details-wrapper-2">{e}</p>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {checkpoint.status !== "COMPLAINT_FILED" && thumbnailsToShow?.thumbs?.length > 0 ? (
+          <div className="TLComments">
+            <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
+            <DisplayPhotos srcs={thumbnailsToShow.thumbs} onClick={(src, index) => zoomImageTimeLineWrapper(src, index, thumbnailsToShow)} />
+          </div>
+        ) : null}
+        {captionForOtherCheckpointsInTL?.date ? <TLCaption data={captionForOtherCheckpointsInTL} /> : null}
+        {checkpoint.status == "CLOSEDAFTERRESOLUTION" && complaintDetails.workflow.action == "RATE" && index <= 1 && complaintDetails.audit.rating ? (
+          <StarRated text={t("CS_ADDCOMPLAINT_YOU_RATED")} rating={complaintDetails.audit.rating} />
+        ) : null}
+      </>
+    );
   };
 
   return (
     <React.Fragment>
-      <div className="employee-main-application-details" style={{ display: "flex", gap: "20px" }}>
-
-
-        {/* Right Column: Complaint Summary & Details */}
-        <div style={{ flex: "2 1 500px", minWidth: "300px" }}>
-          <Card>
-            <CardSubHeader style={{ marginBottom: "16px", fontSize: "20px", fontWeight: "700", color: "#0b2e5b" }}>
-              {t(`CS_HEADER_COMPLAINT_SUMMARY`) !== `CS_HEADER_COMPLAINT_SUMMARY` ? t(`CS_HEADER_COMPLAINT_SUMMARY`) : "Complaint Summary"}
-            </CardSubHeader>
-            <CardLabel style={{ fontWeight: "700", marginBottom: "12px", fontSize: "16px", color: "#0b2e5b" }}>
-              {t(`CS_COMPLAINT_DETAILS_COMPLAINT_DETAILS`) !== `CS_COMPLAINT_DETAILS_COMPLAINT_DETAILS`
-                ? t(`CS_COMPLAINT_DETAILS_COMPLAINT_DETAILS`)
-                : "Complaint Details"}
-            </CardLabel>
-            {isLoading ? (
-              <Loader />
-            ) : (
-              <StatusTable>
-                {complaintDetails &&
-                  Object.keys(complaintDetails?.details).map((k, i, arr) => (
-                    <Row
-                      key={k}
-                      label={getRowLabel(k)}
-                      text={getRowValue(complaintDetails?.details[k])}
-                      last={arr.length - 1 === i}
-                    />
-                  ))}
-              </StatusTable>
-            )}
-            {imagesToShowBelowComplaintDetails?.thumbs ? (
-              <DisplayPhotos srcs={imagesToShowBelowComplaintDetails?.thumbs} onClick={(source, index) => zoomImageWrapper(source, index)} />
-            ) : null}
-          </Card>
+      <Card>
+        <div className="pgr-complaint-details-flex-row-2">
+          <CardSubHeader>{t(`CS_HEADER_COMPLAINT_SUMMARY`)}</CardSubHeader>
+          <LinkButton label={t("VIEW_TIMELINE")} className="pgr-complaint-details-action-btn" onClick={handleViewTimeline}></LinkButton>
         </div>
-      </div>
+        <CardLabel className="pgr-complaint-details-card">{t(`CS_COMPLAINT_DETAILS_COMPLAINT_DETAILS`)}</CardLabel>
+        {isLoading ? (
+          <Loader />
+        ) : (
+          <StatusTable>
+            {complaintDetails &&
+              Object.keys(complaintDetails?.details).map((k, i, arr) => (
+                <Row
+                  key={k}
+                  label={t(k)}
+                  text={
+                    Array.isArray(complaintDetails?.details[k])
+                      ? complaintDetails?.details[k].map((val) => (typeof val === "object" ? t(val?.code) : t(val)))
+                      : t(complaintDetails?.details[k]) || "N/A"
+                  }
+                  last={arr.length - 1 === i}
+                />
+              ))}
 
-      {/* Complaint Timeline */}
-      {!workflowDetails?.isLoading && workflowDetails?.data && (
-        <Card id="timeline">
-          <TimeLine
-            data={workflowDetails.data}
-            serviceRequestId={id}
-            complaintWorkflow={complaintDetails?.workflow}
-            rating={complaintDetails?.audit?.rating}
-            zoomImage={zoomImage}
-            complaintDetails={complaintDetails}
-            ComplainMaxIdleTime={ComplainMaxIdleTime}
-          />
-        </Card>
-      )}
+            {1 === 1 ? null : (
+              <MediaRow label="CS_COMPLAINT_DETAILS_GEOLOCATION">
+                <MapView onClick={zoomView} />
+              </MediaRow>
+            )}
+          </StatusTable>
+        )}
+        {imagesToShowBelowComplaintDetails?.thumbs ? (
+          <DisplayPhotos srcs={imagesToShowBelowComplaintDetails?.thumbs} onClick={(source, index) => zoomImageWrapper(source, index)} />
+        ) : null}
+        <BreakLine />
+        {workflowDetails?.isLoading && <Loader />}
+        {!workflowDetails?.isLoading && (
+          <React.Fragment>
+            <div id="timeline">
+              <CardSubHeader>{t(`CS_COMPLAINT_DETAILS_COMPLAINT_TIMELINE`)}</CardSubHeader>
 
+              {workflowDetails?.data?.timeline && workflowDetails?.data?.timeline?.length === 1 ? (
+                <CheckPoint isCompleted={true} label={t("CS_COMMON_" + workflowDetails?.data?.timeline[0]?.status)} />
+              ) : (
+                <ConnectingCheckPoints>
+                  {workflowDetails?.data?.timeline &&
+                    workflowDetails?.data?.timeline
+                      .slice(0, showAllTimeline ? workflowDetails?.data.timeline.length : 2)
+                      .map((checkpoint, index, arr) => {
+                        return (
+                          <React.Fragment key={index}>
+                            <CheckPoint
+                              keyValue={index}
+                              isCompleted={index === 0}
+                              label={t("CS_COMMON_" + checkpoint.status)}
+                              customChild={getTimelineCaptions(checkpoint, index, arr)}
+                            />
+                          </React.Fragment>
+                        );
+                      })}
+                </ConnectingCheckPoints>
+              )}
+              {workflowDetails?.data?.timeline?.length > 2 && (
+                <LinkButton label={showAllTimeline ? t("COLLAPSE") : t("VIEW_TIMELINE")} onClick={toggleTimeline}></LinkButton>
+              )}
+            </div>
+          </React.Fragment>
+        )}
+      </Card>
       {fullscreen ? (
         <PopUp>
           <div className="popup-module">

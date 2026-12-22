@@ -13,7 +13,7 @@ import {
   Header,
   MultiLink,
 } from "@djb25/digit-ui-react-components";
-import { Link, useHistory, useLocation, useParams } from "react-router-dom";
+import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
 import getPDFData from "../../getPDFData";
 import { ViewImages } from "../../components/ViewImages";
 import WorkflowTimeline from "../../components/WorkflowTimeline";
@@ -21,7 +21,7 @@ import WorkflowTimeline from "../../components/WorkflowTimeline";
 const ApplicationDetails = (props) => {
   const { t } = useTranslation();
   const { id } = useParams();
-  const history = useHistory();
+  const navigate = useNavigate();
   const { state: locState } = useLocation();
   const tenantId = locState?.tenantId || Digit.ULBService.getCurrentTenantId();
   const state = Digit.ULBService.getStateId();
@@ -31,11 +31,7 @@ const ApplicationDetails = (props) => {
   const [hideTimeline, setHideTimeline] = useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
 
   const { isLoading, data: applicationDetails } = Digit.Hooks.fsm.useApplicationDetail(t, tenantId, id, {}, "DSO");
-  const { isLoading: isDataLoading, data: applicationData } = Digit.Hooks.fsm.useSearch(
-    tenantId,
-    { applicationNos: id },
-    { staleTime: Infinity }
-  );
+  const { isLoading: isDataLoading, data: applicationData } = Digit.Hooks.fsm.useSearch(tenantId, { applicationNos: id }, { staleTime: Infinity });
 
   const workflowDetails = Digit.Hooks.useWorkflowDetails({
     tenantId: applicationDetails?.tenantId || tenantId,
@@ -44,14 +40,14 @@ const ApplicationDetails = (props) => {
       applicationData?.paymentPreference === "POST_PAY"
         ? "FSM_POST_PAY_SERVICE"
         : applicationData?.advanceAmount === 0
-        ? "PAY_LATER_SERVICE"
-        : applicationData?.advanceAmount > 0
-        ? "FSM_ADVANCE_PAY_SERVICE"
-        : applicationData?.paymentPreference === null &&
-          applicationData?.additionalDetails?.tripAmount === 0 &&
-          applicationData?.advanceAmount === null
-        ? "FSM_ZERO_PAY_SERVICE"
-        : "FSM",
+          ? "PAY_LATER_SERVICE"
+          : applicationData?.advanceAmount > 0
+            ? "FSM_ADVANCE_PAY_SERVICE"
+            : applicationData?.paymentPreference === null &&
+                applicationData?.additionalDetails?.tripAmount === 0 &&
+                applicationData?.advanceAmount === null
+              ? "FSM_ZERO_PAY_SERVICE"
+              : "FSM",
     role: "CITIZEN",
     serviceData: applicationDetails,
     getTripData: true,
@@ -114,9 +110,7 @@ const ApplicationDetails = (props) => {
   if (!applicationDetails || !applicationDetails?.applicationDetails || applicationDetails?.applicationDetails?.length === 0) {
     return (
       <Card>
-        <p style={{ textAlign: "center", margin: "16px 0" }}>
-          {t("CS_NO_APPLICATION_FOUND", "No application details found.")}
-        </p>
+        <p style={{ textAlign: "center", margin: "16px 0" }}>{t("CS_NO_APPLICATION_FOUND", "No application details found.")}</p>
       </Card>
     );
   }
@@ -249,47 +243,39 @@ const ApplicationDetails = (props) => {
           </Card>
 
           {/* Citizen Actions: Payment or Feedback/Rating */}
-          {!workflowDetails?.isLoading &&
-            workflowDetails?.data?.nextActions?.length > 0 && (
-              <ActionBar style={{ zIndex: "19" }}>
-                {workflowDetails?.data?.nextActions?.map((action, index) => {
-                  if (action.action === "PAY" || action.action === "FSM_PAY") {
-                    return (
-                      <SubmitBar
-                        key={index}
-                        label={t("CS_APPLICATION_DETAILS_MAKE_PAYMENT")}
-                        onSubmit={() =>
-                          history.push({
-                            pathname: `/digit-ui/citizen/payment/my-bills/FSM.TRIP_CHARGES/${id}/?tenantId=${applicationDetails?.tenantId || tenantId}`,
-                            state: { tenantId: applicationDetails?.tenantId || tenantId },
-                          })
-                        }
-                      />
-                    );
-                  }
-                  if (action.action === "SUBMIT_FEEDBACK" || action.action === "RATE") {
-                    return (
-                      <SubmitBar
-                        key={index}
-                        label={t("CS_APPLICATION_DETAILS_RATE")}
-                        onSubmit={() => history.push(`/digit-ui/citizen/fsm/rate/${id}`)}
-                      />
-                    );
-                  }
-                  return null;
-                })}
-              </ActionBar>
-            )}
+          {!workflowDetails?.isLoading && workflowDetails?.data?.nextActions?.length > 0 && (
+            <ActionBar style={{ zIndex: "19" }}>
+              {workflowDetails?.data?.nextActions?.map((action, index) => {
+                if (action.action === "PAY" || action.action === "FSM_PAY") {
+                  return (
+                    <SubmitBar
+                      key={index}
+                      label={t("CS_APPLICATION_DETAILS_MAKE_PAYMENT")}
+                      onSubmit={() =>
+                        navigate({
+                          pathname: `/digit-ui/citizen/payment/my-bills/FSM.TRIP_CHARGES/${id}/?tenantId=${applicationDetails?.tenantId || tenantId}`,
+                          state: { tenantId: applicationDetails?.tenantId || tenantId },
+                        })
+                      }
+                    />
+                  );
+                }
+                if (action.action === "SUBMIT_FEEDBACK" || action.action === "RATE") {
+                  return (
+                    <SubmitBar key={index} label={t("CS_APPLICATION_DETAILS_RATE")} onSubmit={() => navigate(`/digit-ui/citizen/fsm/rate/${id}`)} />
+                  );
+                }
+                return null;
+              })}
+            </ActionBar>
+          )}
 
           {/* View Rating when completed and already reviewed */}
           {!workflowDetails?.isLoading &&
             (!workflowDetails?.data?.nextActions || workflowDetails?.data?.nextActions?.length === 0) &&
             applicationData?.additionalDetails?.CheckList?.length > 0 && (
               <ActionBar style={{ zIndex: "19" }}>
-                <SubmitBar
-                  label={t("CS_FSM_RATE_VIEW")}
-                  onSubmit={() => history.push(`/digit-ui/citizen/fsm/rate-view/${id}`)}
-                />
+                <SubmitBar label={t("CS_FSM_RATE_VIEW")} onSubmit={() => navigate(`/digit-ui/citizen/fsm/rate-view/${id}`)} />
               </ActionBar>
             )}
         </div>

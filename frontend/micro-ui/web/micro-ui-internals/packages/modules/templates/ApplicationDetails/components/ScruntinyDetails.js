@@ -41,8 +41,8 @@ const ScruntinyDetails = ({ scrutinyDetails, paymentsList = [] }) => {
                         value?.value === "Paid"
                           ? { color: "darkgreen", wordBreak: "break-all" }
                           : value?.value === "Unpaid"
-                          ? { color: "red", wordBreak: "break-all" }
-                          : { wordBreak: "break-all" }
+                            ? { color: "red", wordBreak: "break-all" }
+                            : { wordBreak: "break-all" }
                       }
                       key={`${value.title}`}
                       label={`${t(`${value.title}`)}`}

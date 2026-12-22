@@ -130,16 +130,17 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
 
   const isServentHouse = dwellingPropertyTypes.includes(watchPropertyType?.code);
 
-  const normalizeCode = (val) => String(val || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const normalizeCode = (val) =>
+    String(val || "")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .toUpperCase();
 
   const categoryOptions = useMemo(() => {
     const masterCats = ptServicesMastersData?.PropertyTax?.PropertyCategory || [];
     const activeCats = masterCats.filter((item) => item.active !== false);
 
     if (watchCategoryType?.code) {
-      const filteredByType = activeCats.filter(
-        (item) => item.type && item.type.toUpperCase() === watchCategoryType.code.toUpperCase()
-      );
+      const filteredByType = activeCats.filter((item) => item.type && item.type.toUpperCase() === watchCategoryType.code.toUpperCase());
       if (filteredByType.length > 0) {
         return filteredByType.map((item) => ({
           code: item.code,
@@ -174,7 +175,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
     });
 
     return Array.from(catMap.values()).sort((a, b) =>
-      (a.name || a.code || "").localeCompare(b.name || b.code || "", undefined, { numeric: true, sensitivity: "base" })
+      (a.name || a.code || "").localeCompare(b.name || b.code || "", undefined, { numeric: true, sensitivity: "base" }),
     );
   }, [ptServicesMastersData, watchCategoryType]);
 
@@ -225,9 +226,10 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
     if (!watchPropertyType?.code) return [];
     let qList = watchPropertyType?.questions;
     if (!qList || !Array.isArray(qList)) {
-      const list = ptServicesMastersData?.PropertyTax?.PropertyType2?.length > 0
-        ? ptServicesMastersData.PropertyTax.PropertyType2
-        : ptServicesMastersData?.PropertyTax?.PropertyType || [];
+      const list =
+        ptServicesMastersData?.PropertyTax?.PropertyType2?.length > 0
+          ? ptServicesMastersData.PropertyTax.PropertyType2
+          : ptServicesMastersData?.PropertyTax?.PropertyType || [];
       const matched = list.find((item) => normalizeCode(item.code) === normalizeCode(watchPropertyType.code));
       qList = matched?.questions;
     }
@@ -255,7 +257,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
           activeQuestions.map((qObj) => {
             const found = prev?.find?.((item) => item.questionCode === qObj.questionCode || item.question === qObj.question);
             return { questionCode: qObj.questionCode, question: qObj.question, answer: found ? found.answer : "" };
-          })
+          }),
         );
       } else {
         setQuestionAnswers([]);
@@ -280,7 +282,10 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
     if (!trimmed) return "";
     const directTrans = t(trimmed);
     if (directTrans && directTrans !== trimmed) return directTrans;
-    const snakeKey = `WS_${trimmed.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[\s-]+/g, "_").toUpperCase()}`;
+    const snakeKey = `WS_${trimmed
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .replace(/[\s-]+/g, "_")
+      .toUpperCase()}`;
     const snakeTrans = t(snakeKey);
     if (snakeTrans && snakeTrans !== snakeKey) return snakeTrans;
     return trimmed
@@ -355,18 +360,18 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
       setValue("useDetails.categoryType", categoryTypeList?.find((o) => o.code === catType) || null);
       setValue(
         "useDetails.propertyCategory",
-        categoryOptions?.find((o) => o.code === (additionalDetails.propertyCategory || details.usageCategory)) || null
+        categoryOptions?.find((o) => o.code === (additionalDetails.propertyCategory || details.usageCategory)) || null,
       );
       setValue(
         "useDetails.propertyType",
-        propertyTypeOptions?.find((o) => o.code === (additionalDetails.propertyType || details.propertyType)) || null
+        propertyTypeOptions?.find((o) => o.code === (additionalDetails.propertyType || details.propertyType)) || null,
       );
       setValue("useDetails.WaterConnectionUsageType", usageTypeOptions?.find((o) => o.code === additionalDetails.waterConnectionUsageType) || null);
       setValue("useDetails.plotArea", additionalDetails.plotArea || details?.landArea?.toString() || "");
       setValue("useDetails.builtUpArea", additionalDetails.builtUpArea || details?.superBuiltUpArea?.toString() || "");
       setValue(
         "useDetails.NumberofDwellingUnits",
-        additionalDetails.numberOfDwellingUnits || additionalDetails.noOfDwellingUnits || details?.noOfDwellingUnits || ""
+        additionalDetails.numberOfDwellingUnits || additionalDetails.noOfDwellingUnits || details?.noOfDwellingUnits || "",
       );
       setValue("useDetails.NumberofRooms", additionalDetails.numberOfRooms || additionalDetails.noOfRooms || details?.noOfRooms || "");
       setValue("useDetails.colonyName", additionalDetails.colonyName || "");
@@ -412,9 +417,10 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
       if (setError) {
         setError(config?.key, {
           type: "custom",
-          message: plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
-            ? plotTrans
-            : "Plot area should always be more than or equal to built up area.",
+          message:
+            plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
+              ? plotTrans
+              : "Plot area should always be more than or equal to built up area.",
         });
       }
       return;
@@ -429,9 +435,10 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
       if (setError) {
         setError(config?.key, {
           type: "custom",
-          message: heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
-            ? heightTrans
-            : "Height of the building must be 17.5 meters or less for Normal connection.",
+          message:
+            heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
+              ? heightTrans
+              : "Height of the building must be 17.5 meters or less for Normal connection.",
         });
       }
       return;
@@ -445,7 +452,7 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
           questions: questionAnswers,
         },
       },
-      tenantId
+      tenantId,
     );
 
     calculateCharges(payload, {
@@ -910,7 +917,11 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                         const plot = parseFloat(formValue?.useDetails?.plotArea);
                         const built = parseFloat(value);
                         if (!isNaN(plot) && !isNaN(built) && plot < built) {
-                          return t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") || t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA") || "Plot area should always be more than or equal to built up area.";
+                          return (
+                            t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") ||
+                            t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA") ||
+                            "Plot area should always be more than or equal to built up area."
+                          );
                         }
                         return true;
                       },

@@ -13,14 +13,17 @@ const Close = () => (
 );
 const CloseBtn = (props) => {
   return (
-    <div onClick={props?.onClick} style={ props?.isMobileView ? { padding: 5} : null}>
-      {
-        props?.isMobileView
-          ? (<CloseSvg />)
-          : (<div className={"icon-bg-secondary"} style={{ backgroundColor: '#505A5F'}}> <Close /> </div>)
-      }
+    <div onClick={props?.onClick} style={props?.isMobileView ? { padding: 5 } : null}>
+      {props?.isMobileView ? (
+        <CloseSvg />
+      ) : (
+        <div className={"icon-bg-secondary"} style={{ backgroundColor: "#505A5F" }}>
+          {" "}
+          <Close />{" "}
+        </div>
+      )}
     </div>
-  )
+  );
 };
 const LogoutDialog = ({ onSelect, onCancel, onDismiss }) => {
   const { t } = useTranslation();
@@ -92,10 +95,7 @@ const LogoutDialog = ({ onSelect, onCancel, onDismiss }) => {
     >
       <div style={{ padding: isMobileView ? "0" : "0 8px" }}>
         <CardText style={{ margin: 0, fontSize: "16px", color: "#505A5F" }}>
-          {isMobileView
-            ? t("CORE_LOGOUT_MOBILE_CONFIRMATION_MESSAGE")
-            : t("CORE_LOGOUT_WEB_CONFIRMATION_MESSAGE")}
-          {" "}
+          {isMobileView ? t("CORE_LOGOUT_MOBILE_CONFIRMATION_MESSAGE") : t("CORE_LOGOUT_WEB_CONFIRMATION_MESSAGE")}{" "}
           <strong>{t("CORE_LOGOUT_MESSAGE")}?</strong>
         </CardText>
       </div>

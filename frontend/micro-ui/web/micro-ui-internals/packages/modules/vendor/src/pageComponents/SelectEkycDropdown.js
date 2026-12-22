@@ -14,13 +14,7 @@ const SelectEkycDropdown = ({ config, onSelect, t, formData }) => {
     <LabelFieldPair>
       <CardLabel>{t(config.label)}</CardLabel>
       <div className="field">
-        <Dropdown
-          selected={selected}
-          option={options}
-          select={handleSelect}
-          optionKey={optionsKey}
-          t={t}
-        />
+        <Dropdown selected={selected} option={options} select={handleSelect} optionKey={optionsKey} t={t} />
       </div>
     </LabelFieldPair>
   );

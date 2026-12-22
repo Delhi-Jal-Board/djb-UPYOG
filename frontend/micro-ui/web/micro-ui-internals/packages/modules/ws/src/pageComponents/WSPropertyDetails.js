@@ -8,7 +8,7 @@ const WSPropertyDetails = ({ t, config, onSelect, userType, formData, setError, 
   const tenantId = Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code;
   const { isLoading: loading, data: propertyDetails } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: formData?.cptId?.id }, tenantId: tenantId },
-    { filters: { propertyIds: formData?.cptId?.id }, tenantId: tenantId }
+    { filters: { propertyIds: formData?.cptId?.id }, tenantId: tenantId },
   );
 
   const getPropertyAddress = () => {

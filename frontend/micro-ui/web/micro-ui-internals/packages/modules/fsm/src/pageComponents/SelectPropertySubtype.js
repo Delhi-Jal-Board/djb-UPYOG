@@ -71,7 +71,7 @@ const SelectPropertySubtype = ({ config, onSelect, t, userType, formData, isInli
 
   if (userType === "employee") {
     const sortedSubtypes = [...(subtypeOptions || [])].sort((a, b) =>
-      (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || "")
+      (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || ""),
     );
     const dropdown = (
       <Dropdown
@@ -109,7 +109,7 @@ const SelectPropertySubtype = ({ config, onSelect, t, userType, formData, isInli
             <div className="field">
               <RadioOrSelect
                 options={[...(subtypeOptions || [])].sort((a, b) =>
-                  (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || "")
+                  (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || ""),
                 )}
                 selectedOption={subtype}
                 optionKey="i18nKey"

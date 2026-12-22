@@ -13,7 +13,6 @@ import {
   Dropdown,
   Toast,
 } from "@djb25/digit-ui-react-components";
-import { useForm, Controller } from "react-hook-form";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import UlbAssesmentSearch from "../../components/UlbAssesmentSearch";
@@ -48,7 +47,7 @@ const UlbAssesment = ({ path }) => {
           sessionStorage.setItem("IsPTAccessDone", data?.Assessments?.[0]?.auditDetails?.lastModifiedTime);
           console.log("success", data);
         },
-      }
+      },
     );
     // var fromDate = new Date(_data?.fromDate)
     // fromDate?.setSeconds(fromDate?.getSeconds() - 19800 )
@@ -82,9 +81,14 @@ const UlbAssesment = ({ path }) => {
   //    config,
 
   //   );
-  const { isLoading, isSuccess, error, count, mutate: assessmentMutate } = Digit.Hooks.pt.UseAssessmentCreateUlb(
-    Digit.ULBService.getCurrentTenantId()
-  );
+  const {
+    isPending: isLoading,
+    isSuccess,
+    error,
+    count,
+    data: mutationData,
+    mutate: assessmentMutate,
+  } = Digit.Hooks.pt.UseAssessmentCreateUlb("pg.citya");
   const { isLoading: financialYearsLoading, data: financialYearsData } = Digit.Hooks.pt.useMDMS(
     tenantId,
     "pt",
@@ -95,8 +99,9 @@ const UlbAssesment = ({ path }) => {
         tenantId: Digit.ULBService.getStateId(),
         moduleDetails: [{ moduleName: "egf-master", masterDetails: [{ name: "FinancialYear", filter: "[?(@.module == 'PT')]" }] }],
       },
-    }
+    },
   );
+  const searchReult = mutationData?.Properties || [];
   console.log("mutate", assessmentMutate);
   return (
     <React.Fragment>

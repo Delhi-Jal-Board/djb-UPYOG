@@ -1,7 +1,6 @@
 import { CitizenHomeCard, PTIcon, ApplicantDetails, AddressDetails } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch } from "react-router-dom";
 import WTCreate from "./pages/citizen/Create";
 import CitizenApp from "./pages/citizen";
 import InfoPage from "./pageComponents/InfoPage";
@@ -48,21 +47,20 @@ import EmergencyFixedPointDispatchDetails from "./pageComponents/EmergencyFixedP
 
 // Parent component of module
 export const WTModule = ({ stateCode, userType, tenants }) => {
-  const { path, url } = useRouteMatch();
+  const { path, url } = Digit.Hooks.useModuleBasePath();
   const moduleCode = "WT";
   const language = Digit.StoreData.getCurrentLanguage();
   const { isLoading, data: store } = Digit.Services.useStore({ stateCode, moduleCode, language });
   Digit.SessionStorage.set("WT_TENANTS", tenants);
-  useEffect(
-    () =>
-      userType === "employee" &&
+  useEffect(() => {
+    if (userType === "employee") {
       Digit.LocalizationService.getLocale({
         modules: [`rainmaker-${Digit.ULBService.getCurrentTenantId()}`],
         locale: Digit.StoreData.getCurrentLanguage(),
         tenantId: Digit.ULBService.getCurrentTenantId(),
-      }),
-    []
-  );
+      });
+    }
+  }, [userType]);
 
   if (userType === "employee") {
     return <EmployeeApp path={path} url={url} userType={userType} />;

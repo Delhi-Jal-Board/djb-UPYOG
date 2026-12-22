@@ -8,13 +8,11 @@ const TransferProof = ({ t, config, onSelect, userType, formData }) => {
   //let index = window.location.href.charAt(window.location.href.length - 1);
   const { pathname: url } = useLocation();
   const isMutation = url.includes("property-mutation");
-
   let index = window.location.href.split("/").pop();
   const [uploadedFile, setUploadedFile] = useState(formData?.[config.key]?.fileStoreId || null);
   const [file, setFile] = useState(null);
   const [error, setError] = useState(null);
   const cityDetails = Digit.ULBService.getCurrentUlb();
-
   const [dropdownValue, setDropdownValue] = useState(formData?.[config.key]?.documentType || null);
   let dropdownData = [];
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -22,30 +20,27 @@ const TransferProof = ({ t, config, onSelect, userType, formData }) => {
   const { data: Documentsob } = Digit.Hooks.pt.useMDMS(stateId, "PropertyTax", "MutationDocuments");
   const docs = Documentsob?.PropertyTax?.MutationDocuments;
   const transferReason = Array.isArray(docs) && docs.filter((doc) => doc.code.includes("OWNER.TRANSFERREASONDOCUMENT"));
-
   if (transferReason.length > 0) {
     dropdownData = transferReason[0]?.dropdownData.filter((e) => e.code.includes(formData?.additionalDetails?.reasonForTransfer?.code));
     dropdownData.forEach((data) => {
       data.i18nKey = stringReplaceAll(data.code, ".", "_");
     });
   }
-
   function setTypeOfDropdownValue(dropdownValue) {
     setDropdownValue(dropdownValue);
   }
-
   const handleSubmit = () => {
     let fileStoreId = uploadedFile;
-    let fileDetails = { fileStoreId, documentType: dropdownValue };
+    let fileDetails = {
+      fileStoreId,
+      documentType: dropdownValue,
+    };
     onSelect(config.key, fileDetails, "", index);
   };
-
   const onSkip = () => onSelect();
-
   function selectfile(e) {
     setFile(e.target.files[0]);
   }
-
   useEffect(() => {
     (async () => {
       setError(null);
@@ -65,7 +60,6 @@ const TransferProof = ({ t, config, onSelect, userType, formData }) => {
       }
     })();
   }, [file]);
-
   return (
     <React.Fragment>
       <Timeline currentStep={3} flow="PT_MUTATE" />
@@ -93,11 +87,10 @@ const TransferProof = ({ t, config, onSelect, userType, formData }) => {
           message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
           error={error}
         />
-        {error ? <div style={{ height: "20px", width: "100%", fontSize: "20px", color: "red", marginTop: "5px" }}>{error}</div> : ""}
-        <div style={{ disabled: "true", height: "20px", width: "100%" }}></div>
+        {error ? <div className="pt-transfer-reason-document-full-width-title-md">{error}</div> : ""}
+        <div className="pt-transfer-reason-document-full-width"></div>
       </FormStep>
     </React.Fragment>
   );
 };
-
 export default TransferProof;

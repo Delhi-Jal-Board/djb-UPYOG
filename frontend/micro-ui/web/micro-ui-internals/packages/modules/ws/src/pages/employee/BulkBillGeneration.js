@@ -13,39 +13,48 @@ const BulkBillGeneration = ({ path }) => {
   const checkPathName = getUrlPathName.includes("water/search-connection");
   const businessServ = checkPathName ? "WS" : "SW";
   const [showToast, setShowToast] = useState(null);
- 
-  const onSubmit = ((data) => {
-      setPayload({"locality":data?.locality?.code});   
-  });
+
+  const onSubmit = (data) => {
+    setPayload({ locality: data?.locality?.code });
+  };
 
   const config = {
     enabled: !!(payload && Object.keys(payload).length > 0),
   };
 
-  let result = Digit.Hooks.ws.useBulkSearchWS({ tenantId,filters: payload, config});
- 
+  let result = Digit.Hooks.ws.useBulkSearchWS({ tenantId, filters: payload, config });
+
   const isMobile = window.Digit.Utils.browser.isMobile();
 
   if (result?.isLoading && isMobile) {
-    return <Loader />
+    return <Loader />;
   }
- 
+
   const getData = () => {
-    console.log("result",result)
-    if (result?.meterReadings.length == 0 ) {
-      return { display: "ES_COMMON_NO_DATA" }
+    console.log("result", result);
+    if (result?.meterReadings.length == 0) {
+      return { display: "ES_COMMON_NO_DATA" };
     } else if (result?.meterReadings.length > 0) {
-      let meterReadings=result?.meterReadings.map((data)=>{
-        return {"billingPeriod":data.billingPeriod,"connectionNo":data.connectionNo,"lastReading":data.lastReading,"lastReadingDate":data.lastReadingDate,"meterStatus":data.meterStatus,"currentReadingDate":"","currentReading":""}})
-      return meterReadings
+      let meterReadings = result?.meterReadings.map((data) => {
+        return {
+          billingPeriod: data.billingPeriod,
+          connectionNo: data.connectionNo,
+          lastReading: data.lastReading,
+          lastReadingDate: data.lastReadingDate,
+          meterStatus: data.meterStatus,
+          currentReadingDate: "",
+          currentReading: "",
+        };
+      });
+      return meterReadings;
     } else {
       return [];
     }
-  }
+  };
 
   const isResultsOk = () => {
     return result?.meterReadings?.length > 0 ? true : false;
-  }
+  };
 
   return (
     <Fragment>

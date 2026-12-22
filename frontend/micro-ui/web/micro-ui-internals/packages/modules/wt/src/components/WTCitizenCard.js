@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { EmployeeModuleCard, CHBIcon } from "@djb25/digit-ui-react-components";
 import { APPLICATION_PATH } from "../utils";
 
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 /**
  * `WTCitizenCard` component is a module card that displays information related to the Water Tanker (WT) service.
@@ -13,7 +13,7 @@ import { useHistory } from "react-router-dom";
  */
 const WTCitizenCard = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   if (!Digit?.UserService?.hasAccess(["WT_VENDOR"])) {
     return null;
@@ -38,7 +38,7 @@ const WTCitizenCard = () => {
   }, [isFetching]);
 
   const handleDetailsClick = () => {
-    history.push(`${APPLICATION_PATH}/citizen/wt/inbox`);
+    navigate(`${APPLICATION_PATH}/citizen/wt/inbox`);
   };
 
   const links = [

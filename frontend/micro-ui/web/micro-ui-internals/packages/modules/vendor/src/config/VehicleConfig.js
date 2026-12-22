@@ -1,5 +1,5 @@
 import React from "react";
-const { DatePicker } = require("@djb25/digit-ui-react-components");
+import { DatePicker } from "@djb25/digit-ui-react-components";
 
 const VehicleConfig = (t, disabled = false) => {
   return [

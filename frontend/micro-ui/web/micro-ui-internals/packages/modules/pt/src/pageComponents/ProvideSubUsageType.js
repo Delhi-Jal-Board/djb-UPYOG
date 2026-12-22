@@ -159,27 +159,27 @@ const ProvideSubUsageType = ({ t, config, onSelect, userType, formData }) => {
 
   if (userType === "employee") {
     return null;
-    return inputs?.map((input, index) => {
-      return (
-        <LabelFieldPair key={index}>
-          <CardLabel className="card-label-smaller">{t(input.label)}</CardLabel>
-          <Dropdown
-            className="form-field"
-            selected={getSubUsagedata(subusageoption)?.length === 1 ? getSubUsagedata(subusageoption)[0] : SubUsageType}
-            disable={getSubUsagedata(subusageoption)?.length === 1}
-            option={getSubUsagedata(subusageoption)}
-            select={selectSelfOccupied}
-            optionKey="i18nKey"
-            t={t}
-          />
-        </LabelFieldPair>
-      );
-    });
+    // return inputs?.map((input, index) => {
+    //   return (
+    //     <LabelFieldPair key={index}>
+    //       <CardLabel className="card-label-smaller">{t(input.label)}</CardLabel>
+    //       <Dropdown
+    //         className="form-field"
+    //         selected={getSubUsagedata(subusageoption)?.length === 1 ? getSubUsagedata(subusageoption)[0] : SubUsageType}
+    //         disable={getSubUsagedata(subusageoption)?.length === 1}
+    //         option={getSubUsagedata(subusageoption)}
+    //         select={selectSelfOccupied}
+    //         optionKey="i18nKey"
+    //         t={t}
+    //       />
+    //     </LabelFieldPair>
+    //   );
+    // });
   }
 
   return (
     <React.Fragment>
-          {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
       <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!SubUsageType}>
         <CardLabel>{t("PT_SUB_USAGE_TYPE_LABEL")}</CardLabel>
         <div className={"form-pt-dropdown-only"}>

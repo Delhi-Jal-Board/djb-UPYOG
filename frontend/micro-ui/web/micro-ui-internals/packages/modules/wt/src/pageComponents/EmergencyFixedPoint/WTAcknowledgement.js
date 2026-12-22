@@ -61,12 +61,12 @@ const WTEmergencyFixedPointAcknowledgement = ({ data, onSuccess }) => {
     try {
       data.tenantId = tenantId;
       let formdata = emergencyWaterTankerPayload(data);
-      mutation.mutate(formdata, { 
+      mutation.mutate(formdata, {
         onSuccess: (res) => {
           if (!res?.error) {
             onSuccess();
           }
-        }
+        },
       });
     } catch (err) {
       console.error("Emergency WT payload construction error:", err);

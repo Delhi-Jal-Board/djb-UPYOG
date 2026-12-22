@@ -36,7 +36,7 @@ export const filterFunctions = {
     }
     searchFilters["isInboxSearch"] = true;
     searchFilters["creationReason"] = ["CREATE", "MUTATION", "UPDATE"];
-    workflowFilters["moduleName"] = "PT";
+    workflowFilters["moduleName"] = "pt-services";
 
     // if (limit) {
     //   searchFilters.limit = limit;

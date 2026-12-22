@@ -1,9 +1,9 @@
 /**
  * PTRCreate Component
- * 
- * This component handles the pet registration process, including form navigation, data fetching, 
+ *
+ * This component handles the pet registration process, including form navigation, data fetching,
  * and rendering different steps of the application process.
- * 
+ *
  * Features:
  * - Uses React hooks for state management, routing, and API calls.
  * - Fetches common fields configuration and application data from the MDMS service.
@@ -17,48 +17,49 @@
 import { Loader } from "@djb25/digit-ui-react-components";
 import React, { Fragment, useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Redirect, Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { PetDataConvert } from "../../../utils";
+import { Route, useLocation, Routes, Navigate } from "react-router-dom";
 import { citizenConfig } from "../../../config/Create/citizenconfig";
 
-
 const PTRCreate = ({ parentRoute }) => {
-
   const queryClient = useQueryClient();
-  const match = useRouteMatch();
+  const match = Digit.Hooks.useModuleBasePath();
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const stateId = Digit.ULBService.getStateId();
 
   let config = [];
+  const tenantId = Digit.ULBService.getCitizenCurrentTenant(true) || Digit.ULBService.getCurrentTenantId();
+  const mutation = Digit.Hooks.ptr.usePTRCreateAPI(tenantId);
   const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("PTR_CREATE_PET", {});
 
   // Fetches common field configurations from MDMS
-  let { data: commonFields, isLoading } = Digit.Hooks.useEnabledMDMS(Digit.ULBService.getStateId(), "PetService", [{ name: "CommonFieldsConfig" }],
-    {
-      select: (data) => {
-        const formattedData = data?.["PetService"]?.["CommonFieldsConfigEmp"]
-        return formattedData;
-      },
-    });
+  let { data: commonFields, isLoading } = Digit.Hooks.useEnabledMDMS(Digit.ULBService.getStateId(), "PetService", [{ name: "CommonFieldsConfig" }], {
+    select: (data) => {
+      const formattedData = data?.["PetService"]?.["CommonFieldsConfigEmp"];
+      return formattedData;
+    },
+  });
 
-    // Fetching application ID from session storage
-  const applicationId = sessionStorage.getItem("petId") ?sessionStorage.getItem("petId") : null
-  sessionStorage.setItem("applicationType",pathname.includes("new-application") ? "NEWAPPLICATION":"RENEWAPPLICATION")
-  const tenantId = Digit.ULBService.getCitizenCurrentTenant(true);
+  // Fetching application ID from session storage
+  const applicationId = sessionStorage.getItem("petId") ? sessionStorage.getItem("petId") : null;
+  sessionStorage.setItem("applicationType", pathname.includes("new-application") ? "NEWAPPLICATION" : "RENEWAPPLICATION");
 
   // Fetching application data by ID
-  const { isError, error, data: ApplicationData } = Digit.Hooks.ptr.usePTRSearch(
-    {
-      tenantId,
-      filters: { applicationNumber: applicationId },
-    },
-  );
+  const {
+    isError,
+    error,
+    data: ApplicationData,
+  } = Digit.Hooks.ptr.usePTRSearch({
+    tenantId,
+    filters: { applicationNumber: applicationId },
+  });
 
   let dataComingfromAPI = ApplicationData?.PetRegistrationApplications[0];
 
-/**
+  /**
    * Navigates to the next form step
    * @param {boolean} skipStep - Whether to skip the next step
    * @param {number} index - Index of the current step
@@ -72,7 +73,7 @@ const PTRCreate = ({ parentRoute }) => {
       isMultiple = false,
       nextPage;
 
-      // Handles multi-step form navigation
+    // Handles multi-step form navigation
     if (Number(parseInt(currentPath)) || currentPath == "0" || currentPath == "-1") {
       if (currentPath == "-1" || currentPath == "-2") {
         currentPath = pathname.slice(0, -3);
@@ -90,44 +91,38 @@ const PTRCreate = ({ parentRoute }) => {
       isMultiple = true;
     }
     // let { nextStep = {} } = config.find((routeObj) => routeObj.route === currentPath);
-    let { nextStep = {} } = config.find((routeObj) => routeObj.route === (currentPath || '0'));
+    let { nextStep = {} } = config.find((routeObj) => routeObj.route === (currentPath || "0"));
 
-
-
-    let redirectWithHistory = history.push;
+    let redirectWithHistory = (to, state) => navigate(to, state != null ? { state } : undefined);
     if (skipStep) {
-      redirectWithHistory = history.replace;
+      redirectWithHistory = (to, state) => navigate(to, state != null ? { replace: true, state } : { replace: true });
     }
     if (isAddMultiple) {
       nextStep = key;
     }
     if (nextStep === null) {
-      return redirectWithHistory(`${match.path}/check`);
+      return redirectWithHistory(`check`);
     }
     if (!isNaN(nextStep.split("/").pop())) {
-      nextPage = `${match.path}/${nextStep}`;
-    }
-    else {
-      nextPage = isMultiple && nextStep !== "map" ? `${match.path}/${nextStep}/${index}` : `${match.path}/${nextStep}`;
+      nextPage = `${nextStep}`;
+    } else {
+      nextPage = isMultiple && nextStep !== "map" ? `${nextStep}/${index}` : `${nextStep}`;
     }
 
     redirectWithHistory(nextPage);
   };
 
- 
- // Clears parameters on back navigation
-  if(params && Object.keys(params).length>0 && window.location.href.includes("/info") && sessionStorage.getItem("docReqScreenByBack") !== "true")
-    {
-      clearParams();
-      queryClient.invalidateQueries("PTR_CREATE_PET");
-
-    }
- // Navigates to the acknowledgment page
+  // Clears parameters on back navigation
+  if (params && Object.keys(params).length > 0 && window.location.href.includes("/info") && sessionStorage.getItem("docReqScreenByBack") !== "true") {
+    clearParams();
+    queryClient.invalidateQueries("PTR_CREATE_PET");
+  }
+  // Navigates to the acknowledgment page
   const ptrcreate = async () => {
-    history.push(`${match.path}/acknowledgement`);
+    navigate(`acknowledgement`);
   };
 
- /**
+  /**
    * Handles form field selection and updates session storage
    * @param {string} key - Field key
    * @param {object} data - Field data
@@ -135,6 +130,40 @@ const PTRCreate = ({ parentRoute }) => {
    * @param {number} index - Current step index
    * @param {boolean} isAddMultiple - Whether multiple steps are added
    */
+
+  const clearSession = () => {
+    clearParams();
+    queryClient.invalidateQueries("PTR_CREATE_PET");
+    sessionStorage.removeItem(["applicationType", "petId"]);
+    sessionStorage.removeItem("petToken");
+  };
+
+  const handleSubmit = () => {
+    const formdata = PetDataConvert(params);
+    formdata.PetRegistrationApplications[0].tenantId = tenantId;
+    mutation.mutate(formdata, {
+      onSuccess: (response) => {
+        clearSession();
+        navigate("acknowledgement", {
+          state: {
+            data: response,
+            isSuccess: true,
+          },
+        });
+      },
+
+      onError: (error) => {
+        console.log("error");
+        navigate("acknowledgement", {
+          state: {
+            data: null,
+            isSuccess: false,
+            error: error,
+          },
+        });
+      },
+    });
+  };
 
   function handleSelect(key, data, skipStep, index, isAddMultiple = false) {
     if (key === "owners") {
@@ -153,21 +182,15 @@ const PTRCreate = ({ parentRoute }) => {
     goNext(skipStep, index, isAddMultiple, key);
   }
 
-  const handleSkip = () => { };
-  const handleMultiple = () => { };
+  const handleSkip = () => {};
+  const handleMultiple = () => {};
 
   // Clears params and cache on success
-  const onSuccess = () => {
-    clearParams();
-    queryClient.invalidateQueries("PTR_CREATE_PET");
-    sessionStorage.removeItem(["applicationType","petId"]);
-    sessionStorage.removeItem("petToken");
-  };
   if (isLoading) {
     return <Loader />;
   }
 
-// Merges common fields configuration with citizen configuration
+  // Merges common fields configuration with citizen configuration
   commonFields = commonFields ? commonFields : citizenConfig;
   commonFields.forEach((obj) => {
     config = config.concat(obj.body.filter((a) => !a.hideInCitizen));
@@ -178,32 +201,34 @@ const PTRCreate = ({ parentRoute }) => {
   const CheckPage = Digit?.ComponentRegistryService?.getComponent("PTRCheckPage");
   const PTRAcknowledgement = Digit?.ComponentRegistryService?.getComponent("PTRAcknowledgement");
 
-
-
-
   return (
-    <Switch>
+    <Routes>
       {config.map((routeObj, index) => {
         const { component, texts, inputs, key } = routeObj;
         const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
         return (
-          <Route path={`${match.path}/${routeObj.route}`} key={index}>
-            <Component config={{ texts, inputs, key }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} onAdd={handleMultiple} renewApplication={pathname.includes("new-application") ? {} : dataComingfromAPI} />
-          </Route>
+          <Route
+            path={`${routeObj.route}`}
+            key={index}
+            element={
+              <Component
+                config={{ texts, inputs, key }}
+                onSelect={handleSelect}
+                onSkip={handleSkip}
+                t={t}
+                formData={params}
+                onAdd={handleMultiple}
+                renewApplication={pathname.includes("new-application") ? {} : dataComingfromAPI}
+              />
+            }
+          />
         );
       })}
 
-
-      <Route path={`${match.path}/check`}>
-        <CheckPage onSubmit={ptrcreate} value={params} />
-      </Route>
-      <Route path={`${match.path}/acknowledgement`}>
-        <PTRAcknowledgement data={params} onSuccess={onSuccess} />
-      </Route>
-      <Route>
-        <Redirect to={`${match.path}/${config.indexRoute}`} />
-      </Route>
-    </Switch>
+      <Route path={`check`} element={<CheckPage onSubmit={handleSubmit} value={params} />} />
+      <Route path={`acknowledgement`} element={<PTRAcknowledgement />} />
+      <Route path="*" element={<Navigate to={`${config.indexRoute}`} replace />} />
+    </Routes>
   );
 };
 

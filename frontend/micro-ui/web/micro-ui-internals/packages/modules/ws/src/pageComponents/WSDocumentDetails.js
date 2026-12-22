@@ -63,10 +63,19 @@ const WSDocumentDetails = ({ t, config, onSelect, userType, formData, setError: 
     checkIsTenant(formData?.additionalDetails?.applicantType);
 
   const nocDownloadSection = isTenant ? (
-    <div style={{ marginBottom: "20px", display: "flex", alignItems: "center", justifyContent: "space-between", backgroundColor: "#eaf3fa", padding: "16px", borderRadius: "8px", border: "1px solid #00497e" }}>
-      <div style={{ color: "#00497e", fontWeight: "bold" }}>
-        {t("WS_NOC_DOCUMENT_DOWNLOAD_DESC")}
-      </div>
+    <div
+      style={{
+        marginBottom: "20px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: "#eaf3fa",
+        padding: "16px",
+        borderRadius: "8px",
+        border: "1px solid #00497e",
+      }}
+    >
+      <div style={{ color: "#00497e", fontWeight: "bold" }}>{t("WS_NOC_DOCUMENT_DOWNLOAD_DESC")}</div>
       <button
         type="button"
         onClick={(event) => {
@@ -156,8 +165,8 @@ function SelectDocument({ t, key, document: doc, setDocuments, error, setError, 
     filteredDocument
       ? { ...filteredDocument, active: true, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType }
       : doc?.dropdownData?.length === 1
-      ? doc?.dropdownData[0]
-      : {}
+        ? doc?.dropdownData[0]
+        : {},
   );
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(() => filteredDocument?.fileStoreId || null);

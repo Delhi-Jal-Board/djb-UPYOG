@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FSMService } from "../../services/elements/FSM";
 import { PTService } from "../../services/elements/PT";
 import { PTRService } from "../../services/elements/PTR";
@@ -17,7 +17,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "acknowledgementIds",
     businessIdAliasForSearch: "acknowldgementNumber",
     fetchFilters: filterFunctions.PT,
-    _searchFn: () => PTService.search({ tenantId, filters }),
+    _searchFn: () => PTService.search({ tenantId, filters })
   },
   PTR: {
     services: ["ptr"],
@@ -25,7 +25,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNumber",
     businessIdAliasForSearch: "applicationNumber",
     fetchFilters: filterFunctions.PTR,
-    _searchFn: () => PTRService.search({ tenantId, filters }),
+    _searchFn: () => PTRService.search({ tenantId, filters })
   },
   ASSET: {
     services: ["asset-create"],
@@ -33,7 +33,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNo",
     businessIdAliasForSearch: "applicationNo",
     fetchFilters: filterFunctions.ASSET,
-    _searchFn: () => ASSETService.search({ tenantId, filters }),
+    _searchFn: () => ASSETService.search({ tenantId, filters })
   },
   FSM: {
     services: ["FSM"],
@@ -41,7 +41,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNos",
     businessIdAliasForSearch: "applicationNo",
     fetchFilters: filterFunctions.FSM,
-    _searchFn: () => FSMService.search(tenantId, filters),
+    _searchFn: () => FSMService.search(tenantId, filters)
   },
   TL: {
     services: ["TL"],
@@ -49,7 +49,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "businessId",
     businessIdAliasForSearch: "businessId",
     fetchFilters: filterFunctions.TL,
-    _searchFn: () => TLService.search(tenantId, filters),
+    _searchFn: () => TLService.search(tenantId, filters)
   },
   EW: {
     services: ["ewst"],
@@ -57,7 +57,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "requestId",
     businessIdAliasForSearch: "requestId",
     fetchFilters: filterFunctions.EW,
-    _searchFn: () => EwService.search({ tenantId, filters }),
+    _searchFn: () => EwService.search({ tenantId, filters })
   },
   SV: {
     services: ["street-vending"],
@@ -65,8 +65,8 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNo",
     businessIdAliasForSearch: "applicationNo",
     fetchFilters: filterFunctions.SV,
-    _searchFn: () => SVService.search({ tenantId, filters }),
-  },
+    _searchFn: () => SVService.search({ tenantId, filters })
+  }
 });
 
 const defaultCombineResponse = ({ totalCount, ...d }, wf) => {
@@ -79,13 +79,13 @@ const defaultRawSearchHandler = ({ totalCount, ...data }, searchKey, businessIdA
 
 const defaultCatchSearch = (Err) => {
   if (
-    Err?.response?.data?.Errors?.some(
-      (e) =>
-        e.code === "EG_PT_INVALID_SEARCH" &&
-        e.message === " Search is not allowed on empty Criteria, Atleast one criteria should be provided with tenantId for EMPLOYEE"
-    )
-  )
-    return [];
+  Err?.response?.data?.Errors?.some(
+    (e) =>
+    e.code === "EG_PT_INVALID_SEARCH" &&
+    e.message === " Search is not allowed on empty Criteria, Atleast one criteria should be provided with tenantId for EMPLOYEE"
+  ))
+
+  return [];
   throw Err;
 };
 
@@ -99,14 +99,14 @@ const defaultCatchSearch = (Err) => {
 const callMiddlewares = async (data, middlewares) => {
   let applyBreak = false;
   let itr = -1;
-  let _break = () => (applyBreak = true);
+  let _break = () => applyBreak = true;
   let _next = async (data) => {
     if (!applyBreak && ++itr < middlewares.length) {
       let key = Object.keys(middlewares[itr])[0];
       let nextMiddleware = middlewares[itr][key];
       let isAsync = nextMiddleware.constructor.name === "AsyncFunction";
-      if (isAsync) return await nextMiddleware(data, _break, _next);
-      else return nextMiddleware(data, _break, _next);
+      if (isAsync) return await nextMiddleware(data, _break, _next);else
+      return nextMiddleware(data, _break, _next);
     } else return data;
   };
   let ret = await _next(data);
@@ -125,7 +125,7 @@ const useInboxGeneral = ({
   searchConfig = {},
   middlewaresWf = [],
   middlewareSearch = [],
-  catchSearch = defaultCatchSearch,
+  catchSearch = defaultCatchSearch
 }) => {
   const client = useQueryClient();
   const { t } = useTranslation();
@@ -134,25 +134,25 @@ const useInboxGeneral = ({
 
   let { workflowFilters, searchFilters } = fetchFilters(filters);
 
-  const { data: processInstances, isFetching: wfFetching, isFetched, isSuccess: wfSuccess } = useQuery(
-    ["WORKFLOW_INBOX", businessService, workflowFilters],
+  const { data: processInstances, isFetching: wfFetching, isFetched, isSuccess: wfSuccess } = useQuery({ queryKey:
+    ["WORKFLOW_INBOX", businessService, workflowFilters], queryFn:
     () =>
-      Digit.WorkflowService.getAllApplication(tenantId, { businessServices: services.join(), ...workflowFilters })
-        .then(rawWfHandler)
-        .then((data) => callMiddlewares(data.ProcessInstances, middlewaresWf)),
-    {
-      enabled: isInbox,
-      select: (d) => {
-        return d;
-      },
-      ...wfConfig,
-    }
+    Digit.WorkflowService.getAllApplication(tenantId, { businessServices: services.join(), ...workflowFilters }).
+    then(rawWfHandler).
+    then((data) => callMiddlewares(data.ProcessInstances, middlewaresWf)),
+
+    enabled: isInbox,
+    select: (d) => {
+      return d;
+    },
+    ...wfConfig }
+
   );
 
   const applicationNoFromWF = processInstances?.map((e) => e.businessId).join() || "";
 
   if (isInbox && applicationNoFromWF && !searchFilters[businessIdAliasForSearch])
-    searchFilters = { [businessIdsParamForSearch]: applicationNoFromWF, ...searchFilters };
+  searchFilters = { [businessIdsParamForSearch]: applicationNoFromWF, ...searchFilters };
 
   const { _searchFn } = inboxConfig(tenantId, { ...searchFilters })[businessService];
 
@@ -166,25 +166,25 @@ const useInboxGeneral = ({
 
   const allowSearch = isInbox ? isFetched && wfSuccess && !!searchFilters[businessIdsParamForSearch] : true;
 
-  const searchResult = useQuery(
-    ["SEARCH_INBOX", businessService, searchFilters, workflowFilters, isInbox],
+  const searchResult = useQuery({ queryKey:
+    ["SEARCH_INBOX", businessService, searchFilters, workflowFilters, isInbox], queryFn:
     () => {
       if (allowSearch)
-        return _searchFn()
-          .then((d) => rawSearchHandler(d, searchResponseKey, businessIdAliasForSearch))
-          .then((data) => callMiddlewares(data[searchResponseKey], middlewareSearch))
-          .catch(catchSearch);
+      return _searchFn().
+      then((d) => rawSearchHandler(d, searchResponseKey, businessIdAliasForSearch)).
+      then((data) => callMiddlewares(data[searchResponseKey], middlewareSearch)).
+      catch(catchSearch);
     },
-    {
-      enabled: allowSearch,
-      select: (d) => {
-        return d.map((searchResult) => ({
-          totalCount: d.totalCount,
-          ...combineResponse(searchResult, processInstanceBuisnessIdMap?.[searchResult?.[businessIdAliasForSearch]]),
-        }));
-      },
-      ...searchConfig,
-    }
+
+    enabled: allowSearch,
+    select: (d) => {
+      return d.map((searchResult) => ({
+        totalCount: d.totalCount,
+        ...combineResponse(searchResult, processInstanceBuisnessIdMap?.[searchResult?.[businessIdAliasForSearch]])
+      }));
+    },
+    ...searchConfig }
+
   );
 
   const revalidate = () => {
@@ -202,7 +202,7 @@ const useInboxGeneral = ({
     businessIdAliasForSearch,
 
     searchFields: getSearchFields(isInbox)[businessService],
-    wfFetching,
+    wfFetching
   };
 };
 

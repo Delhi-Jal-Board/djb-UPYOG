@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import VendorConfig from "../../config/VendorConfig";
 
 const AddVendor = () => {
@@ -9,7 +9,7 @@ const AddVendor = () => {
   const tenantId = rawTenantId?.includes(".") ? rawTenantId : `${rawTenantId}.djb`;
 
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const userInfo = Digit.UserService.getUser()?.info;
   const userType = userInfo?.type;
@@ -52,15 +52,15 @@ const AddVendor = () => {
   const defaultValues = {
     serviceType: isFsmRoute
       ? {
-        code: "FSM",
-        name: "FSM",
-        i18nKey: "FSM",
-      }
+          code: "FSM",
+          name: "FSM",
+          i18nKey: "FSM",
+        }
       : {
-        code: "WT",
-        name: "WT",
-        i18nKey: "WT",
-      },
+          code: "WT",
+          name: "WT",
+          i18nKey: "WT",
+        },
     tripData: {
       noOfTrips: 1,
       amountPerTrip: null,
@@ -304,7 +304,7 @@ const AddVendor = () => {
         setShowToast({ key: "error", action: error?.message || error });
       },
       onSuccess: () => {
-        history.push({
+        navigate({
           pathname: `/digit-ui/${userType.toLowerCase()}/vendor/search-vendor`,
           state: {
             showSuccessToast: true,

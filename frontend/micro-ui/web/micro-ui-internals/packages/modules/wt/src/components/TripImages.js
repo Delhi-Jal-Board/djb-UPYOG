@@ -73,7 +73,7 @@ const TripImages = ({ startFileStoreId, endFileStoreId }) => {
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center"
+                justifyContent: "center",
               }}
             >
               <ViewsIcon fill="#ffffff" style={{ width: "24px", height: "24px" }} />
@@ -100,7 +100,7 @@ const TripImages = ({ startFileStoreId, endFileStoreId }) => {
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center"
+                justifyContent: "center",
               }}
             >
               <ViewsIcon fill="#ffffff" style={{ width: "24px", height: "24px" }} />

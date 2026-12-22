@@ -11,11 +11,12 @@ const AdvanceCollection = ({ t, config, onSelect, formData, userType, FSMTextFie
   const userInfo = Digit.UserService.getUser();
   const [TotalAmount, setTotalAmount] = useState();
   const [AdvanceAmount, setAdvanceAmounts] = useState();
-  const { isLoading: applicationLoading, isError, data: applicationData, error } = Digit.Hooks.fsm.useSearch(
-    tenantId,
-    { applicationNos: applicationNumber, uuid: userInfo.uuid },
-    { staleTime: Infinity }
-  );
+  const {
+    isLoading: applicationLoading,
+    isError,
+    data: applicationData,
+    error,
+  } = Digit.Hooks.fsm.useSearch(tenantId, { applicationNos: applicationNumber, uuid: userInfo.uuid }, { staleTime: Infinity });
 
   const [vehicle, setVehicle] = useState({
     label: formData?.tripData?.vehicleCapacity,
@@ -26,7 +27,12 @@ const AdvanceCollection = ({ t, config, onSelect, formData, userType, FSMTextFie
     staleTime: Infinity,
   });
 
-  const { data: dsoData, isLoading: isDsoLoading, isSuccess: isDsoSuccess, error: dsoError } = Digit.Hooks.fsm.useDsoSearch(tenantId, {
+  const {
+    data: dsoData,
+    isLoading: isDsoLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+  } = Digit.Hooks.fsm.useDsoSearch(tenantId, {
     limit: -1,
     status: "ACTIVE",
   });

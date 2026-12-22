@@ -14,7 +14,6 @@ const ApplicationTable = ({
   onNextPage,
   onPrevPage,
   onPageSizeChange,
-
 }) => {
   return (
     <Table
@@ -32,9 +31,8 @@ const ApplicationTable = ({
       onNextPage={onNextPage}
       onPrevPage={onPrevPage}
       onPageSizeChange={onPageSizeChange}
-
     />
-  )
-}
+  );
+};
 
 export default ApplicationTable;

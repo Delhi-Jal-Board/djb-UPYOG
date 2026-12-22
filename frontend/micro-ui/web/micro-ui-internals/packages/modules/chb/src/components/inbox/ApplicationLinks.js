@@ -3,18 +3,18 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-const ApplicationLinks = ({ linkPrefix, classNameForMobileView="" }) => {
+const ApplicationLinks = ({ linkPrefix, classNameForMobileView = "" }) => {
   const { t } = useTranslation();
 
   const allLinks = [
     {
-      text: "ES_NEW_COMMUNITY_HALL_BOOKING",
-      link: "/digit-ui/employee/chb/bookHall/searchhall",
+      text: t("ES_TITLE_NEW_REGISTRATION"),
+      link: "/upyog-ui/employee/chb/bookHall/new-application",
     },
     {
-      text: "ES_COMMON_APPLICATION_SEARCH",
-      link: `/digit-ui/employee/chb/my-applications`,
-    }
+      text: t("ES_TITILE_SEARCH_APPLICATION"),
+      link: `${linkPrefix}/search`,
+    },
   ];
 
   const [links, setLinks] = useState([]);

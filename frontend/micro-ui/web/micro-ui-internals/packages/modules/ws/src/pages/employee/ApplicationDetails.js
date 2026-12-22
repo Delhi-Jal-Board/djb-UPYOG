@@ -52,17 +52,15 @@ const ApplicationDetails = () => {
     [{ name: "SecurityPolicy" }],
     {
       select: (data) => data?.DataSecurity?.SecurityPolicy?.find((elem) => elem?.model === "User") || {},
-    }
+    },
   );
 
-  let { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useWSDetailsPage(
-    t,
-    tenantId,
-    applicationNumber,
-    serviceType,
-    userInfo,
-    { privacy: Digit.Utils.getPrivacyObject() }
-  );
+  let {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useWSDetailsPage(t, tenantId, applicationNumber, serviceType, userInfo, { privacy: Digit.Utils.getPrivacyObject() });
 
   function checkforPrivacyenablement() {
     if (
@@ -96,7 +94,7 @@ const ApplicationDetails = () => {
     {
       enabled: applicationDetails?.applicationData?.applicationType?.includes("MODIFY_") ? true : false,
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
 
   sessionStorage.removeItem("eyeIconClicked");
@@ -130,7 +128,7 @@ const ApplicationDetails = () => {
     {
       enabled: applicationDetails?.applicationData?.applicationType?.includes("NEW_") ? true : false,
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
 
   const clearDataDetails = () => {
@@ -150,27 +148,14 @@ const ApplicationDetails = () => {
   let dowloadOptions = [],
     appStatus = applicationDetails?.applicationData?.applicationStatus || "";
 
-  const timeline =
-    workflowDetails?.data?.processInstances ||
-    workflowDetails?.ProcessInstances ||
-    applicationDetails?.processInstancesDetails ||
-    [];
+  const timeline = workflowDetails?.data?.processInstances || workflowDetails?.ProcessInstances || applicationDetails?.processInstancesDetails || [];
 
   const allTimelineSteps = workflowDetails?.data?.timeline || [];
 
   const isSendBackToCitizen =
-    (Array.isArray(timeline) &&
-      timeline.some(
-        (step) =>
-          step?.action === "SEND_BACK_TO_CITIZEN" ||
-          step?.action === "SEND_BACK_TO_CITIZEN_DIRECT"
-      )) ||
+    (Array.isArray(timeline) && timeline.some((step) => step?.action === "SEND_BACK_TO_CITIZEN" || step?.action === "SEND_BACK_TO_CITIZEN_DIRECT")) ||
     (Array.isArray(allTimelineSteps) &&
-      allTimelineSteps.some(
-        (step) =>
-          step?.performedAction === "SEND_BACK_TO_CITIZEN" ||
-          step?.performedAction === "SEND_BACK_TO_CITIZEN_DIRECT"
-      ));
+      allTimelineSteps.some((step) => step?.performedAction === "SEND_BACK_TO_CITIZEN" || step?.performedAction === "SEND_BACK_TO_CITIZEN_DIRECT"));
 
   const hasPaymentInTimeline =
     (Array.isArray(timeline) &&
@@ -182,7 +167,7 @@ const ApplicationDetails = () => {
           step?.state?.state === "PENDING_FOR_ZRO_APPROVAL" ||
           step?.state?.state === "PENDING_FOR_EE_APPROVAL" ||
           step?.state?.applicationStatus === "PENDING_FOR_ZRO_APPROVAL" ||
-          step?.state?.applicationStatus === "PENDING_FOR_EE_APPROVAL"
+          step?.state?.applicationStatus === "PENDING_FOR_EE_APPROVAL",
       )) ||
     (Array.isArray(allTimelineSteps) &&
       allTimelineSteps.some(
@@ -193,12 +178,11 @@ const ApplicationDetails = () => {
           step?.state === "PENDING_FOR_ZRO_APPROVAL" ||
           step?.state === "PENDING_FOR_EE_APPROVAL" ||
           step?.status === "PENDING_FOR_ZRO_APPROVAL" ||
-          step?.status === "PENDING_FOR_EE_APPROVAL"
+          step?.status === "PENDING_FOR_EE_APPROVAL",
       ));
 
   const isCitizenActionPostPayment =
-    (appStatus === "PENDING_FOR_CITIZEN_ACTION" || appStatus === "PENDING FOR CITIZEN ACTION") &&
-    (isSendBackToCitizen || hasPaymentInTimeline);
+    (appStatus === "PENDING_FOR_CITIZEN_ACTION" || appStatus === "PENDING FOR CITIZEN ACTION") && (isSendBackToCitizen || hasPaymentInTimeline);
 
   const isFeePaid =
     reciept_data?.Payments?.length > 0 ||
@@ -250,45 +234,47 @@ const ApplicationDetails = () => {
       });
     }
   }
-  [workflowDetails?.data?.actionState?.nextActions, workflowDetails?.data?.nextActions].forEach((actionsList) => actionsList?.forEach((action) => {
-    if (action?.action === "RESUBMIT_APPLICATION") {
-      const isMutation = applicationDetails?.applicationData?.applicationType?.includes("MUTATION");
-      let pathName = isMutation
-        ? `/digit-ui/employee/ws/mutation-application?applicationNumber=${applicationNumber}&tenantId=${tenantId}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`
-        : `/digit-ui/employee/ws/edit-application?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
+  [workflowDetails?.data?.actionState?.nextActions, workflowDetails?.data?.nextActions].forEach((actionsList) =>
+    actionsList?.forEach((action) => {
+      if (action?.action === "RESUBMIT_APPLICATION") {
+        const isMutation = applicationDetails?.applicationData?.applicationType?.includes("MUTATION");
+        let pathName = isMutation
+          ? `/digit-ui/employee/ws/mutation-application?applicationNumber=${applicationNumber}&tenantId=${tenantId}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`
+          : `/digit-ui/employee/ws/edit-application?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
 
-      const userConfig = servicesMasterData?.["ws-services-masters"]?.WSEditApplicationByConfigUser || [];
-      const editApplicationUserRole = userConfig?.[0]?.roles || [];
-      const mdmsApplicationStatus = userConfig?.[0]?.status;
+        const userConfig = servicesMasterData?.["ws-services-masters"]?.WSEditApplicationByConfigUser || [];
+        const editApplicationUserRole = userConfig?.[0]?.roles || [];
+        const mdmsApplicationStatus = userConfig?.[0]?.status;
 
-      let isFieldInspector = false;
-      editApplicationUserRole.every((role, index) => {
-        isFieldInspector = ifUserRoleExists(role);
-        if (isFieldInspector) return false;
-        else return true;
-      });
+        let isFieldInspector = false;
+        editApplicationUserRole.every((role, index) => {
+          isFieldInspector = ifUserRoleExists(role);
+          if (isFieldInspector) return false;
+          else return true;
+        });
 
-      if (!isMutation && isFieldInspector && appStatus === mdmsApplicationStatus) {
-        pathName = `/digit-ui/employee/ws/edit-application-by-config?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
+        if (!isMutation && isFieldInspector && appStatus === mdmsApplicationStatus) {
+          pathName = `/digit-ui/employee/ws/edit-application-by-config?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
+        }
+
+        action.redirectionUrll = {
+          action: "ACTIVATE_CONNECTION",
+          pathname: pathName,
+          state: {
+            applicationDetails: applicationDetails,
+            action: "RESUBMIT_APPLICATION",
+          },
+        };
       }
-
-      action.redirectionUrll = {
-        action: "ACTIVATE_CONNECTION",
-        pathname: pathName,
-        state: {
-          applicationDetails: applicationDetails,
-          action: "RESUBMIT_APPLICATION",
-        },
-      };
-    }
-    if (action?.action === "SUBMIT_APPLICATION") {
-      action.redirectionUrll = {
-        action: "ACTIVATE_CONNECTION",
-        pathname: `/digit-ui/employee/ws/modify-application-edit?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`,
-        state: applicationDetails,
-      };
-    }
-  }));
+      if (action?.action === "SUBMIT_APPLICATION") {
+        action.redirectionUrll = {
+          action: "ACTIVATE_CONNECTION",
+          pathname: `/digit-ui/employee/ws/modify-application-edit?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`,
+          state: applicationDetails,
+        };
+      }
+    }),
+  );
 
   // if (
   //   workflowDetails?.data?.nextActions?.length > 0 &&
@@ -367,8 +353,9 @@ const ApplicationDetails = () => {
         };
       } else {
         action.redirectionUrll = {
-          pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${applicationDetails?.tenantId
-            }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
+          pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${
+            applicationDetails?.tenantId
+          }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
           state: applicationDetails?.tenantId,
         };
       }
@@ -389,8 +376,9 @@ const ApplicationDetails = () => {
         };
       } else {
         action.redirectionUrll = {
-          pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${applicationDetails?.tenantId
-            }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
+          pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${
+            applicationDetails?.tenantId
+          }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
           state: applicationDetails?.tenantId,
         };
       }
@@ -554,7 +542,7 @@ const ApplicationDetails = () => {
     workflowDetails?.data?.processInstances?.[0]?.state?.state?.includes("MUTATION") ||
     workflowDetails?.data?.processInstances?.[0]?.state?.applicationStatus?.includes("MUTATION") ||
     workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION") ||
-    workflowDetails?.data?.timeline?.[0]?.status?.includes("MUTATION")
+    workflowDetails?.data?.timeline?.[0]?.status?.includes("MUTATION"),
   );
 
   const getMaskedMeterNumber = (meter) => {
@@ -610,9 +598,7 @@ const ApplicationDetails = () => {
     let headerSection = {
       title: " ",
       asSectionHeader: true,
-      values: [
-        { title: t("PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", "Application Number"), value: appData.applicationNo || t("NA") },
-      ],
+      values: [{ title: t("PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", "Application Number"), value: appData.applicationNo || t("NA") }],
     };
 
     // 2. Fee Estimation Section
@@ -622,7 +608,7 @@ const ApplicationDetails = () => {
     let existingConsumerDetails = applicationDetails.applicationDetails.find(
       (s) =>
         s?.title === "WS_EXISTING_CONSUMER_DETAILS_HEADER" ||
-        s?.title === t("WS_EXISTING_CONSUMER_DETAILS_HEADER", "Existing Consumer / Connection Details")
+        s?.title === t("WS_EXISTING_CONSUMER_DETAILS_HEADER", "Existing Consumer / Connection Details"),
     );
     if (!existingConsumerDetails) {
       existingConsumerDetails = {
@@ -637,19 +623,16 @@ const ApplicationDetails = () => {
             title: t("WS_REGISTERED_CONSUMER_NAME", "Registered Consumer Name"),
             value: getMaskedName(
               addDetails?.existingUser ||
-              addDetails?.ownerName ||
-              propData?.owners?.[0]?.name ||
-              appData?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
-              appData?.connectionHolders?.[0]?.name
+                addDetails?.ownerName ||
+                propData?.owners?.[0]?.name ||
+                appData?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
+                appData?.connectionHolders?.[0]?.name,
             ),
           },
           {
             title: t("WS_REGISTERED_MOBILE_NUMBER", "Registered Mobile Number"),
             value: getMaskedPhone(
-              addDetails?.ownerContactNumber ||
-              propData?.owners?.[0]?.mobileNumber ||
-              addDetails?.ownerMobileNumber ||
-              appData?.mobileNumber
+              addDetails?.ownerContactNumber || propData?.owners?.[0]?.mobileNumber || addDetails?.ownerMobileNumber || appData?.mobileNumber,
             ),
           },
           {
@@ -658,11 +641,7 @@ const ApplicationDetails = () => {
           },
           {
             title: t("WS_PROPERTY_ADDRESS_LABEL", "Property Address"),
-            value:
-              addDetails?.completeAddress ||
-              addDetails?.addressType ||
-              func.getAddress?.(propData?.address, t) ||
-              t("NA"),
+            value: addDetails?.completeAddress || addDetails?.addressType || func.getAddress?.(propData?.address, t) || t("NA"),
           },
         ],
       };
@@ -672,15 +651,11 @@ const ApplicationDetails = () => {
     let newConsumerDetails = applicationDetails.applicationDetails.find(
       (s) =>
         s?.title === "WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER" ||
-        s?.title === t("WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER", "Transferee (New Owner) Details")
+        s?.title === t("WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER", "Transferee (New Owner) Details"),
     );
     if (!newConsumerDetails) {
       const reasonChange = addDetails?.reasonForNameChange || addDetails?.reason || t("NA");
-      const relationShip =
-        transfereeHolder?.relationship ||
-        addDetails?.relationshipWithExistingConsumer ||
-        addDetails?.relationship ||
-        t("NA");
+      const relationShip = transfereeHolder?.relationship || addDetails?.relationshipWithExistingConsumer || addDetails?.relationship || t("NA");
 
       newConsumerDetails = {
         title: t("WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER", "Transferee (New Owner) Details"),
@@ -703,9 +678,7 @@ const ApplicationDetails = () => {
           },
           {
             title: t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL", "Gender"),
-            value: transfereeHolder?.gender
-              ? t(`GENDER_${transfereeHolder?.gender}`, transfereeHolder?.gender)
-              : t("NA"),
+            value: transfereeHolder?.gender ? t(`GENDER_${transfereeHolder?.gender}`, transfereeHolder?.gender) : t("NA"),
           },
           // {
           //   title: t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation"),
@@ -731,11 +704,7 @@ const ApplicationDetails = () => {
           .filter((d) => {
             if (!d?.fileStoreId || d?.status === "INACTIVE") return false;
             const dt = (d?.documentType || "").toUpperCase();
-            return (
-              !dt.includes("METER") &&
-              !dt.includes("SIGNATURE") &&
-              !dt.includes("SIGN")
-            );
+            return !dt.includes("METER") && !dt.includes("SIGNATURE") && !dt.includes("SIGN");
           })
           .map((d) => {
             const dt = (d?.documentType || "").toUpperCase();
@@ -749,8 +718,8 @@ const ApplicationDetails = () => {
             const cleanNum = isValidDocNum(d?.documentNumber, d)
               ? d.documentNumber.trim()
               : isValidDocNum(d?.documentUid, d)
-              ? d.documentUid.trim()
-              : "";
+                ? d.documentUid.trim()
+                : "";
             return {
               title: isIdentity ? "WS_IDENTITY_PROOF" : "WS_REASON_BASED_DOCUMENT",
               categoryLabel: isIdentity ? "Proof of Identity" : "Supporting Document",
@@ -779,13 +748,7 @@ const ApplicationDetails = () => {
 
     renderedApplicationDetails = {
       ...applicationDetails,
-      applicationDetails: [
-        headerSection,
-        feeSection,
-        existingConsumerDetails,
-        newConsumerDetails,
-        docSection,
-      ].filter(Boolean),
+      applicationDetails: [headerSection, feeSection, existingConsumerDetails, newConsumerDetails, docSection].filter(Boolean),
     };
   }
 

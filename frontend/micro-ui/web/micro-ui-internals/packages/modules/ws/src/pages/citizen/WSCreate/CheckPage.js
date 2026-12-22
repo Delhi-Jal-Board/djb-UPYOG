@@ -15,7 +15,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { getFiles } from "../../../utils";
 import Timeline from "../../../components/Timeline";
 import WSDocument from "../../../pageComponents/WSDocument";
@@ -30,8 +30,7 @@ const maskDocNumber = (val) => {
 
 const CheckPage = ({ onSubmit, value }) => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
   let isMobile = window.Digit.Utils.browser.isMobile();
   const { ConnectionHolderDetails, plumberPreference, serviceName, waterConectionDetails, sewerageConnectionDetails, documents, cpt } = value;
   let routeLink = `/digit-ui/citizen/ws/create-application`;
@@ -164,28 +163,30 @@ const CheckPage = ({ onSubmit, value }) => {
             <Row
               label={t("WS_SERVICE_TYPE")}
               text={`${t(
-                checkForNA(connectionDetails?.serviceType?.i18nKey || connectionDetails?.serviceType?.code || connectionDetails?.serviceType)
+                checkForNA(connectionDetails?.serviceType?.i18nKey || connectionDetails?.serviceType?.code || connectionDetails?.serviceType),
               )}`}
               actionButton={<ActionButton onClick={onEdit} />}
             />
             <Row
               label={t("WS_CONNECTION_TYPE")}
               text={`${t(
-                checkForNA(connectionDetails?.connectionType?.i18nKey || connectionDetails?.connectionType?.code || connectionDetails?.connectionType)
+                checkForNA(
+                  connectionDetails?.connectionType?.i18nKey || connectionDetails?.connectionType?.code || connectionDetails?.connectionType,
+                ),
               )}`}
             />
             <Row
               label={t("WS_WATER_DEMAND_TYPE")}
               text={`${t(
                 checkForNA(
-                  connectionDetails?.waterDemandType?.i18nKey || connectionDetails?.waterDemandType?.code || connectionDetails?.waterDemandType
-                )
+                  connectionDetails?.waterDemandType?.i18nKey || connectionDetails?.waterDemandType?.code || connectionDetails?.waterDemandType,
+                ),
               )}`}
             />
             <Row
               label={t("WS_APPLICANT_TYPE")}
               text={`${t(
-                checkForNA(connectionDetails?.applicantType?.i18nKey || connectionDetails?.applicantType?.code || connectionDetails?.applicantType)
+                checkForNA(connectionDetails?.applicantType?.i18nKey || connectionDetails?.applicantType?.code || connectionDetails?.applicantType),
               )}`}
             />
             {(() => {
@@ -218,18 +219,18 @@ const CheckPage = ({ onSubmit, value }) => {
                       ? connectionDetails.addressType.code === "PERMANENT"
                         ? "Permanent"
                         : connectionDetails.addressType.code === "CORRESPONDENCE"
-                        ? "Correspondence"
-                        : connectionDetails.addressType.code
+                          ? "Correspondence"
+                          : connectionDetails.addressType.code
                       : null) ||
                     (typeof connectionDetails?.addressType === "string"
                       ? connectionDetails.addressType === "PERMANENT"
                         ? "Permanent"
                         : connectionDetails.addressType === "CORRESPONDENCE"
-                        ? "Correspondence"
-                        : connectionDetails.addressType
+                          ? "Correspondence"
+                          : connectionDetails.addressType
                       : null) ||
-                    data?.additionalDetails?.addressType
-                )
+                    data?.additionalDetails?.addressType,
+                ),
               )}`}
             />
             {(() => {
@@ -252,7 +253,7 @@ const CheckPage = ({ onSubmit, value }) => {
             <Row
               label={t("WS_SERVICE_TYPE")}
               text={`${t(
-                checkForNA(connectionDetails?.domesticType?.i18nKey || connectionDetails?.domesticType?.code || connectionDetails?.domesticType)
+                checkForNA(connectionDetails?.domesticType?.i18nKey || connectionDetails?.domesticType?.code || connectionDetails?.domesticType),
               )}`}
             />
             {connectionDetails?.domesticType?.code === "ORGANIZATION" && (
@@ -261,8 +262,8 @@ const CheckPage = ({ onSubmit, value }) => {
                   label={t("WS_DEPARTMENT_TYPE")}
                   text={`${t(
                     checkForNA(
-                      connectionDetails?.departmentType?.i18nKey || connectionDetails?.departmentType?.code || connectionDetails?.departmentType
-                    )
+                      connectionDetails?.departmentType?.i18nKey || connectionDetails?.departmentType?.code || connectionDetails?.departmentType,
+                    ),
                   )}`}
                 />
                 <Row label={t("WS_ORGANIZATION_DEPARTMENT_NAME")} text={`${t(checkForNA(connectionDetails?.institutionName))}`} />
@@ -364,7 +365,11 @@ const CheckPage = ({ onSubmit, value }) => {
         )}
       </StatusTable>
 
-      <CardSubHeader>{t("WS_RAIN_WATER_HARVESTING_INFORMATION")}</CardSubHeader>
+      <CardSubHeader>
+        {t("WS_RAIN_WATER_HARVESTING_INFORMATION") && t("WS_RAIN_WATER_HARVESTING_INFORMATION") !== "WS_RAIN_WATER_HARVESTING_INFORMATION"
+          ? t("WS_RAIN_WATER_HARVESTING_INFORMATION")
+          : "Rain Water Harvesting Information"}
+      </CardSubHeader>
       <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
         <Row
           label={t("Rain Water Harvesting Certificate")}
@@ -392,7 +397,7 @@ const CheckPage = ({ onSubmit, value }) => {
               rainWaterHarvesting?.validityDate ||
                 rainWaterHarvesting?.validityUpTo ||
                 rainWaterHarvesting?.rwhValidityUpTo ||
-                rainWaterHarvesting?.date
+                rainWaterHarvesting?.date,
             )}
           />
         )}
@@ -468,7 +473,7 @@ const CheckPage = ({ onSubmit, value }) => {
                 sewerTreatmentPlant?.stpValidityDate ||
                 sewerTreatmentPlant?.sewerTreatmentPlantValidityDate ||
                 sewerTreatmentPlant?.stpValidityUpTo ||
-                sewerTreatmentPlant?.date
+                sewerTreatmentPlant?.date,
             )}
           />
         )}
@@ -548,8 +553,8 @@ const CheckPage = ({ onSubmit, value }) => {
                 propertyAddress?.assembly?.code ||
                 propertyAddress?.assembly ||
                 cpt?.details?.address?.assembly ||
-                additionalDetails?.assembly
-            )
+                additionalDetails?.assembly,
+            ),
           )}`}
         />
 
@@ -565,8 +570,8 @@ const CheckPage = ({ onSubmit, value }) => {
                 propertyAddress?.ward ||
                 cpt?.details?.address?.ward ||
                 cpt?.details?.address?.block ||
-                additionalDetails?.ward
-            )
+                additionalDetails?.ward,
+            ),
           )}`}
         />
         <Row
@@ -577,8 +582,8 @@ const CheckPage = ({ onSubmit, value }) => {
                 propertyAddress?.zone?.code ||
                 propertyAddress?.zone ||
                 cpt?.details?.address?.zone ||
-                additionalDetails?.zone
-            )
+                additionalDetails?.zone,
+            ),
           )}`}
         />
 
@@ -643,8 +648,8 @@ const CheckPage = ({ onSubmit, value }) => {
                 useDetails?.WaterConnectionUsageType ||
                 useDetails?.waterConnectionUsageType?.i18nKey ||
                 useDetails?.waterConnectionUsageType?.code ||
-                useDetails?.waterConnectionUsageType
-            )
+                useDetails?.waterConnectionUsageType,
+            ),
           )}`}
         />
         <Row
@@ -659,8 +664,8 @@ const CheckPage = ({ onSubmit, value }) => {
                 useDetails?.noOfFloors ||
                 property?.additionalDetails?.numberOfFloors ||
                 property?.additionalDetails?.noOfFloors ||
-                property?.noOfFloors
-            )
+                property?.noOfFloors,
+            ),
           )}`}
         />
         {(useDetails?.totalNoOfFloors ||
@@ -671,16 +676,7 @@ const CheckPage = ({ onSubmit, value }) => {
           property?.additionalDetails?.totalFloors) && (
           <Row
             label={t("Total Number of floor in the Building")}
-            text={`${t(
-              checkForNA(
-                useDetails?.totalNoOfFloors ||
-                  useDetails?.totalFloors ||
-                  property?.totalNoOfFloors ||
-                  property?.totalFloors ||
-                  property?.additionalDetails?.totalNoOfFloors ||
-                  property?.additionalDetails?.totalFloors
-              )
-            )}`}
+            text={`${t(checkForNA(useDetails?.totalNoOfFloors || useDetails?.totalFloors || property?.totalNoOfFloors || property?.totalFloors || property?.additionalDetails?.totalNoOfFloors || property?.additionalDetails?.totalFloors))}`}
           />
         )}
         <Row label={t("WS_PLOT_AREA")} text={`${t(checkForNA(useDetails?.plotArea))}`} />
@@ -698,8 +694,8 @@ const CheckPage = ({ onSubmit, value }) => {
                 useDetails?.SelectYearofConstruction ||
                 useDetails?.constructionYear?.i18nKey ||
                 useDetails?.constructionYear?.code ||
-                useDetails?.constructionYear
-            )
+                useDetails?.constructionYear,
+            ),
           )}`}
         />
         {String(
@@ -710,7 +706,7 @@ const CheckPage = ({ onSubmit, value }) => {
             cpt?.additionalDetails?.propertyCategory ||
             cpt?.propertyType?.propertyCategory ||
             cpt?.usageCategory ||
-            ""
+            "",
         )
           .toUpperCase()
           .includes("RESIDENTIAL") &&
@@ -735,13 +731,13 @@ const CheckPage = ({ onSubmit, value }) => {
             directTrans && directTrans !== trimmedQ
               ? directTrans
               : snakeTrans && snakeTrans !== snakeKey
-              ? snakeTrans
-              : trimmedQ
-                  .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-                  .replace(/[_-]+/g, " ")
-                  .replace(/\s+/g, " ")
-                  .trim()
-                  .replace(/\b\w/g, (c) => c.toUpperCase());
+                ? snakeTrans
+                : trimmedQ
+                    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+                    .replace(/[_-]+/g, " ")
+                    .replace(/\s+/g, " ")
+                    .trim()
+                    .replace(/\b\w/g, (c) => c.toUpperCase());
           return <Row key={`question_${idx}`} label={displayLabel} text={`${t(checkForNA(aText))}`} />;
         })}
         {(useDetails?.isInfraChargesPaid || cpt?.additionalDetails?.isInfraChargesPaid) && (
@@ -777,7 +773,7 @@ const CheckPage = ({ onSubmit, value }) => {
             cpt?.additionalDetails?.propertyCategory ||
             cpt?.propertyType?.propertyCategory ||
             cpt?.usageCategory ||
-            ""
+            "",
         )
           .toUpperCase()
           .trim();

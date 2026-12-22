@@ -42,7 +42,7 @@ const EKYCCard = () => {
         {
           label: t("EKYC_ASSIGN"),
           link: `${prefix}/assign`,
-        }
+        },
       );
     }
     if (roles.includes("EKYC_VENDOR")) {

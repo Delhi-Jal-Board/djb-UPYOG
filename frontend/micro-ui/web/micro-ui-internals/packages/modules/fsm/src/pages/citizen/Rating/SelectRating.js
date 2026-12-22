@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { CardLabelError, Loader, RatingCard } from "@djb25/digit-ui-react-components";
-import { useHistory, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 const SelectRating = ({ parentRoute }) => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const history = useHistory();
+  const navigate = useNavigate();
   let { id: applicationNos } = useParams();
   const { isError, error, data: application } = Digit.Hooks.fsm.useSearch(tenantId, { applicationNos });
   const { isLoading, data: checklistData } = Digit.Hooks.fsm.useMDMS(tenantId, "FSM", "Checklist");
@@ -28,7 +28,7 @@ const SelectRating = ({ parentRoute }) => {
     const { rating, comments, SAFETY_GEARS_USED } = data || {};
     if (rating === 0 || !SAFETY_GEARS_USED || SAFETY_GEARS_USED?.length === 0) {
       rating === 0 ? setRatingError(true) : setRatingError(false);
-      (!SAFETY_GEARS_USED || SAFETY_GEARS_USED?.length === 0) ? setCheckError(true) : setCheckError(false);
+      !SAFETY_GEARS_USED || SAFETY_GEARS_USED?.length === 0 ? setCheckError(true) : setCheckError(false);
       return;
     }
     const allAnswers = { ...data, ...answers };
@@ -45,7 +45,7 @@ const SelectRating = ({ parentRoute }) => {
       CheckList: checklist,
     };
 
-    history.push(`${parentRoute}/response`, {
+    navigate(`${parentRoute}/response`, {
       applicationData: application,
       key: "update",
       action: "RATE",

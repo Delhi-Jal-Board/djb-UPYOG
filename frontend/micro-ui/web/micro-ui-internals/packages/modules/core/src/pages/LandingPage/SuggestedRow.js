@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import services from "./configs/services.json";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 // 🔀 Fisher–Yates shuffle (does NOT mutate original array)
@@ -15,7 +15,7 @@ const shuffleArray = (array) => {
 
 const SuggestedRow = ({ limit = 3 }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const suggestedServices = useMemo(() => {
     return shuffleArray(
       services.filter((s) => s.active)
@@ -35,7 +35,7 @@ const SuggestedRow = ({ limit = 3 }) => {
               if (service.link.startsWith("http://") || service.link.startsWith("https://")) {
                 window.open(service.link, "_blank");
               } else {
-                history.push(service.link);
+                navigate(service.link);
               }
             }
           }}

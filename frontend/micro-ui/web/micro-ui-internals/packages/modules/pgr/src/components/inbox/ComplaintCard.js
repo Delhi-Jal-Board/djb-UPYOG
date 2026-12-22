@@ -17,7 +17,7 @@ export const ComplaintCard = ({ data, onFilterChange, onSearch, serviceRequestId
       setSelectedComponent(<SearchComplaint type="mobile" onClose={handlePopupClose} onSearch={onSearch} searchParams={searchParams} />);
     } else if (type === "FILTER") {
       setSelectedComponent(
-        <Filter complaints={data} onFilterChange={onFilterChange} onClose={handlePopupClose} type="mobile" searchParams={searchParams} />
+        <Filter complaints={data} onFilterChange={onFilterChange} onClose={handlePopupClose} type="mobile" searchParams={searchParams} />,
       );
     }
     setPopup(true);
@@ -31,25 +31,25 @@ export const ComplaintCard = ({ data, onFilterChange, onSearch, serviceRequestId
   let result;
   if (data && data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="pgr-desktop-inbox-card">
         {t(LOCALE.NO_COMPLAINTS_EMPLOYEE)
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="pgr-desktop-inbox-centered">
               {text}
             </p>
           ))}
       </Card>
     );
   } else if (data && data?.length > 0) {
-    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={"/digit-ui/employee/pgr/complaint/details/"} />;
+    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={"/upyog-ui/employee/pgr/complaint/details/"} />;
   } else {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="pgr-desktop-inbox-card">
         {t(LOCALE.ERROR_LOADING_RESULTS)
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="pgr-desktop-inbox-centered">
               {text}
             </p>
           ))}

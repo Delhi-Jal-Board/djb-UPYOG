@@ -53,7 +53,7 @@ const PTSelectLandmark = ({ t, config, onSelect, formData, userType }) => {
 
   return (
     <React.Fragment>
-      {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
       <FormStep
         config={{ ...config, inputs }}
         value={landmark}

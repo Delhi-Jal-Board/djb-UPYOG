@@ -1,9 +1,7 @@
-import {
-  BackButton, CardSubHeader, CardText, FormComposer, Toast
-} from "@djb25/digit-ui-react-components";
+import { BackButton, CardSubHeader, CardText, FormComposer, Toast } from "@djb25/digit-ui-react-components";
 import PropTypes from "prop-types";
 import React, { useEffect, useState } from "react";
-import { useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Background from "../../../components/Background";
 import Header from "../../../components/Header";
 import SelectOtp from "../../citizen/Login/SelectOtp";
@@ -11,7 +9,8 @@ import SelectOtp from "../../citizen/Login/SelectOtp";
 const ChangePasswordComponent = ({ config: propsConfig, t }) => {
   const [user, setUser] = useState(null);
   const { mobile_number: mobileNumber, tenantId } = Digit.Hooks.useQueryParams();
-  const history = useHistory();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [otp, setOtp] = useState("");
   const [isOtpValid, setIsOtpValid] = useState(true);
   const [showToast, setShowToast] = useState(null);
@@ -28,7 +27,7 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
     }
     Digit.UserService.setUser(user);
     const redirectPath = location.state?.from || "/digit-ui/employee";
-    history.replace(redirectPath);
+    navigate(redirectPath, { replace: true });
   }, [user]);
 
   const closeToast = () => {
@@ -80,7 +79,7 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
     }
   };
 
-  const navigateToLogin = () => history.replace("/digit-ui/employee/user/login");
+  const navigateToLogin = () => navigate("/digit-ui/employee/user/login", { replace: true });
 
   const [username, password, confirmPassword] = propsConfig.inputs;
 
@@ -90,26 +89,17 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
     "Contains one uppercase letter",
     "Contains one lowercase letter",
     "Contains one number",
-    "Contains one special character (!@#$%^&*)"
+    "Contains one special character (!@#$%^&*)",
   ];
 
   // ✅ Password rule conditions
-  const passwordConditions = (pwd) => [
-    /.{8,}/.test(pwd),
-    /[A-Z]/.test(pwd),
-    /[a-z]/.test(pwd),
-    /[0-9]/.test(pwd),
-    /[!@#$%^&*]/.test(pwd),
-  ];
+  const passwordConditions = (pwd) => [/.{8,}/.test(pwd), /[A-Z]/.test(pwd), /[a-z]/.test(pwd), /[0-9]/.test(pwd), /[!@#$%^&*]/.test(pwd)];
 
   const isPasswordValid = (pwd) => passwordConditions(pwd).every(Boolean);
 
   // ✅ Determine if submit button should be disabled
   const isButtonDisabled =
-    !formData.newPassword ||
-    !formData.confirmPassword ||
-    formData.newPassword !== formData.confirmPassword ||
-    !isPasswordValid(formData.newPassword);
+    !formData.newPassword || !formData.confirmPassword || formData.newPassword !== formData.confirmPassword || !isPasswordValid(formData.newPassword);
 
   const config = [
     {
@@ -163,23 +153,14 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
         isDisabled={isButtonDisabled}
       >
         <Header />
-        <CardSubHeader style={{ textAlign: "center" }}>
-          {propsConfig.texts.header}
-        </CardSubHeader>
+        <CardSubHeader style={{ textAlign: "center" }}>{propsConfig.texts.header}</CardSubHeader>
 
         <CardText>
           {`${t(`CS_LOGIN_OTP_TEXT`)} `}
           <b>{`${t(`+ 91 - `)} ${mobileNumber}`}</b>
         </CardText>
 
-        <SelectOtp
-          t={t}
-          userType="employee"
-          otp={otp}
-          onOtpChange={setOtp}
-          error={isOtpValid}
-          onResend={onResendOTP}
-        />
+        <SelectOtp t={t} userType="employee" otp={otp} onOtpChange={setOtp} error={isOtpValid} onResend={onResendOTP} />
 
         {/* ✅ Show Password Rules */}
         {formData.newPassword && (
@@ -209,13 +190,7 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
       </FormComposer>
 
       {/* ✅ Smart toast coloring */}
-      {showToast && (
-        <Toast
-          error={!showToast.includes("Successfully")}
-          label={t(showToast)}
-          onClose={closeToast}
-        />
-      )}
+      {showToast && <Toast error={!showToast.includes("Successfully")} label={t(showToast)} onClose={closeToast} />}
 
       <div
         style={{
@@ -233,17 +208,10 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
             color: "black",
           }}
         >
-          <a
-            style={{ cursor: "pointer", fontSize: "12px", fontWeight: "400" }}
-            href="#"
-            target="_blank"
-          >
+          <a style={{ cursor: "pointer", fontSize: "12px", fontWeight: "400" }} href="#" target="_blank">
             UPYOG License
           </a>
-          <span
-            className="upyog-footer-separator"
-            style={{ margin: "0 10px", fontSize: "12px" }}
-          >
+          <span className="upyog-footer-separator" style={{ margin: "0 10px", fontSize: "12px" }}>
             |
           </span>
           <span
@@ -253,10 +221,7 @@ const ChangePasswordComponent = ({ config: propsConfig, t }) => {
           >
             Copyright © 2025 Municipal Corporation of Delhi
           </span>
-          <span
-            className="upyog-footer-separator"
-            style={{ margin: "0 10px", fontSize: "12px" }}
-          >
+          <span className="upyog-footer-separator" style={{ margin: "0 10px", fontSize: "12px" }}>
             |
           </span>
           <span

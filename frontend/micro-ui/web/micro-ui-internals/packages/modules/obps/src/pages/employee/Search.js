@@ -20,7 +20,7 @@ const Search = ({ path }) => {
   const [searchData, setSearchData] = useState({});
 
   useEffect(()=>{
-    if (location.pathname === "/digit-ui/citizen/obps/search/application" || location.pathname === "/digit-ui/employee/obps/search/application") {
+    if (location.pathname === "/upyog-ui/citizen/obps/search/application" || location.pathname === "/upyog-ui/employee/obps/search/application") {
       Digit.SessionStorage.del("OBPS.INBOX")
       Digit.SessionStorage.del("STAKEHOLDER.INBOX")
     }
@@ -109,7 +109,6 @@ const Search = ({ path }) => {
     params,
     {enabled:paramerror===""}
   );
-  console.log("SSSSSSSSSSSSSS")
   return (
     <Search
       t={t}

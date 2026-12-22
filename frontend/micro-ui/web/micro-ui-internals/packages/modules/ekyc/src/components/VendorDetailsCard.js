@@ -1,14 +1,26 @@
 import React, { useState, Fragment } from "react";
-import { Card, Loader, Table, Toast, MdDownloadIcon, FaDatabase, FaFileAlt,DateRange } from "@djb25/digit-ui-react-components";
+import {
+  Card,
+  Loader,
+  Table,
+  Toast,
+  MdDownloadIcon,
+  FaDatabase,
+  FaFileAlt,
+  DateRange,
+  FaBuilding,
+  FaUser,
+  FaClock,
+  FaChartLine,
+} from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useParams, useHistory } from "react-router-dom";
-import { FaBuilding, FaUser, FaClock, FaChartLine } from "react-icons/fa";
+import { useParams, useNavigate } from "react-router-dom";
 import EkycFilterModal from "./EkycFilterModal";
-import { downloadEkycReport } from "../utils/ekycExcelData"
+import { downloadEkycReport } from "../utils/ekycExcelData";
 
 const VendorDetailsCard = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const tenantId = Digit.ULBService.getCurrentTenantId() || "dl.djb";
   const { vendorId } = useParams();
   const loggedInUser = Digit.SessionStorage.get("User")?.info;
@@ -19,7 +31,7 @@ const VendorDetailsCard = () => {
   const [pageSize, setPageSize] = useState(20);
   const [ekycDownloadLoading, setEkycDownloadLoading] = useState(false);
   const [customDate, setCustomDate] = useState("");
-  const [filterDate,setFilterDate] = useState({ from: "", to: "" });
+  const [filterDate, setFilterDate] = useState({ from: "", to: "" });
 
   const [toast, setToast] = useState({
     show: false,
@@ -45,7 +57,7 @@ const VendorDetailsCard = () => {
     {
       enabled: !!tenantId,
       keepPreviousData: true,
-    }
+    },
   );
 
   const vendorName = vendor?.name || "N/A";
@@ -53,7 +65,7 @@ const VendorDetailsCard = () => {
   const email = vendor?.owner?.emailId || "N/A";
   const gender = vendor?.owner?.gender || "N/A";
   const ownerName = vendor?.owner?.name || "N/A";
-  
+
   const zoneIds = vendor?.zoneIds?.length ? vendor.zoneIds.filter(Boolean).map((zone) => String(zone).trim().toUpperCase()) : [];
 
   // KPI stats calculation
@@ -120,7 +132,7 @@ const VendorDetailsCard = () => {
       t,
       setLoading: setEkycDownloadLoading,
       showToast,
-      vendorId: vendorId
+      vendorId: vendorId,
     });
   };
 
@@ -138,7 +150,7 @@ const VendorDetailsCard = () => {
             style={{ color: "#1D70B8", fontWeight: "600", textDecoration: "none" }}
             onClick={(e) => {
               e.preventDefault();
-              history.push(targetPath);
+              navigate(targetPath);
             }}
           >
             {row?.original?.supervisorName || "N/A"}

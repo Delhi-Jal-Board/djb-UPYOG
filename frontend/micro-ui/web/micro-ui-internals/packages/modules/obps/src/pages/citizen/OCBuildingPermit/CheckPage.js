@@ -15,33 +15,23 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch } from "react-router-dom";
+
 import Timeline from "../../../components/Timeline";
 import { convertEpochToDateDMY, stringReplaceAll, getOrderDocuments } from "../../../utils";
 import DocumentsPreview from "../../../../../templates/ApplicationDetails/components/DocumentsPreview";
 
 const CheckPage = ({ onSubmit, value }) => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = Digit.Hooks.useCustomNavigate();
+  const match = Digit.Hooks.useModuleBasePath();
   let user = Digit.UserService.getUser();
   let BusinessService;
   if (value.businessService === "BPA_LOW") BusinessService = "BPA.LOW_RISK_PERMIT_FEE";
   else if (value.businessService === "BPA") BusinessService = "BPA.NC_APP_FEE";
   else if (value.businessService === "BPA_OC") BusinessService = "BPA.NC_OC_APP_FEE";
 
-  const {
-    data,
-    address,
-    owners,
-    nocDocuments,
-    documents,
-    additionalDetails,
-    PrevStateDocuments,
-    PrevStateNocDocuments,
-    applicationNo,
-    uiFlow,
-  } = value;
+  const { data, address, owners, nocDocuments, documents, additionalDetails, PrevStateDocuments, PrevStateNocDocuments, applicationNo, uiFlow } =
+    value;
   const tenantId = user?.info?.permanentCity || value?.tenantId || Digit.ULBService.getCurrentTenantId();
 
   let isEditApplication = window.location.href.includes("editApplication");
@@ -63,9 +53,11 @@ const CheckPage = ({ onSubmit, value }) => {
     improvedDoc.push({ ...nocDoc, module: "NOC" });
   });
 
-  const { data: pdfDetails, isLoading: pdfLoading, error } = Digit.Hooks.useDocumentSearch(improvedDoc, {
-    enabled: improvedDoc?.length > 0 ? true : false,
-  });
+  const {
+    data: pdfDetails,
+    isLoading: pdfLoading,
+    error,
+  } = Digit.Hooks.useDocumentSearch(improvedDoc, { enabled: improvedDoc?.length > 0 ? true : false });
 
   let applicationDocs = [],
     nocAppDocs = [];
@@ -76,7 +68,11 @@ const CheckPage = ({ onSubmit, value }) => {
     });
   }
 
-  const { data: datafromAPI, isLoading, refetch } = Digit.Hooks.obps.useScrutinyDetails(tenantId, value?.data?.scrutinyNumber, {
+  const {
+    data: datafromAPI,
+    isLoading,
+    refetch,
+  } = Digit.Hooks.obps.useScrutinyDetails(tenantId, value?.data?.scrutinyNumber, {
     enabled: value?.data?.scrutinyNumber ? true : false,
   });
 
@@ -88,12 +84,12 @@ const CheckPage = ({ onSubmit, value }) => {
     {
       enabled: consumerCode ? true : false,
       retry: false,
-    }
+    },
   );
 
   let routeLink = !isEditApplication
-    ? `/digit-ui/citizen/obps/ocbpa/${additionalDetails?.applicationType.toLowerCase()}/${additionalDetails?.serviceType.toLowerCase()}`
-    : `/digit-ui/citizen/obps/editApplication/ocbpa/${value?.tenantId}/${value?.applicationNo}`;
+    ? `/upyog-ui/citizen/obps/ocbpa/${additionalDetails?.applicationType.toLowerCase()}/${additionalDetails?.serviceType.toLowerCase()}`
+    : `/upyog-ui/citizen/obps/editApplication/ocbpa/${value?.tenantId}/${value?.applicationNo}`;
 
   const tableHeader = [
     {
@@ -162,7 +158,7 @@ const CheckPage = ({ onSubmit, value }) => {
       let splitArray = values[index]?.usageCategory?.split(",");
       if (splitArray?.length) {
         const returnValueArray = splitArray.map((data) =>
-          data ? `${t(`BPA_SUBOCCUPANCYTYPE_${stringReplaceAll(data?.toUpperCase(), "-", "_")}`)}` : "NA"
+          data ? `${t(`BPA_SUBOCCUPANCYTYPE_${stringReplaceAll(data?.toUpperCase(), "-", "_")}`)}` : "NA",
         );
         returnValue = returnValueArray.join(", ");
       }
@@ -189,12 +185,12 @@ const CheckPage = ({ onSubmit, value }) => {
     <React.Fragment>
       <Timeline currentStep={4} flow={uiFlow?.flow === "OCBPA" ? "OCBPA" : ""} />
       <Header styles={{ marginLeft: "10px" }}>{t("BPA_STEPPER_SUMMARY_HEADER")}</Header>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <StatusTable>
           <Row className="border-none" label={t(`BPA_APPLICATION_NUMBER_LABEL`)} text={applicationNo ? applicationNo : ""} />
         </StatusTable>
       </Card>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <CardHeader>{t(`BPA_BASIC_DETAILS_TITLE`)}</CardHeader>
         <StatusTable>
           <Row
@@ -209,12 +205,12 @@ const CheckPage = ({ onSubmit, value }) => {
           <Row className="border-none" label={`${t(`BPA_BASIC_DETAILS_APPLICATION_NAME_LABEL`)}`} text={data?.applicantName} />
         </StatusTable>
       </Card>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <StatusTable>
           <CardHeader>{t("BPA_PLOT_DETAILS_TITLE")}</CardHeader>
           <LinkButton
-            label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-            style={{ width: "100px", display: "inline" }}
+            label={<EditIcon className="obps-check-page-icon" />}
+            className="obps-check-page-action-btn"
             onClick={() => routeTo(`${routeLink}/plot-details`)}
           />
           <Row
@@ -241,45 +237,21 @@ const CheckPage = ({ onSubmit, value }) => {
           <Row className="border-none" label={`${t(`BPA_BOUNDARY_LAND_REG_DETAIL_LABEL`)}`} text={data?.registrationDetails || t("CS_NA")} />
         </StatusTable>
       </Card>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <CardHeader>{`${t("BPA_STEPPER_SCRUTINY_DETAILS_HEADER")}`}</CardHeader>
         <CardSubHeader>{`${t("BPA_EDCR_DETAILS")}`}</CardSubHeader>
-        <StatusTable style={{ border: "none" }}>
+        <StatusTable className="obps-corrospondence-address-action-btn">
           <Row className="border-none" label={`${t("BPA_OC_EDCR_NO_LABEL")}`} text={data?.scrutinyNumber?.edcrNumber}></Row>
           {/* <Row className="border-none" label={`${t("BPA_UPLOADED_PLAN_DIAGRAM")}`}></Row> */}
           <CardSubHeader>{t("BPA_UPLOADED_PLAN_DIAGRAM")}</CardSubHeader>
           <LinkButton label={<PDFSvg />} onClick={() => routeTo(datafromAPI?.updatedDxfFile)} />
-          <p
-            style={{
-              marginTop: "8px",
-              marginBottom: "20px",
-              textAlign: "Left",
-              fontSize: "16px",
-              lineHeight: "19px",
-              color: "#505A5F",
-              fontWeight: "400",
-            }}
-          >
-            {t(`BPA_UPLOADED_PLAN_DXF`)}
-          </p>
+          <p className="obps-check-page-top-spacing">{t(`BPA_UPLOADED_PLAN_DXF`)}</p>
           {/* <Row className="border-none" label={`${t("BPA_SCRUNTINY_REPORT_OUTPUT")}`} ></Row> */}
           <CardSubHeader>{t("BPA_SCRUNTINY_REPORT_OUTPUT")}</CardSubHeader>
           <LinkButton label={<PDFSvg />} onClick={() => routeTo(datafromAPI?.planReport)} />
-          <p
-            style={{
-              marginTop: "8px",
-              marginBottom: "20px",
-              textAlign: "Left",
-              fontSize: "16px",
-              lineHeight: "19px",
-              color: "#505A5F",
-              fontWeight: "400",
-            }}
-          >
-            {t(`BPA_SCRUTINY_REPORT_PDF`)}
-          </p>
+          <p className="obps-check-page-top-spacing">{t(`BPA_SCRUTINY_REPORT_PDF`)}</p>
         </StatusTable>
-        <hr style={{ color: "#cccccc", backgroundColor: "#cccccc", height: "2px", marginTop: "20px", marginBottom: "20px" }} />
+        <hr className="obps-obpsdocuments-holder-top-spacing" />
         <CardSubHeader>{`${t("BPA_ACTUAL_BUILDING_EXTRACT_HEADER")}`}</CardSubHeader>
         <StatusTable>
           <Row
@@ -302,7 +274,7 @@ const CheckPage = ({ onSubmit, value }) => {
             text={`${datafromAPI?.planDetail?.blocks?.[0]?.building?.declaredBuildingHeight} ${t("BPA_MTRS_LABEL")}`}
           ></Row>
         </StatusTable>
-        <hr style={{ color: "#cccccc", backgroundColor: "#cccccc", height: "2px", marginTop: "20px", marginBottom: "20px" }} />
+        <hr className="obps-obpsdocuments-holder-top-spacing" />
         <CardSubHeader>{`${t("BPA_OCC_SUBOCC_HEADER")}`}</CardSubHeader>
         {datafromAPI?.planDetail?.blocks.map((block, index) => (
           <div
@@ -322,7 +294,7 @@ const CheckPage = ({ onSubmit, value }) => {
                 : {}
             }
           >
-            <CardSubHeader style={{ marginTop: "15px" }}>
+            <CardSubHeader className="obps-check-page-header-2">
               {`${t("BPA_BLOCK_SUBHEADER")}`} {index + 1}
             </CardSubHeader>
             <StatusTable>
@@ -333,7 +305,7 @@ const CheckPage = ({ onSubmit, value }) => {
                 text={getSubOccupancyValues(index)}
               ></Row>
             </StatusTable>
-            <div style={{ overflowX: "scroll" }}>
+            <div className="obps-scrutiny-details-wrapper">
               <Table
                 className="customTable table-fixed-first-column table-border-style"
                 t={t}
@@ -353,9 +325,9 @@ const CheckPage = ({ onSubmit, value }) => {
             </div>
           </div>
         ))}
-        <hr style={{ color: "#cccccc", backgroundColor: "#cccccc", height: "2px", marginTop: "20px", marginBottom: "20px" }} />
+        <hr className="obps-obpsdocuments-holder-top-spacing" />
         <CardSubHeader>{`${t("BPA_APP_DETAILS_DEMOLITION_DETAILS_LABEL")}`}</CardSubHeader>
-        <StatusTable style={{ border: "none" }}>
+        <StatusTable className="obps-corrospondence-address-action-btn">
           <Row
             className="border-none"
             label={`${t("BPA_APPLICATION_DEMOLITION_AREA_LABEL")}`}
@@ -367,12 +339,12 @@ const CheckPage = ({ onSubmit, value }) => {
           ></Row>
         </StatusTable>
       </Card>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <StatusTable>
           <CardHeader>{t("BPA_DOCUMENT_DETAILS_LABEL")}</CardHeader>
           <LinkButton
-            label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-            style={{ width: "100px", display: "inline" }}
+            label={<EditIcon className="obps-check-page-icon" />}
+            className="obps-check-page-action-btn"
             onClick={() => routeTo(`${routeLink}/document-details`)}
           />
           {
@@ -386,12 +358,12 @@ const CheckPage = ({ onSubmit, value }) => {
           }
         </StatusTable>
       </Card>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <StatusTable>
           <CardHeader>{t("BPA_NOC_DETAILS_SUMMARY")}</CardHeader>
           <LinkButton
-            label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-            style={{ width: "100px", display: "inline" }}
+            label={<EditIcon className="obps-check-page-icon" />}
+            className="obps-check-page-action-btn"
             onClick={() => routeTo(`${routeLink}/noc-details`)}
           />
           {nocDocuments &&
@@ -413,7 +385,7 @@ const CheckPage = ({ onSubmit, value }) => {
                     : {}
                 }
               >
-                <CardSectionHeader style={{ marginBottom: "24px" }}>{`${t(`BPA_${noc?.nocType}_HEADER`)}`}</CardSectionHeader>
+                <CardSectionHeader className="obps-obpsdocuments-emp-bottom-spacing">{`${t(`BPA_${noc?.nocType}_HEADER`)}`}</CardSectionHeader>
                 <StatusTable>
                   <Row className="border-none" label={t(`BPA_${noc?.nocType}_LABEL`)} text={noc?.applicationNo} />
                   <Row
@@ -421,7 +393,7 @@ const CheckPage = ({ onSubmit, value }) => {
                     label={t(`BPA_NOC_STATUS`)}
                     text={t(`${noc?.applicationStatus}`)}
                     textStyle={
-                      noc?.applicationStatus == "APPROVED" || noc?.applicationStatus == "AUTO_APPROVED" ? { color: "#2E9E8F" } : { color: "#D83A2F" }
+                      noc?.applicationStatus == "APPROVED" || noc?.applicationStatus == "AUTO_APPROVED" ? { color: "#00703C" } : { color: "#D4351C" }
                     }
                   />
                   {noc?.additionalDetails?.SubmittedOn ? (
@@ -447,7 +419,7 @@ const CheckPage = ({ onSubmit, value }) => {
                     <DocumentsPreview
                       documents={getOrderDocuments(
                         nocAppDocs?.filter((data) => data?.documentType?.includes(noc?.nocType?.split("_")?.[0])),
-                        true
+                        true,
                       )}
                       svgStyles={{}}
                       isSendBackFlow={false}
@@ -460,7 +432,7 @@ const CheckPage = ({ onSubmit, value }) => {
             ))}
         </StatusTable>
       </Card>
-      <Card style={{ paddingRight: "16px" }}>
+      <Card className="obps-check-page-card">
         <CardSubHeader>{`${t("BPA_SUMMARY_FEE_EST")}`}</CardSubHeader>
         <StatusTable>
           {paymentDetails?.Bill[0]?.billDetails[0]?.billAccountDetails.map((bill, index) => (
@@ -470,7 +442,7 @@ const CheckPage = ({ onSubmit, value }) => {
           ))}
           <Row className="border-none" label={t(`BPA_COMMON_TOTAL_AMT`)} text={`₹ ${paymentDetails?.Bill?.[0]?.billDetails[0]?.amount || "0"}`} />
         </StatusTable>
-        <hr style={{ color: "#cccccc", backgroundColor: "#cccccc", height: "2px", marginTop: "20px", marginBottom: "20px" }} />
+        <hr className="obps-obpsdocuments-holder-top-spacing" />
         <CardHeader>{t("BPA_COMMON_TOTAL_AMT")}</CardHeader>
         <CardHeader>₹ {paymentDetails?.Bill?.[0]?.billDetails[0]?.amount || "0"}</CardHeader>
         <SubmitBar label={t("BPA_SEND_TO_CITIZEN_LABEL")} onSubmit={onSubmit} />

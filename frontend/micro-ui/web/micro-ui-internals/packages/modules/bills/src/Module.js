@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import { useRouteMatch } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import EmployeeApp from "./pages/employee";
 import BillsCard from "./billHomeCard";
@@ -26,7 +25,7 @@ export const BillsModule = ({ stateCode, userType, tenants }) => {
 
   const language = Digit.StoreData.getCurrentLanguage();
   const { isLoading, data: store } = Digit.Services.useStore({ stateCode, moduleCode, language });
-  const { path, url } = useRouteMatch();
+  const { path, url } = Digit.Hooks.useModuleBasePath();
 
   Digit.SessionStorage.set("BILLS_TENANTS", tenants);
 
@@ -40,17 +39,11 @@ export const BillsLinks = ({ matchPath }) => {
 
   const links = [
     {
-      link: `${matchPath}/billSearch`,
-      i18nKey: t("ABG_SEARCH_BILL_COMMON_HEADER") || "Search Bill",
+      link: `/billSearch`,
+      i18nKey: t("ABG_SEARCH_BILL_COMMON_HEADER"),
     },
   ];
-  return (
-    <CitizenHomeCard
-      header={t("ACTION_TEST_BILLGENIE") || "Bills Accounting"}
-      links={links}
-      Icon={() => <CollectionIcon className="fill-path-primary-main" />}
-    />
-  );
+  return <CitizenHomeCard header={t("ACTION_TEST_BILLGENIE")} links={links} Icon={() => <CollectionIcon className="fill-path-primary-main" />} />;
 };
 
 const componentsToRegister = {
@@ -66,8 +59,6 @@ const componentsToRegister = {
   SearchCitizenFilter,
   CitizenMobileInbox,
   BillsLinks,
-  BILLSLinks: BillsLinks,
-  BILLSModule: BillsModule,
   CancelBills,
   GroupBills,
   BILLS_INBOX_FILTER: (props) => <BillsFilter {...props} />,

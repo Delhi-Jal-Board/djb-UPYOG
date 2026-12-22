@@ -58,7 +58,9 @@ const ViewBreakup = ({ wsAdditionalDetails, workflowDetails, print, download }) 
     wsAdditionalDetails?.additionalDetails?.hasAdditionalInfraCharge ||
     breakUpData?.taxHeadEstimates?.some((b) => b?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE") ||
     breakUpData?.billDetails?.[0]?.billAccountDetails?.some((b) => b?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE") ||
-    wsAdditionalDetails?.additionalDetails?.values?.some((v) => v?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || v?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE")
+    wsAdditionalDetails?.additionalDetails?.values?.some(
+      (v) => v?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || v?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE",
+    ),
   );
 
   const renderAmountWithStatus = (data) => {

@@ -16,7 +16,7 @@ const BankDetailsComponent = ({ t, config, onSelect, userType, formData, ...prop
           if (data && data.BANK && data.BRANCH) {
             setBankName(data.BANK);
             setBranchName(data.BRANCH);
-            if (typeof onSelect === 'function') {
+            if (typeof onSelect === "function") {
               onSelect(config.key, { bankName: data.BANK, branchName: data.BRANCH, ifscCode: ifsc, accountNumber: accountNumber });
             }
             setShowToast({ error: false, label: t("VALID_IFSC_CODE") });
@@ -31,7 +31,7 @@ const BankDetailsComponent = ({ t, config, onSelect, userType, formData, ...prop
   }, [ifsc]);
 
   useEffect(() => {
-    if (typeof onSelect === 'function') {
+    if (typeof onSelect === "function") {
       onSelect(config.key, { bankName, branchName, ifscCode: ifsc, accountNumber });
     }
   }, [accountNumber, bankName, branchName, ifsc]);
@@ -66,8 +66,6 @@ const BankDetailsComponent = ({ t, config, onSelect, userType, formData, ...prop
         onChange={(e) => setAccountNumber(e.target.value)}
         style={{ width: "100%" }}
       />
-
-
 
       <CardLabel>{t("ES_FSM_REGISTRY_BANK_NAME")}</CardLabel>
       <TextInput

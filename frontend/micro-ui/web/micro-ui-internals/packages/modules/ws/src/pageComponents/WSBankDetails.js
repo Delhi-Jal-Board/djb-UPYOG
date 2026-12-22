@@ -1,4 +1,12 @@
-import { CardLabel, LabelFieldPair, TextInput, CardLabelError, CollapsibleCardPage, FormStep, FieldLabelWithTooltip } from "@djb25/digit-ui-react-components";
+import {
+  CardLabel,
+  LabelFieldPair,
+  TextInput,
+  CardLabelError,
+  CollapsibleCardPage,
+  FormStep,
+  FieldLabelWithTooltip,
+} from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
@@ -39,7 +47,15 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
     "";
   const appIdRef = React.useRef(currentAppId);
 
-  const { control, formState: localFormState, watch, trigger, getValues, setValue, reset } = useForm({
+  const {
+    control,
+    formState: localFormState,
+    watch,
+    trigger,
+    getValues,
+    setValue,
+    reset,
+  } = useForm({
     defaultValues: initialVals,
     mode: "all",
   });
@@ -219,11 +235,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
         {/* Row 1: Bank Name and Branch Name */}
         <div>
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("WS_IFSC_CODE")}
-              isMandatory={true}
-              infoText={t("WS_IFSC_CODE_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("WS_IFSC_CODE")} isMandatory={true} infoText={t("WS_IFSC_CODE_INFO_MSG")} />
             <div className="field">
               <Controller
                 control={control}
@@ -259,11 +271,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
         </div>
         <div>
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("WS_NAME_OF_BANK")}
-              isMandatory={true}
-              infoText={t("WS_NAME_OF_BANK_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("WS_NAME_OF_BANK")} isMandatory={true} infoText={t("WS_NAME_OF_BANK_INFO_MSG")} />
             <div className="field">
               <Controller
                 control={control}
@@ -295,11 +303,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
 
         <div>
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("WS_NAME_OF_BRANCH")}
-              isMandatory={true}
-              infoText={t("WS_NAME_OF_BRANCH_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("WS_NAME_OF_BRANCH")} isMandatory={true} infoText={t("WS_NAME_OF_BRANCH_INFO_MSG")} />
             <div className="field">
               <Controller
                 control={control}
@@ -334,11 +338,7 @@ const WSBankDetails = ({ config, onSelect, userType, formData, setError, formSta
 
         <div>
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("WS_BANK_ACCOUNT_NO")}
-              isMandatory={true}
-              infoText={t("WS_BANK_ACCOUNT_NO_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("WS_BANK_ACCOUNT_NO")} isMandatory={true} infoText={t("WS_BANK_ACCOUNT_NO_INFO_MSG")} />
             <div className="field">
               <Controller
                 control={control}

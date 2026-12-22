@@ -4,24 +4,34 @@ import { useForm, Controller } from "react-hook-form";
 import _ from "lodash";
 
 const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, setError, clearErrors, setValue }) => {
-  const { control, watch, setValue: setLocalValue, trigger, formState: localFormState } = useForm({
-    defaultValues: formData?.[config.key] || {}
+  const {
+    control,
+    watch,
+    setValue: setLocalValue,
+    trigger,
+    formState: localFormState,
+  } = useForm({
+    defaultValues: formData?.[config.key] || {},
   });
 
   const formValue = watch();
   const { errors } = localFormState;
-  
+
   const selectedReason = formValue?.reasonForNameChange;
   const isDevolutionOrInheritance =
     selectedReason?.code === "DEVOLUTION_INHERITANCE" ||
     selectedReason === "DEVOLUTION_INHERITANCE" ||
-    String(selectedReason?.code || "").toUpperCase().includes("INHERITANCE") ||
-    String(selectedReason || "").toUpperCase().includes("INHERITANCE");
+    String(selectedReason?.code || "")
+      .toUpperCase()
+      .includes("INHERITANCE") ||
+    String(selectedReason || "")
+      .toUpperCase()
+      .includes("INHERITANCE");
 
   const reasonOptions = [
     { code: "SALE_PURCHASE", i18nKey: "Sale / Purchase of Property" },
     { code: "DEVOLUTION_INHERITANCE", i18nKey: "Inheritance" },
-    { code: "OTHER", i18nKey: "Devolution/Other" }
+    { code: "OTHER", i18nKey: "Devolution/Other" },
   ];
 
   const reasonDropdownT = (key) => {
@@ -42,7 +52,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
     { code: "SON", i18nKey: "Son" },
     { code: "DAUGHTER", i18nKey: "Daughter" },
     { code: "LEGAL_HEIR", i18nKey: "Legal heir" },
-    { code: "OTHER", i18nKey: "Other" }
+    { code: "OTHER", i18nKey: "Other" },
   ];
 
   const [uploadedFile, setUploadedFile] = useState(formData?.[config.key]?.saleDeedDocumentId || null);
@@ -114,7 +124,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                 name="newOwnerMobileNumber"
                 rules={{
                   required: "Required field",
-                  pattern: { value: /^[6-9]\d{9}$/, message: "Invalid mobile number" }
+                  pattern: { value: /^[6-9]\d{9}$/, message: "Invalid mobile number" },
                 }}
                 render={(props) => (
                   <MobileNumber
@@ -140,7 +150,7 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                 control={control}
                 name="newOwnerEmailAddress"
                 rules={{
-                  pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Invalid email address" }
+                  pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Invalid email address" },
                 }}
                 render={(props) => (
                   <TextInput
@@ -160,7 +170,9 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
 
         <div>
           <LabelFieldPair style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-            <CardLabel style={{ margin: 0, fontWeight: "bold", color: isDevolutionOrInheritance ? "inherit" : "#999" }}>RELATIONSHIP WITH EXISTING CONSUMER{isDevolutionOrInheritance ? "*" : ""}</CardLabel>
+            <CardLabel style={{ margin: 0, fontWeight: "bold", color: isDevolutionOrInheritance ? "inherit" : "#999" }}>
+              RELATIONSHIP WITH EXISTING CONSUMER{isDevolutionOrInheritance ? "*" : ""}
+            </CardLabel>
             <div className="field" style={{ width: "100%" }}>
               <Controller
                 control={control}
@@ -182,7 +194,9 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
               />
             </div>
           </LabelFieldPair>
-          {errors?.relationshipWithExistingConsumer && <CardLabelError style={errorStyle}>{errors?.relationshipWithExistingConsumer?.message}</CardLabelError>}
+          {errors?.relationshipWithExistingConsumer && (
+            <CardLabelError style={errorStyle}>{errors?.relationshipWithExistingConsumer?.message}</CardLabelError>
+          )}
         </div>
       </div>
 
@@ -202,7 +216,15 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
                     option={reasonOptions}
                     select={(e) => {
                       props.onChange(e);
-                      const isDev = e?.code === "DEVOLUTION_INHERITANCE" || e === "DEVOLUTION_INHERITANCE" || String(e?.code || "").toUpperCase().includes("DEVOLUTION") || String(e || "").toUpperCase().includes("DEVOLUTION");
+                      const isDev =
+                        e?.code === "DEVOLUTION_INHERITANCE" ||
+                        e === "DEVOLUTION_INHERITANCE" ||
+                        String(e?.code || "")
+                          .toUpperCase()
+                          .includes("DEVOLUTION") ||
+                        String(e || "")
+                          .toUpperCase()
+                          .includes("DEVOLUTION");
                       if (!isDev) {
                         setLocalValue("relationshipWithExistingConsumer", null);
                       }
@@ -222,7 +244,9 @@ const WSMutationApplicantDetails = ({ t, config, onSelect, formData, formState, 
         <div style={{ marginTop: "10px", padding: "20px", border: "1px dashed #ccc", borderRadius: "8px", backgroundColor: "#fafafa" }}>
           <LabelFieldPair style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
             <CardLabel style={{ margin: 0, fontWeight: "bold" }}>UPLOAD REGISTERED SALE DEED*</CardLabel>
-            <p style={{ color: "#666", fontSize: "12px", marginBottom: "15px", marginTop: "5px" }}>Submit a clear scan of the stamp duty Registered Sale Deed.</p>
+            <p style={{ color: "#666", fontSize: "12px", marginBottom: "15px", marginTop: "5px" }}>
+              Submit a clear scan of the stamp duty Registered Sale Deed.
+            </p>
             <div className="field" style={{ width: "100%" }}>
               <UploadFile
                 id="sale-deed-upload"

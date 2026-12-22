@@ -1,4 +1,3 @@
-
 # digit-ui-libraries
 
 ## Install
@@ -31,7 +30,6 @@ then navigate to App.js
  frontend/micro-ui/web/src/App.js
 ```
 
-
 ## Usage
 
 ```jsx
@@ -57,16 +55,16 @@ export default App;
 1.7.1 UPYOG Base
 ```
 
-### Published from DIGIT Frontend 
+### Published from DIGIT Frontend
+
 DIGIT Frontend Repo (https://github.com/upyog/UPYOG/tree/develop)
 
 ### Contributors
 
-[jagankumar-egov] [nipunarora-eGov] [Tulika-eGov] [Ramkrishna-egov] [nabeelmd-eGov] [anil-egov] [vamshikrishnakole-wtt-egov] 
+[jagankumar-egov] [nipunarora-eGov] [Tulika-eGov] [Ramkrishna-egov] [nabeelmd-eGov] [anil-egov] [vamshikrishnakole-wtt-egov]
 
 ## License
 
 MIT © [Shivank-NIUA](https://github.com/ShivankShuklaa)
-
 
 ![Logo](https://s3.ap-south-1.amazonaws.com/works-dev-asset/mseva-white-logo.png)

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Redirect, Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router-dom";
 import { newConfig as newConfigEDCR } from "../../../../config/edcrConfig";
 // import { uuidv4 } from "../../../utils";
 import EDCRAcknowledgement from "./EDCRAcknowledgement";
@@ -13,10 +13,10 @@ import { APPLICATION_PATH } from "./utils";
 */
 const CreateAnonymousEDCR = ({ parentRoute }) => {
   const queryClient = useQueryClient();
-  const match = useRouteMatch();
+  const {match} = Digit.Hooks.useModuleBasePath();
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   let config = [];
   const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("EDCR_CREATE", {});
   const [isShowToast, setIsShowToast] = useState(null);
@@ -74,13 +74,13 @@ const CreateAnonymousEDCR = ({ parentRoute }) => {
         setIsSubmitBtnDisable(false);
         if (result?.data?.edcrDetail) {
           setParams(result?.data?.edcrDetail);
-          history.replace(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`, { data: result?.data?.edcrDetail });
+          navigate(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`, { data: result?.data?.edcrDetail });
         }
       })
       .catch((e) => {
         setParams({ data: e?.response?.data?.errorCode ? e?.response?.data?.errorCode : "BPA_INTERNAL_SERVER_ERROR", type: "ERROR" });
         setIsSubmitBtnDisable(false);
-        history.replace(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`);
+        navigate(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`);
         setIsShowToast({ key: true, label: e?.response?.data?.errorCode ? e?.response?.data?.errorCode : "BPA_INTERNAL_SERVER_ERROR" });
       });
   }
@@ -99,7 +99,7 @@ const CreateAnonymousEDCR = ({ parentRoute }) => {
   });
   config.indexRoute = "home";
   return (
-    <Switch>
+    <Routes>
       {config.map((routeObj, index) => {
         const { component, texts, inputs, key } = routeObj;
         const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
@@ -123,9 +123,9 @@ const CreateAnonymousEDCR = ({ parentRoute }) => {
         <EDCRAcknowledgement data={params} onSuccess={onSuccess} />
       </Route>
       <Route>
-        <Redirect to={`${match.path}/${config.indexRoute}`} />
+        <Navigate to={`${match.path}/${config.indexRoute}`} />
       </Route>
-    </Switch>
+    </Routes>
   );
 };
 

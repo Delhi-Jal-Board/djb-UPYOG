@@ -27,17 +27,19 @@ export const configRejectFstpo = ({ t, rejectMenu, selectReason, reason, action 
               />
             ),
           },
-          reason?.code === "OTHERS" ? {
-            label: t("Comments"),
-            isMandatory: true,
-            type: "text",
-            populators: {
-              name: "comments",
-              validation: {
-                required: true,
-              },
-            }
-          } : {}
+          reason?.code === "OTHERS"
+            ? {
+                label: t("Comments"),
+                isMandatory: true,
+                type: "text",
+                populators: {
+                  name: "comments",
+                  validation: {
+                    required: true,
+                  },
+                },
+              }
+            : {},
         ],
       },
     ],

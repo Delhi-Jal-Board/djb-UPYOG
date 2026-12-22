@@ -5,7 +5,7 @@ import { useForm, Controller, useWatch } from "react-hook-form";
 const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicationDetails, existingConnectionHolders }) => {
   const userInfo = Digit.UserService.getUser();
   const isCitizen = userInfo?.info?.type === "CITIZEN";
-  
+
   const initialValues = { ...(defaultValues || {}) };
 
   // Parse existing full name into three separate fields if not already populated
@@ -53,7 +53,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
     ...(existingConnectionHolders || []),
     ...(applicationDetails?.applicationData?.connectionHolders || []),
     ...(applicationDetails?.WaterConnection?.[0]?.connectionHolders || []),
-    ...(applicationDetails?.SewerageConnections?.[0]?.connectionHolders || [])
+    ...(applicationDetails?.SewerageConnections?.[0]?.connectionHolders || []),
   ];
 
   const cachedConn = Digit.SessionStorage.get("MUTATION_APP_ACTIVE_CONN");
@@ -62,11 +62,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
   }
 
   const existingMobileNumbers = Array.from(
-    new Set(
-      existingHolders
-        .map((h) => (h?.mobileNumber ? String(h.mobileNumber).trim() : null))
-        .filter(Boolean)
-    )
+    new Set(existingHolders.map((h) => (h?.mobileNumber ? String(h.mobileNumber).trim() : null)).filter(Boolean)),
   );
 
   const isExistingMobile = (value) => {
@@ -75,9 +71,17 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
     return existingMobileNumbers.some((num) => num === cleanVal);
   };
 
-  const { control, handleSubmit, formState: { errors }, trigger, setError, clearErrors, setValue, getValues } = useForm({
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+    trigger,
+    setError,
+    clearErrors,
+    setValue,
+  } = useForm({
     defaultValues: initialValues,
-    mode: "onBlur"
+    mode: "onBlur",
   });
 
   const [showToast, setShowToast] = useState(null);
@@ -85,35 +89,29 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
 
   const selectedReason = useWatch({
     control,
-    name: "reasonForNameChange"
+    name: "reasonForNameChange",
   });
 
-  const reasonCode = selectedReason?.code || selectedReason;
   const isInheritance =
-    reasonCode === "DEVOLUTION_INHERITANCE" ||
-    String(reasonCode || "").toUpperCase().includes("INHERITANCE") ||
-    String(selectedReason?.i18nKey || "").toUpperCase().includes("INHERITANCE");
-  const isWill =
-    reasonCode === "WILL" ||
-    String(reasonCode || "").toUpperCase() === "WILL" ||
-    String(selectedReason?.i18nKey || "").toUpperCase() === "WILL";
-  const isDevolution =
-    reasonCode === "OTHER" ||
-    String(reasonCode || "").toUpperCase() === "OTHER" ||
-    String(selectedReason?.i18nKey || "").toUpperCase().includes("DEVOLUTION");
-  const isRelationshipEnabled = isInheritance || isWill || isDevolution;
+    selectedReason?.code === "DEVOLUTION_INHERITANCE" ||
+    selectedReason === "DEVOLUTION_INHERITANCE" ||
+    String(selectedReason?.code || "")
+      .toUpperCase()
+      .includes("INHERITANCE") ||
+    String(selectedReason?.i18nKey || "")
+      .toUpperCase()
+      .includes("INHERITANCE");
 
   const genderOptions = [
     { code: "MALE", i18nKey: "Male" },
     { code: "FEMALE", i18nKey: "Female" },
-    { code: "OTHER", i18nKey: "Other" }
+    { code: "OTHER", i18nKey: "Other" },
   ];
 
   const reasonOptions = [
     { code: "SALE_PURCHASE", i18nKey: "Purchase of Property" },
-    { code: "DEVOLUTION_INHERITANCE", i18nKey: "Inheritance" },
-    { code: "WILL", i18nKey: "Will" },
-    { code: "OTHER", i18nKey: "Devolution/Other" }
+    { code: "DEVOLUTION_INHERITANCE", i18nKey: "Inheritance Will" },
+    { code: "OTHER", i18nKey: "Devolution/Other" },
   ];
 
   const reasonDropdownT = (key) => {
@@ -122,26 +120,19 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
       if (key === "Devolution/Other" || String(key).includes("Devolution")) return "zzz_Devolution/Other";
       if (key === "Purchase of Property" || String(key).includes("Purchase")) return "aaa_Purchase of Property";
       if (key === "Inheritance" || String(key).includes("Inheritance")) return "bbb_Inheritance";
-      if (key === "Will" || String(key).includes("Will")) return "ccc_Will";
     }
     return t(key);
   };
 
-  const allRelationshipOptions = [
-    { code: "BLOOD_RELATION", i18nKey: "Blood Relation (Son / Daughter)" },
+  const relationshipOptions = [
+    { code: "BLOOD_RELATION", i18nKey: "Blood Relation (Son / Daughter / Spouse)" },
     { code: "LEGAL_HEIR", i18nKey: "Legal heir" },
-    { code: "OTHER", i18nKey: "Other" }
+    { code: "OTHER", i18nKey: "Other" },
   ];
-
-  const relationshipOptions = isInheritance
-    ? allRelationshipOptions.filter((opt) => opt.code === "BLOOD_RELATION" || opt.code === "LEGAL_HEIR")
-    : isWill || isDevolution
-    ? allRelationshipOptions.filter((opt) => opt.code === "BLOOD_RELATION" || opt.code === "OTHER")
-    : allRelationshipOptions;
 
   const isMobileView = window.innerWidth < 768;
   const errorStyle = { width: "100%", marginLeft: "0px", fontSize: "12px", marginTop: "4px", color: "#d32f2f" };
-  
+
   const getFieldBorderStyle = (fieldName) => {
     if (errors?.[fieldName]) return { border: "1px solid #d32f2f" };
     if (touched[fieldName] && !errors?.[fieldName]) return { border: "1px solid #28a745" };
@@ -150,7 +141,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
 
   const onSubmit = (data) => {
     const fullName = [data.firstName, data.middleName, data.lastName]
-      .map(s => (s || "").trim())
+      .map((s) => (s || "").trim())
       .filter(Boolean)
       .join(" ");
 
@@ -167,7 +158,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
     if (isExistingMobile(enteredMobile)) {
       setError("newOwnerMobileNumber", {
         type: "manual",
-        message: "Entered mobile number cannot be the same as existing connection holder's mobile number. Please enter a different mobile number."
+        message: "Entered mobile number cannot be the same as existing connection holder's mobile number. Please enter a different mobile number.",
       });
       return;
     }
@@ -177,7 +168,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
       firstName: data.firstName ? data.firstName.trim() : "",
       middleName: data.middleName ? data.middleName.trim() : "",
       lastName: data.lastName ? data.lastName.trim() : "",
-      proposedNewConsumerName: fullName
+      proposedNewConsumerName: fullName,
     });
   };
 
@@ -196,7 +187,19 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
       </div>
 
       {Object.keys(errors).length > 0 && (
-        <div style={{ padding: isMobileView ? "10px 12px" : "12px 16px", backgroundColor: "#fdecea", color: "#611a15", borderRadius: "8px", border: "1px solid #f5c6cb", marginBottom: "16px", display: "flex", alignItems: "flex-start", gap: "8px" }}>
+        <div
+          style={{
+            padding: isMobileView ? "10px 12px" : "12px 16px",
+            backgroundColor: "#fdecea",
+            color: "#611a15",
+            borderRadius: "8px",
+            border: "1px solid #f5c6cb",
+            marginBottom: "16px",
+            display: "flex",
+            alignItems: "flex-start",
+            gap: "8px",
+          }}
+        >
           <span style={{ fontSize: "16px", flexShrink: 0 }}>⚠️</span>
           <span style={{ fontWeight: "500", fontSize: isMobileView ? "12px" : "14px" }}>
             Please fill in all required fields marked with <span style={{ color: "#d32f2f", fontWeight: "bold" }}>*</span> before proceeding.
@@ -206,29 +209,37 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
 
       <form onSubmit={handleSubmit(onSubmit, onError)}>
         {/* Responsive grid: 1 col on mobile, 2 col on tablet+, 3 col on large screens */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: isMobileView ? "1fr" : "repeat(auto-fill, minmax(240px, 1fr))",
-          gap: isMobileView ? "16px" : "20px",
-          padding: "8px 0 16px"
-        }}>
-          
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: isMobileView ? "1fr" : "repeat(auto-fill, minmax(240px, 1fr))",
+            gap: isMobileView ? "16px" : "20px",
+            padding: "8px 0 16px",
+          }}
+        >
           <div>
             <CardLabel style={{ fontWeight: "bold" }}>First Name {mandatoryIndicator}</CardLabel>
             <Controller
               control={control}
               name="firstName"
-              rules={{ 
+              rules={{
                 required: "First name is required",
                 minLength: { value: 2, message: "First name must be at least 2 characters" },
-                pattern: { value: /^[a-zA-Z\s.'-]+$/, message: "Only alphabets, spaces, dots and hyphens allowed" }
+                pattern: { value: /^[a-zA-Z\s.'-]+$/, message: "Only alphabets, spaces, dots and hyphens allowed" },
               }}
               render={(props) => (
-                <TextInput 
-                  value={props.value || ""} 
-                  onChange={(e) => { props.onChange(e.target.value); clearErrors("firstName"); }}
-                  onBlur={() => { props.onBlur(); setTouched(p => ({...p, firstName: true})); trigger("firstName"); }}
-                  placeholder="Enter first name" 
+                <TextInput
+                  value={props.value || ""}
+                  onChange={(e) => {
+                    props.onChange(e.target.value);
+                    clearErrors("firstName");
+                  }}
+                  onBlur={() => {
+                    props.onBlur();
+                    setTouched((p) => ({ ...p, firstName: true }));
+                    trigger("firstName");
+                  }}
+                  placeholder="Enter first name"
                   style={getFieldBorderStyle("firstName")}
                 />
               )}
@@ -237,19 +248,28 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
           </div>
 
           <div>
-            <CardLabel style={{ fontWeight: "bold" }}>Middle Name <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span></CardLabel>
+            <CardLabel style={{ fontWeight: "bold" }}>
+              Middle Name <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span>
+            </CardLabel>
             <Controller
               control={control}
               name="middleName"
-              rules={{ 
-                pattern: { value: /^[a-zA-Z\s.'-]*$/, message: "Only alphabets, spaces, dots and hyphens allowed" }
+              rules={{
+                pattern: { value: /^[a-zA-Z\s.'-]*$/, message: "Only alphabets, spaces, dots and hyphens allowed" },
               }}
               render={(props) => (
-                <TextInput 
-                  value={props.value || ""} 
-                  onChange={(e) => { props.onChange(e.target.value); clearErrors("middleName"); }}
-                  onBlur={() => { props.onBlur(); setTouched(p => ({...p, middleName: true})); trigger("middleName"); }}
-                  placeholder="Enter middle name" 
+                <TextInput
+                  value={props.value || ""}
+                  onChange={(e) => {
+                    props.onChange(e.target.value);
+                    clearErrors("middleName");
+                  }}
+                  onBlur={() => {
+                    props.onBlur();
+                    setTouched((p) => ({ ...p, middleName: true }));
+                    trigger("middleName");
+                  }}
+                  placeholder="Enter middle name"
                   style={getFieldBorderStyle("middleName")}
                 />
               )}
@@ -258,19 +278,28 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
           </div>
 
           <div>
-            <CardLabel style={{ fontWeight: "bold" }}>Last Name <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span></CardLabel>
+            <CardLabel style={{ fontWeight: "bold" }}>
+              Last Name <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span>
+            </CardLabel>
             <Controller
               control={control}
               name="lastName"
-              rules={{ 
-                pattern: { value: /^[a-zA-Z\s.'-]*$/, message: "Only alphabets, spaces, dots and hyphens allowed" }
+              rules={{
+                pattern: { value: /^[a-zA-Z\s.'-]*$/, message: "Only alphabets, spaces, dots and hyphens allowed" },
               }}
               render={(props) => (
-                <TextInput 
-                  value={props.value || ""} 
-                  onChange={(e) => { props.onChange(e.target.value); clearErrors("lastName"); }}
-                  onBlur={() => { props.onBlur(); setTouched(p => ({...p, lastName: true})); trigger("lastName"); }}
-                  placeholder="Enter last name" 
+                <TextInput
+                  value={props.value || ""}
+                  onChange={(e) => {
+                    props.onChange(e.target.value);
+                    clearErrors("lastName");
+                  }}
+                  onBlur={() => {
+                    props.onBlur();
+                    setTouched((p) => ({ ...p, lastName: true }));
+                    trigger("lastName");
+                  }}
+                  placeholder="Enter last name"
                   style={getFieldBorderStyle("lastName")}
                 />
               )}
@@ -288,7 +317,10 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
                 <Dropdown
                   selected={props.value}
                   option={genderOptions}
-                  select={(val) => { props.onChange(val); setTouched(p => ({...p, gender: true})); }}
+                  select={(val) => {
+                    props.onChange(val);
+                    setTouched((p) => ({ ...p, gender: true }));
+                  }}
                   optionKey="i18nKey"
                   t={t}
                   placeholder="Select Gender"
@@ -304,7 +336,7 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
             <Controller
               control={control}
               name="newOwnerMobileNumber"
-              rules={{ 
+              rules={{
                 required: "Mobile number is required",
                 pattern: { value: /^[6-9]\d{9}$/, message: "Enter a valid 10-digit mobile number starting with 6-9" },
                 validate: {
@@ -313,14 +345,20 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
                       return "Entered mobile number cannot be the same as existing connection holder's mobile number. Please enter a different mobile number.";
                     }
                     return true;
-                  }
-                }
+                  },
+                },
               }}
               render={(props) => (
                 <MobileNumber
                   value={props.value || ""}
-                  onChange={(val) => { props.onChange(val); clearErrors("newOwnerMobileNumber"); }}
-                  onBlur={() => { setTouched(p => ({...p, newOwnerMobileNumber: true})); trigger("newOwnerMobileNumber"); }}
+                  onChange={(val) => {
+                    props.onChange(val);
+                    clearErrors("newOwnerMobileNumber");
+                  }}
+                  onBlur={() => {
+                    setTouched((p) => ({ ...p, newOwnerMobileNumber: true }));
+                    trigger("newOwnerMobileNumber");
+                  }}
                   placeholder="Enter 10-digit mobile number"
                   maxLength={10}
                 />
@@ -330,19 +368,28 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
           </div>
 
           <div>
-            <CardLabel style={{ fontWeight: "bold" }}>Email ID <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span></CardLabel>
+            <CardLabel style={{ fontWeight: "bold" }}>
+              Email ID <span style={{ color: "#999", fontSize: "12px" }}>(Optional)</span>
+            </CardLabel>
             <Controller
               control={control}
               name="newOwnerEmailAddress"
               rules={{
-                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter a valid email address" }
+                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Please enter a valid email address" },
               }}
               render={(props) => (
-                <TextInput 
-                  value={props.value || ""} 
-                  onChange={(e) => { props.onChange(e.target.value); clearErrors("newOwnerEmailAddress"); }} 
-                  onBlur={() => { props.onBlur(); setTouched(p => ({...p, newOwnerEmailAddress: true})); trigger("newOwnerEmailAddress"); }}
-                  placeholder="example@email.com" 
+                <TextInput
+                  value={props.value || ""}
+                  onChange={(e) => {
+                    props.onChange(e.target.value);
+                    clearErrors("newOwnerEmailAddress");
+                  }}
+                  onBlur={() => {
+                    props.onBlur();
+                    setTouched((p) => ({ ...p, newOwnerEmailAddress: true }));
+                    trigger("newOwnerEmailAddress");
+                  }}
+                  placeholder="example@email.com"
                   style={{ ...getFieldBorderStyle("newOwnerEmailAddress"), marginBottom: "0px" }}
                 />
               )}
@@ -360,32 +407,20 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
                 <Dropdown
                   selected={props.value}
                   option={reasonOptions}
-                  select={(val) => { 
-                    props.onChange(val); 
-                    setTouched(p => ({...p, reasonForNameChange: true})); 
-                    const nextCode = val?.code || val;
-                    const nextIsInherit =
-                      nextCode === "DEVOLUTION_INHERITANCE" ||
-                      String(nextCode || "").toUpperCase().includes("INHERITANCE") ||
-                      String(val?.i18nKey || "").toUpperCase().includes("INHERITANCE");
-                    const nextIsWill =
-                      nextCode === "WILL" ||
-                      String(nextCode || "").toUpperCase() === "WILL" ||
-                      String(val?.i18nKey || "").toUpperCase() === "WILL";
-                    const nextIsDevolution =
-                      nextCode === "OTHER" ||
-                      String(nextCode || "").toUpperCase() === "OTHER" ||
-                      String(val?.i18nKey || "").toUpperCase().includes("DEVOLUTION");
-                    if (!nextIsInherit && !nextIsWill && !nextIsDevolution) {
+                  select={(val) => {
+                    props.onChange(val);
+                    setTouched((p) => ({ ...p, reasonForNameChange: true }));
+                    const isInherit =
+                      val?.code === "DEVOLUTION_INHERITANCE" ||
+                      val === "DEVOLUTION_INHERITANCE" ||
+                      String(val?.code || "")
+                        .toUpperCase()
+                        .includes("INHERITANCE") ||
+                      String(val?.i18nKey || "")
+                        .toUpperCase()
+                        .includes("INHERITANCE");
+                    if (!isInherit) {
                       setValue("relationshipWithExistingConsumer", null);
-                    } else {
-                      const currentRel = getValues("relationshipWithExistingConsumer");
-                      const currentRelCode = currentRel?.code || currentRel;
-                      if (nextIsInherit && currentRelCode === "OTHER") {
-                        setValue("relationshipWithExistingConsumer", null);
-                      } else if ((nextIsWill || nextIsDevolution) && currentRelCode === "LEGAL_HEIR") {
-                        setValue("relationshipWithExistingConsumer", null);
-                      }
                     }
                   }}
                   optionKey="i18nKey"
@@ -399,61 +434,99 @@ const Step2_NewConsumerDetails = ({ t, onNext, onBack, defaultValues, applicatio
           </div>
 
           <div>
-            <CardLabel style={{ fontWeight: "bold", color: isRelationshipEnabled ? "inherit" : "#999" }}>Relationship with Existing Consumer {isRelationshipEnabled && mandatoryIndicator}</CardLabel>
+            <CardLabel style={{ fontWeight: "bold", color: isInheritance ? "inherit" : "#999" }}>
+              Relationship with Existing Consumer {isInheritance && mandatoryIndicator}
+            </CardLabel>
             <Controller
               control={control}
               name="relationshipWithExistingConsumer"
-              rules={{ required: isRelationshipEnabled ? "Relationship is required for the selected reason" : false }}
+              rules={{ required: isInheritance ? "Relationship is required when 'Inheritance' is selected" : false }}
               render={(props) => (
                 <Dropdown
                   selected={props.value}
                   option={relationshipOptions}
-                  select={(val) => { props.onChange(val); setTouched(p => ({...p, relationshipWithExistingConsumer: true})); }}
+                  select={(val) => {
+                    props.onChange(val);
+                    setTouched((p) => ({ ...p, relationshipWithExistingConsumer: true }));
+                  }}
                   optionKey="i18nKey"
                   t={t}
                   placeholder="Select relationship"
-                  disable={!isRelationshipEnabled}
+                  disable={!isInheritance}
                   disableSort={true}
                 />
               )}
             />
-            {!isRelationshipEnabled && (
+            {!isInheritance && (
               <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>
-                Enabled only when "Inheritance", "Will", or "Devolution/Other" is selected above
+                Enabled only when "Inheritance" is selected above
               </span>
             )}
-            {errors?.relationshipWithExistingConsumer && <CardLabelError style={errorStyle}>{errors?.relationshipWithExistingConsumer?.message}</CardLabelError>}
+            {errors?.relationshipWithExistingConsumer && (
+              <CardLabelError style={errorStyle}>{errors?.relationshipWithExistingConsumer?.message}</CardLabelError>
+            )}
           </div>
-
         </div>
 
         {/* Navigation Buttons */}
-        <div style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", justifyContent: "space-between", alignItems: isMobileView ? "stretch" : "center", marginTop: "24px", gap: "12px" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: isMobileView ? "column" : "row",
+            justifyContent: "space-between",
+            alignItems: isMobileView ? "stretch" : "center",
+            marginTop: "24px",
+            gap: "12px",
+          }}
+        >
           {!isMobileView && (
-            <button 
-              type="button" 
-              onClick={onBack} 
+            <button
+              type="button"
+              onClick={onBack}
               style={{ padding: "10px 20px", backgroundColor: "#e0e0e0", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold" }}
             >
               ← Back
             </button>
           )}
-          
-          <div style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", alignItems: isMobileView ? "stretch" : "center", gap: "12px" }}>
-            <span style={{ fontSize: "12px", color: "#999", textAlign: isMobileView ? "center" : undefined }}>Fields marked with <span style={{ color: "#d32f2f" }}>*</span> are mandatory</span>
-            <button 
-              type="submit" 
-              style={{ padding: isMobileView ? "14px 20px" : "10px 20px", backgroundColor: "#00497e", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold", width: isMobileView ? "100%" : "auto", fontSize: isMobileView ? "14px" : undefined }}
+
+          <div
+            style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", alignItems: isMobileView ? "stretch" : "center", gap: "12px" }}
+          >
+            <span style={{ fontSize: "12px", color: "#999", textAlign: isMobileView ? "center" : undefined }}>
+              Fields marked with <span style={{ color: "#d32f2f" }}>*</span> are mandatory
+            </span>
+            <button
+              type="submit"
+              style={{
+                padding: isMobileView ? "14px 20px" : "10px 20px",
+                backgroundColor: "#00497e",
+                color: "white",
+                border: "none",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontWeight: "bold",
+                width: isMobileView ? "100%" : "auto",
+                fontSize: isMobileView ? "14px" : undefined,
+              }}
             >
               Save & Proceed to Documents →
             </button>
           </div>
 
           {isMobileView && (
-            <button 
-              type="button" 
-              onClick={onBack} 
-              style={{ padding: "12px 20px", backgroundColor: "#e0e0e0", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold", width: "100%", fontSize: "14px" }}
+            <button
+              type="button"
+              onClick={onBack}
+              style={{
+                padding: "12px 20px",
+                backgroundColor: "#e0e0e0",
+                border: "none",
+                borderRadius: "4px",
+                cursor: "pointer",
+                fontWeight: "bold",
+                width: "100%",
+                fontSize: "14px",
+              }}
             >
               ← Back
             </button>

@@ -1,5 +1,15 @@
 import React, { useEffect, useCallback, useMemo } from "react";
-import { SearchForm, Table, Card, Loader, CollapsibleCardPage, MobileNumber, SearchField, SubmitBar, TextInput } from "@djb25/digit-ui-react-components";
+import {
+  SearchForm,
+  Table,
+  Card,
+  Loader,
+  CollapsibleCardPage,
+  MobileNumber,
+  SearchField,
+  SubmitBar,
+  TextInput,
+} from "@djb25/digit-ui-react-components";
 import { useForm, Controller } from "react-hook-form";
 import SearchFields from "./SearchFields";
 import { useTranslation } from "react-i18next";
@@ -75,7 +85,7 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
     return [...data].sort(
       (a, b) =>
         (b?.auditDetails?.createdTime || b?.auditDetails?.lastModifiedTime || 0) -
-        (a?.auditDetails?.createdTime || a?.auditDetails?.lastModifiedTime || 0)
+        (a?.auditDetails?.createdTime || a?.auditDetails?.lastModifiedTime || 0),
     );
   }, [data]);
 
@@ -198,9 +208,11 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
         accessor: (row) => {
           let fullName = row?.ownerNames || "-";
           if (row?.connectionHolders && row.connectionHolders.length > 0) {
-             fullName = row.connectionHolders.map(holder => {
-                 return `${holder?.name || ""} ${holder?.middleName || ""} ${holder?.lastName || ""}`.replace(/\s+/g, ' ').trim();
-             }).join(", ");
+            fullName = row.connectionHolders
+              .map((holder) => {
+                return `${holder?.name || ""} ${holder?.middleName || ""} ${holder?.lastName || ""}`.replace(/\s+/g, " ").trim();
+              })
+              .join(", ");
           }
           return GetCell(fullName || "-");
         },
@@ -216,7 +228,7 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
         accessor: (row) => GetCell(row?.address || "-"),
       },
     ],
-    []
+    [],
   );
 
   return (

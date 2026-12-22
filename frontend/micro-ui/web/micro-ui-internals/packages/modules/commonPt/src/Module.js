@@ -1,7 +1,7 @@
 import { CitizenHomeCard, PTIcon } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch } from "react-router-dom";
+import { useMatch } from "react-router-dom";
 
 import CitizenApp from "./pages/citizen";
 import EmployeeApp from "./pages/employee";
@@ -24,29 +24,34 @@ import CommonPTCard from "./components/CommonPTCard";
 import CPTEditPropertyForm from "./pages/pageComponents/editForm";
 
 export const CommonPTModule = ({ userType, tenants }) => {
-  const { path, url } = useRouteMatch();
+  const match = useMatch("/digit-ui/:userType/commonpt/*");
+
+  const path = match?.pathnameBase || `/digit-ui/${userType}/commonpt`;
+  const url = path;
 
   const moduleCode = ["PT", "ws"];
   const language = Digit.StoreData.getCurrentLanguage();
   const stateCode = Digit.ULBService.getStateId();
+
   Digit.Services.useStore({ stateCode, moduleCode, language });
 
   Digit.SessionStorage.set("PT_TENANTS", tenants);
 
-  useEffect(
-    () =>
-      userType === "employee" &&
+  useEffect(() => {
+    if (userType === "employee") {
       Digit.LocalizationService.getLocale({
         modules: [`rainmaker-${Digit.ULBService.getCurrentTenantId()}`],
         locale: Digit.StoreData.getCurrentLanguage(),
         tenantId: Digit.ULBService.getCurrentTenantId(),
-      }),
-    []
-  );
+      });
+    }
+  }, [userType]);
 
   if (userType === "employee") {
     return <EmployeeApp path={path} url={url} userType={userType} tenants={tenants} />;
-  } else return <CitizenApp />;
+  } else {
+    return <CitizenApp />;
+  }
 };
 
 export const CommonPTLinks = ({ matchPath, userType }) => {
@@ -57,7 +62,6 @@ export const CommonPTLinks = ({ matchPath, userType }) => {
       link: `${matchPath}/property/citizen-search`,
       i18nKey: t("PT_SEARCH_AND_PAY"),
     },
-
     {
       link: `${matchPath}/property/new-application`,
       i18nKey: t("PT_CREATE_PROPERTY"),

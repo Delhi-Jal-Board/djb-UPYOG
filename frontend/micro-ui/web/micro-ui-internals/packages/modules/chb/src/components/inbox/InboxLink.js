@@ -3,8 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-
- /*
+/*
     Renders a card displaying dynamic links related to the CHB service.
     Links are filtered based on the provided businessService and the user's roles.
     Displays links such as "New Community Hall Booking" and "My Bookings".
@@ -15,16 +14,16 @@ const InboxLinks = ({ parentRoute, businessService }) => {
   const allLinks = [
     {
       text: "ES_NEW_COMMUNITY_HALL_BOOKING",
-      link: "/digit-ui/employee/chb/bookHall/searchhall",
+      link: "/upyog-ui/employee/chb/bookHall/searchhall",
       businessService: "booking-refund",
       roles: ["CHB_CEMP"],
     },
     {
       text: "ES_COMMON_APPLICATION_SEARCH",
-      link: `/digit-ui/employee/chb/my-applications`,
+      link: `/upyog-ui/employee/chb/my-applications`,
       businessService: "booking-refund",
       roles: [],
-    }
+    },
   ];
 
   const [links, setLinks] = useState([]);
@@ -43,16 +42,16 @@ const InboxLinks = ({ parentRoute, businessService }) => {
       <span className="logo">
         <CHBIcon />
       </span>{" "}
-      <span className="text">{t("CHB_SERVICE")}</span>
+      <span className="text">{t("ACTION_TEST_CHB")}</span>
     </div>
   );
 
   return (
-    // <Card style={{ paddingRight: 0, marginTop: 0 }} className="employeeCard filter inboxLinks">
+    // <Card className="custom-style" className="employeeCard filter inboxLinks">
     <Card className="employeeCard filter inboxLinks">
       <div className="complaint-links-container">
         {GetLogo()}
-        {/* <div style={{ marginLeft: "unset", paddingLeft: "0px" }} className="body"> */}
+        {/* <div className="custom-style" className="body"> */}
         <div className="body">
           {links.map(({ link, text, hyperlink = false, roles = [] }, index) => {
             return (

@@ -62,14 +62,13 @@ const SelectEkycClusters = ({ config, onSelect, t, formData }) => {
     }
 
     if (allClusters.length > 0) {
-      allClusters = Array.from(new Map(allClusters.map(item => [item.code, item])).values());
+      allClusters = Array.from(new Map(allClusters.map((item) => [item.code, item])).values());
     }
     setClusters(allClusters);
   }, [selectedZones, boundaryData]);
 
-
   const handleSelect = (value) => {
-    const extractedValue = Array.isArray(value) ? value.map(v => Array.isArray(v) ? v[1] : v).filter(Boolean) : value;
+    const extractedValue = Array.isArray(value) ? value.map((v) => (Array.isArray(v) ? v[1] : v)).filter(Boolean) : value;
     setSelectedClusters(extractedValue);
     onSelect(config.key, extractedValue);
   };

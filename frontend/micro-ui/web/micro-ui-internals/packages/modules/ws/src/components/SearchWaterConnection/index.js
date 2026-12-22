@@ -1,15 +1,27 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { SearchForm, Table, Card, Loader, Toast, CollapsibleCardPage, MobileNumber, SearchField, SubmitBar, TextInput, WrapUnMaskComponent } from "@djb25/digit-ui-react-components";
+import {
+  SearchForm,
+  Table,
+  Card,
+  Loader,
+  Toast,
+  CollapsibleCardPage,
+  MobileNumber,
+  SearchField,
+  SubmitBar,
+  TextInput,
+  WrapUnMaskComponent,
+} from "@djb25/digit-ui-react-components";
 import { useForm, Controller } from "react-hook-form";
 import SearchFields from "./SearchFields";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import MobileSearchWater from "./MobileSearchWater";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import _ from "lodash";
 import { formatPropertyAddress } from "../../utils";
 const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, businessService, isLoading }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [result, setResult] = useState([]);
   const [showToast, setShowToast] = useState(null);
   // const replaceUnderscore = (str) => {
@@ -129,9 +141,11 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
         Cell: ({ row }) => {
           let fullName = row.original?.["ownerNames"] || "NA";
           if (row?.original?.connectionHolders && row.original.connectionHolders.length > 0) {
-             fullName = row.original.connectionHolders.map(holder => {
-                 return `${holder?.name || ""} ${holder?.middleName || ""} ${holder?.lastName || ""}`.replace(/\s+/g, ' ').trim();
-             }).join(", ");
+            fullName = row.original.connectionHolders
+              .map((holder) => {
+                return `${holder?.name || ""} ${holder?.middleName || ""} ${holder?.lastName || ""}`.replace(/\s+/g, " ").trim();
+              })
+              .join(", ");
           }
           return GetCell(fullName || "NA");
         },
@@ -160,10 +174,7 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
         Cell: ({ row }) => {
           const property = row.original?.property;
           const propertyAddress = row.original?.propertyAddress || property?.address;
-          const formattedAddress =
-            formatPropertyAddress(propertyAddress, t) ||
-            row.original?.["address"] ||
-            t("CS_NA");
+          const formattedAddress = formatPropertyAddress(propertyAddress, t) || row.original?.["address"] || t("CS_NA");
 
           const ownerUuid = property?.owners?.[0]?.uuid;
           const propId = row.original?.propertyId || property?.propertyId;
@@ -171,17 +182,7 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
           if (ownerUuid && propId) {
             const privacy = {
               uuid: ownerUuid,
-              fieldName: [
-                "houseNo",
-                "buildingName",
-                "street",
-                "landmark",
-                "locality",
-                "subLocality",
-                "block",
-                "zone",
-                "pincode",
-              ],
+              fieldName: ["houseNo", "buildingName", "street", "landmark", "locality", "subLocality", "block", "zone", "pincode"],
               model: "Property",
               hide: !propertyAddress,
               showValue: true,
@@ -194,20 +195,12 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
                 },
                 jsonPath: "Properties[0].address.street",
                 isArray: false,
-                d: (res) =>
-                  formatPropertyAddress(
-                    _.get(res, "Properties[0].address", {}),
-                    t
-                  ),
+                d: (res) => formatPropertyAddress(_.get(res, "Properties[0].address", {}), t),
               },
             };
             return (
               <span className="cell-text">
-                <WrapUnMaskComponent
-                  value={formattedAddress}
-                  iseyevisible={String(formattedAddress)?.includes("*")}
-                  privacy={privacy}
-                />
+                <WrapUnMaskComponent value={formattedAddress} iseyevisible={String(formattedAddress)?.includes("*")} privacy={privacy} />
               </span>
             );
           }
@@ -240,7 +233,7 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [],
   );
 
   const columns2 = useMemo(
@@ -294,7 +287,7 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
         },
       },
     ],
-    []
+    [],
   );
 
   const generateDemand1 = (row) => {
@@ -324,10 +317,10 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
     setShowToast({
       label: `${data}`,
     });
-    history.push(
+    navigate(
       `/digit-ui/employee/payment/collect/SW/${encodeURIComponent(row.original?.["connectionNo"])}/${row.original?.["tenantId"]}?tenantId=${
         row.original?.["tenantId"]
-      }?workflow=WS&ISWSCON`
+      }?workflow=WS&ISWSCON`,
     );
   };
   const getActionItem = (status, row) => {
@@ -344,7 +337,7 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
                 <Link
                   to={{
                     pathname: `/digit-ui/employee/payment/collect/${row.original?.["service"] === "WATER" ? "WS" : "SW"}/${encodeURIComponent(
-                      row.original?.["connectionNo"]
+                      row.original?.["connectionNo"],
                     )}/${row.original?.["tenantId"]}?tenantId=${row.original?.["tenantId"]}?workflow=WS&ISWSCON`,
                   }}
                 >
@@ -354,7 +347,7 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
                 <Link
                   to={{
                     pathname: `/digit-ui/employee/payment/collect/${row.original?.["service"] === "WATER" ? "WS" : "SW"}/${encodeURIComponent(
-                      row.original?.["connectionNo"]
+                      row.original?.["connectionNo"],
                     )}/${row.original?.["tenantId"]}?tenantId=${row.original?.["tenantId"]}?workflow=SW&ISWSCON`,
                   }}
                 >

@@ -46,8 +46,7 @@ const DisconnectionAppointmentModal = ({ application, t, onClose, onSuccess }) =
   const hasExisting = Boolean(existingAppointment?.status === "SCHEDULED" || existingAppointment?.isConfirmed);
 
   const isSewerage = application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE";
-  const businessService =
-    application?.processInstance?.businessService || (isSewerage ? "SW.DISCONNECTION" : "WS.DISCONNECTION");
+  const businessService = application?.processInstance?.businessService || (isSewerage ? "SW.DISCONNECTION" : "WS.DISCONNECTION");
 
   const { data: workflowData } = Digit.Hooks.useWorkflowDetails({
     tenantId: application?.tenantId || "dl.djb",
@@ -60,14 +59,17 @@ const DisconnectionAppointmentModal = ({ application, t, onClose, onSuccess }) =
     const instances = workflowData?.processInstances || workflowData?.timeline || [];
     const disconnectionTransition = instances.find(
       (pi) =>
-        (pi?.state?.applicationStatus === "PENDING_FOR_DISCONNECTION_EXECUTION" ||
-          pi?.state?.state === "PENDING_FOR_DISCONNECTION_EXECUTION") &&
-        pi?.assigner?.name
+        (pi?.state?.applicationStatus === "PENDING_FOR_DISCONNECTION_EXECUTION" || pi?.state?.state === "PENDING_FOR_DISCONNECTION_EXECUTION") &&
+        pi?.assigner?.name,
     );
     if (disconnectionTransition?.assigner) return disconnectionTransition.assigner;
 
     const zroStep = instances.find((pi) =>
-      pi?.assigner?.roles?.some((role) => String(role?.code || "").toUpperCase().includes("ZRO"))
+      pi?.assigner?.roles?.some((role) =>
+        String(role?.code || "")
+          .toUpperCase()
+          .includes("ZRO"),
+      ),
     );
     if (zroStep?.assigner) return zroStep.assigner;
 
@@ -121,8 +123,7 @@ const DisconnectionAppointmentModal = ({ application, t, onClose, onSuccess }) =
     const user = Digit.UserService.getUser();
     const userUuid = user?.info?.uuid || "";
 
-    const resolvedAppType =
-      application?.applicationType || (isSewerage ? "DISCONNECT_SEWERAGE_CONNECTION" : "DISCONNECT_WATER_CONNECTION");
+    const resolvedAppType = application?.applicationType || (isSewerage ? "DISCONNECT_SEWERAGE_CONNECTION" : "DISCONNECT_WATER_CONNECTION");
 
     const prevRescheduleCount = Number(existingAppointment?.rescheduleCount || 0);
     const rescheduleCount = requestType === "RESCHEDULE" ? (hasExisting ? prevRescheduleCount + 1 : 1) : 0;
@@ -182,7 +183,7 @@ const DisconnectionAppointmentModal = ({ application, t, onClose, onSuccess }) =
       setErrorMsg(
         err?.response?.data?.Errors?.[0]?.message ||
           err?.message ||
-          t("Something went wrong while submitting your disconnection appointment. Please try again.")
+          t("Something went wrong while submitting your disconnection appointment. Please try again."),
       );
     } finally {
       setIsSubmitting(false);
@@ -362,28 +363,14 @@ const DisconnectionAppointmentModal = ({ application, t, onClose, onSuccess }) =
               <label htmlFor="zro-name-input" style={labelStyle}>
                 {t("ZRO Name")}
               </label>
-              <input
-                id="zro-name-input"
-                type="text"
-                value={zroName || t("NA")}
-                readOnly
-                disabled
-                style={readOnlyInputStyle}
-              />
+              <input id="zro-name-input" type="text" value={zroName || t("NA")} readOnly disabled style={readOnlyInputStyle} />
             </div>
 
             <div>
               <label htmlFor="zro-mobile-input" style={labelStyle}>
                 {t("ZRO Mobile Number")}
               </label>
-              <input
-                id="zro-mobile-input"
-                type="text"
-                value={zroMobileNumber || t("NA")}
-                readOnly
-                disabled
-                style={readOnlyInputStyle}
-              />
+              <input id="zro-mobile-input" type="text" value={zroMobileNumber || t("NA")} readOnly disabled style={readOnlyInputStyle} />
             </div>
           </div>
 
@@ -391,28 +378,29 @@ const DisconnectionAppointmentModal = ({ application, t, onClose, onSuccess }) =
             <label htmlFor="zro-zone-input" style={labelStyle}>
               {t("Zone")}
             </label>
-            <input
-              id="zro-zone-input"
-              type="text"
-              value={zone || t("NA")}
-              readOnly
-              disabled
-              style={readOnlyInputStyle}
-            />
+            <input id="zro-zone-input" type="text" value={zone || t("NA")} readOnly disabled style={readOnlyInputStyle} />
           </div>
         </div>
 
         <div style={{ borderTop: "1px solid #E5E7EB", paddingTop: "14px" }}>
-          <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", cursor: "pointer", fontSize: "13px", color: "#374151", lineHeight: "1.45" }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "10px",
+              cursor: "pointer",
+              fontSize: "13px",
+              color: "#374151",
+              lineHeight: "1.45",
+            }}
+          >
             <input
               type="checkbox"
               checked={isConfirmed}
               onChange={(e) => setIsConfirmed(e.target.checked)}
               style={{ accentColor: "#111827", width: "16px", height: "16px", marginTop: "2px", flexShrink: 0, cursor: "pointer" }}
             />
-            <span>
-              {t("I confirm that the above details are correct and authorize the department to process the meter disconnection request.")}
-            </span>
+            <span>{t("I confirm that the above details are correct and authorize the department to process the meter disconnection request.")}</span>
           </label>
         </div>
 

@@ -1,7 +1,7 @@
 import { ActionBar, Card, CardSubHeader, DocumentSVG, Loader, Menu, Row, StatusTable, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ActionModal from "../components/Modal";
 import { convertEpochFormateToDate, pdfDownloadLink } from "../components/Utils";
 
@@ -13,7 +13,7 @@ const Details = () => {
   const { t } = useTranslation();
   const { id: employeeId } = useParams();
   const { tenantId: tenantId } = useParams();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [displayMenu, setDisplayMenu] = useState(false);
   const isupdate = Digit.SessionStorage.get("isupdate");
   const { isLoading, isError, error, data, ...rest } = Digit.Hooks.hrms.useHRMSSearch({ codes: employeeId }, tenantId, null, isupdate);
@@ -52,7 +52,7 @@ const Details = () => {
       case "ACTIVATE_EMPLOYEE_HEAD":
         return setShowModal(true);
       case "COMMON_EDIT_EMPLOYEE_HEADER":
-        return history.push(`/digit-ui/employee/hrms/edit/${tenantId}/${employeeId}`);
+        return navigate(`/digit-ui/employee/hrms/edit/${tenantId}/${employeeId}`);
       default:
         break;
     }
@@ -109,7 +109,7 @@ const Details = () => {
                     label={t("HR_EFFECTIVE_DATE")}
                     text={convertEpochFormateToDate(
                       data?.Employees?.[0]?.deactivationDetails?.sort((a, b) => new Date(a.effectiveFrom) - new Date(b.effectiveFrom))[0]
-                        ?.effectiveFrom
+                        ?.effectiveFrom,
                     )}
                   />
                   <Row
@@ -118,7 +118,7 @@ const Details = () => {
                       t(
                         "EGOV_HRMS_DEACTIVATIONREASON_" +
                           data?.Employees?.[0]?.deactivationDetails?.sort((a, b) => new Date(a.effectiveFrom) - new Date(b.effectiveFrom))[0]
-                            .reasonForDeactivation
+                            .reasonForDeactivation,
                       ) || "NA"
                     }
                   />

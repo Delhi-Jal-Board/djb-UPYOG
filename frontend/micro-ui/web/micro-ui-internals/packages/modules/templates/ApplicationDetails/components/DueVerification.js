@@ -15,24 +15,19 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
     (typeof window !== "undefined" && window.location.href.includes("WS_AP"));
 
   const currentStatus =
-    applicationData?.applicationStatus ||
-    workflowDetails?.data?.actionState?.state ||
-    workflowDetails?.data?.processInstances?.[0]?.state?.state;
+    applicationData?.applicationStatus || workflowDetails?.data?.actionState?.state || workflowDetails?.data?.processInstances?.[0]?.state?.state;
 
   const isDAState =
     currentStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
     currentStatus === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
     currentStatus === "PENDING_FOR_DA_VERIFICATION";
 
-  const isZROState =
-    currentStatus === "PENDING_FOR_ZRO_APPROVAL" ||
-    workflowDetails?.data?.actionState?.state === "PENDING_FOR_ZRO_APPROVAL";
+  const isZROState = currentStatus === "PENDING_FOR_ZRO_APPROVAL" || workflowDetails?.data?.actionState?.state === "PENDING_FOR_ZRO_APPROVAL";
 
   const hasDAVerified = hasDAVerifiedInWorkflow(applicationData, workflowDetails);
 
   const isDueRemoved =
-    applicationData?.additionalDetails?.isDueVerificationRemoved === true ||
-    applicationData?.additionalDetails?.hasDueVerification === false;
+    applicationData?.additionalDetails?.isDueVerificationRemoved === true || applicationData?.additionalDetails?.hasDueVerification === false;
 
   const dueRecords =
     (Array.isArray(applicationData?.dueVerification) && applicationData.dueVerification) ||
@@ -81,7 +76,6 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
     setManualForm({ kno: "", fullName: "", address: "", dueAmount: "", remarks: "" });
   };
 
-
   const handleRemarkChange = React.useCallback(
     (index, value) => {
       setTableData((prevData) => {
@@ -93,7 +87,7 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
         return newData;
       });
     },
-    [applicationData]
+    [applicationData],
   );
 
   const handleRemoveRow = React.useCallback(
@@ -113,7 +107,7 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
         return newData;
       });
     },
-    [applicationData]
+    [applicationData],
   );
 
   const isPendingApproval = [
@@ -200,11 +194,11 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
 
   useEffect(() => {
     const dues =
-      (applicationData?.dueVerification && Array.isArray(applicationData.dueVerification) && applicationData.dueVerification.length > 0)
+      applicationData?.dueVerification && Array.isArray(applicationData.dueVerification) && applicationData.dueVerification.length > 0
         ? applicationData.dueVerification
-        : (applicationData?.additionalDetails?.dueVerification && Array.isArray(applicationData.additionalDetails.dueVerification))
-        ? applicationData.additionalDetails.dueVerification
-        : [];
+        : applicationData?.additionalDetails?.dueVerification && Array.isArray(applicationData.additionalDetails.dueVerification)
+          ? applicationData.additionalDetails.dueVerification
+          : [];
     if (dues && dues.length > 0) {
       setTableData(dues);
     }
@@ -239,12 +233,14 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
         try {
           const response = await checkDueVerification({ DueVerification: { applicationNo: applicationData.applicationNo } });
           if (!isMounted) return;
-          const dueVerifications = Array.isArray(response) ? response : (response?.DueVerifications || response?.dueVerifications || response?.dueVerification || []);
+          const dueVerifications = Array.isArray(response)
+            ? response
+            : response?.DueVerifications || response?.dueVerifications || response?.dueVerification || [];
           if (dueVerifications && dueVerifications.length > 0) {
-            const options = dueVerifications.map(item => ({
+            const options = dueVerifications.map((item) => ({
               code: item.kno,
               name: item.kno,
-              ...item
+              ...item,
             }));
             setZroDropdownOptions(options);
             setTableData((prev) => (prev && prev.length > 0 ? prev : dueVerifications));
@@ -252,7 +248,7 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
               applicationData.dueVerification = dueVerifications;
             }
           } else {
-             setZroDropdownOptions([]);
+            setZroDropdownOptions([]);
           }
         } catch (error) {
           console.error("Error auto-fetching due verification:", error);
@@ -260,7 +256,9 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
       }
     };
     fetchDueVerification();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [isZROApproval, applicationData?.applicationNo]);
 
   const handleAdd = async () => {
@@ -279,7 +277,9 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
           return;
         }
 
-        const dueVerifications = Array.isArray(response) ? response : (response?.DueVerifications || response?.dueVerifications || response?.dueVerification || []);
+        const dueVerifications = Array.isArray(response)
+          ? response
+          : response?.DueVerifications || response?.dueVerifications || response?.dueVerification || [];
 
         if (dueVerifications && dueVerifications.length > 0) {
           const newEntries = dueVerifications.map((dueVerificationData) => ({
@@ -290,7 +290,7 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
             totalAmount: dueVerificationData.totalAmount || "0",
             remarks: dueVerificationData.remarks || remarks,
           }));
-          
+
           const newTableData = [...tableData, ...newEntries];
           setTableData(newTableData);
           if (applicationData) {
@@ -306,7 +306,10 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
         }
       } catch (error) {
         console.error("Error fetching due verification data:", error);
-        setShowToast({ isError: true, message: error?.response?.data?.Errors?.[0]?.message || error?.message || t("CS_SOMETHING_WENT_WRONG") || "Something went wrong." });
+        setShowToast({
+          isError: true,
+          message: error?.response?.data?.Errors?.[0]?.message || error?.message || t("CS_SOMETHING_WENT_WRONG") || "Something went wrong.",
+        });
       }
     }
   };
@@ -319,9 +322,8 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
     <div style={{ marginBottom: "20px" }}>
       {!isActivation && (
         <div style={{ marginBottom: "20px" }}>
-                <h2 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "16px" }}>{t("Due Verification")}</h2>
+          <h2 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "16px" }}>{t("Due Verification")}</h2>
 
-          
           <div style={{ marginBottom: "20px" }}>
             <RadioButtons
               options={[
@@ -337,72 +339,84 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
 
           {selectedRadio?.code === 1 && (
             <div style={{ display: "flex", alignItems: "flex-end", gap: "20px" }}>
-
-            <div style={{ flex: 1 }}>
-              <span style={{ fontSize: "16px", color: "#0B0C0C", marginBottom: "8px", display: "inline-block" }}>
-                {t("K No.(Existing KNo of same property)")} <span style={{ color: "red" }}>*</span>
-              </span>
-              {isZROApproval && zroDropdownOptions && zroDropdownOptions.length > 0 && !isManualSearch ? (
-                <Dropdown
-                  option={zroDropdownOptions}
-                  select={(val) => {
-                    setSelectedZroOption(val);
-                    setKno(val.code);
+              <div style={{ flex: 1 }}>
+                <span style={{ fontSize: "16px", color: "#0B0C0C", marginBottom: "8px", display: "inline-block" }}>
+                  {t("K No.(Existing KNo of same property)")} <span style={{ color: "red" }}>*</span>
+                </span>
+                {isZROApproval && zroDropdownOptions && zroDropdownOptions.length > 0 && !isManualSearch ? (
+                  <Dropdown
+                    option={zroDropdownOptions}
+                    select={(val) => {
+                      setSelectedZroOption(val);
+                      setKno(val.code);
+                    }}
+                    selected={selectedZroOption}
+                    optionKey="name"
+                    t={t}
+                    placeholder={t("WS_SELECT_KNO_PLACEHOLDER") || "Select K No."}
+                  />
+                ) : (
+                  <TextInput
+                    type="text"
+                    value={kno}
+                    onChange={(e) => setKno(e.target.value)}
+                    style={{ width: "100%", marginTop: "10px", marginBottom: "0px" }}
+                  />
+                )}
+              </div>
+              <div style={{ flex: 1, paddingBottom: "2px" }}>
+                <button
+                  type="button"
+                  onClick={handleAdd}
+                  style={{
+                    background: "linear-gradient(135deg, #1f5fa8, #0b2e5b)",
+                    padding: "8px 24px",
+                    borderRadius: "4px",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "white",
                   }}
-                  selected={selectedZroOption}
-                  optionKey="name"
-                  t={t}
-                  placeholder={t("WS_SELECT_KNO_PLACEHOLDER") || "Select K No."}
-                />
-              ) : (
-                <TextInput type="text" value={kno} onChange={(e) => setKno(e.target.value)} style={{ width: "100%", marginTop: "10px", marginBottom: "0px" }} />
-              )}
+                >
+                  Search
+                </button>
+              </div>
             </div>
-            <div style={{ flex: 1, paddingBottom: "2px" }}>
-              <button
-                type="button"
-                onClick={handleAdd}
-                style={{
-                  background: "linear-gradient(135deg, #1f5fa8, #0b2e5b)",
-                  padding: "8px 24px",
-                  borderRadius: "4px",
-                  border: "none",
-                  cursor: "pointer",
-                  color:"white"
-                }}
-              >
-                Search
-              </button>
-            </div>
-          </div>
           )}
-          
+
           {selectedRadio?.code === 2 && (
             <React.Fragment>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                 <div>
                   <CardLabel>K No.</CardLabel>
-                  <TextInput value={manualForm.kno} onChange={(e) => setManualForm({...manualForm, kno: e.target.value})} />
+                  <TextInput value={manualForm.kno} onChange={(e) => setManualForm({ ...manualForm, kno: e.target.value })} />
                 </div>
                 <div>
                   <CardLabel>Full Name</CardLabel>
-                  <TextInput value={manualForm.fullName} onChange={(e) => setManualForm({...manualForm, fullName: e.target.value})} />
+                  <TextInput value={manualForm.fullName} onChange={(e) => setManualForm({ ...manualForm, fullName: e.target.value })} />
                 </div>
                 <div>
                   <CardLabel>Address</CardLabel>
-                  <TextInput value={manualForm.address} onChange={(e) => setManualForm({...manualForm, address: e.target.value})} />
+                  <TextInput value={manualForm.address} onChange={(e) => setManualForm({ ...manualForm, address: e.target.value })} />
                 </div>
                 <div>
                   <CardLabel>Due Amount</CardLabel>
-                  <TextInput type="number" value={manualForm.dueAmount} onChange={(e) => setManualForm({...manualForm, dueAmount: e.target.value})} />
+                  <TextInput
+                    type="number"
+                    value={manualForm.dueAmount}
+                    onChange={(e) => setManualForm({ ...manualForm, dueAmount: e.target.value })}
+                  />
                 </div>
                 <div style={{ gridColumn: "span 1" }}>
                   <CardLabel>Remarks</CardLabel>
-                  <TextInput value={manualForm.remarks} onChange={(e) => setManualForm({...manualForm, remarks: e.target.value})} />
+                  <TextInput value={manualForm.remarks} onChange={(e) => setManualForm({ ...manualForm, remarks: e.target.value })} />
                 </div>
               </div>
               <div style={{ marginTop: "16px", textAlign: "right" }}>
-                <button type="button" onClick={handleManualAdd} style={{ background: "#00497e", padding: "8px 24px", borderRadius: "4px", border: "none", cursor: "pointer", color: "white" }}>
+                <button
+                  type="button"
+                  onClick={handleManualAdd}
+                  style={{ background: "#00497e", padding: "8px 24px", borderRadius: "4px", border: "none", cursor: "pointer", color: "white" }}
+                >
                   Add
                 </button>
               </div>
@@ -415,14 +429,18 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
               {!isManualSearch ? (
                 <button
                   type="button"
-                  onClick={() => { setIsManualSearch(true); setKno(""); setSelectedZroOption(null); }}
+                  onClick={() => {
+                    setIsManualSearch(true);
+                    setKno("");
+                    setSelectedZroOption(null);
+                  }}
                   style={{
                     background: "none",
                     border: "none",
                     color: "#00497e",
                     cursor: "pointer",
                     textDecoration: "underline",
-                    padding: "0"
+                    padding: "0",
                   }}
                 >
                   {t("Search K No. manually")}
@@ -430,14 +448,17 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => { setIsManualSearch(false); setKno(""); }}
+                  onClick={() => {
+                    setIsManualSearch(false);
+                    setKno("");
+                  }}
                   style={{
                     background: "none",
                     border: "none",
                     color: "#00497e",
                     cursor: "pointer",
                     textDecoration: "underline",
-                    padding: "0"
+                    padding: "0",
                   }}
                 >
                   {t("Select from dropdown")}
@@ -462,14 +483,7 @@ const DueVerification = ({ applicationData, workflowDetails }) => {
           />
         </div>
       )}
-      {showToast && (
-        <Toast
-          error={showToast.isError}
-          label={showToast.message}
-          onClose={() => setShowToast(null)}
-          isDleteBtn={true}
-        />
-      )}
+      {showToast && <Toast error={showToast.isError} label={showToast.message} onClose={() => setShowToast(null)} isDleteBtn={true} />}
     </div>
   );
 };

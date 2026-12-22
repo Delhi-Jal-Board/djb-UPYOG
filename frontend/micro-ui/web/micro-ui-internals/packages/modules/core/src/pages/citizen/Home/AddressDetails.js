@@ -18,9 +18,7 @@ const Address = ({ address, actionCancelOnSubmit, isEdit }) => {
   const [formData, setFormData] = useState({
     addressType: address?.addressType || "",
     pincode: address?.pinCode || "",
-    city: typeof address?.city === "string"
-      ? { code: Digit.ULBService.getCurrentTenantId(), name: address.city }
-      : (address?.city || ""),
+    city: typeof address?.city === "string" ? { code: Digit.ULBService.getCurrentTenantId(), name: address.city } : address?.city || "",
     locality: address?.locality || "",
     streetName: address?.streetName || "",
     houseNo: address?.houseNumber || "",
@@ -47,11 +45,11 @@ const Address = ({ address, actionCancelOnSubmit, isEdit }) => {
   useEffect(() => {
     if (allCities && allCities.length > 0) {
       const tenantId = Digit.ULBService.getCurrentTenantId();
-      const defaultCity = allCities.find(c => c.code === tenantId) || allCities[0];
+      const defaultCity = allCities.find((c) => c.code === tenantId) || allCities[0];
 
       const currentCity = formData.city;
       if (!currentCity || typeof currentCity === "string" || currentCity.code === "Delhi") {
-        setFormData(prev => ({ ...prev, city: defaultCity }));
+        setFormData((prev) => ({ ...prev, city: defaultCity }));
       }
     }
   }, [allCities, formData.city]);
@@ -113,20 +111,20 @@ const Address = ({ address, actionCancelOnSubmit, isEdit }) => {
             try {
               const errorObj = typeof error === "string" ? JSON.parse(error) : error;
               message = errorObj?.message || message;
-            } catch (e) { }
+            } catch (e) {}
             setShowToast({
               error: true,
               label: message,
             });
           },
-        }
+        },
       );
     } catch (error) {
       let message = t("CORE_COMMON_PROFILE_UPDATE_ERROR");
       try {
         const errorObj = JSON.parse(error);
         message = errorObj?.message || message;
-      } catch (e) { }
+      } catch (e) {}
       setShowToast({
         error: true,
         label: message,
@@ -191,20 +189,20 @@ const Address = ({ address, actionCancelOnSubmit, isEdit }) => {
             try {
               const errorObj = typeof error === "string" ? JSON.parse(error) : error;
               message = errorObj?.message || message;
-            } catch (e) { }
+            } catch (e) {}
             setShowToast({
               error: true,
               label: message,
             });
           },
-        }
+        },
       );
     } catch (error) {
       let message = t("CORE_COMMON_PROFILE_UPDATE_ERROR");
       try {
         const errorObj = JSON.parse(error);
         message = errorObj?.message || message;
-      } catch (e) { }
+      } catch (e) {}
       setShowToast({
         error: true,
         label: message,

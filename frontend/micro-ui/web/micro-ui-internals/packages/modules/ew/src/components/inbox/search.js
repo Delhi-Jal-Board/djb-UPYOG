@@ -1,15 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import {
-  TextInput,
-  Label,
-  SubmitBar,
-  LinkLabel,
-  ActionBar,
-  CloseSvg,
-  DatePicker,
-  MobileNumber
-} from "@djb25/digit-ui-react-components";
+import { TextInput, Label, SubmitBar, LinkLabel, ActionBar, CloseSvg, DatePicker, MobileNumber } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -36,16 +27,7 @@ const fieldComponents = {
  * @param {Function} props.clearSearch - Handler for clearing search
  * @returns {JSX.Element} Search form component
  */
-const SearchApplication = ({
-  onSearch,
-  type,
-  onClose,
-  searchFields,
-  searchParams,
-  isInboxPage,
-  defaultSearchParams,
-  clearSearch: _clearSearch,
-}) => {
+const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams, isInboxPage, defaultSearchParams, clearSearch: _clearSearch }) => {
   const { t } = useTranslation();
   const { handleSubmit, reset, watch, control, setError, clearErrors, formState, setValue } = useForm({
     defaultValues: isInboxPage ? searchParams : { locality: null, city: null, ...searchParams },
@@ -103,20 +85,20 @@ const SearchApplication = ({
    * @param {boolean} mobileView - Flag indicating if rendering for mobile view
    * @returns {JSX.Element} Clear all link component
    */
-   const mobileView = innerWidth<=640;
+  const mobileView = innerWidth <= 640;
   const clearAll = (mobileView) => {
     const mobileViewStyles = mobileView ? { margin: 0 } : {};
     return (
-      <LinkLabel style={{ display: "inline", margin: "10px", ...mobileViewStyles }} onClick={clearSearch}>
+      <LinkLabel className="display-inline margin-10" style={mobileViewStyles} onClick={clearSearch}>
         {t("ES_COMMON_CLEAR_SEARCH")}
       </LinkLabel>
     );
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmitInput)}> 
+    <form onSubmit={handleSubmit(onSubmitInput)}>
       <React.Fragment>
-        <div className="search-container" style={{ width: "auto", marginLeft: isInboxPage ? "24px" : "revert" }}>
+        <div className={`search-container ${isInboxPage ? "search-container-auto-margin" : "search-container-auto"}`}>
           <div className="search-complaint-container">
             {/* Render the header for mobile view */}
             {(type === "mobile" || mobileView) && (
@@ -127,7 +109,7 @@ const SearchApplication = ({
                 </span>
               </div>
             )}
-            <div className={"complaint-input-container for-pt " + (!isInboxPage ? "for-search" : "")} style={{ width: "100%", display: "grid" }}>
+            <div className={`${"complaint-input-container for-pt " + (!isInboxPage ? "for-search" : "")} ew-search-fullwidth`}>
               {/* Render the search fields */}
               {searchFields
                 ?.filter((e) => true)
@@ -137,8 +119,8 @@ const SearchApplication = ({
                       <Label>{t(input.label) + ` ${input.isMendatory ? "*" : ""}`}</Label> {/* Render the field label */}
                       {!input.type ? (
                         <Controller
-                          render={(props) => {
-                            return <TextInput onChange={props.onChange} value={props.value} />; // Render a text input
+                          render={({ field }) => {
+                            return <TextInput onChange={field.onChange} value={field.value} />;
                           }}
                           name={input.name}
                           control={control}
@@ -146,9 +128,9 @@ const SearchApplication = ({
                         />
                       ) : (
                         <Controller
-                          render={(props) => {
-                            const Comp = fieldComponents?.[input.type]; // Get the component for the field type
-                            return <Comp formValue={form} setValue={setValue} onChange={props.onChange} value={props.value} />; // Render the component
+                          render={({ field }) => {
+                            const Comp = fieldComponents?.[input.type];
+                            return <Comp formValue={form} setValue={setValue} onChange={field.onChange} value={field.value} />;
                           }}
                           name={input.name}
                           control={control}
@@ -158,26 +140,21 @@ const SearchApplication = ({
                     </span>
                     {/* Render validation errors */}
                     {formState?.dirtyFields?.[input.name] ? (
-                      <span
-                        style={{ fontWeight: "700", color: "rgba(212, 53, 28)", paddingLeft: "8px", marginTop: "-20px", fontSize: "12px" }}
-                        className="inbox-search-form-error"
-                      >
-                        {formState?.errors?.[input.name]?.message}
-                      </span>
+                      <span className="inbox-search-form-error ew-search-top-spacing">{formState?.errors?.[input.name]?.message}</span>
                     ) : null}
                   </div>
                 ))}
 
               {/* Render the "Clear All" link for inbox pages */}
               {isInboxPage && (
-                <div style={{ gridColumn: "2/3", textAlign: "right", paddingTop: "10px" }} className="input-fields">
+                <div className="input-fields ew-search-spacing">
                   <div>{clearAll()}</div>
                 </div>
               )}
 
               {/* Render the submit button for desktop view */}
               {type === "desktop" && !mobileView && (
-                <div style={{ maxWidth: "unset", marginLeft: "unset" }} className="search-submit-wrapper">
+                <div className="search-submit-wrapper ew-search-spacing-2">
                   <SubmitBar
                     className="submit-bar-search"
                     label={t("ES_COMMON_SEARCH")} // Translated text for "Search"
@@ -193,10 +170,13 @@ const SearchApplication = ({
         {/* Render the action bar for mobile view */}
         {(type === "mobile" || mobileView) && (
           <ActionBar className="clear-search-container">
-            <button className="clear-search" style={{ flex: 1 }}>
-              {clearAll(mobileView)}
-            </button>
-            <SubmitBar disabled={!!Object.keys(formState.errors).length} label={t("ES_COMMON_SEARCH")} style={{ flex: 1 }} submit={true} />
+            <button className="clear-search ew-ewdesktop-inbox-wrapper">{clearAll(mobileView)}</button>
+            <SubmitBar
+              disabled={!!Object.keys(formState.errors).length}
+              label={t("ES_COMMON_SEARCH")}
+              className="ew-ewdesktop-inbox-wrapper"
+              submit={true}
+            />
           </ActionBar>
         )}
       </React.Fragment>

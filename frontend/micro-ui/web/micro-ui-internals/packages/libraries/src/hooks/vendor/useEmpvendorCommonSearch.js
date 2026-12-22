@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const useEmpvendorCommonSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {}) => {
   const client = useQueryClient();
@@ -11,10 +11,10 @@ const useEmpvendorCommonSearch = ({ tenantId, filters, auth, searchedFrom = "" }
     return data;
   };
 
-  const { isLoading, error, data, isSuccess } = useQuery([tenantId, filters, auth, config], () => Digit.VendorService.vendorcommonSearch(args), {
+  const { isLoading, error, data, isSuccess } = useQuery({ queryKey: [tenantId, filters, auth, config], queryFn: () => Digit.VendorService.vendorcommonSearch(args),
     select: defaultSelect,
-    ...config,
-  });
+    ...config }
+  );
   return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries([tenantId, filters, auth]) };
 
 

@@ -1,24 +1,18 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { useRouteMatch, useLocation, useHistory, Switch, Route, Redirect } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate, Routes, Route, Navigate } from "react-router-dom";
 import { newConfig as newConfigWS } from "../../../config/wsCreateConfig";
 
-const getPath = (path, params) => {
-  params && Object.keys(params).map(key => {
-    path = path.replace(`:${key}`, params[key]);
-  })
-  return path;
-}
 
 
 const WSCreate = () => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
-  const { path, url } = useRouteMatch();
+
   const { pathname, state } = useLocation();
-  const match = useRouteMatch();
-  const history = useHistory();
+
+  const navigate = useNavigate();
   const location = useLocation();
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -45,32 +39,32 @@ const WSCreate = () => {
     }
     if (routeObject[sessionStorage.getItem("serviceName")]) nextStep = routeObject[sessionStorage.getItem("serviceName")];
     if( (params?.cptId?.id || params?.cpt?.details?.propertyId || (isModifyEdit && params?.cpt?.details?.propertyId ))  && nextStep === "know-your-property" )
-    { 
+    {
       nextStep = "property-details";
     }
     if(nextStep === "docsrequired" && sessionStorage.getItem("changePropertySelected") === "yes")
     {
       nextStep = "property-details";
     }
-    let redirectWithHistory = history.push;
+    let redirectWithHistory = navigate;
     if (nextStep === null) {
-      return redirectWithHistory({ pathname: `${getPath(match.path, match.params)}/check`, search: location.search });
+      return redirectWithHistory(`${pathname.slice(0, pathname.lastIndexOf("/"))}/check${location.search}`);
     }
-    redirectWithHistory({ pathname: `${getPath(match.path, match.params)}/${nextStep}`, search: location.search });
+    redirectWithHistory(`${pathname.slice(0, pathname.lastIndexOf("/"))}/${nextStep}${location.search}`);
   }
 
   if(params && Object.keys(params).length>0 && window.location.href.includes("/citizen/ws/create-application/search-property"))
     {
       clearParams();
-      queryClient.invalidateQueries("WS_CREATE");
+      queryClient.invalidateQueries({ queryKey: ["WS_CREATE"] });
     }
 
   const onSuccess = () => {
-    queryClient.invalidateQueries("WS_CREATE");
+    queryClient.invalidateQueries({ queryKey: ["WS_CREATE"] });
   };
   const createApplication = async () => {
     sessionStorage.setItem("isCreateEnabled","true");
-    history.push(`${getPath(match.path, match.params)}/acknowledgement`);
+    navigate(`${pathname.slice(0, pathname.lastIndexOf("/"))}/acknowledgement`);
   };
 
   const handleSelect = (key, data, skipStep, isFromCreateApi) => {
@@ -94,26 +88,18 @@ const WSCreate = () => {
   // const CheckPage = Digit?.ComponentRegistryService?.getComponent('BPACheckPage') ;
   // const OBPSAcknowledgement = Digit?.ComponentRegistryService?.getComponent('BPAAcknowledgement');
   return (
-    <Switch>
+    <Routes>
       {config.map((routeObj, index) => {
         const { component, texts, inputs, key, isSkipEnabled } = routeObj;
         const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
         return (
-          <Route path={`${getPath(match.path, match.params)}/${routeObj.route}`} key={index}>
-            <Component config={{ texts, inputs, key, isSkipEnabled }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} userType={"citizen"} />
-          </Route>
+          <Route path={routeObj.route} key={index} element={<Component config={{ texts, inputs, key, isSkipEnabled }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} userType={"citizen"} />} />
         );
       })}
-      <Route path={`${getPath(match.path, match.params)}/check`}>
-        <CheckPage onSubmit={createApplication} value={params} />
-      </Route>
-      <Route path={`${getPath(match.path, match.params)}/acknowledgement`}>
-        <Acknowledgement data={params} onSuccess={onSuccess} clearParams={clearParams} />
-      </Route>
-      <Route>
-        <Redirect to={`${getPath(match.path, match.params)}/${config.indexRoute}`} />
-      </Route>
-    </Switch>
+      <Route path="check" element={<CheckPage onSubmit={createApplication} value={params} />} />
+      <Route path="acknowledgement" element={<Acknowledgement data={params} onSuccess={onSuccess} clearParams={clearParams} />} />
+      <Route path="*" element={<Navigate to={config.indexRoute} replace />} />
+    </Routes>
   );
 };
 

@@ -7,9 +7,9 @@ const BulkBillSearchFields = ({ register, control, reset, tenantId, t, setValue 
   const tenant = Digit.ULBService.getCurrentTenantId();
 
   function selectLocality(value) {
-    console.log("register, control", register, tenant)
-    setValue('locality', value);
-    setValue('tenantId', tenant);
+    console.log("register, control", register, tenant);
+    setValue("locality", value);
+    setValue("tenantId", tenant);
     setLocality(value);
   }
 
@@ -34,13 +34,11 @@ const BulkBillSearchFields = ({ register, control, reset, tenantId, t, setValue 
               keepNull={false}
               optionCardStyles={{ height: "600px", overflow: "auto", zIndex: "10" }}
               selected={locality}
-
               //disable={!city?.code}
               disableLoader={false}
             />
           )}
         />
-
       </SearchField>
       <SearchField style={{ marginTop: "16px !important" }}>
         <SubmitBar label={t("WS_SEARCH_CONNECTION_SEARCH_BUTTON")} submit />

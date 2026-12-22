@@ -43,7 +43,7 @@ const Response = ({ data, onSuccess }) => {
   });
 
   const onError = (error, variables) => {
-    console.log("error",error)
+    console.log("error", error);
     setErrorInfo(error?.response?.data?.Errors[0]?.code || "ERROR");
     setMutationHappened(true);
   };
@@ -132,16 +132,15 @@ const Response = ({ data, onSuccess }) => {
             additionalDetails: {
               totalAmount: amount,
               tripAmount: typeof amountPerTrip === "number" ? JSON.stringify(amountPerTrip) : amountPerTrip,
-              propertyID : propertyID?.propertyID,
-              distancefromroad : data?.roadWidth?.distancefromroad,
+              propertyID: propertyID?.propertyID,
+              distancefromroad: data?.roadWidth?.distancefromroad,
               roadWidth: data?.roadWidth?.roadWidth,
-              propertyID : data?.cptId?.id
             },
             advanceAmount: typeof advanceAmount === "number" ? JSON.stringify(advanceAmount) : advanceAmount,
           },
           workflow: null,
         };
-        console.log("formdata212",formdata,address,data)
+        console.log("formdata212", formdata, address, data);
         mutation.mutate(formdata, {
           onError,
           onSuccess: () => {
@@ -176,8 +175,8 @@ const Response = ({ data, onSuccess }) => {
           (paymentPreference && paymentPreference == "POST_PAY") || advancePay
             ? "CS_FILE_PROPERTY_RESPONSE_POST_PAY"
             : zeroPay
-            ? "CS_FSM_RESPONSE_CREATE_DISPLAY_ZERO_PAY"
-            : "CS_FILE_PROPERTY_RESPONSE"
+              ? "CS_FSM_RESPONSE_CREATE_DISPLAY_ZERO_PAY"
+              : "CS_FILE_PROPERTY_RESPONSE",
         )}
       </CardText>
       {isSuccess && (

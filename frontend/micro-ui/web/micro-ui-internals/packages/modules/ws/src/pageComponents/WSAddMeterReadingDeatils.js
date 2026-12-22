@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Table, Loader, SearchField, TextInput, SearchForm, SubmitBar, Dropdown } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const WSAddMeterReadingDeatils = () => {
   const { t } = useTranslation();
@@ -15,7 +15,7 @@ const WSAddMeterReadingDeatils = () => {
       { code: "CAT_I", name: "CAT_I" },
       { code: "CAT_II", name: "CAT_II" },
     ],
-    [t]
+    [t],
   );
 
   const [connectionNo, setConnectionNo] = useState("");
@@ -82,9 +82,9 @@ const WSAddMeterReadingDeatils = () => {
     .map((r) => r?.connectionNo)
     .filter(Boolean)
     .join(",");
-  const { isLoading: isBillsLoading, data: billsMap = {} } = useQuery(
-    ["WS_METER_ACCOUNT_FETCH_BILLS", tenantId, connNosKey],
-    async () => {
+  const { isLoading: isBillsLoading, data: billsMap = {} } = useQuery({
+    queryKey: ["WS_METER_ACCOUNT_FETCH_BILLS", tenantId, connNosKey],
+    queryFn: async () => {
       const map = {};
       await Promise.all(
         rows.map(async (r) => {
@@ -102,14 +102,12 @@ const WSAddMeterReadingDeatils = () => {
           } catch (err) {
             // ignore individual connection bill fetch errors
           }
-        })
+        }),
       );
       return map;
     },
-    {
-      enabled: rows.length > 0,
-    }
-  );
+    enabled: rows.length > 0,
+  });
 
   const columns = React.useMemo(
     () => [
@@ -124,7 +122,7 @@ const WSAddMeterReadingDeatils = () => {
               to={{
                 pathname: `/digit-ui/employee/ws/consumption-details`,
                 search: `?applicationNo=${encodeURIComponent(connNo)}&tenantId=${encodeURIComponent(
-                  tenantId
+                  tenantId,
                 )}&service=WATER&from=WS_ADD_METER_READING_DETAILS`,
                 state: { accountData: row.original },
               }}
@@ -216,7 +214,7 @@ const WSAddMeterReadingDeatils = () => {
         },
       },
     ],
-    [t, billsMap, isBillsLoading, tenantId]
+    [t, billsMap, isBillsLoading, tenantId],
   );
 
   return (

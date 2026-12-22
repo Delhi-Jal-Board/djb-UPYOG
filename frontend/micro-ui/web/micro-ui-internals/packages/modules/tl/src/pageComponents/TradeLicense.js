@@ -8,7 +8,7 @@ const TradeLicense = ({ t, config, onSelect, userType, formData }) => {
 
   const { isLoading, data: Documentsob = {} } = Digit.Hooks.tl.useTradeLicenseMDMS(stateId, "TradeLicense", "TLDocuments");
   let docs = Documentsob?.TradeLicense?.Documents;
-  function onSave() { }
+  function onSave() {}
 
   function goNext() {
     onSelect();
@@ -23,13 +23,15 @@ const TradeLicense = ({ t, config, onSelect, userType, formData }) => {
             {isLoading && <Loader />}
             {Array.isArray(docs)
               ? docs?.map(({ code, dropdownData }, index) => (
-                <div key={index}>
-                  <CardSubHeader>{t("TRADELICENSE_" + stringReplaceAll(code, ".", "_") + "_HEADING")}</CardSubHeader>
-                  {dropdownData?.map((dropdownData) => (
-                    <CardText>{t("TRADELICENSE_" + stringReplaceAll(dropdownData?.code, ".", "_") + "_LABEL")}</CardText>
-                  ))}
-                </div>
-              ))
+                  <div key={index}>
+                    <CardSubHeader>{t("TRADELICENSE_" + stringReplaceAll(code, ".", "_") + "_HEADING")}</CardSubHeader>
+                    {dropdownData?.map((dropdownData, idx) => (
+                      <CardText key={dropdownData?.code || idx}>
+                        {t("TRADELICENSE_" + stringReplaceAll(dropdownData?.code, ".", "_") + "_LABEL")}
+                      </CardText>
+                    ))}
+                  </div>
+                ))
               : null}
           </div>
         </div>

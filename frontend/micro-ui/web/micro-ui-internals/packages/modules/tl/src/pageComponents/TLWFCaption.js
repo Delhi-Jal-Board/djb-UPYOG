@@ -24,19 +24,28 @@ const TLWFCaption = ({ data }) => {
       {data.mobileNumber && <TelePhone mobile={data.mobileNumber} />}
       {data.source && <p>{t("ES_APPLICATION_DETAILS_APPLICATION_CHANNEL_" + data.source.toUpperCase())}</p>}
       {data.comment && <TLWFReason otherComment={data?.otherComment} headComment={data?.comment}></TLWFReason>}
-      {data?.wfComment ? <div>{data?.wfComment?.map( e => 
-      <div className="TLComments">
-        <h3>{t("WF_COMMON_COMMENTS")}</h3>
-        <p style={{overflowX:"scroll"}}>{e}</p>
-      </div>
-      )}</div> : null}
-      {data?.thumbnailsToShow?.thumbs?.length > 0 ? <div className="TLComments">
-      <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
-      <DisplayPhotos srcs={data?.thumbnailsToShow.thumbs} onClick={(src, index) => {OpenImage(src, index,data?.thumbnailsToShow)}} />
-    </div> : null}
+      {data?.wfComment ? (
+        <div>
+          {data?.wfComment?.map((e) => (
+            <div className="TLComments">
+              <h3>{t("WF_COMMON_COMMENTS")}</h3>
+              <p className="tl-tlwf-caption-item">{e}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {data?.thumbnailsToShow?.thumbs?.length > 0 ? (
+        <div className="TLComments">
+          <h3>{t("CS_COMMON_ATTACHMENTS")}</h3>
+          <DisplayPhotos
+            srcs={data?.thumbnailsToShow.thumbs}
+            onClick={(src, index) => {
+              OpenImage(src, index, data?.thumbnailsToShow);
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
-
 };
-
 export default TLWFCaption;

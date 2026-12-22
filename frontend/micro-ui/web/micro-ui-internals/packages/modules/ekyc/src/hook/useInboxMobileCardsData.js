@@ -2,19 +2,19 @@ import React from "react";
 import { RadioButtons, SearchField } from "@djb25/digit-ui-react-components";
 import { Controller, useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const useInboxMobileCardsData = ({ table, tenantId, isSupervisor = false }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const userType = Digit.SessionStorage.get("User")?.info?.type?.toLowerCase() || "citizen";
 
   const handleReview = (kno) => {
-    history.push(`/digit-ui/${userType}/ekyc/review/${kno}`);
+    navigate(`/digit-ui/${userType}/ekyc/review/${kno}`);
   };
 
   const handleSupervisorReview = (id) => {
-    history.push(`/digit-ui/${userType}/ekyc/assign/surveyor-details/${id}`);
+    navigate(`/digit-ui/${userType}/ekyc/assign/surveyor-details/${id}`);
   };
 
   const dataForMobileInboxCards = table?.map((item) => {
@@ -88,7 +88,7 @@ const useInboxMobileCardsData = ({ table, tenantId, isSupervisor = false }) => {
   return {
     data: dataForMobileInboxCards,
     isTwoDynamicPrefix: true,
-    getRedirectionLink: () => {},
+    getNavigateionLink: () => {},
     handleClickEnabled: false,
     serviceRequestIdKey: isSupervisor ? "id" : "applicationNo",
     MobileSortFormValues,

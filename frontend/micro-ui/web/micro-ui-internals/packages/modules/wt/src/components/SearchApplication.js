@@ -25,26 +25,28 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
   const [selectedImage, setSelectedImage] = useState(null);
   const [isImageLoading, setIsImageLoading] = useState(false);
 
-  const handleViewDocument = useCallback(async (fileStoreId) => {
-    if (!fileStoreId) return;
-    setIsImageLoading(true);
-    setShowImageModal(true);
-    try {
-      const response = await Digit.UploadServices.FileFetchbyid(fileStoreId, tenantId);
-      if (response?.status === 200 && response?.data) {
-        const file = new Blob([response.data], { type: response.headers?.["content-type"] || "image/jpeg" });
-        const fileUrl = URL.createObjectURL(file);
-        setSelectedImage(fileUrl);
-      } else {
-        throw new Error("Failed to fetch image");
+  const handleViewDocument = useCallback(
+    async (fileStoreId) => {
+      if (!fileStoreId) return;
+      setIsImageLoading(true);
+      setShowImageModal(true);
+      try {
+        const response = await Digit.UploadServices.FileFetchbyid(fileStoreId, tenantId);
+        if (response?.status === 200 && response?.data) {
+          const file = new Blob([response.data], { type: response.headers?.["content-type"] || "image/jpeg" });
+          const fileUrl = URL.createObjectURL(file);
+          setSelectedImage(fileUrl);
+        } else {
+          throw new Error("Failed to fetch image");
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setIsImageLoading(false);
       }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsImageLoading(false);
-    }
-  }, [tenantId]);
-
+    },
+    [tenantId],
+  );
 
   const defaultValues = {
     offset: 0,
@@ -63,24 +65,32 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
     defaultValues,
   });
 
+  const bookingNoField = register("bookingNo");
+  const applicantNameField = register("applicantName");
+  const mobileNumberField = register("mobileNumber", {
+    minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
+    maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
+    pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
+  });
+
   const fromDateValue = watch("fromDate");
   const { data: fillingPointsData } = Digit.Hooks.wt.useFillPointSearch(
     { tenantId: Digit.ULBService.getCurrentTenantId(), filters: { limit: 1000 } },
-    { enabled: !!isFixedPoint }
+    { enabled: !!isFixedPoint },
   );
   const fillingPoints = fillingPointsData?.fillingPoints || [];
-  
+
   const { data: allReportsData, isLoading: isAllReportsLoading } = Digit.Hooks.wt.useDriverTripReportSearch(
-    { tenantId, filters: { bookingNo: Array.isArray(data) ? data.map(d => d.bookingNo).join(",") : null } },
-    { enabled: !!data && Array.isArray(data) && data.length > 0 && moduleCode === "WT" }
+    { tenantId, filters: { bookingNo: Array.isArray(data) ? data.map((d) => d.bookingNo).join(",") : null } },
+    { enabled: !!data && Array.isArray(data) && data.length > 0 && moduleCode === "WT" },
   );
 
   const mergedData = useMemo(() => {
     if (!data || !Array.isArray(data)) return data;
     if (moduleCode !== "WT" || !allReportsData?.driverTripReports) return data;
 
-    return data.map(booking => {
-      const report = allReportsData.driverTripReports.find(r => r.bookingNo === booking.bookingNo);
+    return data.map((booking) => {
+      const report = allReportsData.driverTripReports.find((r) => r.bookingNo === booking.bookingNo);
       return { ...booking, ...report };
     });
   }, [data, allReportsData, moduleCode]);
@@ -170,7 +180,7 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
           ),
       },
     ],
-    [t, user.type]
+    [t, user.type],
   );
 
   const statusOptions =
@@ -201,7 +211,7 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
       setValue("sortBy", args.id);
       setValue("sortOrder", args.desc ? "DESC" : "ASC");
     },
-    [setValue]
+    [setValue],
   );
 
   const onPageSizeChange = (e) => {
@@ -248,17 +258,15 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
                 <div className="formcomposer-section-grid">
                   <div className="search-field-wrapper">
                     <label>{t("WT_BOOKING_NO")}</label>
-                    <TextInput name="bookingNo" inputRef={register({})} />
+                    <TextInput name="bookingNo" inputRef={bookingNoField.ref} onChange={bookingNoField.onChange} onBlur={bookingNoField.onBlur} />
                   </div>
                   <div className="search-field-wrapper">
                     <label>{t("WT_MOBILE_NUMBER")}</label>
                     <MobileNumber
                       name="mobileNumber"
-                      inputRef={register({
-                        minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
-                      })}
+                      inputRef={mobileNumberField.ref}
+                      onChange={mobileNumberField.onChange}
+                      onBlur={mobileNumberField.onBlur}
                       type="number"
                       maxlength={10}
                     />
@@ -266,12 +274,12 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
                   </div>
                   {/* <div className="search-field-wrapper">
                     <label>{t("WT_BOOKING_NO")}</label>
-                    <TextInput name="bookingNo" inputRef={register({})} id="wt-booking-no-input" />
+                    <TextInput name="bookingNo" inputRef={bookingNoField.ref} onChange={bookingNoField.onChange} onBlur={bookingNoField.onBlur} id="wt-booking-no-input" />
                   </div> */}
 
                   {/* <div className="search-field-wrapper">
                     <label>{t("WT_APPLICANT_NAME")}</label>
-                    <TextInput name="applicantName" inputRef={register({})} />
+                    <TextInput name="applicantName" inputRef={applicantNameField.ref} onChange={applicantNameField.onChange} onBlur={applicantNameField.onBlur} />
                   </div> */}
                 </div>
               )}
@@ -281,23 +289,26 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
                 <div className="formcomposer-section-grid">
                   <div className="search-field-wrapper">
                     <label>{t("WT_BOOKING_NO")}</label>
-                    <TextInput name="bookingNo" inputRef={register({})} />
+                    <TextInput name="bookingNo" inputRef={bookingNoField.ref} onChange={bookingNoField.onChange} onBlur={bookingNoField.onBlur} />
                   </div>
 
                   <div className="search-field-wrapper">
                     <label>{t("WT_APPLICANT_NAME")}</label>
-                    <TextInput name="applicantName" inputRef={register({})} />
+                    <TextInput
+                      name="applicantName"
+                      inputRef={applicantNameField.ref}
+                      onChange={applicantNameField.onChange}
+                      onBlur={applicantNameField.onBlur}
+                    />
                   </div>
 
                   <div className="search-field-wrapper">
                     <label>{t("WT_MOBILE_NUMBER")}</label>
                     <MobileNumber
                       name="mobileNumber"
-                      inputRef={register({
-                        minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
-                      })}
+                      inputRef={mobileNumberField.ref}
+                      onChange={mobileNumberField.onChange}
+                      onBlur={mobileNumberField.onBlur}
                       type="number"
                       maxlength={10}
                     />
@@ -425,7 +436,14 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
         <Modal
           headerBarMain={<h1 className="heading-m">{t("WT_VIEW_PHOTO")}</h1>}
           headerBarEnd={
-            <div className="icon-bg-secondary" onClick={() => { setShowImageModal(false); setSelectedImage(null); }} style={{ cursor: "pointer" }}>
+            <div
+              className="icon-bg-secondary"
+              onClick={() => {
+                setShowImageModal(false);
+                setSelectedImage(null);
+              }}
+              style={{ cursor: "pointer" }}
+            >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF" width="24" height="24">
                 <path d="M0 0h24v24H0V0z" fill="none" />
                 <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" />
@@ -434,7 +452,10 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
           }
           hideSubmit={true}
           actionCancelLabel={t("CS_COMMON_CLOSE")}
-          actionCancelOnSubmit={() => { setShowImageModal(false); setSelectedImage(null); }}
+          actionCancelOnSubmit={() => {
+            setShowImageModal(false);
+            setSelectedImage(null);
+          }}
         >
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "200px" }}>
             {isImageLoading ? (

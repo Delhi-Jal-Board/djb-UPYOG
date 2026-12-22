@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 /**
  * Custom React Hook for performing a search operation using the React Query library.
@@ -31,15 +31,15 @@ import { useQuery, useQueryClient } from "react-query";
  * and manage the loading and error states for you.
  */
 
-const useCMSearch = ({ tenantId, filters, auth}, config = {}) => {
+const useCMSearch = ({ tenantId, filters, auth }, config = {}) => {
   const client = useQueryClient();
   const args = tenantId ? { tenantId, filters, auth } : { filters, auth };
 
-  const { isLoading, error, data, isSuccess,refetch } = useQuery(["cmSearchList", tenantId, filters, auth, config], () => Digit.CMServices.search(args), {
-      ...config,
-  });
+  const { isLoading, error, data, isSuccess, refetch } = useQuery({ queryKey: ["cmSearchList", tenantId, filters, auth, config], queryFn: () => Digit.CMServices.search(args),
+    ...config }
+  );
 
-  return { isLoading, error, data, isSuccess,refetch, revalidate: () => client.invalidateQueries(["cmSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries(["cmSearchList", tenantId, filters, auth]) };
 };
 
 export default useCMSearch;

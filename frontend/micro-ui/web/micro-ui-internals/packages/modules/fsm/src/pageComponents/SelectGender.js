@@ -10,7 +10,7 @@ const SelectGender = ({ config, onSelect, t, userType, formData }) => {
   useEffect(() => {
     if (!isLoading && GenderData) {
       const preFilledGenderType = GenderData.filter(
-        (genderType) => genderType.code === (formData?.selectGender?.code || formData?.selectGender || formData?.gender?.code)
+        (genderType) => genderType.code === (formData?.selectGender?.code || formData?.selectGender || formData?.gender?.code),
       )[0];
       setGenderType(preFilledGenderType);
     }
@@ -39,9 +39,9 @@ const SelectGender = ({ config, onSelect, t, userType, formData }) => {
   const isRegistry = window.location.pathname.includes("/registry/");
 
   if (isRegistry) {
-    const selectedValue = GenderData?.find(
-      (option) => option.code === (formData?.[config.key]?.code || formData?.[config.key] || genderType?.code || genderType)
-    ) || null;
+    const selectedValue =
+      GenderData?.find((option) => option.code === (formData?.[config.key]?.code || formData?.[config.key] || genderType?.code || genderType)) ||
+      null;
 
     return (
       <LabelFieldPair>

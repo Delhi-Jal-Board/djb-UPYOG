@@ -64,7 +64,7 @@ const VSearchCertificate = () => {
         });
         return formattedData;
       },
-    }
+    },
   );
 
   // sets ishuman to be true based on token

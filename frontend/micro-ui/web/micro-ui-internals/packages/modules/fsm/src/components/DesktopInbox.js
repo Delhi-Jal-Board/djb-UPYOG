@@ -18,10 +18,13 @@ const DesktopInbox = (props) => {
     const daysText = t("CS_DAYS") !== "CS_DAYS" ? t("CS_DAYS") : "Days";
     const valNum = Number(value);
     return valNum < 0 ? (
-      <span className="sla-cell-error">{value} {daysText}</span>
+      <span className="sla-cell-error">
+        {value} {daysText}
+      </span>
     ) : (
-
-      <span className="sla-cell-success">{value} {daysText}</span>
+      <span className="sla-cell-success">
+        {value} {daysText}
+      </span>
     );
   };
 
@@ -30,21 +33,13 @@ const DesktopInbox = (props) => {
     const rawStr = (rawStatus || "").toString();
     const combined = `${textStr} ${rawStr}`.toUpperCase();
 
-    const isError =
-      combined.includes("REJECT") ||
-      combined.includes("CANCEL") ||
-      combined.includes("CLOSED") ||
-      combined.includes("INACTIVE");
+    const isError = combined.includes("REJECT") || combined.includes("CANCEL") || combined.includes("CLOSED") || combined.includes("INACTIVE");
 
-    return isError ? (
-      <span className="sla-cell-error">{textStr}</span>
-    ) : (
-      <span className="sla-cell-success">{textStr}</span>
-    );
+    return isError ? <span className="sla-cell-error">{textStr}</span> : <span className="sla-cell-success">{textStr}</span>;
   };
 
   function goTo(id) {
-    // history.push("/digit-ui/employee/fsm/complaint/details/" + id);
+    // navigate("/digit-ui/employee/fsm/complaint/details/" + id);
   }
 
   const columns = React.useMemo(() => {
@@ -209,7 +204,7 @@ const DesktopInbox = (props) => {
               return GetCell(
                 `${new Date(row.original.auditDetails.createdTime).getDate()}/${
                   new Date(row.original.auditDetails.createdTime).getMonth() + 1
-                }/${new Date(row.original.auditDetails.createdTime).getFullYear()}`
+                }/${new Date(row.original.auditDetails.createdTime).getFullYear()}`,
               );
             },
           },
@@ -256,9 +251,7 @@ const DesktopInbox = (props) => {
             accessor: "createdTime",
             Cell: ({ row }) => {
               const dt = row.original?.createdTime ? new Date(row.original.createdTime) : null;
-              return GetCell(
-                dt && !isNaN(dt) ? `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}` : "—"
-              );
+              return GetCell(dt && !isNaN(dt) ? `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}` : "—");
             },
           },
           {
@@ -312,8 +305,7 @@ const DesktopInbox = (props) => {
           return {
             style: {
               maxWidth:
-                cellInfo.column.Header === t("CS_FILE_DESLUDGING_APPLICATION_NO") ||
-                cellInfo.column.Header === t("ES_INBOX_APPLICATION_NO")
+                cellInfo.column.Header === t("CS_FILE_DESLUDGING_APPLICATION_NO") || cellInfo.column.Header === t("ES_INBOX_APPLICATION_NO")
                   ? "240px"
                   : "",
               minWidth: "140px",

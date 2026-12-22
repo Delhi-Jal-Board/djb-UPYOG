@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Card } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Dashboard from "./Dashboard";
 
 const VendorCardSkeleton = () => {
@@ -66,8 +66,8 @@ const VendorPerformanceSkeleton = () => {
 
 const AdminDashboard = () => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const [filterDate,setFilterDate] = useState({ from: "", to: "" });
+  const navigate = useNavigate();
+  const [filterDate, setFilterDate] = useState({ from: "", to: "" });
 
   // Fetch assignment progress with hierarchy (supervisor and surveyor details)
   const { data: progressData, isLoading: isProgressLoading } = Digit.Hooks.ekyc.useEkycAssignmentProgress(
@@ -80,7 +80,7 @@ const AdminDashboard = () => {
     {
       enabled: true,
       keepPreviousData: true,
-    }
+    },
   );
 
   return (
@@ -95,7 +95,7 @@ const AdminDashboard = () => {
           <div className="vendors-grid">
             {/* Self eKYC */}
             {/* Commented by Avinash This part will be uncommented when this part will be developed from backend in future */}
-            {/* <div className="vendor-perf-card self-ekyc-card" onClick={() => history.push(`/digit-ui/employee/ekyc/self`)}>
+            {/* <div className="vendor-perf-card self-ekyc-card" onClick={() => navigate(`/digit-ui/employee/ekyc/self`)}>
               <div className="card-header">
                 <div className="vendor-info">
                   <h4>{t("SELF_EKYC") || "Self eKYC"}</h4>
@@ -140,12 +140,12 @@ const AdminDashboard = () => {
                 <div
                   key={vendor.vendorId}
                   className="vendor-perf-card"
-                  onClick={() => history.push(`/digit-ui/employee/ekyc/vendors/${vendor.vendorId}`)}
+                  onClick={() => navigate(`/digit-ui/employee/ekyc/vendors/${vendor.vendorId}`)}
                 >
                   {/* Header */}
                   <div className="vendor-card-header">
                     <div className="vendor-title">
-                        <h4>{vendor.vendorName}</h4>
+                      <h4>{vendor.vendorName}</h4>
                     </div>
 
                     <div className="kno-count-badge">
@@ -182,7 +182,7 @@ const AdminDashboard = () => {
                       <span className="stat-value">{vendor.totalAssignments}</span>
                       <span className="stat-label">{t("TOTAL_EKYC_APPLICATIONS") || "Total KNOs"}</span>
                     </div>
-                  </div>  
+                  </div>
 
                   {/* Status */}
                   <div className="knos-summary">

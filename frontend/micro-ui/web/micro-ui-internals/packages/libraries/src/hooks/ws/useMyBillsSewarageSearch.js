@@ -1,12 +1,12 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import _ from "lodash";
 import { WSService } from "../../services/elements/WS";
 import { PTService } from "../../services/elements/PT";
 
 const getDate = (epochdate) => {
-  return epochdate
-    ? new Date(epochdate).getDate() + "/" + (new Date(epochdate).getMonth() + 1) + "/" + new Date(epochdate).getFullYear().toString()
-    : "NA";
+  return epochdate ?
+  new Date(epochdate).getDate() + "/" + (new Date(epochdate).getMonth() + 1) + "/" + new Date(epochdate).getFullYear().toString() :
+  "NA";
 };
 
 const getBillingPeriod = (fromPeriod, toPeriod) => {
@@ -18,21 +18,21 @@ const getBillingPeriod = (fromPeriod, toPeriod) => {
 const getAddress = (address, t) => {
   if (!address) return "NA";
   return `${address?.doorNo ? `${address?.doorNo}, ` : ""}${address?.street ? `${address?.street}, ` : ""}${
-    address?.landmark ? `${address?.landmark}, ` : ""
-  }${address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) : ""}${
-    address?.city?.code || address?.city ? `, ${t(address?.city?.code || address?.city)}` : ""
-  }${address?.pincode ? `, ${address.pincode}` : " "}`;
+  address?.landmark ? `${address?.landmark}, ` : ""}${
+  address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) : ""}${
+  address?.city?.code || address?.city ? `, ${t(address?.city?.code || address?.city)}` : ""}${
+  address?.pincode ? `, ${address.pincode}` : " "}`;
 };
 
 const combineResponse = (SewerageConnections = [], properties = [], billData = [], t) => {
   if (!SewerageConnections || SewerageConnections.length === 0) return [];
   const propsList = Array.isArray(properties) ? properties : properties?.Properties || [];
 
-  const connectionsWithBill = billData && billData.length > 0
-    ? SewerageConnections.filter((app) =>
-        billData.some((bill) => (bill?.consumerCode || "").trim().toLowerCase() === (app?.connectionNo || "").trim().toLowerCase())
-      )
-    : [];
+  const connectionsWithBill = billData && billData.length > 0 ?
+  SewerageConnections.filter((app) =>
+  billData.some((bill) => (bill?.consumerCode || "").trim().toLowerCase() === (app?.connectionNo || "").trim().toLowerCase())
+  ) :
+  [];
 
   return connectionsWithBill.map((app) => {
     const matchingBill = billData?.find(
@@ -40,20 +40,20 @@ const combineResponse = (SewerageConnections = [], properties = [], billData = [
     );
     const prop = propsList?.find((p) => p?.propertyId === app?.propertyId) || app?.property;
     const consumerName =
-      app?.connectionHolders && app.connectionHolders.length > 0
-        ? app.connectionHolders.map((owner) => owner?.name).join(",")
-        : prop?.owners?.map((ow) => ow?.name).join(",") || "NA";
+    app?.connectionHolders && app.connectionHolders.length > 0 ?
+    app.connectionHolders.map((owner) => owner?.name).join(",") :
+    prop?.owners?.map((ow) => ow?.name).join(",") || "NA";
 
-    const address = prop?.address
-      ? getAddress(prop.address, t)
-      : app?.address
-      ? getAddress(app.address, t)
-      : app?.additionalDetails?.locality || "NA";
+    const address = prop?.address ?
+    getAddress(prop.address, t) :
+    app?.address ?
+    getAddress(app.address, t) :
+    app?.additionalDetails?.locality || "NA";
 
     const amount =
-      matchingBill?.totalAmount !== undefined && matchingBill?.totalAmount !== null
-        ? String(matchingBill.totalAmount)
-        : "0";
+    matchingBill?.totalAmount !== undefined && matchingBill?.totalAmount !== null ?
+    String(matchingBill.totalAmount) :
+    "0";
 
     const expiryDate = matchingBill?.billDetails?.[0]?.expiryDate;
     const dueDate = expiryDate ? getDate(expiryDate) : "NA";
@@ -62,9 +62,9 @@ const combineResponse = (SewerageConnections = [], properties = [], billData = [
     const toPeriod = matchingBill?.billDetails?.[0]?.toPeriod;
     const billingPeriod = getBillingPeriod(fromPeriod, toPeriod);
 
-    const serviceName = matchingBill?.businessService
-      ? t(`WS_SERVICE_TYPE_${matchingBill.businessService}`)
-      : t("WS_SERVICE_TYPE_SEWERAGE");
+    const serviceName = matchingBill?.businessService ?
+    t(`WS_SERVICE_TYPE_${matchingBill.businessService}`) :
+    t("WS_SERVICE_TYPE_SEWERAGE");
 
     return {
       ConsumerNumber: app?.connectionNo,
@@ -90,14 +90,14 @@ const combineResponse = (SewerageConnections = [], properties = [], billData = [
             isArray: false,
             d: (res) => {
               let resultString =
-                (_.get(res, "Properties[0].address.doorNo") ? `${_.get(res, "Properties[0].address.doorNo")}, ` : "") +
-                (_.get(res, "Properties[0].address.street") ? `${_.get(res, "Properties[0].address.street")}, ` : "") +
-                (_.get(res, "Properties[0].address.landmark") ? `${_.get(res, "Properties[0].address.landmark")}` : "");
+              (_.get(res, "Properties[0].address.doorNo") ? `${_.get(res, "Properties[0].address.doorNo")}, ` : "") + (
+              _.get(res, "Properties[0].address.street") ? `${_.get(res, "Properties[0].address.street")}, ` : "") + (
+              _.get(res, "Properties[0].address.landmark") ? `${_.get(res, "Properties[0].address.landmark")}` : "");
               return resultString;
-            },
-          },
-        },
-      },
+            }
+          }
+        }
+      }
     };
   });
 };
@@ -106,10 +106,10 @@ const useMyBillsSewarageSearch = ({ tenantId, filters = {}, BusinessService = "S
   const client = useQueryClient();
   const cleanTenantId = tenantId && tenantId !== "dl" ? tenantId : "dl.djb";
 
-  const { isLoading, error, data, isSuccess } = useQuery(
-    ["WS_SEARCH", cleanTenantId, filters, BusinessService, config],
-    async () => await WSService.search({ tenantId: cleanTenantId, filters: { tenantId: cleanTenantId, ...filters }, businessService: BusinessService }),
-    config
+  const { isLoading, error, data, isSuccess } = useQuery({ queryKey:
+    ["WS_SEARCH", cleanTenantId, filters, BusinessService, config], queryFn:
+    async () => await WSService.search({ tenantId: cleanTenantId, filters: { tenantId: cleanTenantId, ...filters }, businessService: BusinessService }), ...
+    config }
   );
 
   let propertyids = "";
@@ -123,43 +123,43 @@ const useMyBillsSewarageSearch = ({ tenantId, filters = {}, BusinessService = "S
   if (propertyids !== "" && filters?.locality) propertyfilter.locality = filters?.locality;
   config = { ...config, enabled: propertyids !== "" ? true : false };
 
-  const { isLoading: isPropertyLoading, error: isPropertyError, data: propertyData, isSuccess: isPropertySuccess } = useQuery(
-    ["WSP_SEARCH", cleanTenantId, propertyfilter, BusinessService, config],
+  const { isLoading: isPropertyLoading, error: isPropertyError, data: propertyData, isSuccess: isPropertySuccess } = useQuery({ queryKey:
+    ["WSP_SEARCH", cleanTenantId, propertyfilter, BusinessService, config], queryFn:
     async () => {
       try {
         return await PTService.search({ tenantId: cleanTenantId, filters: propertyfilter, auth: filters?.locality ? false : true });
       } catch (e) {
         return { Properties: [] };
       }
-    },
-    config
+    }, ...
+    config }
   );
 
-  const { isLoading: isBillLoading, error: isBillError, data: bill, isSuccess: isBillSuccess } = useQuery(
-    ["BILL_SEARCH", cleanTenantId, consumercodes, BusinessService, config],
+  const { isLoading: isBillLoading, error: isBillError, data: bill, isSuccess: isBillSuccess } = useQuery({ queryKey:
+    ["BILL_SEARCH", cleanTenantId, consumercodes, BusinessService, config], queryFn:
     async () => {
-      const codeList = consumercodes
-        ? consumercodes
-            .split(",")
-            .map((c) => c.trim())
-            .filter(Boolean)
-        : [];
+      const codeList = consumercodes ?
+      consumercodes.
+      split(",").
+      map((c) => c.trim()).
+      filter(Boolean) :
+      [];
       if (codeList.length === 0) return { Bill: [] };
 
       const billPromises = codeList.map(async (code) => {
         try {
           const fetchRes = await Digit.PaymentService.fetchBill(cleanTenantId, {
             businessService: BusinessService,
-            consumerCode: code,
+            consumerCode: code
           });
           if (fetchRes?.Bill?.length > 0) return fetchRes.Bill;
         } catch (e) {
+
           // ignore
-        }
-        try {
+        }try {
           const searchRes = await Digit.PaymentService.searchBill(cleanTenantId, {
             consumerCode: code,
-            Service: BusinessService,
+            Service: BusinessService
           });
           return searchRes?.Bill || [];
         } catch (err) {
@@ -169,8 +169,8 @@ const useMyBillsSewarageSearch = ({ tenantId, filters = {}, BusinessService = "S
 
       const allBillsNested = await Promise.all(billPromises);
       return { Bill: allBillsNested.flat().filter(Boolean) };
-    },
-    config
+    }, ...
+    config }
   );
 
   const response = {
@@ -178,7 +178,7 @@ const useMyBillsSewarageSearch = ({ tenantId, filters = {}, BusinessService = "S
     error,
     data,
     isSuccess,
-    revalidate: () => client.invalidateQueries(["WS_SEARCH", cleanTenantId, filters, BusinessService]),
+    revalidate: () => client.invalidateQueries({ queryKey: ["WS_SEARCH", cleanTenantId, filters, BusinessService] })
   };
 
   const properties = {
@@ -186,7 +186,7 @@ const useMyBillsSewarageSearch = ({ tenantId, filters = {}, BusinessService = "S
     isPropertyError,
     propertyData,
     isPropertySuccess,
-    revalidate: () => client.invalidateQueries(["WSP_SEARCH", cleanTenantId, propertyfilter, BusinessService]),
+    revalidate: () => client.invalidateQueries({ queryKey: ["WSP_SEARCH", cleanTenantId, propertyfilter, BusinessService] })
   };
 
   const billData = {
@@ -194,7 +194,7 @@ const useMyBillsSewarageSearch = ({ tenantId, filters = {}, BusinessService = "S
     isBillError,
     bill,
     isBillSuccess,
-    revalidate: () => client.invalidateQueries(["BILL_SEARCH", cleanTenantId, consumercodes, BusinessService]),
+    revalidate: () => client.invalidateQueries({ queryKey: ["BILL_SEARCH", cleanTenantId, consumercodes, BusinessService] })
   };
 
   if (response?.isLoading || properties?.isPropertyLoading || billData?.isBillLoading) {

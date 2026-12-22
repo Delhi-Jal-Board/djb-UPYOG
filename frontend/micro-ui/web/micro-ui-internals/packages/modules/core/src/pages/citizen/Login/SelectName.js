@@ -13,7 +13,7 @@ const SelectName = ({ t, profileData, setProfileData, handleComplete, stateCode 
         const formattedData = data?.["common-masters"]?.["GenderType"];
         return formattedData;
       },
-    }
+    },
   );
 
   let genderOptions = [];

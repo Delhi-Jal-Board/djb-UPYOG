@@ -13,9 +13,7 @@ const SelectChannel = ({ t, config, onSelect, formData = {}, userType, isInline 
 
   useEffect(() => {
     if (channelMenu && channelMenu.length > 0) {
-      const selectedOption = channelMenu.find(
-        (item) => item.code === (formData?.channel?.code || formData?.channel || channel?.code)
-      );
+      const selectedOption = channelMenu.find((item) => item.code === (formData?.channel?.code || formData?.channel || channel?.code));
       const defaultOption = selectedOption || channelMenu.find((item) => item.code === "COUNTER") || channelMenu[0];
       if (!channel && defaultOption) {
         setChannel(defaultOption);
@@ -34,15 +32,7 @@ const SelectChannel = ({ t, config, onSelect, formData = {}, userType, isInline 
   }
 
   const dropdown = (
-    <Dropdown
-      option={channelMenu}
-      optionKey="i18nKey"
-      id="channel"
-      selected={channel}
-      select={selectChannel}
-      t={t}
-      disable={editScreen}
-    />
+    <Dropdown option={channelMenu} optionKey="i18nKey" id="channel" selected={channel} select={selectChannel} t={t} disable={editScreen} />
   );
 
   if (!isInline && config?.label) {

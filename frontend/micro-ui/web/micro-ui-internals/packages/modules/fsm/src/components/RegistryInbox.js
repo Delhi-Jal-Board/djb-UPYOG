@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, Dropdown, Loader, Menu, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
 import ApplicationTable from "./inbox/ApplicationTable";
 import Filter from "./inbox/Filter";
 import { ToggleSwitch } from "@djb25/digit-ui-react-components";
 import RegistrySearch from "./RegistrySearch";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 const RegisryInbox = (props) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const DSO = Digit.UserService.hasAccess(["FSM_DSO"]) || false;
   const GetCell = (value) => <span className="cell-text">{value}</span>;
   const FSTP = Digit.UserService.hasAccess("FSM_EMP_FSTPO") || false;
@@ -94,7 +94,7 @@ const RegisryInbox = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "VENDOR" });
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         props.refetchData();
         setTimeout(closeToast, 3000);
       },
@@ -118,7 +118,7 @@ const RegisryInbox = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "VEHICLE" });
-        queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["FSM_VEICLES_SEARCH"] });
         props.refetchVendor();
         props.refetchData();
         setTimeout(closeToast, 3000);
@@ -152,13 +152,13 @@ const RegisryInbox = (props) => {
             return;
           }
           setShowToast({ key: "success", action: "DRIVER_MAPPING" });
-          queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
-          queryClient.invalidateQueries("DSO_SEARCH");
+          queryClient.invalidateQueries({ queryKey: ["FSM_VEICLES_SEARCH"] });
+          queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
           props.refetchVendor();
           props.refetchData();
           setTimeout(closeToast, 3000);
         },
-      }
+      },
     );
   };
 
@@ -185,7 +185,7 @@ const RegisryInbox = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "DRIVER" });
-        queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["FSM_DRIVER_SEARCH"] });
         props.refetchVendor();
         props.refetchData();
         setTimeout(closeToast, 3000);
@@ -205,7 +205,7 @@ const RegisryInbox = (props) => {
       const drivers = existingVendor?.drivers;
       drivers.splice(
         drivers.findIndex((ele) => ele.id === driverData.id),
-        1
+        1,
       );
       const formData = {
         vendor: {
@@ -228,7 +228,7 @@ const RegisryInbox = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "VENDOR" });
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         props.refetchData();
         setTimeout(closeToast, 3000);
       },
@@ -246,7 +246,7 @@ const RegisryInbox = (props) => {
       const vehicles = existingVendor?.vehicles;
       vehicles.splice(
         vehicles.findIndex((ele) => ele.id === vehicleData.id),
-        1
+        1,
       );
       const formData = {
         vendor: {
@@ -269,7 +269,7 @@ const RegisryInbox = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "VENDOR" });
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         props.refetchData();
         setTimeout(closeToast, 3000);
       },
@@ -293,17 +293,17 @@ const RegisryInbox = (props) => {
             popup: {},
           };
         }
-      })
+      }),
     );
   };
 
   const onActionSelect = (action, type, data) => {
     const registryRoute = `${props.parentRoute || "/digit-ui/employee/fsm"}/registry`;
     if (type === "VEHICLE") {
-      history.push(`${registryRoute}/vehicle-details/${action}`);
+      navigate(`${registryRoute}/vehicle-details/${action}`);
     } else {
       let driver = data.find((ele) => ele.name === action);
-      history.push(`${registryRoute}/driver-details/${driver?.id}`);
+      navigate(`${registryRoute}/driver-details/${driver?.id}`);
     }
   };
 
@@ -311,11 +311,11 @@ const RegisryInbox = (props) => {
     const registryRoute = `${props.parentRoute || "/digit-ui/employee/fsm"}/registry`;
     switch (props.selectedTab) {
       case "VENDOR":
-        return history.push(`${registryRoute}/new-vendor`);
+        return navigate(`${registryRoute}/new-vendor`);
       case "VEHICLE":
-        return history.push(`${registryRoute}/new-vehicle`);
+        return navigate(`${registryRoute}/new-vehicle`);
       case "DRIVER":
-        return history.push(`${registryRoute}/new-driver`);
+        return navigate(`${registryRoute}/new-driver`);
       default:
         break;
     }

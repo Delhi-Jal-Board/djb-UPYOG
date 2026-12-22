@@ -42,7 +42,6 @@ const WSAdditonalDetails = ({ wsAdditionalDetails, oldValue }) => {
             </div>
           </StatusTable>
         )}
-
       </div>
     </React.Fragment>
   );

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { FormStep, RadioOrSelect, RadioButtons, LabelFieldPair, CardLabel, Dropdown, Loader } from "@djb25/digit-ui-react-components";
+import { RadioOrSelect, RadioButtons, LabelFieldPair, CardLabel, Dropdown, Loader } from "@djb25/digit-ui-react-components";
 import { cardBodyStyle } from "../utils";
 import { useLocation } from "react-router-dom";
 import Timeline from "../components/TLTimeline";
-
+import { FormStep } from "@djb25/digit-ui-react-components";
 const SelectSpecialOwnerCategoryType = ({ t, config, onSelect, userType, formData, ownerIndex }) => {
   const { pathname: url } = useLocation();
   const editScreen = url.includes("/modify-application/");
@@ -15,7 +15,7 @@ const SelectSpecialOwnerCategoryType = ({ t, config, onSelect, userType, formDat
   const isUpdateProperty = formData?.isUpdateProperty || false;
   let isEditProperty = formData?.isEditProperty || false;
   const [ownerType, setOwnerType] = useState(
-    (formData.owners && formData.owners[index] && formData.owners[index]?.ownerType) || formData.owners?.ownerType || {}
+    (formData.owners && formData.owners[index] && formData.owners[index]?.ownerType) || formData.owners?.ownerType || {},
   );
   const { data: Menu, isLoading } = Digit.Hooks.pt.usePropertyMDMS(stateId, "PropertyTax", "OwnerType");
   Menu ? Menu.sort((a, b) => a.name.localeCompare(b.name)) : "";

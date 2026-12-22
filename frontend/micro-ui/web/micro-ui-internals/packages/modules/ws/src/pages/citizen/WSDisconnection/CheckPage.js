@@ -1,21 +1,30 @@
 import {
-  Card, CardHeader, CardSubHeader, CardText,
-  CitizenInfoLabel, LinkButton, Row, StatusTable, SubmitBar, EditIcon, Header, Loader, Toast
+  Card,
+  CardHeader,
+  CardSubHeader,
+  CardText,
+  CitizenInfoLabel,
+  LinkButton,
+  Row,
+  StatusTable,
+  SubmitBar,
+  EditIcon,
+  Header,
+  Loader,
+  Toast,
 } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import DisconnectTimeline from "../../../components/DisconnectTimeline";
 import { convertDateToEpoch, convertEpochToDate, createPayloadOfWSDisconnection, updatePayloadOfWSDisconnection } from "../../../utils";
 
 const CheckPage = () => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
   const value = Digit.SessionStorage.get("WS_DISCONNECTION");
-    let routeLink = `/digit-ui/citizen/ws/disconnect-application`;
-  if (window.location.href.includes("/edit-application"))
-    routeLink = `/digit-ui/citizen/ws/edit-disconnect-application`
+  let routeLink = `/digit-ui/citizen/ws/disconnect-application`;
+  if (window.location.href.includes("/edit-application")) routeLink = `/digit-ui/citizen/ws/edit-disconnect-application`;
 
   function routeTo(jumpTo) {
     location.href = jumpTo;
@@ -39,7 +48,6 @@ const CheckPage = () => {
     mutate: waterUpdateMutation,
   } = Digit.Hooks.ws.useWSApplicationActions("WATER");
 
-
   const {
     isLoading: creatingSewerageApplicationLoading,
     isError: createSewerageApplicationError,
@@ -56,7 +64,9 @@ const CheckPage = () => {
     mutate: sewerageUpdateMutation,
   } = Digit.Hooks.ws.useWSApplicationActions("SEWERAGE");
 
-  const closeToastOfError = () => { setError(null); };
+  const closeToastOfError = () => {
+    setError(null);
+  };
 
   const onSubmit = async (data) => {
     const appData = value?.applicationData || value || {};
@@ -85,7 +95,7 @@ const CheckPage = () => {
           onSuccess: async (data, variables) => {
             let response = await updatePayloadOfWSDisconnection(data?.WaterConnection?.[0], "WATER");
             let waterConnectionUpdate = { WaterConnection: response };
-            waterConnectionUpdate = { ...waterConnectionUpdate, disconnectRequest: true }
+            waterConnectionUpdate = { ...waterConnectionUpdate, disconnectRequest: true };
             await new Promise((resolve) => setTimeout(resolve, 5000));
             await waterUpdateMutation(waterConnectionUpdate, {
               onError: (error, variables) => {
@@ -95,14 +105,13 @@ const CheckPage = () => {
               },
               onSuccess: (data, variables) => {
                 Digit.SessionStorage.set("WS_DISCONNECTION", { ...value, DisconnectionResponse: data?.WaterConnection?.[0] });
-                history.push(`/digit-ui/citizen/ws/disconnect-acknowledge`);
+                navigate(`/digit-ui/citizen/ws/disconnect-acknowledge`);
               },
-            })
+            });
           },
         });
       }
-    }
-    else if (payload?.SewerageConnection?.sewerage) {
+    } else if (payload?.SewerageConnection?.sewerage) {
       if (sewerageMutation) {
         setIsEnableLoader(true);
         await sewerageMutation(payload, {
@@ -124,9 +133,9 @@ const CheckPage = () => {
               },
               onSuccess: (data, variables) => {
                 Digit.SessionStorage.set("WS_DISCONNECTION", { ...value, DisconnectionResponse: data?.SewerageConnections?.[0] });
-                history.push(`/digit-ui/citizen/ws/disconnect-acknowledge`);
+                navigate(`/digit-ui/citizen/ws/disconnect-acknowledge`);
               },
-            })
+            });
           },
         });
       }
@@ -134,7 +143,7 @@ const CheckPage = () => {
   };
 
   if (isEnableLoader) {
-    return <Loader />
+    return <Loader />;
   }
 
   return (
@@ -156,7 +165,11 @@ const CheckPage = () => {
               {value.WSDisconnectionForm.type.value.code === "Temporary" ? (
                 <Row className="border-none" label="REQUESTED PERIOD (IN MONTHS)" text={value.WSDisconnectionForm.requestedPeriodMonths} />
               ) : (
-                <Row className="border-none" label={t("WS_DISCONNECTION_PROPOSED_DATE")} text={convertEpochToDate(convertDateToEpoch(value.WSDisconnectionForm.date))} />
+                <Row
+                  className="border-none"
+                  label={t("WS_DISCONNECTION_PROPOSED_DATE")}
+                  text={convertEpochToDate(convertDateToEpoch(value.WSDisconnectionForm.date))}
+                />
               )}
               <Row className="border-none" label={t("WS_DISCONNECTION_REASON")} text={t(value.WSDisconnectionForm.reason.value.i18nKey)} />
             </StatusTable>
@@ -169,6 +182,6 @@ const CheckPage = () => {
         </div>
       </div>
     </React.Fragment>
-  )
-}
+  );
+};
 export default CheckPage;

@@ -80,7 +80,7 @@ const SelectPincode = ({ t, config, onSelect, formData = {}, userType, register,
               {config.isMandatory ? " * " : null}
             </CardLabel>
             <div className="field">
-            <TextInput key={input.name} disable={input.disable} value={pincode} onChange={onChange} {...input.validation} />
+              <TextInput key={input.name} disable={input.disable} value={pincode} onChange={onChange} {...input.validation} />
             </div>
           </LabelFieldPair>
           {pincodeServicability && (

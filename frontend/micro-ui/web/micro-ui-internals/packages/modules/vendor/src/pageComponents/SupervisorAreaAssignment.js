@@ -26,49 +26,85 @@ const SupervisorAreaAssignment = ({ config, onSelect, t, userType, formData }) =
         setZones(boundaries);
       } else if (!isLoading) {
         setZones([
-          { code: "ZONE-01", name: "ZONE-01", children: [
-            { code: "CLUSTER-01", name: "CLUSTER-01", children: [
-              { code: "WARD-01", name: "WARD-01", children: [
-                { code: "AREA-01", name: "AREA-01" },
-                { code: "AREA-02", name: "AREA-02" }
-              ]}
-            ]}
-          ]},
-          { code: "ZONE-02", name: "ZONE-02" }
+          {
+            code: "ZONE-01",
+            name: "ZONE-01",
+            children: [
+              {
+                code: "CLUSTER-01",
+                name: "CLUSTER-01",
+                children: [
+                  {
+                    code: "WARD-01",
+                    name: "WARD-01",
+                    children: [
+                      { code: "AREA-01", name: "AREA-01" },
+                      { code: "AREA-02", name: "AREA-02" },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          { code: "ZONE-02", name: "ZONE-02" },
         ]);
       }
     } else if (!isLoading) {
-        // Fallback for testing when API fails entirely
-        setZones([
-          { code: "ZONE-01", name: "ZONE-01", children: [
-            { code: "CLUSTER-01", name: "CLUSTER-01", children: [
-              { code: "WARD-01", name: "WARD-01", children: [
-                { code: "AREA-01", name: "AREA-01" },
-                { code: "AREA-02", name: "AREA-02" }
-              ]}
-            ]}
-          ]},
-          { code: "ZONE-02", name: "ZONE-02" }
-        ]);
+      // Fallback for testing when API fails entirely
+      setZones([
+        {
+          code: "ZONE-01",
+          name: "ZONE-01",
+          children: [
+            {
+              code: "CLUSTER-01",
+              name: "CLUSTER-01",
+              children: [
+                {
+                  code: "WARD-01",
+                  name: "WARD-01",
+                  children: [
+                    { code: "AREA-01", name: "AREA-01" },
+                    { code: "AREA-02", name: "AREA-02" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        { code: "ZONE-02", name: "ZONE-02" },
+      ]);
     }
   }, [boundaryData, isLoading]);
 
   useEffect(() => {
     if (selectedZone) {
       const children = selectedZone.children || selectedZone.boundary || [];
-      setClusters(children.length > 0 ? children : [
-        { code: "CLUSTER-01", name: "CLUSTER-01", children: [
-          { code: "WARD-01", name: "WARD-01", children: [
-            { code: "AREA-01", name: "AREA-01" },
-            { code: "AREA-02", name: "AREA-02" }
-          ]}
-        ]}
-      ]);
+      setClusters(
+        children.length > 0
+          ? children
+          : [
+              {
+                code: "CLUSTER-01",
+                name: "CLUSTER-01",
+                children: [
+                  {
+                    code: "WARD-01",
+                    name: "WARD-01",
+                    children: [
+                      { code: "AREA-01", name: "AREA-01" },
+                      { code: "AREA-02", name: "AREA-02" },
+                    ],
+                  },
+                ],
+              },
+            ],
+      );
       // If zone changed, reset children
       if (selectedZone.code !== formData?.areaAssignment?.zone?.code) {
-          setSelectedCluster(null);
-          setSelectedWard(null);
-          setSelectedAreas([]);
+        setSelectedCluster(null);
+        setSelectedWard(null);
+        setSelectedAreas([]);
       }
     } else {
       setClusters([]);
@@ -78,15 +114,23 @@ const SupervisorAreaAssignment = ({ config, onSelect, t, userType, formData }) =
   useEffect(() => {
     if (selectedCluster) {
       const children = selectedCluster.children || selectedCluster.boundary || [];
-      setWards(children.length > 0 ? children : [
-        { code: "WARD-01", name: "WARD-01", children: [
-          { code: "AREA-01", name: "AREA-01" },
-          { code: "AREA-02", name: "AREA-02" }
-        ]}
-      ]);
+      setWards(
+        children.length > 0
+          ? children
+          : [
+              {
+                code: "WARD-01",
+                name: "WARD-01",
+                children: [
+                  { code: "AREA-01", name: "AREA-01" },
+                  { code: "AREA-02", name: "AREA-02" },
+                ],
+              },
+            ],
+      );
       if (selectedCluster.code !== formData?.areaAssignment?.cluster?.code) {
-          setSelectedWard(null);
-          setSelectedAreas([]);
+        setSelectedWard(null);
+        setSelectedAreas([]);
       }
     } else {
       setWards([]);
@@ -96,12 +140,16 @@ const SupervisorAreaAssignment = ({ config, onSelect, t, userType, formData }) =
   useEffect(() => {
     if (selectedWard) {
       const children = selectedWard.children || selectedWard.localities || selectedWard.boundary || [];
-      setAreas(children.length > 0 ? children : [
-        { code: "AREA-01", name: "AREA-01" },
-        { code: "AREA-02", name: "AREA-02" }
-      ]);
+      setAreas(
+        children.length > 0
+          ? children
+          : [
+              { code: "AREA-01", name: "AREA-01" },
+              { code: "AREA-02", name: "AREA-02" },
+            ],
+      );
       if (selectedWard.code !== formData?.areaAssignment?.ward?.code) {
-          setSelectedAreas([]);
+        setSelectedAreas([]);
       }
     } else {
       setAreas([]);
@@ -113,17 +161,17 @@ const SupervisorAreaAssignment = ({ config, onSelect, t, userType, formData }) =
       ...formData?.areaAssignment,
       [key]: value,
     };
-    
+
     // Clear dependent fields if parent changes
     if (key === "zone") {
-        updatedData.cluster = null;
-        updatedData.ward = null;
-        updatedData.areas = [];
+      updatedData.cluster = null;
+      updatedData.ward = null;
+      updatedData.areas = [];
     } else if (key === "cluster") {
-        updatedData.ward = null;
-        updatedData.areas = [];
+      updatedData.ward = null;
+      updatedData.areas = [];
     } else if (key === "ward") {
-        updatedData.areas = [];
+      updatedData.areas = [];
     }
 
     onSelect(config.key, updatedData);

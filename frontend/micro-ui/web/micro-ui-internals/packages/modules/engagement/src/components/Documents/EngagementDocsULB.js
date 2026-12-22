@@ -1,41 +1,73 @@
-import React, { useMemo } from "react";
-import { LabelFieldPair, CardLabel, Dropdown, CardLabelError } from "@djb25/digit-ui-react-components";
-import { Controller } from "react-hook-form";
+import React, { useEffect, useMemo } from "react";
+import { Card, Header, LabelFieldPair, CardLabel, TextInput, Dropdown, FormComposer, RemoveableTag } from "@djb25/digit-ui-react-components";
+import { useForm, Controller } from "react-hook-form";
+import { useLocation } from "react-router-dom";
 import { alphabeticalSortFunctionForTenantsBasedOnName } from "../../utils";
 
 const SelectULB = ({ userType, t, setValue, onSelect, config, data, formData, register, errors, setError, clearErrors, formState, control }) => {
-  // --- Exact same logic as Search.js (Inbox) ---
   const ulbs = Digit.SessionStorage.get("ENGAGEMENT_TENANTS");
   const tenantId = Digit.ULBService.getCurrentTenantId();
-
-  const userInfo = Digit.UserService.getUser().info;
-  const userUlbs = (ulbs || []).filter(ulb => userInfo?.roles?.some(role => role?.tenantId === ulb?.code)).sort(alphabeticalSortFunctionForTenantsBasedOnName);
-
   const selectedTenat = useMemo(() => {
-    const filtered = (ulbs || []).filter((item) => item.code === tenantId);
-    return filtered;
+    if (formData?.defaultTenantId) {
+      return ulbs?.find((ulb) => ulb?.code === formData?.defaultTenantId);
+    }
+    if (tenantId && ulbs) {
+      const filtered = ulbs?.filter((item) => item.code === tenantId);
+      return filtered;
+    }
+    return userUlbs?.length === 1 ? userUlbs?.[0] : null;
   }, [tenantId, ulbs]);
 
+  const userInfo = Digit.UserService.getUser()?.info;
+  const userUlbs =
+    ulbs?.filter((ulb) => userInfo?.roles?.some((role) => role?.tenantId === ulb?.code))?.sort(alphabeticalSortFunctionForTenantsBasedOnName) || [];
+
+  const dropDownData = userUlbs;
   return (
     <React.Fragment>
-      <LabelFieldPair style={{ alignItems: 'start' }}>
-        <CardLabel style={{ fontWeight: "bold" }}>{t("ES_COMMON_ULB") + " *"}</CardLabel>
+      <LabelFieldPair className="eng-engagement-docs-ulb-wrapper">
+        <CardLabel className="eng-engagement-docs-ulb-card">{t("ES_COMMON_ULB") + " *"}</CardLabel>
         <div className="field">
           <Controller
             name={config.key}
             control={control}
             defaultValue={selectedTenat?.[0]}
             rules={{ required: true }}
-            render={(props) => (
+            render={({ field }) => (
               <Dropdown
-                option={userUlbs}
+                allowMultiselect={true}
                 optionKey={"i18nKey"}
-                selected={props.value}
-                select={props.onChange}
+                //option={userUlbs}
+                option={dropDownData}
+                select={(e) => {
+                  field.onChange([...(formData?.[config?.key]?.filter?.((f) => e.code != f?.code) || []), e]);
+                }}
+                keepNull={true}
+                selected={field.value}
+                disable={ulbs?.length === 1}
                 t={t}
               />
             )}
           />
+          <div className="tag-container">
+            {formData &&
+              formData[config?.key]?.length > 0 &&
+              formData?.[config.key]?.map((ulb, index) => {
+                return (
+                  <RemoveableTag
+                    key={index}
+                    text={t(ulb?.i18nKey)}
+                    onClick={() => {
+                      // if(isInEditFormMode) return;
+                      setValue(
+                        config.key,
+                        formData?.[config.key]?.filter((e) => e.i18nKey != ulb.i18nKey),
+                      );
+                    }}
+                  />
+                );
+              })}
+          </div>
           {errors && errors[config.key] && <CardLabelError>{t(`EVENTS_TENANT_ERROR_REQUIRED`)}</CardLabelError>}
         </div>
       </LabelFieldPair>

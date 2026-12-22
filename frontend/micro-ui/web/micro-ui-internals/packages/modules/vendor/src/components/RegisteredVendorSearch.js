@@ -3,7 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { TextInput, SubmitBar, LinkLabel, CloseSvg, DatePicker, Menu, AddIcon, Dropdown } from "@djb25/digit-ui-react-components";
 import DropdownStatus from "./inbox/DropdownStatus";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Toast } from "@djb25/digit-ui-react-components";
 
 const RegisteredVendorSearch = ({
@@ -23,7 +23,7 @@ const RegisteredVendorSearch = ({
     : Digit.SessionStorage.get("vendor/search/searchParams");
 
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const { register, handleSubmit, reset, watch, control } = useForm({
     defaultValues: storedSearchParams || searchParams,
   });
@@ -76,15 +76,15 @@ const RegisteredVendorSearch = ({
 
     switch (action) {
       case "VENDOR":
-        return history.push(`/digit-ui/${userPath}/vendor/registry/new-vendor`);
+        return navigate(`/digit-ui/${userPath}/vendor/registry/new-vendor`);
       case "VEHICLE":
-        return history.push(`/digit-ui/${userPath}/vendor/registry/new-vehicle`);
+        return navigate(`/digit-ui/${userPath}/vendor/registry/new-vehicle`);
       case "DRIVER":
-        return history.push(`/digit-ui/${userPath}/vendor/registry/new-driver`);
+        return navigate(`/digit-ui/${userPath}/vendor/registry/new-driver`);
       case "SUPERVISOR":
-        return history.push(`/digit-ui/${userPath}/vendor/registry/new-supervisor`);
+        return navigate(`/digit-ui/${userPath}/vendor/registry/new-supervisor`);
       case "SURVEYOR":
-        return history.push(`/digit-ui/${userPath}/vendor/registry/new-surveyor`);
+        return navigate(`/digit-ui/${userPath}/vendor/registry/new-surveyor`);
       default:
         break;
     }
@@ -140,19 +140,12 @@ const RegisteredVendorSearch = ({
             defaultValue={null}
           />
         );
-      default:
-        return (
-          <TextInput
-            {...input}
-            inputRef={register}
-            {...register(input.name, {
-              validate: searchValidation,
-            })}
-            watch={watch}
-            shouldUpdate={true}
-            placeholder={input.label}
-          />
-        );
+      default: {
+        const registration = register(input.name, {
+          validate: searchValidation,
+        });
+        return <TextInput {...input} {...registration} inputRef={registration.ref} watch={watch} shouldUpdate={true} placeholder={input.label} />;
+      }
     }
   };
   const userInfo = Digit.SessionStorage.get("User");
@@ -256,7 +249,7 @@ const RegisteredVendorSearch = ({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmitInput)}>
+          <form style={{ width: "100%" }} onSubmit={handleSubmit(onSubmitInput)}>
             <div className={FSTP ? "for-pt for-search flex-box" : "flex-box"} style={{ gap: "16px" }}>
               {searchFields?.map((input, index) => (
                 <span key={index} className={index === 0 ? "finance-mainlayout-col1 complaint-input" : "finance-mainlayout-col1 mobile-input"}>

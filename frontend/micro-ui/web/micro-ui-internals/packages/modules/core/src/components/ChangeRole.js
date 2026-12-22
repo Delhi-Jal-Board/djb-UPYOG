@@ -6,19 +6,19 @@
  */
 import React, { useEffect, useState } from "react";
 import { Dropdown } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const ChangeRole = ({ t }) => {
   const [roleOptions, setRoleOptions] = useState([]);
   const [selectedRole, setSelectedRole] = useState(null);
-  const history = useHistory();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const sessionData = Digit.SessionStorage.get("User");
-  const userInfo = sessionData?.info;
+    const userInfo = sessionData?.info;
 
-  const roles = userInfo?.roles || [];
-  // console.log("========> ", userInfo);
+    const roles = userInfo?.roles || [];
+    // console.log("========> ", userInfo);
 
     const formattedRoles = roles.map((role) => ({
       label: role.name,

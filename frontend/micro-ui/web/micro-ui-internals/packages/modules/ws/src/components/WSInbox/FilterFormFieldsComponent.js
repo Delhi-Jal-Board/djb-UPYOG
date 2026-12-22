@@ -147,7 +147,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props?.value]
+              [props?.value],
             );
             return loadingLocalitiesForEmployeesCurrentTenant ? (
               <Loader />
@@ -195,7 +195,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props.value, statuses]
+              [props.value, statuses],
             );
             return (
               <>
@@ -236,7 +236,7 @@ const FilterFormFieldsComponent = ({
                         />
                       );
                     }),
-                [props.value, statuses, selectedApplicationType]
+                [props.value, statuses, selectedApplicationType],
               );
               return (
                 <>

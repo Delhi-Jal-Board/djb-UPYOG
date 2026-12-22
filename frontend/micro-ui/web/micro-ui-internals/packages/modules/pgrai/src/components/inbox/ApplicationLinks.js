@@ -6,9 +6,7 @@ import { useTranslation } from "react-i18next";
 const ApplicationLinks = ({ isMobile, data }) => {
   const { t } = useTranslation();
 
-  const allLinks = [
-    { text: "ES_PGR_NEW_COMPLAINT", link: "/digit-ui/employee/pgrai/complaint/create", accessTo: ["CSR"] },
-  ];
+  const allLinks = [{ text: "ES_PGR_NEW_COMPLAINT", link: "/upyog-ui/employee/pgrai/complaint/create", accessTo: ["CSR"] }];
 
   const [links, setLinks] = useState([]);
 

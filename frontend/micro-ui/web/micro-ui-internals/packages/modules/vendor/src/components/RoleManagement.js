@@ -72,9 +72,7 @@ const RoleManagement = () => {
     setIsLoading(true);
     try {
       // Filter out existing EKYC/Vendor roles to replace them cleanly
-      const baseRoles = searchedUser.roles.filter(
-        (r) => r.code !== "EKYC_VENDOR" && r.code !== "EKYC_SUPERVISOR" && r.code !== "EKYC_SURVEYOR"
-      );
+      const baseRoles = searchedUser.roles.filter((r) => r.code !== "EKYC_VENDOR" && r.code !== "EKYC_SUPERVISOR" && r.code !== "EKYC_SURVEYOR");
       const updatedRoles = [...baseRoles];
       const stateCode = tenantId.split(".")[0];
 
@@ -142,9 +140,7 @@ const RoleManagement = () => {
 
         {searchedUser && (
           <div style={{ marginTop: "24px" }}>
-            <CardSectionHeader style={{ marginBottom: "16px" }}>
-              {t("ES_ROLE_USER_DETAILS_HEADER", "User Details")}
-            </CardSectionHeader>
+            <CardSectionHeader style={{ marginBottom: "16px" }}>{t("ES_ROLE_USER_DETAILS_HEADER", "User Details")}</CardSectionHeader>
             <StatusTable>
               <Row label={t("ES_ROLE_USER_NAME", "User Name")} text={searchedUser.name} />
               <Row label={t("ES_ROLE_MOBILE_NUMBER", "Mobile Number")} text={searchedUser.mobileNumber} />
@@ -175,23 +171,12 @@ const RoleManagement = () => {
             </div>
 
             <ActionBar>
-              <SubmitBar
-                label={t("ES_COMMON_SAVE", "Save Changes")}
-                onSubmit={handleSave}
-                disabled={isLoading}
-              />
+              <SubmitBar label={t("ES_COMMON_SAVE", "Save Changes")} onSubmit={handleSave} disabled={isLoading} />
             </ActionBar>
           </div>
         )}
 
-        {showToast && (
-          <Toast
-            error={showToast.key === "error"}
-            label={showToast.label}
-            onClose={() => setShowToast(null)}
-            duration={5000}
-          />
-        )}
+        {showToast && <Toast error={showToast.key === "error"} label={showToast.label} onClose={() => setShowToast(null)} duration={5000} />}
       </Card>
     </div>
   );

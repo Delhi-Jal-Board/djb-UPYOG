@@ -31,9 +31,10 @@ const FormStep = ({
   defaultOpen = true,
   formClassName,
 }) => {
-  const { register, errors, handleSubmit } = useForm({
+  const { register, handleSubmit, formState } = useForm({
     defaultValues: _defaultValues,
   });
+  const errors = formState?.errors || {};
 
   const goNext = (data) => {
     onSelect(data);
@@ -43,6 +44,7 @@ const FormStep = ({
 
   const inputs = config.inputs?.map((input, index) => {
     if (input.type === "text") {
+      const registration = register(input.name, input.validation);
       return (
         <React.Fragment key={index}>
           <CardLabel>{t(input.label)}</CardLabel>
@@ -59,7 +61,7 @@ const FormStep = ({
               pattern={input.validation?.pattern}
               title={input.validation?.title}
               placeholder={input.placeholder}
-              inputRef={register(input.validation)}
+              inputRef={registration.ref}
               isMandatory={errors[input.name]}
               disable={input.disable ? input.disable : false}
               textInputStyle={textInputStyle}
@@ -68,14 +70,17 @@ const FormStep = ({
         </React.Fragment>
       );
     }
-    if (input.type === "textarea")
+    if (input.type === "textarea") {
+      const registration = register(input.name, input.validation);
       return (
         <React.Fragment key={index}>
           <CardLabel>{t(input.label)}</CardLabel>
-          <TextArea key={index} name={input.name} value={value} onChange={onChange} inputRef={register(input.validation)} maxLength="1024"></TextArea>
+          <TextArea key={index} name={input.name} value={value} onChange={onChange} inputRef={registration.ref} maxLength="1024"></TextArea>
         </React.Fragment>
       );
+    }
     if (input.type === "date") {
+      const registration = register(input.name, input.validation);
       return (
         <React.Fragment key={index}>
           <CardLabel>
@@ -90,7 +95,7 @@ const FormStep = ({
               onChange={onChange}
               pattern={input.validation?.pattern}
               title={input.validation?.title}
-              inputRef={register(input.validation)}
+              inputRef={registration.ref}
               isMandatory={errors[input.name]}
               disable={input.disable ? input.disable : false}
               textInputStyle={textInputStyle}

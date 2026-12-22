@@ -10,7 +10,7 @@ import {
   PropertyHouse,
 } from "@djb25/digit-ui-react-components";
 
-const ENGAGEMENTCard = () => {
+const EngagementCard = () => {
   const userRoles = Digit.SessionStorage.get("User")?.info?.roles;
   const isEmployee = userRoles.find((role) => role.code === "EMPLOYEE");
 
@@ -20,44 +20,44 @@ const ENGAGEMENTCard = () => {
 
   if (!isEmployee) return null;
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const { data: documentsCount, isLoading: isLoadingDocs } = Digit.Hooks.engagement.useDocSearch(
-    { tenantIds: tenantId },
-    {
-      select: (data) => {
-        return data?.totalCount;
-      },
-    }
-  );
-  const { data: MessagesCount, isLoading: isLoadingMessages } = Digit.Hooks.events.useInbox(
-    tenantId,
-    {},
-    { status: "ACTIVE,INACTIVE", eventTypes: "BROADCAST" },
-    {
-      select: (data) => data?.totalCount,
-    }
-  );
+  // const { data: documentsCount, isLoading: isLoadingDocs } = Digit.Hooks.engagement.useDocSearch(
+  //   { tenantIds: tenantId },
+  //   {
+  //     select: (data) => {
+  //       return data?.totalCount;
+  //     },
+  //   }
+  // );
+  // const { data: MessagesCount, isLoading: isLoadingMessages } = Digit.Hooks.events.useInbox(
+  //   tenantId,
+  //   {},
+  //   { status: "ACTIVE,INACTIVE", eventTypes: "BROADCAST" },
+  //   {
+  //     select: (data) => data?.totalCount,
+  //   }
+  // );
 
-  const { data: totalEvents, isLoading: isLoadingEvents } = Digit.Hooks.events.useInbox(
-    tenantId,
-    {},
-    { eventTypes: "EVENTSONGROUND" },
-    {
-      select: (data) => data?.totalCount,
-    }
-  );
+  // const { data: totalEvents, isLoading: isLoadingEvents } = Digit.Hooks.events.useInbox(
+  //   tenantId,
+  //   {},
+  //   { eventTypes: "EVENTSONGROUND" },
+  //   {
+  //     select: (data) => data?.totalCount,
+  //   }
+  // );
 
   const ServiceDefinitionCriteria = {
     tenantId: tenantId,
     code: [],
-    module: ["Engagement"],
+    module: ["engagement"],
   };
 
-  const { data: surveysCount, isLoading: isLoadingSurveys } = Digit.Hooks.survey.useCfdefinitionsearch({ServiceDefinitionCriteria});
+  const { data: surveysCount, isLoading: isLoadingSurveys } = Digit.Hooks.survey.useCfdefinitionsearch({ ServiceDefinitionCriteria });
 
-  const totalDocsCount = useMemo(() => (isLoadingDocs ? "-" : documentsCount), [isLoadingDocs, documentsCount]);
-  const totalEventsCount = useMemo(() => (isLoadingEvents ? "-" : totalEvents), [isLoadingEvents, totalEvents]);
-  const totalMessagesCount = useMemo(() => (isLoadingMessages ? "-" : MessagesCount), [isLoadingMessages, MessagesCount]);
-  const totalSurveysCount = useMemo(() => (isLoadingSurveys ? "-" : surveysCount?.TotalCount || 0), [isLoadingSurveys, surveysCount]);
+  // const totalDocsCount = useMemo(() => (isLoadingDocs ? "-" : documentsCount), [isLoadingDocs, documentsCount]);
+  // const totalEventsCount = useMemo(() => (isLoadingEvents ? "-" : totalEvents), [isLoadingEvents, totalEvents]);
+  // const totalMessagesCount = useMemo(() => (isLoadingMessages ? "-" : MessagesCount), [isLoadingMessages, MessagesCount]);
+  // const totalSurveysCount = useMemo(() => (isLoadingSurveys ? "-" : surveysCount?.TotalCount || 0), [isLoadingSurveys, surveysCount]);
 
   const { t } = useTranslation();
   let result = null;
@@ -67,20 +67,20 @@ const ENGAGEMENTCard = () => {
     moduleName: t("CS_COMMON_SURVEYS"),
     kpis: [
       {
-        count: totalSurveysCount,
+        // count: totalSurveysCount,
         label: t("TOTAL_SURVEYS"),
-        link: `/digit-ui/employee/engagement/surveys/inbox`,
+        link: `/upyog-ui/employee/engagement/surveys/inbox`,
       },
     ],
     links: [
       {
-        count: totalSurveysCount,
+        // count: totalSurveysCount,
         label: t("ES_TITLE_INBOX"),
-        link: `/digit-ui/employee/engagement/surveys/inbox`,
+        link: `/upyog-ui/employee/engagement/surveys/inbox`,
       },
       {
         label: t("CS_COMMON_NEW_SURVEY"),
-        link: `/digit-ui/employee/engagement/surveys/create`,
+        link: `/upyog-ui/employee/engagement/surveys/create`,
       },
     ],
   };
@@ -90,21 +90,21 @@ const ENGAGEMENTCard = () => {
     moduleName: t("ACTION_TEST_PUBLIC_MESSAGE_BROADCAST"),
     kpis: [
       {
-        count: totalMessagesCount,
+        // count: totalMessagesCount,
         label: t("TOTAL_MESSAGES"),
-        link: `/digit-ui/employee/engagement/messages/inbox`,
+        link: `/upyog-ui/employee/engagement/messages/inbox`,
       },
     ],
 
     links: [
       {
-        count: totalMessagesCount,
+        // count: totalMessagesCount,
         label: t("ES_TITLE_INBOX"),
-        link: `/digit-ui/employee/engagement/messages/inbox`,
+        link: `/upyog-ui/employee/engagement/messages/inbox`,
       },
       {
         label: t("NEW_PUBLIC_MESSAGE_BUTTON_LABEL"),
-        link: `/digit-ui/employee/engagement/messages/create`,
+        link: `/upyog-ui/employee/engagement/messages/create`,
       },
     ],
   };
@@ -113,21 +113,21 @@ const ENGAGEMENTCard = () => {
     moduleName: t("TOTAL_EVENTS"),
     kpis: [
       {
-        count: totalEventsCount,
+        // count: totalEventsCount,
         label: t("TOTAL_EVENTS"),
-        link: `/digit-ui/employee/engagement/event/inbox`,
+        link: `/upyog-ui/employee/engagement/event/inbox`,
       },
     ],
 
     links: [
       {
-        count: totalEventsCount,
+        // count: totalEventsCount,
         label: t("ES_TITLE_INBOX"),
-        link: `/digit-ui/employee/engagement/event/inbox`,
+        link: `/upyog-ui/employee/engagement/event/inbox`,
       },
       {
         label: t("ES_TITLE_NEW_EVENTS"),
-        link: `/digit-ui/employee/engagement/event/new-event`,
+        link: `/upyog-ui/employee/engagement/event/new-event`,
       },
     ],
   };
@@ -136,20 +136,20 @@ const ENGAGEMENTCard = () => {
     moduleName: t("ES_TITLE_DOCS"),
     kpis: [
       {
-        count: totalDocsCount,
+        // count: totalDocsCount,
         label: t("TOTAL_DOCUMENTS"),
-        link: `/digit-ui/employee/engagement/documents/inbox`,
+        link: `/upyog-ui/employee/engagement/documents/inbox`,
       },
     ],
     links: [
       {
-        count: totalDocsCount,
+        // count: totalDocsCount,
         label: t("ES_TITLE_INBOX"),
-        link: `/digit-ui/employee/engagement/documents/inbox`,
+        link: `/upyog-ui/employee/engagement/documents/inbox`,
       },
       {
         label: t("NEW_DOCUMENT_TEXT"),
-        link: `/digit-ui/employee/engagement/documents/new-doc`,
+        link: `/upyog-ui/employee/engagement/documents/new-doc`,
       },
     ],
   };
@@ -158,14 +158,14 @@ const ENGAGEMENTCard = () => {
 
   if (isEmployee)
     result = (
-    <>
-      {engagementSubModulesProps.map((propsForModuleCard, index) => (
-        <EmployeeModuleCard key={index} longModuleName={true} {...propsForModuleCard} />
-      ))}
-    </>
-  );
+      <>
+        {engagementSubModulesProps.map((propsForModuleCard, index) => (
+          <EmployeeModuleCard key={index} longModuleName={true} {...propsForModuleCard} />
+        ))}
+      </>
+    );
 
   return result;
 };
 
-export default ENGAGEMENTCard;
+export default EngagementCard;

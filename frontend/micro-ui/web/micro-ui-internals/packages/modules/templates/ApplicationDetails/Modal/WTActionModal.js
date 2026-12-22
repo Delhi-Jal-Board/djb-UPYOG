@@ -61,13 +61,19 @@ const ActionModal = ({
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
 
   /* We have used this hook as it is already defined in FSM, 
    and we have used it here to fetch vendor data when the state is "PENDING_FOR_VEHICLE_DRIVER_ASSIGN". */
 
-  const { data: dsoData, isLoading: isLoading, isSuccess: isDsoSuccess, error: dsoError, refetch } = Digit.Hooks.fsm.useVendorSearch({
+  const {
+    data: dsoData,
+    isLoading: isLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+    refetch,
+  } = Digit.Hooks.fsm.useVendorSearch({
     tenantId,
     config: { enabled: action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN" || action?.action === "ASSIGN_VEHICLE_DRIVER" },
   });
@@ -188,7 +194,7 @@ const ActionModal = ({
      * * The payload is then passed to `submitAction` for processing.
      */
     let requestPayload =
-      (businessService === "watertanker" || businessService === "watertanker-fixedpoint")
+      businessService === "watertanker" || businessService === "watertanker-fixedpoint"
         ? { waterTankerBookingDetail: { ...applicationData, workflow } }
         : { mobileToiletBookingDetail: { ...applicationData, workflow } };
     submitAction(requestPayload);
@@ -206,10 +212,10 @@ const ActionModal = ({
           selectedVendor,
           setSelectedVendor,
           vendorDescription: dsoData ? vendorDescription : undefined,
-          vehicleDescription: (vehicleData || action?.action === "ASSIGN_VEHICLE_DRIVER") ? vehicleDescription : undefined,
+          vehicleDescription: vehicleData || action?.action === "ASSIGN_VEHICLE_DRIVER" ? vehicleDescription : undefined,
           selectVehicle,
           setSelectVehicle,
-        })
+        }),
       );
     }
   }, [action, approvers, uploadedFile, dsoData, selectVehicle, vehicleData]);
@@ -221,7 +227,7 @@ const ActionModal = ({
       actionCancelLabel={t(config.label.cancel)}
       actionCancelOnSubmit={closeModal}
       actionSaveLabel={t(config.label.submit)}
-      actionSaveOnSubmit={() => { }}
+      actionSaveOnSubmit={() => {}}
       formId="modal-action"
     >
       <FormComposer

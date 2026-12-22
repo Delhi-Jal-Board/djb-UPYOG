@@ -1,5 +1,5 @@
 import React from "react";
-import { Redirect } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { hasAnyPermission } from "../utils/accessControl";
 
 const PermissionGuard = ({
@@ -10,7 +10,7 @@ const PermissionGuard = ({
   const allowed = hasAnyPermission(permissions);
 
   if (!allowed) {
-    return <Redirect to={redirectTo} />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   return children;

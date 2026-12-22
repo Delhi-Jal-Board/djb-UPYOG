@@ -11,7 +11,7 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
   const { data: stakeHolderDetails, isLoading: stakeHolderDetailsLoading } = Digit.Hooks.obps.useMDMS(
     stateCode,
     "StakeholderRegistraition",
-    "TradeTypetoRoleMapping"
+    "TradeTypetoRoleMapping",
   );
   const [bpaLinks, setBpaLinks] = useState([]);
   const state = Digit.ULBService.getStateId();
@@ -23,7 +23,7 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
   const [totalCount, setTotalCount] = useState("-");
 
   const closeToast = () => {
-    window.location.replace("/digit-ui/citizen/all-services");
+    window.location.replace("/upyog-ui/citizen/all-services");
     setShowToast(null);
   };
 
@@ -69,12 +69,12 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
     filters: { filterForm: {}, searchForm: {}, tableForm: { limit: 10, offset: 0 } },
   });
 
-  useEffect(()=>{
-    if (location.pathname === "/digit-ui/citizen/obps/home"){
-      Digit.SessionStorage.del("OBPS.INBOX")
-      Digit.SessionStorage.del("STAKEHOLDER.INBOX")
+  useEffect(() => {
+    if (location.pathname === "/upyog-ui/citizen/obps/home") {
+      Digit.SessionStorage.del("OBPS.INBOX");
+      Digit.SessionStorage.del("STAKEHOLDER.INBOX");
     }
-  },[location.pathname])
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!bpaLoading) {
@@ -112,7 +112,7 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
       let uniqueLinks = [];
       homePageUrlLinks?.BPA?.homePageUrlLinks?.map((linkData) => {
         uniqueLinks.push({
-          link: `${linkData?.flow?.toLowerCase()}/${linkData?.applicationType?.toLowerCase()}/${linkData?.serviceType?.toLowerCase()}/docs-required`,
+          link: `/upyog-ui/citizen/obps/${linkData?.flow?.toLowerCase()}/${linkData?.applicationType?.toLowerCase()}/${linkData?.serviceType?.toLowerCase()}/docs-required`,
           i18nKey: t(`BPA_HOME_${linkData?.applicationType}_${linkData?.serviceType}_LABEL`),
           state: { linkData },
           linkState: true,
@@ -144,19 +144,19 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
         {
           count: !(bpaLoading || isEDCRInboxLoading) && totalCount && edcrCount ? totalCount + edcrCount : "-",
           label: t("BPA_PDF_TOTAL"),
-          link: `/digit-ui/citizen/obps/bpa/inbox`,
+          link: `/upyog-ui/citizen/obps/bpa/inbox`,
         },
       ],
       links: [
         {
           count: !bpaLoading ? totalCount : "-",
           label: t("ES_COMMON_OBPS_INBOX_LABEL"),
-          link: `/digit-ui/citizen/obps/bpa/inbox`,
+          link: `/upyog-ui/citizen/obps/bpa/inbox`,
         },
         {
           count: !isEDCRInboxLoading ? edcrCount : "-",
           label: t("ES_COMMON_EDCR_INBOX_LABEL"),
-          link: `/digit-ui/citizen/obps/edcr/inbox`,
+          link: `/upyog-ui/citizen/obps/edcr/inbox`,
         },
       ],
       className: "CitizenHomeCard",
@@ -167,11 +167,11 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
       Icon: <EDCRIcon className="fill-path-primary-main" />,
       links: [
         {
-          link: `edcrscrutiny/apply`,
+          link: `/upyog-ui/citizen/obps/edcrscrutiny/apply`,
           i18nKey: t("BPA_PLAN_SCRUTINY_FOR_NEW_CONSTRUCTION_LABEL"),
         },
         {
-          link: `edcrscrutiny/oc-apply`,
+          link: `/upyog-ui/citizen/obps/edcrscrutiny/oc-apply`,
           i18nKey: t("BPA_OC_PLAN_SCRUTINY_FOR_NEW_CONSTRUCTION_LABEL"),
         },
       ],
@@ -187,9 +187,9 @@ const BPACitizenHomeScreen = ({ parentRoute }) => {
 
   const homeScreen = (
     <div className="mainContent">
-      {homeDetails.map((data) => {
+      {homeDetails.map((data, index) => {
         return (
-          <div>
+          <div key={data?.name || data?.title || index}>
             {data.name === "employeeCard" ? (
               <EmployeeModuleCard {...data} />
             ) : (

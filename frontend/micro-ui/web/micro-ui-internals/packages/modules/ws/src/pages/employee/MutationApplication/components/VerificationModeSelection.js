@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CheckBox, TextInput, Toast, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import * as func from "../../../../utils";
 
 const VerificationModeSelection = ({
@@ -19,7 +19,7 @@ const VerificationModeSelection = ({
   const { t: hookT } = useTranslation();
   const t = propT || hookT;
   const location = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryParams = new URLSearchParams(location.search);
 
   const urlAppNo = queryParams.get("applicationNumber");
@@ -38,15 +38,13 @@ const VerificationModeSelection = ({
   const targetAppNo = urlAppNo || initialConnection?.applicationNo;
 
   const resolvedService =
-    propResolvedServiceType ||
-    urlService ||
-    (targetAppNo?.includes("SW") || initialConnection?.serviceType === "SEWERAGE" ? "SEWERAGE" : "WATER");
+    propResolvedServiceType || urlService || (targetAppNo?.includes("SW") || initialConnection?.serviceType === "SEWERAGE" ? "SEWERAGE" : "WATER");
   const businessService = resolvedService.toUpperCase() === "SEWERAGE" ? "SW" : "WS";
 
   // Fetch application if not passed via props/state/session (e.g., direct link from My Applications or page reload)
-  const { isLoading: isFetchingApp, data: fetchedApp } = useQuery(
-    ["WS_MUTATION_VERIFICATION_APP", targetAppNo, tenantId, businessService],
-    async () => {
+  const { isLoading: isFetchingApp, data: fetchedApp } = useQuery({
+    queryKey: ["WS_MUTATION_VERIFICATION_APP", targetAppNo, tenantId, businessService],
+    queryFn: async () => {
       const res = await Digit.WSService.search({
         tenantId,
         filters: { applicationNumber: targetAppNo },
@@ -54,10 +52,8 @@ const VerificationModeSelection = ({
       });
       return businessService === "WS" ? res?.WaterConnection?.[0] : res?.SewerageConnections?.[0];
     },
-    {
-      enabled: !!targetAppNo && !initialConnection?.id,
-    }
-  );
+    enabled: !!targetAppNo && !initialConnection?.id,
+  });
 
   const activeConnection = initialConnection?.id ? initialConnection : fetchedApp || initialConnection || {};
 
@@ -65,16 +61,16 @@ const VerificationModeSelection = ({
   const existingConnNo = activeConnection?.connectionNo;
   const hasExistingMobileOnApp = Boolean(
     propApplicationDetails?.applicationData?.connectionHolders?.[0]?.mobileNumber ||
-      propApplicationDetails?.applicationData?.mobileNumber ||
-      propAuthMobileNumber ||
-      activeConnection?.additionalDetails?.ownerContactNumber ||
-      activeConnection?.additionalDetails?.ownerMobileNumber ||
-      activeConnection?.mobileNumber
+    propApplicationDetails?.applicationData?.mobileNumber ||
+    propAuthMobileNumber ||
+    activeConnection?.additionalDetails?.ownerContactNumber ||
+    activeConnection?.additionalDetails?.ownerMobileNumber ||
+    activeConnection?.mobileNumber,
   );
 
-  const { isLoading: isFetchingExistingConn, data: existingConnData } = useQuery(
-    ["WS_MUTATION_EXISTING_CONN_FOR_OTP", existingConnNo, tenantId, businessService],
-    async () => {
+  const { isLoading: isFetchingExistingConn, data: existingConnData } = useQuery({
+    queryKey: ["WS_MUTATION_EXISTING_CONN_FOR_OTP", existingConnNo, tenantId, businessService],
+    queryFn: async () => {
       const res = await Digit.WSService.search({
         tenantId,
         filters: { connectionNumber: existingConnNo, searchType: "CONNECTION" },
@@ -83,10 +79,8 @@ const VerificationModeSelection = ({
       const list = businessService === "WS" ? res?.WaterConnection : res?.SewerageConnections;
       return list?.find((c) => c.applicationStatus === "CONNECTION_ACTIVATED") || list?.[0] || null;
     },
-    {
-      enabled: !!existingConnNo && !hasExistingMobileOnApp,
-    }
-  );
+    enabled: !!existingConnNo && !hasExistingMobileOnApp,
+  });
 
   // Verification states
   const [selectedOption, setSelectedOption] = useState(null); // null | "OTP" | "WITHOUT_OTP"
@@ -148,10 +142,11 @@ const VerificationModeSelection = ({
   const oldPhone = getMaskedPhone(existingMobileNumber);
 
   const newHolder = activeConnection?.connectionHolders?.[0] || {};
-  const rawNewMobile = propFormData?.newOwnerMobileNumber || newHolder?.mobileNumber || activeConnection?.additionalDetails?.newOwnerMobileNumber || "";
+  const rawNewMobile =
+    propFormData?.newOwnerMobileNumber || newHolder?.mobileNumber || activeConnection?.additionalDetails?.newOwnerMobileNumber || "";
   const newOwnerMobileNumber = String(rawNewMobile).replace(/\D/g, "").slice(-10);
   const newOwnerEmailAddress = String(
-    propFormData?.newOwnerEmailAddress || newHolder?.emailId || activeConnection?.additionalDetails?.newOwnerEmailAddress || ""
+    propFormData?.newOwnerEmailAddress || newHolder?.emailId || activeConnection?.additionalDetails?.newOwnerEmailAddress || "",
   ).trim();
   const hasEmail = Boolean(newOwnerEmailAddress);
 
@@ -207,7 +202,7 @@ const VerificationModeSelection = ({
             userType: userType,
           },
         },
-        stateCode
+        stateCode,
       );
 
       if (!silent) {
@@ -261,7 +256,7 @@ const VerificationModeSelection = ({
             userType: userType,
           },
         },
-        stateCode
+        stateCode,
       );
 
       setIsSendingNewOtp(false);
@@ -303,7 +298,7 @@ const VerificationModeSelection = ({
             userType: userType,
           },
         },
-        stateCode
+        stateCode,
       );
 
       setIsSendingEmailOtp(false);
@@ -555,7 +550,7 @@ const VerificationModeSelection = ({
           setSubmissionIsOtpVerified(!!isOtpVerified);
           setGeneratedAppNo(newAppNo);
           const basePath = isEmployee ? "/digit-ui/employee/ws/mutation-application" : "/digit-ui/citizen/ws/mutation-application";
-          history.push(`${basePath}/submission`);
+          navigate(`${basePath}/submission`);
         }
       },
     });
@@ -576,9 +571,7 @@ const VerificationModeSelection = ({
   return (
     <Card style={{ marginBottom: "20px", padding: isMobileView ? "12px" : undefined }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
-        <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>
-          {t("Verification Mode Selection")}
-        </h2>
+        <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>{t("Verification Mode Selection")}</h2>
         {/* {targetAppNo && (
           <span style={{ fontSize: "13px", fontWeight: "600", color: "#00497e", backgroundColor: "#eef6fc", padding: "4px 10px", borderRadius: "4px" }}>
             {t("Application No")}: {targetAppNo}
@@ -655,7 +648,7 @@ const VerificationModeSelection = ({
               </div>
               <div style={{ fontSize: isMobileView ? "12px" : "13px", color: "#555", marginTop: "4px", lineHeight: "1.4" }}>
                 {t(
-                  "Sends OTP simultaneously to both existing consumer's registered mobile number and new applicant's mobile number. Both must be verified so that name change/mutation can be done instantly after payment processed."
+                  "Sends OTP simultaneously to both existing consumer's registered mobile number and new applicant's mobile number. Both must be verified so that name change/mutation can be done instantly after payment processed.",
                 )}
               </div>
             </div>
@@ -701,7 +694,7 @@ const VerificationModeSelection = ({
               </label>
               <div style={{ fontSize: isMobileView ? "12px" : "13px", color: "#555", marginTop: "4px", lineHeight: "1.4" }}>
                 {t(
-                  "Verify OTP sent to the new applicant's mobile number only. The application will undergo standard department inspection and verification after payment processed."
+                  "Verify OTP sent to the new applicant's mobile number only. The application will undergo standard department inspection and verification after payment processed.",
                 )}
               </div>
             </div>
@@ -755,7 +748,16 @@ const VerificationModeSelection = ({
                     1. {t("Existing Consumer Mobile")}
                   </div>
                   {isExistingOtpVerified && (
-                    <span style={{ fontSize: "11px", fontWeight: "bold", backgroundColor: "#28a745", color: "#fff", padding: "2px 8px", borderRadius: "12px" }}>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: "bold",
+                        backgroundColor: "#28a745",
+                        color: "#fff",
+                        padding: "2px 8px",
+                        borderRadius: "12px",
+                      }}
+                    >
                       ✓ {t("Verified")}
                     </span>
                   )}
@@ -765,7 +767,16 @@ const VerificationModeSelection = ({
                 </div>
 
                 {isExistingOtpVerified ? (
-                  <div style={{ padding: "8px 12px", backgroundColor: "#e8f5e9", color: "#2e7d32", borderRadius: "4px", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
+                  <div
+                    style={{
+                      padding: "8px 12px",
+                      backgroundColor: "#e8f5e9",
+                      color: "#2e7d32",
+                      borderRadius: "4px",
+                      fontSize: isMobileView ? "12px" : "13px",
+                      fontWeight: "600",
+                    }}
+                  >
                     ✓ {t("Mobile number verified successfully")}
                   </div>
                 ) : !existingOtpSent ? (
@@ -846,7 +857,11 @@ const VerificationModeSelection = ({
                           padding: 0,
                         }}
                       >
-                        {isSendingExistingOtp ? t("Sending OTP...") : existingTimeLeft > 0 ? `${t("Resend OTP")} (${existingTimeLeft}s)` : t("Resend OTP")}
+                        {isSendingExistingOtp
+                          ? t("Sending OTP...")
+                          : existingTimeLeft > 0
+                            ? `${t("Resend OTP")} (${existingTimeLeft}s)`
+                            : t("Resend OTP")}
                       </button>
                     </div>
                   </div>
@@ -863,11 +878,18 @@ const VerificationModeSelection = ({
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                  <div style={{ fontWeight: "bold", fontSize: isMobileView ? "12px" : "13px", color: "#333" }}>
-                    2. {t("New Applicant Mobile")}
-                  </div>
+                  <div style={{ fontWeight: "bold", fontSize: isMobileView ? "12px" : "13px", color: "#333" }}>2. {t("New Applicant Mobile")}</div>
                   {isNewOtpVerified && (
-                    <span style={{ fontSize: "11px", fontWeight: "bold", backgroundColor: "#28a745", color: "#fff", padding: "2px 8px", borderRadius: "12px" }}>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: "bold",
+                        backgroundColor: "#28a745",
+                        color: "#fff",
+                        padding: "2px 8px",
+                        borderRadius: "12px",
+                      }}
+                    >
                       ✓ {t("Verified")}
                     </span>
                   )}
@@ -877,7 +899,16 @@ const VerificationModeSelection = ({
                 </div>
 
                 {isNewOtpVerified ? (
-                  <div style={{ padding: "8px 12px", backgroundColor: "#e8f5e9", color: "#2e7d32", borderRadius: "4px", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
+                  <div
+                    style={{
+                      padding: "8px 12px",
+                      backgroundColor: "#e8f5e9",
+                      color: "#2e7d32",
+                      borderRadius: "4px",
+                      fontSize: isMobileView ? "12px" : "13px",
+                      fontWeight: "600",
+                    }}
+                  >
                     ✓ {t("Mobile number verified successfully")}
                   </div>
                 ) : !newOtpSent ? (
@@ -980,7 +1011,16 @@ const VerificationModeSelection = ({
                       3. {t("New Applicant Email")} <span style={{ fontWeight: "normal", color: "#666" }}>({t("Optional")})</span>
                     </div>
                     {isEmailOtpVerified && (
-                      <span style={{ fontSize: "11px", fontWeight: "bold", backgroundColor: "#28a745", color: "#fff", padding: "2px 8px", borderRadius: "12px" }}>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: "bold",
+                          backgroundColor: "#28a745",
+                          color: "#fff",
+                          padding: "2px 8px",
+                          borderRadius: "12px",
+                        }}
+                      >
                         ✓ {t("Verified")}
                       </span>
                     )}
@@ -990,7 +1030,16 @@ const VerificationModeSelection = ({
                   </div>
 
                   {isEmailOtpVerified ? (
-                    <div style={{ padding: "8px 12px", backgroundColor: "#e8f5e9", color: "#2e7d32", borderRadius: "4px", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
+                    <div
+                      style={{
+                        padding: "8px 12px",
+                        backgroundColor: "#e8f5e9",
+                        color: "#2e7d32",
+                        borderRadius: "4px",
+                        fontSize: isMobileView ? "12px" : "13px",
+                        fontWeight: "600",
+                      }}
+                    >
                       ✓ {t("Email verified successfully")}
                     </div>
                   ) : !emailOtpSent ? (
@@ -1082,14 +1131,34 @@ const VerificationModeSelection = ({
 
             {/* Status Summary Banner */}
             {isAllOtpVerified ? (
-              <div style={{ padding: "10px 14px", backgroundColor: "#e8f5e9", border: "1px solid #c8e6c9", borderRadius: "6px", display: "flex", alignItems: "center", gap: "10px" }}>
+              <div
+                style={{
+                  padding: "10px 14px",
+                  backgroundColor: "#e8f5e9",
+                  border: "1px solid #c8e6c9",
+                  borderRadius: "6px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                }}
+              >
                 <span style={{ color: "#2e7d32", fontSize: "16px", fontWeight: "bold" }}>✓</span>
                 <span style={{ color: "#1b5e20", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
                   {t("Both mobile numbers verified successfully. Please review the declaration below to proceed with submission.")}
                 </span>
               </div>
             ) : (
-              <div style={{ padding: "10px 14px", backgroundColor: "#fff8e1", border: "1px solid #ffe082", borderRadius: "6px", display: "flex", alignItems: "center", gap: "10px" }}>
+              <div
+                style={{
+                  padding: "10px 14px",
+                  backgroundColor: "#fff8e1",
+                  border: "1px solid #ffe082",
+                  borderRadius: "6px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                }}
+              >
                 <span style={{ color: "#f57f17", fontSize: "16px" }}>ℹ️</span>
                 <span style={{ color: "#856404", fontSize: isMobileView ? "12px" : "13px" }}>
                   {t("Both existing consumer and new applicant mobile OTPs must be verified to enable final submission.")}
@@ -1130,117 +1199,133 @@ const VerificationModeSelection = ({
                 gap: "16px",
               }}
             >
-            <div
-              style={{
-                border: isNewOtpVerified ? "1px solid #c8e6c9" : "1px solid #e0e0e0",
-                backgroundColor: isNewOtpVerified ? "#f4fbf5" : "#fafafa",
-                borderRadius: "8px",
-                padding: "14px",
-                maxWidth: !hasEmail && !isMobileView ? "480px" : undefined,
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                <div style={{ fontWeight: "bold", fontSize: isMobileView ? "12px" : "13px", color: "#333" }}>
-                  {t("New Applicant Mobile")}
-                </div>
-                {isNewOtpVerified && (
-                  <span style={{ fontSize: "11px", fontWeight: "bold", backgroundColor: "#28a745", color: "#fff", padding: "2px 8px", borderRadius: "12px" }}>
-                    ✓ {t("Verified")}
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: isMobileView ? "11px" : "12px", color: "#666", marginBottom: "10px" }}>
-                {t("Applicant Mobile")}: <strong>+91 {getMaskedPhone(newOwnerMobileNumber)}</strong>
-              </div>
-
-              {isNewOtpVerified ? (
-                <div style={{ padding: "8px 12px", backgroundColor: "#e8f5e9", color: "#2e7d32", borderRadius: "4px", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
-                  ✓ {t("Mobile number verified successfully")}
-                </div>
-              ) : !newOtpSent ? (
-                <div>
-                  <p style={{ fontSize: isMobileView ? "11px" : "12px", color: "#555", margin: "0 0 10px 0" }}>
-                    {t("Click Send OTP to send a 6-digit verification code to new applicant's mobile number.")}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleSendNewOtp}
-                    disabled={isSendingNewOtp}
-                    style={{
-                      padding: "10px 18px",
-                      backgroundColor: isSendingNewOtp ? "#ccc" : "#00497e",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "4px",
-                      cursor: isSendingNewOtp ? "not-allowed" : "pointer",
-                      fontWeight: "bold",
-                      fontSize: isMobileView ? "12px" : "13px",
-                    }}
-                  >
-                    {isSendingNewOtp ? t("Sending OTP...") : t("Send OTP")}
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <div style={{ flex: 1 }}>
-                      <TextInput
-                        value={newOtp}
-                        onChange={(e) => {
-                          setOtpErrorNew("");
-                          setNewOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleVerifyNewOtp(e);
-                        }}
-                        placeholder={t("Enter 6-digit OTP")}
-                        maxLength={6}
-                        style={{ width: "100%", letterSpacing: "2px", fontWeight: "bold" }}
-                        disabled={isVerifyingNew}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleVerifyNewOtp}
-                      disabled={isVerifyingNew || newOtp.length < 6}
+              <div
+                style={{
+                  border: isNewOtpVerified ? "1px solid #c8e6c9" : "1px solid #e0e0e0",
+                  backgroundColor: isNewOtpVerified ? "#f4fbf5" : "#fafafa",
+                  borderRadius: "8px",
+                  padding: "14px",
+                  maxWidth: !hasEmail && !isMobileView ? "480px" : undefined,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <div style={{ fontWeight: "bold", fontSize: isMobileView ? "12px" : "13px", color: "#333" }}>{t("New Applicant Mobile")}</div>
+                  {isNewOtpVerified && (
+                    <span
                       style={{
-                        padding: "10px 16px",
-                        backgroundColor: isVerifyingNew || newOtp.length < 6 ? "#ccc" : "#00497e",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: isVerifyingNew || newOtp.length < 6 ? "not-allowed" : "pointer",
+                        fontSize: "11px",
                         fontWeight: "bold",
-                        fontSize: isMobileView ? "12px" : "13px",
-                        whiteSpace: "nowrap",
+                        backgroundColor: "#28a745",
+                        color: "#fff",
+                        padding: "2px 8px",
+                        borderRadius: "12px",
                       }}
                     >
-                      {isVerifyingNew ? t("Verifying...") : t("Verify")}
-                    </button>
+                      ✓ {t("Verified")}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: isMobileView ? "11px" : "12px", color: "#666", marginBottom: "10px" }}>
+                  {t("Applicant Mobile")}: <strong>+91 {getMaskedPhone(newOwnerMobileNumber)}</strong>
+                </div>
+
+                {isNewOtpVerified ? (
+                  <div
+                    style={{
+                      padding: "8px 12px",
+                      backgroundColor: "#e8f5e9",
+                      color: "#2e7d32",
+                      borderRadius: "4px",
+                      fontSize: isMobileView ? "12px" : "13px",
+                      fontWeight: "600",
+                    }}
+                  >
+                    ✓ {t("Mobile number verified successfully")}
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
-                    {otpErrorNew ? <div style={{ color: "#d32f2f", fontSize: "11px", fontWeight: "500" }}>{otpErrorNew}</div> : <div />}
+                ) : !newOtpSent ? (
+                  <div>
+                    <p style={{ fontSize: isMobileView ? "11px" : "12px", color: "#555", margin: "0 0 10px 0" }}>
+                      {t("Click Send OTP to send a 6-digit verification code to new applicant's mobile number.")}
+                    </p>
                     <button
                       type="button"
                       onClick={handleSendNewOtp}
-                      disabled={isSendingNewOtp || newTimeLeft > 0}
+                      disabled={isSendingNewOtp}
                       style={{
-                        background: "none",
+                        padding: "10px 18px",
+                        backgroundColor: isSendingNewOtp ? "#ccc" : "#00497e",
+                        color: "#ffffff",
                         border: "none",
-                        color: isSendingNewOtp || newTimeLeft > 0 ? "#999" : "#00497e",
+                        borderRadius: "4px",
+                        cursor: isSendingNewOtp ? "not-allowed" : "pointer",
                         fontWeight: "bold",
-                        fontSize: "12px",
-                        cursor: isSendingNewOtp || newTimeLeft > 0 ? "not-allowed" : "pointer",
-                        textDecoration: isSendingNewOtp || newTimeLeft > 0 ? "none" : "underline",
-                        padding: 0,
+                        fontSize: isMobileView ? "12px" : "13px",
                       }}
                     >
-                      {isSendingNewOtp ? t("Sending OTP...") : newTimeLeft > 0 ? `${t("Resend OTP")} (${newTimeLeft}s)` : t("Resend OTP")}
+                      {isSendingNewOtp ? t("Sending OTP...") : t("Send OTP")}
                     </button>
                   </div>
-                </div>
-              )}
-            </div>
+                ) : (
+                  <div>
+                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      <div style={{ flex: 1 }}>
+                        <TextInput
+                          value={newOtp}
+                          onChange={(e) => {
+                            setOtpErrorNew("");
+                            setNewOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleVerifyNewOtp(e);
+                          }}
+                          placeholder={t("Enter 6-digit OTP")}
+                          maxLength={6}
+                          style={{ width: "100%", letterSpacing: "2px", fontWeight: "bold" }}
+                          disabled={isVerifyingNew}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleVerifyNewOtp}
+                        disabled={isVerifyingNew || newOtp.length < 6}
+                        style={{
+                          padding: "10px 16px",
+                          backgroundColor: isVerifyingNew || newOtp.length < 6 ? "#ccc" : "#00497e",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "4px",
+                          cursor: isVerifyingNew || newOtp.length < 6 ? "not-allowed" : "pointer",
+                          fontWeight: "bold",
+                          fontSize: isMobileView ? "12px" : "13px",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {isVerifyingNew ? t("Verifying...") : t("Verify")}
+                      </button>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
+                      {otpErrorNew ? <div style={{ color: "#d32f2f", fontSize: "11px", fontWeight: "500" }}>{otpErrorNew}</div> : <div />}
+                      <button
+                        type="button"
+                        onClick={handleSendNewOtp}
+                        disabled={isSendingNewOtp || newTimeLeft > 0}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: isSendingNewOtp || newTimeLeft > 0 ? "#999" : "#00497e",
+                          fontWeight: "bold",
+                          fontSize: "12px",
+                          cursor: isSendingNewOtp || newTimeLeft > 0 ? "not-allowed" : "pointer",
+                          textDecoration: isSendingNewOtp || newTimeLeft > 0 ? "none" : "underline",
+                          padding: 0,
+                        }}
+                      >
+                        {isSendingNewOtp ? t("Sending OTP...") : newTimeLeft > 0 ? `${t("Resend OTP")} (${newTimeLeft}s)` : t("Resend OTP")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Email OTP Verification in Option 2 */}
               {hasEmail && (
@@ -1257,7 +1342,16 @@ const VerificationModeSelection = ({
                       {t("New Applicant Email")} <span style={{ fontWeight: "normal", color: "#666" }}>({t("Optional")})</span>
                     </div>
                     {isEmailOtpVerified && (
-                      <span style={{ fontSize: "11px", fontWeight: "bold", backgroundColor: "#28a745", color: "#fff", padding: "2px 8px", borderRadius: "12px" }}>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: "bold",
+                          backgroundColor: "#28a745",
+                          color: "#fff",
+                          padding: "2px 8px",
+                          borderRadius: "12px",
+                        }}
+                      >
                         ✓ {t("Verified")}
                       </span>
                     )}
@@ -1267,7 +1361,16 @@ const VerificationModeSelection = ({
                   </div>
 
                   {isEmailOtpVerified ? (
-                    <div style={{ padding: "8px 12px", backgroundColor: "#e8f5e9", color: "#2e7d32", borderRadius: "4px", fontSize: isMobileView ? "12px" : "13px", fontWeight: "600" }}>
+                    <div
+                      style={{
+                        padding: "8px 12px",
+                        backgroundColor: "#e8f5e9",
+                        color: "#2e7d32",
+                        borderRadius: "4px",
+                        fontSize: isMobileView ? "12px" : "13px",
+                        fontWeight: "600",
+                      }}
+                    >
                       ✓ {t("Email verified successfully")}
                     </div>
                   ) : !emailOtpSent ? (
@@ -1361,7 +1464,18 @@ const VerificationModeSelection = ({
 
         {/* Prompt if no option selected yet */}
         {!selectedOption && (
-          <div style={{ marginTop: "16px", padding: "10px 14px", backgroundColor: "#fff8e1", border: "1px solid #ffe082", borderRadius: "6px", display: "flex", alignItems: "center", gap: "10px" }}>
+          <div
+            style={{
+              marginTop: "16px",
+              padding: "10px 14px",
+              backgroundColor: "#fff8e1",
+              border: "1px solid #ffe082",
+              borderRadius: "6px",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+            }}
+          >
             <span style={{ color: "#f57f17", fontSize: "16px" }}>⚠️</span>
             <span style={{ color: "#856404", fontSize: isMobileView ? "12px" : "13px", fontWeight: "500" }}>
               {t("Please choose either Option 1 (Verify with OTP) or Option 2 (Verify New Applicant OTP Only) to proceed with submission.")}
@@ -1381,9 +1495,7 @@ const VerificationModeSelection = ({
         }}
       >
         <CheckBox
-          label={t(
-            "I hereby declare that the details provided above and documents uploaded are true and correct to the best of my knowledge."
-          )}
+          label={t("I hereby declare that the details provided above and documents uploaded are true and correct to the best of my knowledge.")}
           onChange={(e) => setAgreed(e.target.checked)}
           checked={agreed}
           style={isMobileView ? { fontSize: "12px" } : undefined}
@@ -1391,7 +1503,15 @@ const VerificationModeSelection = ({
       </div>
 
       {/* Action Bar */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexDirection: isMobileView ? "column" : "row", gap: "12px" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexDirection: isMobileView ? "column" : "row",
+          gap: "12px",
+        }}
+      >
         {onBack ? (
           <button
             type="button"

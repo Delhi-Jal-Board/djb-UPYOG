@@ -49,7 +49,7 @@ const ActionModal = ({ t, action, tenantId, closeModal, submitAction, applicatio
           configMCollectRejectApplication({
             t,
             action,
-          })
+          }),
         );
       default:
         break;

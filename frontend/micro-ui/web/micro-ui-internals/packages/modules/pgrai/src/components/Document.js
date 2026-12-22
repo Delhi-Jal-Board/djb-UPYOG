@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { CardLabel,Toast, FormStep, LabelFieldPair, SubmitBar, DeleteIcon } from "@djb25/digit-ui-react-components";
+import { CardLabel, Toast, FormStep, LabelFieldPair, SubmitBar, DeleteIcon } from "@djb25/digit-ui-react-components";
 import UploadFile from "./UploadFile";
 import { styles } from "../utils/styles";
 
-// Document component for handling file uploads in the application 
+// Document component for handling file uploads in the application
 // It allows users to upload multiple files, validate them, and manage the upload state
 
 const Document = ({ t, config, onSelect, formData, setDocumentUploaded }) => {
@@ -27,8 +27,6 @@ const Document = ({ t, config, onSelect, formData, setDocumentUploaded }) => {
     }
   }, [formData]);
 
-
-
   useEffect(() => {
     setDocumentUploaded(uploadedFiles.filter((file) => file !== null));
   }, [uploadedFiles]);
@@ -37,7 +35,7 @@ const Document = ({ t, config, onSelect, formData, setDocumentUploaded }) => {
 
   /**
    * Handles file upload process including validation and storage
-   * 
+   *
    * @param {File} file File object to upload
    * @param {number} index Position in the upload array
    */
@@ -65,7 +63,7 @@ const Document = ({ t, config, onSelect, formData, setDocumentUploaded }) => {
 
   /**
    * Processes file selection and triggers upload
-   * 
+   *
    * @param {Event} e File input change event
    * @param {number} index Position in the files array
    */
@@ -90,7 +88,7 @@ const Document = ({ t, config, onSelect, formData, setDocumentUploaded }) => {
 
   /**
    * Removes a file upload field from the form
-   * 
+   *
    * @param {number} index Position of field to remove
    */
   const removeFileField = (index) => {
@@ -109,58 +107,48 @@ const Document = ({ t, config, onSelect, formData, setDocumentUploaded }) => {
 
   return (
     <div>
-       {files.map((file, index) => (
-  <div key={index} style={styles.documentContainer}>
-    <CardLabel className="card-label-smaller" style={styles.cardLabelStyle} >
-      {t("PHOTO_UPLOAD") + (index !== 0 ? " " + (index + 1) : " 1")}
-    </CardLabel>
+      {files.map((file, index) => (
+        <div key={index} style={styles.documentContainer}>
+          <CardLabel className="card-label-smaller" style={styles.cardLabelStyle}>
+            {t("PHOTO_UPLOAD") + (index !== 0 ? " " + (index + 1) : " 1")}
+          </CardLabel>
 
-    <div className="field" style={styles.documentField}>
-      <UploadFile
-        onUpload={(e) => handleFileSelect(e, index)}
-        onDelete={() =>
-          setUploadedFiles((prev) => {
-            const updatedFiles = [...prev];
-            updatedFiles[index] = null;
-            return updatedFiles;
-          })
-        }
-        id={`file-upload-${index}`}
-        message={uploadedFiles[index] ? `1 ${t("CS_ACTION_FILEUPLOADED")}` : t("CS_ACTION_NO_FILEUPLOADED")}
-        textStyles={{ width: "86%" }}
-        inputStyles={{ width: "86%" }}
-        accept=".png"
-        buttonType="button"
-        error={!uploadedFiles[index]}
-      />
+          <div className="field" style={styles.documentField}>
+            <UploadFile
+              onUpload={(e) => handleFileSelect(e, index)}
+              onDelete={() =>
+                setUploadedFiles((prev) => {
+                  const updatedFiles = [...prev];
+                  updatedFiles[index] = null;
+                  return updatedFiles;
+                })
+              }
+              id={`file-upload-${index}`}
+              message={uploadedFiles[index] ? `1 ${t("CS_ACTION_FILEUPLOADED")}` : t("CS_ACTION_NO_FILEUPLOADED")}
+              textStyles={{ width: "86%" }}
+              inputStyles={{ width: "86%" }}
+              accept=".png"
+              buttonType="button"
+              error={!uploadedFiles[index]}
+            />
 
-      <div style={{ display: "flex", alignItems: "center" }}>
-        {uploadedFiles[index] && index === files.length - 1 && (
-          <button 
-            style={styles.addButton} 
-            onClick={addFileField}
-            type="button"
-            disabled={ind > 4}
-          >
-            {t("CS_COMMON_ADD")}
-          </button>
-        )}
+            <div className="pgrai-document-flex-row">
+              {uploadedFiles[index] && index === files.length - 1 && (
+                <button style={styles.addButton} onClick={addFileField} type="button" disabled={ind > 4}>
+                  {t("CS_COMMON_ADD")}
+                </button>
+              )}
 
-        {(!uploadedFiles[index] || index !== files.length - 1) && index>0 && (
-          <button 
-            onClick={() => removeFileField(index)} 
-            style={styles.deleteButton}
-            type="button"
-          >
-            <DeleteIcon className="delete" fill="#902434" style={styles.deleteIcon} />
-          </button>
-        )}
-      </div>
-    </div>
-  </div>
-))}
-{error && <Toast label={error} onClose={() => setError(null)} error />}
-
+              {(!uploadedFiles[index] || index !== files.length - 1) && index > 0 && (
+                <button onClick={() => removeFileField(index)} style={styles.deleteButton} type="button">
+                  <DeleteIcon className="delete" fill="#902434" style={styles.deleteIcon} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+      {error && <Toast label={error} onClose={() => setError(null)} error />}
     </div>
   );
 };

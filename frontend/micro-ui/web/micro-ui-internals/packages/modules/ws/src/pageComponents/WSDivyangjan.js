@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 const isAuthRep = (type, t) => {
   if (!type) return false;
   const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
-    Boolean
+    Boolean,
   );
   return candidates.some((cand) => {
     const s = String(cand).toLowerCase();
@@ -17,9 +17,7 @@ const isAuthRep = (type, t) => {
 const WSDivyangjan = ({ config, onSelect, userType, formData }) => {
   const { t } = useTranslation();
   const applicantType =
-    formData?.ConnectionDetails?.[0]?.applicantType ||
-    formData?.ConnectionDetails?.applicantType ||
-    formData?.additionalDetails?.applicantType;
+    formData?.ConnectionDetails?.[0]?.applicantType || formData?.ConnectionDetails?.applicantType || formData?.additionalDetails?.applicantType;
   const isAuthorizedRep = isAuthRep(applicantType, t);
 
   const { control, watch } = useForm({

@@ -6,7 +6,6 @@ import { TickMark } from "@djb25/digit-ui-react-components";
 const VerticalTimeline = ({ config, onSelect, showFinalStep, ...props }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  // const history = useHistory();
   const currentRoute = location.pathname.split("/").pop();
 
   if (currentRoute === "info") return null;

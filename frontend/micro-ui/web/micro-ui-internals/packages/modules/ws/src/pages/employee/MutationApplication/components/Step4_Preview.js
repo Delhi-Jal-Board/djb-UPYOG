@@ -1,18 +1,9 @@
 import React, { useState, useEffect, Fragment } from "react";
 import { Card, CheckBox, ActionBar, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
 
-const Step4_Preview = ({
-  t,
-  formData = {},
-  applicationDetails,
-  resolvedServiceType,
-  onBack,
-  onSubmit,
-  isLoading,
-  isEditFlow,
-  authMobileNumber,
-}) => {
+const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceType, onBack, onSubmit, isLoading, isEditFlow, authMobileNumber }) => {
   const [agreed, setAgreed] = useState(false);
+  const [agreedDues, setAgreedDues] = useState(false);
   const [showDocumentNumber, setShowDocumentNumber] = useState(false);
   const [fee, setFee] = useState(1350);
   const [taxHeads, setTaxHeads] = useState([]);
@@ -40,7 +31,10 @@ const Step4_Preview = ({
 
   const getMaskedName = (name) => {
     if (!name) return "NA";
-    return name.split("").map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char)).join("");
+    return name
+      .split("")
+      .map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char))
+      .join("");
   };
 
   const getMaskedPhone = (phone) => {
@@ -70,18 +64,21 @@ const Step4_Preview = ({
   const tenantId = appData?.tenantId || Digit.ULBService.getCurrentTenantId();
   const { data: propertyData } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId },
-    { filters: { propertyIds: propertyId }, tenantId, enabled: !!propertyId && propertyId !== "NA" }
+    { filters: { propertyIds: propertyId }, tenantId, enabled: !!propertyId && propertyId !== "NA" },
   );
 
   const propertyAddress = propertyData?.Properties?.[0]?.address || appData?.property?.address || {};
-  const oldAddress = [
-    propertyAddress?.houseNo || propertyAddress?.doorNo,
-    propertyAddress?.buildingName,
-    propertyAddress?.street,
-    propertyAddress?.locality?.name,
-    propertyAddress?.city,
-    propertyAddress?.pincode,
-  ].filter(Boolean).join(", ") || "NA";
+  const oldAddress =
+    [
+      propertyAddress?.houseNo || propertyAddress?.doorNo,
+      propertyAddress?.buildingName,
+      propertyAddress?.street,
+      propertyAddress?.locality?.name,
+      propertyAddress?.city,
+      propertyAddress?.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ") || "NA";
 
   const {
     proposedNewConsumerName,
@@ -91,8 +88,6 @@ const Step4_Preview = ({
     documentNumber,
     identityProofDocumentId,
     saleDeedDocumentId,
-    survivalMemberDocumentId,
-    survivalMemberFileName,
   } = formData;
 
   const getRelationshipName = (code) => {
@@ -103,7 +98,7 @@ const Step4_Preview = ({
 
   const getReasonName = (code) => {
     if (code?.code) return code.i18nKey;
-    const map = { SALE_PURCHASE: t("Purchase of Property"), DEVOLUTION_INHERITANCE: t("Inheritance"), WILL: t("Will"), OTHER: t("Devolution/Other") };
+    const map = { SALE_PURCHASE: t("Purchase of Property"), DEVOLUTION_INHERITANCE: t("Inheritance"), OTHER: t("Devolution/Other") };
     return map[code] || code;
   };
 
@@ -299,8 +294,7 @@ const Step4_Preview = ({
     };
   }, [formData, appData, propertyData, resolvedServiceType, tenantId]);
 
-
-  const canSubmit = agreed && !isLoading;
+  const canSubmit = agreed && agreedDues && !isLoading;
 
   const handleSubmit = () => {
     if (!canSubmit) return;
@@ -328,9 +322,7 @@ const Step4_Preview = ({
   return (
     <Card style={{ marginBottom: "20px", padding: isMobileView ? "12px" : undefined }}>
       <div style={{ display: "flex", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
-        <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>
-          {t("4. Application Preview & Final Declaration")}
-        </h2>
+        <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>{t("4. Application Preview & Final Declaration")}</h2>
       </div>
 
       {/* Property & Connection Summary */}
@@ -417,7 +409,7 @@ const Step4_Preview = ({
             <div>
               <div style={labelStyle}>{t("Document Number")}</div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={valueStyle}>{showDocumentNumber ? (documentNumber || "NA") : getMaskedDocNumber(documentNumber)}</div>
+                <div style={valueStyle}>{showDocumentNumber ? documentNumber || "NA" : getMaskedDocNumber(documentNumber)}</div>
                 {documentNumber && documentNumber !== "NA" && (
                   <button
                     type="button"
@@ -436,12 +428,30 @@ const Step4_Preview = ({
                     }}
                   >
                     {showDocumentNumber ? (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                         <line x1="1" y1="1" x2="23" y2="23" />
                       </svg>
                     ) : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
@@ -524,54 +534,6 @@ const Step4_Preview = ({
               </div>
             </div>
           </div>
-
-          {/* Document 3: Survival Member Certificate (when Blood Relation is selected) */}
-          {(relationshipWithExistingConsumer?.code || relationshipWithExistingConsumer) === "BLOOD_RELATION" && (
-            <div
-              style={{
-                padding: "12px 14px",
-                backgroundColor: "#f9fbfd",
-                borderRadius: "6px",
-                border: "1px solid #e1effa",
-                display: "grid",
-                gridTemplateColumns: isMobileView ? "1fr" : "1fr 2.5fr",
-                gap: isMobileView ? "8px" : "16px",
-                alignItems: "center",
-              }}
-            >
-              <div>
-                <div style={labelStyle}>{t("Additional Document Type")}</div>
-                <div style={valueStyle}>{t("Survival Member Certificate")}</div>
-              </div>
-
-              <div>
-                <div style={labelStyle}>{t("Uploaded File")}</div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span style={{ fontSize: isMobileView ? "12px" : "13px", fontWeight: "600", color: "#333", wordBreak: "break-all" }}>
-                    {survivalMemberFileName || t("Survival Member Certificate")}
-                  </span>
-                  {survivalMemberDocumentId && (
-                    <button
-                      type="button"
-                      onClick={() => viewDocument(survivalMemberDocumentId)}
-                      style={{
-                        color: "#00497e",
-                        background: "none",
-                        border: "none",
-                        textDecoration: "underline",
-                        cursor: "pointer",
-                        fontSize: isMobileView ? "12px" : "13px",
-                        fontWeight: "bold",
-                        padding: 0,
-                      }}
-                    >
-                      {t("View")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -618,12 +580,8 @@ const Step4_Preview = ({
             marginTop: "4px",
           }}
         >
-          <div style={{ fontSize: isMobileView ? "14px" : "16px", fontWeight: "bold", color: "#333" }}>
-            {t("Grand total")}
-          </div>
-          <div style={{ ...valueStyle, color: "#28a745", fontSize: isMobileView ? "18px" : "20px" }}>
-            ₹ {Number(fee ?? 0).toFixed(2)}
-          </div>
+          <div style={{ fontSize: isMobileView ? "14px" : "16px", fontWeight: "bold", color: "#333" }}>{t("Grand total")}</div>
+          <div style={{ ...valueStyle, color: "#28a745", fontSize: isMobileView ? "18px" : "20px" }}>₹ {Number(fee ?? 0).toFixed(2)}</div>
         </div>
       </div>
 
@@ -641,9 +599,17 @@ const Step4_Preview = ({
         }}
       >
         <CheckBox
-          label={t("I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.")}
+          label={t(
+            "I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.",
+          )}
           onChange={(e) => setAgreed(e.target.checked)}
           checked={agreed}
+          style={isMobileView ? { fontSize: "12px" } : undefined}
+        />
+        <CheckBox
+          label={t("If any dues found during verification, I will make a payment for the same.")}
+          onChange={(e) => setAgreedDues(e.target.checked)}
+          checked={agreedDues}
           style={isMobileView ? { fontSize: "12px" } : undefined}
         />
       </div>
@@ -704,11 +670,7 @@ const Step4_Preview = ({
           >
             ← {t("Edit Information")}
           </button>
-          <SubmitBar
-            label={isLoading ? t("Submitting...") : t("Proceed")}
-            onSubmit={handleSubmit}
-            disabled={!canSubmit}
-          />
+          <SubmitBar label={isLoading ? t("Submitting...") : t("Proceed")} onSubmit={handleSubmit} disabled={!canSubmit} />
         </ActionBar>
       )}
 

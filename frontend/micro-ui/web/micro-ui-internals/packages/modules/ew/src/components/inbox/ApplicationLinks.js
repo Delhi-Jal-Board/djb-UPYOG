@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 /**
  * Renders application links for the E-Waste inbox based on user roles and permissions.
- * 
+ *
  * @param {Object} props The component properties
  * @param {string} props.linkPrefix The prefix to be added to each link URL
  * @param {string} [props.classNameForMobileView=""] Additional CSS class name for mobile view styling

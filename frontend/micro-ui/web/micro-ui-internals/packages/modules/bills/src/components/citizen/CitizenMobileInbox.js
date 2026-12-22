@@ -46,12 +46,7 @@ const CitizenMobileInbox = ({
             <span className="link">
               <Link
                 to={{
-                  pathname: `/digit-ui/citizen/payment/my-bills/${original?.["businessService"]}/${original?.["businessService"] === "WS" || original?.["businessService"] === "SW"
-                    ? original?.["consumerCode"].replace(/\//g, "+")
-                    : encodeURIComponent(original?.["consumerCode"])
-                    }`,
-                  search: `?workflow=${original?.["businessService"] === "WS" || original?.["businessService"] === "SW" ? "WNS" : "mcollect"
-                    }&tenantId=${original?.["tenantId"]}`,
+                  pathname: `/upyog-ui/citizen/payment/collect/${original?.["businessService"]}/${original?.["consumerCode"]}/tenantId=${original?.["tenantId"]}`,
                 }}
               >
                 {t(`${"ABG_PAY"}`)}
@@ -65,12 +60,7 @@ const CitizenMobileInbox = ({
             <span className="link">
               <Link
                 to={{
-                  pathname: `/digit-ui/citizen/payment/my-bills/${original?.["businessService"]}/${original?.["businessService"] === "WS" || original?.["businessService"] === "SW"
-                    ? original?.["consumerCode"].replace(/\//g, "+")
-                    : encodeURIComponent(original?.["consumerCode"])
-                    }`,
-                  search: `?workflow=${original?.["businessService"] === "WS" || original?.["businessService"] === "SW" ? "WNS" : "mcollect"
-                    }&tenantId=${original?.["tenantId"]}`,
+                  pathname: `/upyog-ui/citizen/payment/collect/${original?.["businessService"]}/${original?.["consumerCode"]}/tenantId=${original?.["tenantId"]}`,
                 }}
               >
                 {t(`${"ABG_GENERATE_NEW_BILL"}`)}
@@ -85,10 +75,7 @@ const CitizenMobileInbox = ({
               <Link>
                 <a
                   href="javascript:void(0)"
-                  style={{
-                    color: "#FE7A51",
-                    cursor: "pointer",
-                  }}
+                  className="bills-mobile-search-application-clickable"
                   onClick={(value) => {
                     printRecieptMobile(original?.["businessService"], original?.["consumerCode"]);
                   }}
@@ -110,7 +97,7 @@ const CitizenMobileInbox = ({
     return `${searchParams?.businessServices}/${encodeURIComponent(original?.[t("CR_COMMON_TABLE_COL_RECEIPT_NO")])}`;
   };
   return (
-    <div style={{ padding: 0 }}>
+    <div className="bills-citizen-mobile-inbox-container-padding">
       <div className="inbox-container">
         <div className="filters-container">
           <ApplicationCitizenCard

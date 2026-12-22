@@ -20,7 +20,7 @@ const AdditionalDetails = ({ t, config, onSelect, userType, formData, ownerIndex
 
   const { data: vendorAdditionalData } = Digit.Hooks.vendor.useEmpvendorCommonSearch(
     { tenantId, filters: { vendorId: vendorId } },
-    { enabled: !!vendorId }
+    { enabled: !!vendorId },
   );
 
   const user = Digit.UserService.getUser().info;
@@ -147,11 +147,7 @@ const AdditionalDetails = ({ t, config, onSelect, userType, formData, ownerIndex
   // mdms call
   const { control } = useForm();
 
-  const { data: dsoData } = Digit.Hooks.fsm.useDsoSearch(
-    tenantId,
-    { ids: vendorId },
-    { enabled: !!vendorId, staleTime: Infinity }
-  );
+  const { data: dsoData } = Digit.Hooks.fsm.useDsoSearch(tenantId, { ids: vendorId }, { enabled: !!vendorId, staleTime: Infinity });
 
   useEffect(() => {
     if (dsoData && dsoData.length > 0) {

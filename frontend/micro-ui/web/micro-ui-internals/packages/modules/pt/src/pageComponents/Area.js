@@ -18,10 +18,8 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
   const [error, setError] = useState(null);
   const [unitareaerror, setunitareaerror] = useState(null);
   const [areanotzeroerror, setareanotzeroerror] = useState(null);
-
   const { pathname } = useLocation();
   const presentInModifyApplication = pathname.includes("modify");
-
   function setPropertyfloorarea(e) {
     setfloorarea(e.target.value);
     setunitareaerror(null);
@@ -36,7 +34,6 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
       setareanotzeroerror("PT_AREA_NOT_0_MSG");
     }
   }
-
   const goNext = () => {
     if (!isNaN(index)) {
       let unit = formData.units && formData.units[index];
@@ -50,8 +47,10 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
       } else {
         sessionStorage.setItem("area", "no");
       }
-
-      let floordet = { ...unit, floorarea };
+      let floordet = {
+        ...unit,
+        floorarea,
+      };
       onSelect(config.key, floordet, false, index);
     } else {
       if (
@@ -64,8 +63,9 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
       } else {
         sessionStorage.setItem("area", "no");
       }
-
-      onSelect("landarea", { floorarea });
+      onSelect("landarea", {
+        floorarea,
+      });
     }
   };
   //const onSkip = () => onSelect();
@@ -75,25 +75,33 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
       setError("CS_COMMON_LANDMARK_MAX_LENGTH");
     } else {
       setError(null);
-      setfloorarea(e.target.value);
+      const regex = /^(|[1-9][0-9]{0,8}|)$/;
+      if (regex.test(e.target.value) || e.target.value == " ") {
+        setfloorarea(e.target.value);
+      }
     }
   }
-
   useEffect(() => {
     if (userType === "employee") {
-      if (!Number(floorarea)) setFormError(config.key, { type: "required", message: t("CORE_COMMON_REQUIRED_ERRMSG") });
-      else if (isNaN(floorarea)) setFormError(config.key, { type: "invalid", message: t("ERR_DEFAULT_INPUT_FIELD_MSG") });
+      if (!Number(floorarea))
+        setFormError(config.key, {
+          type: "required",
+          message: t("CORE_COMMON_REQUIRED_ERRMSG"),
+        });
+      else if (isNaN(floorarea))
+        setFormError(config.key, {
+          type: "invalid",
+          message: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
+        });
       else clearFormErrors(config.key);
       onSelect(config.key, floorarea);
     }
   }, [floorarea]);
-
   useEffect(() => {
     if (presentInModifyApplication && userType === "employee") {
       setfloorarea(formData?.originalData?.landArea);
     }
   }, []);
-
   const inputs = [
     {
       label: "PT_PLOT_SIZE_SQUARE_FEET_LABEL",
@@ -102,13 +110,15 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
       validation: {},
     },
   ];
-
   if (userType === "employee") {
     return inputs?.map((input, index) => {
       return (
-        <React.Fragment>
-          <LabelFieldPair key={index}>
-            <CardLabel className="card-label-smaller">{t(input.label) + " *"}</CardLabel>
+        <React.Fragment key={input.name || index}>
+          <LabelFieldPair key={input.name ? `field-${input.name}` : index}>
+            <CardLabel className="card-label-smaller">
+              {t(input.label)}
+              <span className="check-page-link-button"> *</span>
+            </CardLabel>
             <div className="field">
               <TextInput
                 key={input.name}
@@ -121,43 +131,43 @@ const Area = ({ t, config, onSelect, value, userType, formData, setError: setFor
               />
             </div>
           </LabelFieldPair>
-          {formState.touched[config.key] ? (
-            <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
-              {formState.errors?.[config.key]?.message}
-            </CardLabelError>
+          {formState?.touched?.[config.key] || formState?.touchedFields?.[config.key] ? (
+            <CardLabelError className="pt-area-label-text-sm-mt-neg">{formState.errors?.[config.key]?.message}</CardLabelError>
           ) : null}
         </React.Fragment>
       );
     });
   }
-
   return (
     <React.Fragment>
-     {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
-    <FormStep
-      config={config}
-      onChange={onChange}
-      forcedError={t(unitareaerror) || t(areanotzeroerror)}
-      onSelect={goNext}
-      onSkip={onSkip}
-      t={t}
-      isDisabled={unitareaerror || areanotzeroerror || !floorarea}
-      showErrorBelowChildren={true}
-    >
-      <CardLabel>{`${t("PT_PLOT_SIZE_SQUARE_FEET_LABEL")}`}</CardLabel>
-      <TextInput
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
+      <FormStep
+        config={config}
+        onChange={onChange}
+        forcedError={t(unitareaerror) || t(areanotzeroerror)}
+        onSelect={goNext}
+        onSkip={onSkip}
         t={t}
-        type={"number"}
-        isMandatory={false}
-        optionKey="i18nKey"
-        name="floorarea"
-        value={floorarea}
-        onChange={setPropertyfloorarea}
-        {...(validation = { pattern: "^([0-9]){0,8}$", type: "number", title: t("PT_PLOT_SIZE_ERROR_MESSAGE") })}
-      />
-    </FormStep>
+        isDisabled={unitareaerror || areanotzeroerror || !floorarea}
+        showErrorBelowChildren={true}
+      >
+        <CardLabel>{`${t("PT_PLOT_SIZE_SQUARE_FEET_LABEL")}`}</CardLabel>
+        <TextInput
+          t={t}
+          type={"number"}
+          isMandatory={false}
+          optionKey="i18nKey"
+          name="floorarea"
+          value={floorarea}
+          onChange={setPropertyfloorarea}
+          {...(validation = {
+            pattern: "^([0-9]){0,8}$",
+            type: "number",
+            title: t("PT_PLOT_SIZE_ERROR_MESSAGE"),
+          })}
+        />
+      </FormStep>
     </React.Fragment>
   );
 };
-
 export default Area;

@@ -1,33 +1,22 @@
 {
-    "name": "@djb25/digit-ui-module-formio",
-    "version": "1.0.0",
-    "description": "Digit Formio Module",
-    "license": "MIT",
-    "author": "Shivam Nishad",
-    "main": "dist/index.js",
-    "module": "dist/index.modern.js",
-    "source": "src/Module.js",
-    "files": [
-        "dist"
-    ],
-    "scripts": {
-        "start": "microbundle-crl watch --no-compress --format modern,cjs",
-        "build": "microbundle-crl --compress --no-sourcemap --format cjs",
-        "prepublish": "yarn build"
-    },
-    "dependencies": {
-        "@formio/react": "^5.2.0",
-        "@djb25/digit-ui-react-components": "1.0.0",
-        "bootstrap": "^4.6.0",
-        "font-awesome": "^4.7.0",
-        "formiojs": "^4.14.0",
-        "microbundle-crl": "^0.13.11",
-        "react": "17.0.2",
-        "react-dom": "17.0.2",
-        "react-hook-form": "6.15.8",
-        "react-i18next": "11.16.2",
-        "react-query": "3.6.1",
-        "react-router-dom": "5.3.0",
-        "rooks": "^4.4.0"
-    }
+  "name": "@djb25/digit-ui-module-formio",
+  "version": "1.0.0",
+  "description": "Digit Formio Module",
+  "license": "MIT",
+  "main": "src/Module.js",
+  "source": "src/Module.js",
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-i18next": "14.0.0",
+    "react-router-dom": "^6.23.0"
+  },
+  "dependencies": {
+    "@djb25/digit-ui-react-components": "1.0.2",
+    "@formio/js": "^5.7.3",
+    "@formio/react": "^6.2.2",
+    "react-hook-form": "^7.51.0",
+    "rooks": "^4.4.0"
+  }
 }

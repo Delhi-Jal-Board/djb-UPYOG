@@ -12,11 +12,12 @@ import {
   SubmitBar,
   Toast,
 } from "@djb25/digit-ui-react-components";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, Link } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import TLDocument from "../../../pageComponents/TLDocumets";
 import Timeline from "../../../components/TLTimeline";
+
 const getPath = (path, params) => {
   params &&
     Object.keys(params)?.map((key) => {
@@ -24,11 +25,10 @@ const getPath = (path, params) => {
     });
   return path;
 };
-
 const CheckPage = (props) => {
   if (localStorage.getItem("TLAppSubmitEnabled") !== "true") {
     // window.history.forward();
-    window.location.replace("/digit-ui/citizen");
+    window.location.replace("/upyog-ui/citizen");
     return null;
   }
   return <WrapCheckPage {...props} />;
@@ -36,87 +36,114 @@ const CheckPage = (props) => {
 const WrapCheckPage = ({ onSubmit, value }) => {
   let isEdit = window.location.href.includes("renew-trade");
   const { t } = useTranslation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = Digit.Hooks.useCustomNavigate();
+  const routeParams = useParams();
+  const { pathname } = useLocation();
+  const { path: modulePath } = Digit.Hooks.useModuleBasePath();
+  const basePath = useMemo(() => {
+    const pattern = pathname.includes("/renew-trade/")
+      ? `${modulePath}/tradelicence/renew-trade/:id/:tenantId`
+      : `${modulePath}/tradelicence/edit-application/:id/:tenantId`;
+    return getPath(pattern, routeParams);
+  }, [modulePath, routeParams, pathname]);
   const [toast, setToast] = useState(null);
   const { TradeDetails, address, owners, propertyType, subtype, pitType, pitDetail, isEditProperty, cpt, cptId } = value;
-
-  const { data: billingSlabTradeTypeData, isLoading : isBillingSlabLoading } = Digit.Hooks.tl.useTradeLicenseBillingslab({ tenantId: value?.tenantId || Digit.ULBService.getCurrentTenantId(), filters: {} }, {
-    select: (data) => {
-    return data?.billingSlab.filter((e) => e.tradeType && e.applicationType === (window.location.href.includes("renew-trade") ? "RENEWAL" : "NEW") && e.licenseType === "PERMANENT" && e.uom);
-    }});
-
+  const { data: billingSlabTradeTypeData, isLoading: isBillingSlabLoading } = Digit.Hooks.tl.useTradeLicenseBillingslab(
+    {
+      tenantId: value?.tenantId || Digit.ULBService.getCurrentTenantId(),
+      filters: {},
+    },
+    {
+      select: (data) => {
+        return data?.billingSlab.filter(
+          (e) =>
+            e.tradeType &&
+            e.applicationType === (window.location.href.includes("renew-trade") ? "RENEWAL" : "NEW") &&
+            e.licenseType === "PERMANENT" &&
+            e.uom,
+        );
+      },
+    },
+  );
   function getdate(date) {
     let newdate = Date.parse(date);
-    return `${
-      new Date(newdate).getDate().toString() + "/" + (new Date(newdate).getMonth() + 1).toString() + "/" + new Date(newdate).getFullYear().toString()
-    }`;
+    return `${new Date(newdate).getDate().toString() + "/" + (new Date(newdate).getMonth() + 1).toString() + "/" + new Date(newdate).getFullYear().toString()}`;
   }
   useEffect(() => {
     return () => {
       localStorage.setItem("TLAppSubmitEnabled", "false");
     };
   }, []);
-
   function routeTo(jumpTo) {
     sessionStorage.getItem("isDirectRenewal") ? sessionStorage.removeItem("isDirectRenewal") : "";
-    history.push(jumpTo);
+    navigate(jumpTo);
     //location.href = jumpTo;
   }
-
   useEffect(() => {
-    if(sessionStorage.getItem("isCreateEnabledEmployee") === "true")
-    { 
+    if (sessionStorage.getItem("isCreateEnabledEmployee") === "true") {
       sessionStorage.removeItem("isCreateEnabledEmployee");
-      history.replace("/employee");
-    }
-    else
-    sessionStorage.removeItem("isCreateEnabledEmployee");
-
-  })
+      navigate("/employee", { replace: true });
+    } else sessionStorage.removeItem("isCreateEnabledEmployee");
+  });
 
   const CheckForBillingSlab = () => {
-    if(window.location.href.includes("renew-trade") && value)
-    {
+    if (window.location.href.includes("renew-trade") && value) {
       let flag = true;
       value?.TradeDetails?.units?.map((val) => {
-        if(val && billingSlabTradeTypeData?.filter((ob) => ob?.tradeType === val?.tradesubtype?.code && (ob?.structureType === value?.TradeDetails?.VehicleType?.code || ob?.structureType === value?.TradeDetails?.BuildingType?.code))?.length <= 0)
-          {
-            flag = false;
-            setToast({ key: "error", message:"TL_BILLING_SLAB_NOT_FOUND_FOR_COMB" });
-          }
-      })
-      if(flag)
-      onSubmit();
-    }
-    else
-    onSubmit();
-  }
-
-  
-
+        if (
+          val &&
+          billingSlabTradeTypeData?.filter(
+            (ob) =>
+              ob?.tradeType === val?.tradesubtype?.code &&
+              (ob?.structureType === value?.TradeDetails?.VehicleType?.code || ob?.structureType === value?.TradeDetails?.BuildingType?.code),
+          )?.length <= 0
+        ) {
+          flag = false;
+          setToast({
+            key: "error",
+            message: "TL_BILLING_SLAB_NOT_FOUND_FOR_COMB",
+          });
+        }
+      });
+      if (flag) onSubmit();
+    } else onSubmit();
+  };
   const typeOfApplication = !isEditProperty ? `new-application` : `renew-trade`;
-  let routeLink = `/digit-ui/citizen/tl/tradelicence/${typeOfApplication}`;
+  let routeLink = `/upyog-ui/citizen/tl/tradelicence/${typeOfApplication}`;
   if (window.location.href.includes("edit-application") || window.location.href.includes("renew-trade")) {
-    routeLink = `${getPath(match.path, match.params)}`;
+    routeLink = `${basePath}`;
     routeLink = routeLink.replace("/check", "");
   }
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? <Timeline currentStep={4} /> : null}
 
-      <Header styles={{ fontSize: "32px" }}>{t("TL_COMMON_SUMMARY")}</Header>
-      <Card style={{ paddingRight: "16px" }}>
-        <CardHeader styles={{ fontSize: "28px" }}>{t("TL_LOCALIZATION_TRADE_DETAILS")}</CardHeader>
+      <Header
+        styles={{
+          fontSize: "32px",
+        }}
+      >
+        {t("TL_COMMON_SUMMARY")}
+      </Header>
+      <Card className="tl-check-page-card">
+        <CardHeader
+          styles={{
+            fontSize: "28px",
+          }}
+        >
+          {t("TL_LOCALIZATION_TRADE_DETAILS")}
+        </CardHeader>
         <StatusTable>
           <LinkButton
-            label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-            style={{ width: "100px", display: "inline" }}
+            label={<EditIcon className="tl-check-page-btn-relative-mt-neg" />}
             onClick={() => routeTo(`${routeLink}/TradeName`)}
+            className="tl-check-page-btn"
           />
           <Row
             className="border-none"
-            textStyle={{ marginRight: "-10px" }}
+            textStyle={{
+              marginRight: "-10px",
+            }}
             label={t("TL_LOCALIZATION_TRADE_NAME")}
             text={t(TradeDetails?.TradeName)}
           />
@@ -142,7 +169,8 @@ const WrapCheckPage = ({ onSubmit, value }) => {
               <Row className="border-none" label={t("TL_NEW_TRADE_DETAILS_UOM_VALUE_LABEL")} text={`${unit?.uom ? t(unit?.uom) : t("CS_NA")}`} />
             </div>
           ))}
-          {TradeDetails?.accessories && TradeDetails?.isAccessories?.i18nKey?.includes("YES") &&
+          {TradeDetails?.accessories &&
+            TradeDetails?.isAccessories?.i18nKey?.includes("YES") &&
             TradeDetails?.accessories?.map((acc, index) => (
               <div key={index}>
                 <CardSubHeader>
@@ -156,63 +184,73 @@ const WrapCheckPage = ({ onSubmit, value }) => {
             ))}
         </StatusTable>
       </Card>
-      { !(TradeDetails?.StructureType.code === "MOVABLE") && <Card>
-        <StatusTable>
-          <CardHeader styles={{ fontSize: "28px" }}>{t("TL_NEW_TRADE_DETAILS_HEADER_TRADE_LOC_DETAILS")}</CardHeader>
-          {cpt && cpt.details && cpt.details.propertyId ? (
-            <React.Fragment>
-              <LinkButton
-                label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-                style={{ width: "100px", display: "inline" }}
-                onClick={() => routeTo(`${routeLink}/know-your-property`)}
-              />
-              <Row
-                className="border-none"
-                textStyle={{ marginRight: "-10px" }}
-                label={t("TL_PROPERTY_ID")}
-                text={`${cpt.details.propertyId?.trim()}`}
-              />
-              <Row
-                className="border-none"
-                label={t("TL_CHECK_ADDRESS")}
-                text={`${cpt.details?.address?.doorNo?.trim() ? `${cpt.details?.address?.doorNo?.trim()}, ` : ""} ${
-                  cpt.details?.address?.street?.trim() ? `${cpt.details?.address?.street?.trim()}, ` : ""
-                } ${cpt.details?.address?.buildingName?.trim() ? `${cpt.details?.address?.buildingName?.trim()}, ` : ""}
-              ${t(cpt.details?.address?.locality?.name)}, ${t(cpt.details?.address?.city)} ${
-                  cpt.details?.address?.pincode?.trim() ? `,${cpt.details?.address?.pincode?.trim()}` : ""
-                }`}
-              />
-            </React.Fragment>
-          ) : (
-            <React.Fragment>
-              <LinkButton
-                label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-                style={{ width: "100px", display: "inline" }}
-                onClick={() => routeTo(`${routeLink}/map`)}
-              />
-              <Row
-                className="border-none"
-                label={t("TL_CHECK_ADDRESS")}
-                text={`${address?.doorNo?.trim() ? `${address?.doorNo?.trim()}, ` : ""} ${
-                  address?.street?.trim() ? `${address?.street?.trim()}, ` : ""
-                }${t(address?.locality?.i18nkey)}, ${t(address?.city.code)} ${address?.pincode?.trim() ? `,${address?.pincode?.trim()}` : ""}`}
-              />
-            </React.Fragment>
-          )}
-        </StatusTable>
-        {/* <div style={{ textAlign: "left" }}>
-          <Link to={`/digit-ui/citizen/commonpt/view-property?propertyId=${cpt?.details?.propertyId || cptId?.id || value?.tradeLicenseDetail?.additionalDetail?.propertyId}&tenantId=${cpt?.details?.tenantId || value?.tenantId}`}>
-            <LinkButton style={{ textAlign: "left" }} label={t("TL_VIEW_PROPERTY")} />
+      {!(TradeDetails?.StructureType.code === "MOVABLE") && (
+        <Card>
+          <StatusTable>
+            <CardHeader
+              styles={{
+                fontSize: "28px",
+              }}
+            >
+              {t("TL_NEW_TRADE_DETAILS_HEADER_TRADE_LOC_DETAILS")}
+            </CardHeader>
+            {cpt && cpt.details && cpt.details.propertyId ? (
+              <React.Fragment>
+                <LinkButton
+                  label={<EditIcon className="tl-check-page-btn-relative-mt-neg" />}
+                  onClick={() => routeTo(`${routeLink}/know-your-property`)}
+                  className="tl-check-page-btn"
+                />
+                <Row
+                  className="border-none"
+                  textStyle={{
+                    marginRight: "-10px",
+                  }}
+                  label={t("TL_PROPERTY_ID")}
+                  text={`${cpt.details.propertyId?.trim()}`}
+                />
+                <Row
+                  className="border-none"
+                  label={t("TL_CHECK_ADDRESS")}
+                  text={`${cpt.details?.address?.doorNo?.trim() ? `${cpt.details?.address?.doorNo?.trim()}, ` : ""} ${cpt.details?.address?.street?.trim() ? `${cpt.details?.address?.street?.trim()}, ` : ""} ${cpt.details?.address?.buildingName?.trim() ? `${cpt.details?.address?.buildingName?.trim()}, ` : ""}
+              ${t(cpt.details?.address?.locality?.name)}, ${t(cpt.details?.address?.city)} ${cpt.details?.address?.pincode?.trim() ? `,${cpt.details?.address?.pincode?.trim()}` : ""}`}
+                />
+              </React.Fragment>
+            ) : (
+              <React.Fragment>
+                <LinkButton
+                  label={<EditIcon className="tl-check-page-btn-relative-mt-neg" />}
+                  onClick={() => routeTo(`${routeLink}/map`)}
+                  className="tl-check-page-btn"
+                />
+                <Row
+                  className="border-none"
+                  label={t("TL_CHECK_ADDRESS")}
+                  text={`${address?.doorNo?.trim() ? `${address?.doorNo?.trim()}, ` : ""} ${address?.street?.trim() ? `${address?.street?.trim()}, ` : ""}${t(address?.locality?.i18nkey)}, ${t(address?.city.code)} ${address?.pincode?.trim() ? `,${address?.pincode?.trim()}` : ""}`}
+                />
+              </React.Fragment>
+            )}
+          </StatusTable>
+          {/* <div className="custom-style">
+          <Link to={`/upyog-ui/citizen/commonpt/view-property?propertyId=${cpt?.details?.propertyId || cptId?.id || value?.tradeLicenseDetail?.additionalDetail?.propertyId}&tenantId=${cpt?.details?.tenantId || value?.tenantId}`}>
+            <LinkButton className="custom-style" label={t("TL_VIEW_PROPERTY")} />
           </Link>
-        </div> */}
-      </Card>}
+         </div> */}
+        </Card>
+      )}
       <Card>
         <StatusTable>
-          <CardHeader styles={{ fontSize: "28px" }}>{t("TL_NEW_OWNER_DETAILS_HEADER")}</CardHeader>
+          <CardHeader
+            styles={{
+              fontSize: "28px",
+            }}
+          >
+            {t("TL_NEW_OWNER_DETAILS_HEADER")}
+          </CardHeader>
           <LinkButton
-            label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-            style={{ width: "100px", display: "inline" }}
+            label={<EditIcon className="tl-check-page-btn-relative-mt-neg" />}
             onClick={() => routeTo(`${routeLink}/owner-details`)}
+            className="tl-check-page-btn"
           />
           {owners.owners &&
             owners?.owners?.map((owner, index) => (
@@ -226,10 +264,13 @@ const WrapCheckPage = ({ onSubmit, value }) => {
                 <Row className="border-none" label={t("TL_GUARDIAN_S_NAME_LABEL")} text={t(owner?.fatherOrHusbandName) || t("CS_NA")} />
                 <Row className="border-none" label={t("TL_RELATIONSHIP_WITH_GUARDIAN_LABEL")} text={t(owner?.relationship?.i18nKey) || t("CS_NA")} />
                 <Row className="border-none" label={t("TL_EMAIL_ID_LABEL")} text={t(owner?.emailId) || t("CS_NA")} />
+                <Row className="border-none" label={t("TL_COMMON_TABLE_COL_OWN_CATEGORY_SHIP")} text={t(value?.ownershipCategory?.code)} />
                 <Row
                   className="border-none"
                   label={t("TL_CORRESPONDENCE_ADDRESS")}
-                  labelStyle={{ marginRight: "2px" }}
+                  labelStyle={{
+                    marginRight: "2px",
+                  }}
                   text={t(owners?.permanentAddress) || t("CS_NA")}
                 />
               </div>
@@ -238,11 +279,17 @@ const WrapCheckPage = ({ onSubmit, value }) => {
       </Card>
       <Card>
         <StatusTable>
-          <CardHeader styles={{ fontSize: "28px" }}>{t("TL_COMMON_DOCS")}</CardHeader>
+          <CardHeader
+            styles={{
+              fontSize: "28px",
+            }}
+          >
+            {t("TL_COMMON_DOCS")}
+          </CardHeader>
           <LinkButton
-            label={<EditIcon style={{ marginTop: "-10px", float: "right", position: "relative", bottom: "32px" }} />}
-            style={{ width: "100px", display: "inline" }}
+            label={<EditIcon className="tl-check-page-btn-relative-mt-neg" />}
             onClick={() => routeTo(`${routeLink}/proof-of-identity`)}
+            className="tl-check-page-btn"
           />
           <div>
             {owners?.documents["OwnerPhotoProof"] || owners?.documents["ProofOfIdentity"] || owners?.documents["ProofOfOwnership"] ? (
@@ -255,18 +302,17 @@ const WrapCheckPage = ({ onSubmit, value }) => {
           </div>
         </StatusTable>
         {toast && (
-        <Toast
-          error={toast.key === "error"}
-          label={t(toast.message)}
-          onClose={() => setToast(null)}
-          style={{ maxWidth: "670px" }}
-          isDleteBtn={true}
-        />
-      )}
+          <Toast
+            error={toast.key === "error"}
+            label={t(toast.message)}
+            onClose={() => setToast(null)}
+            isDleteBtn={true}
+            className="tl-check-page-link"
+          />
+        )}
         <SubmitBar label={t("CS_COMMON_SUBMIT")} onSubmit={CheckForBillingSlab} />
       </Card>
     </React.Fragment>
   );
 };
-
 export default CheckPage;

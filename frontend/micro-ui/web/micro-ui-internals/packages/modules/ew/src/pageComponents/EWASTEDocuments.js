@@ -47,7 +47,7 @@ const EWASTEDocuments = ({ t, config, onSelect, formData }) => {
 
   /**
    * Handles file upload process including validation and storage
-   * 
+   *
    * @param {File} file File object to upload
    * @param {number} index Position in the upload array
    */
@@ -75,7 +75,7 @@ const EWASTEDocuments = ({ t, config, onSelect, formData }) => {
 
   /**
    * Processes file selection and triggers upload
-   * 
+   *
    * @param {Event} e File input change event
    * @param {number} index Position in the files array
    */
@@ -100,7 +100,7 @@ const EWASTEDocuments = ({ t, config, onSelect, formData }) => {
 
   /**
    * Removes a file upload field from the form
-   * 
+   *
    * @param {number} index Position of field to remove
    */
   const removeFileField = (index) => {
@@ -128,9 +128,14 @@ const EWASTEDocuments = ({ t, config, onSelect, formData }) => {
         isDisabled={uploadedFiles.some((file) => file === null) && files.some((file) => file === null)}
       >
         {files.map((file, index) => (
-          <LabelFieldPair key={index} style={{ marginBottom: "24px" }}>
-            <CardLabel className="card-label-smaller">{t("EWASTE_PR_DOCUMENT") + (index !== 0 ? " " + (index + 1) : " 1")}</CardLabel>
-            <div className="field" style={{ display: "flex", alignItems: "center" }}>
+          <LabelFieldPair key={index} className="ew-ewastedocuments-bottom-spacing">
+            <CardLabel className="card-label-smaller">
+              {t("EWASTE_PR_DOCUMENT") + (index !== 0 ? " " + (index + 1) : " 1")}{" "}
+              <span className="ew-ewastecitizen-address-required-asterisk">*</span>{" "}
+              <span className="ew-ewastedocuments-text-style">{t("ONLY_PNG_JPEG_JPG_")}</span>
+            </CardLabel>
+
+            <div className="field ew-ewasteproduct-list-flex-row">
               <UploadFile
                 onUpload={(e) => handleFileSelect(e, index)}
                 onDelete={() =>
@@ -144,19 +149,19 @@ const EWASTEDocuments = ({ t, config, onSelect, formData }) => {
                 message={uploadedFiles[index] ? `1 ${t("CS_ACTION_FILEUPLOADED")}` : t("CS_ACTION_NO_FILEUPLOADED")}
                 textStyles={{ width: "100%" }}
                 inputStyles={{ width: "280px" }}
-                accept=".png"
+                accept=".png,.jpg,.jpeg"
                 buttonType="button"
                 error={!uploadedFiles[index]}
               />
               {index > 0 && (
-                <button style={{ marginLeft: "10px" }} onClick={() => removeFileField(index)}>
-                  <DeleteIcon className="delete" fill="#a82227" style={{ cursor: "pointer", marginLeft: "20px" }} />
+                <button className="ew-ewastedocuments-action-btn" onClick={() => removeFileField(index)}>
+                  <DeleteIcon className="delete ew-ewasteproduct-list-clickable-3" fill="#a82227" />
                 </button>
               )}
             </div>
           </LabelFieldPair>
         ))}
-        <SubmitBar label={t("CS_COMMON_ADD")} style={{ marginBottom: "10px" }} onSubmit={addFileField} disabled={ind > 4} />
+        <SubmitBar label={t("CS_COMMON_ADD")} className="ew-ewastedocuments-bottom-spacing-2" onSubmit={addFileField} disabled={ind > 4} />
         {error && <Toast label={error} onClose={() => setError(null)} error />}
       </FormStep>
     </div>

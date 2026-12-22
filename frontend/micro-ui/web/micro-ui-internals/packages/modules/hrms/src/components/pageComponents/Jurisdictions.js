@@ -20,9 +20,9 @@ const Jurisdictions = ({ t, config, onSelect, userType, formData, style }) => {
     ];
     return initialData.map((j) => {
       if (j.roles && Array.isArray(j.roles)) {
-        j.roles = j.roles.map(r => ({
+        j.roles = j.roles.map((r) => ({
           ...r,
-          labelKey: r.labelKey || "ACCESSCONTROL_ROLES_ROLES_" + r.code
+          labelKey: r.labelKey || "ACCESSCONTROL_ROLES_ROLES_" + r.code,
         }));
       }
       if (!j.zones && j.zone) {
@@ -63,7 +63,7 @@ const Jurisdictions = ({ t, config, onSelect, userType, formData, style }) => {
 
     onSelect(
       config.key,
-      [...jurisdictionsData, ...inactiveJurisdictions].filter((value) => Object.keys(value).length !== 0)
+      [...jurisdictionsData, ...inactiveJurisdictions].filter((value) => Object.keys(value).length !== 0),
     );
   }, [jurisdictions]);
 
@@ -198,7 +198,7 @@ function Jurisdiction({
         })
         .map((item) => {
           return { ...item.boundary, i18text: Digit.Utils.locale.convertToLocale(item.boundary.label, "EGOV_LOCATION_BOUNDARYTYPE") };
-        })
+        }),
     );
   }, [jurisdiction?.hierarchy, data?.MdmsRes]);
   // const tenant = Digit.ULBService.getCurrentTenantId();
@@ -208,7 +208,7 @@ function Jurisdiction({
         .filter((city) => city.code !== Digit.ULBService.getStateId())
         .map((city) => {
           return { ...city, i18text: Digit.Utils.locale.getCityLocale(city.code) };
-        })
+        }),
     );
   }, [jurisdiction?.boundaryType, data?.MdmsRes]);
 
@@ -354,11 +354,7 @@ function Jurisdiction({
                   jurisdiction?.zones.map((value, idx) => {
                     const label = value?.i18text || value?.name || value?.code || "";
                     return (
-                      <RemoveableTag
-                        key={idx}
-                        text={label.length > 22 ? `${label.slice(0, 22)}...` : label}
-                        onClick={() => onRemoveZone(idx)}
-                      />
+                      <RemoveableTag key={idx} text={label.length > 22 ? `${label.slice(0, 22)}...` : label} onClick={() => onRemoveZone(idx)} />
                     );
                   })}
               </div>

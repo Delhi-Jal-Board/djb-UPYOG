@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Fragment, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ApplicationDetailsTemplate from "../../../../../templates/ApplicationDetails";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Header, ActionBar, MultiLink, SubmitBar, Menu, Modal, Toast, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import * as func from "../../../utils";
 import { ifUserRoleExists, downloadAndOpenPdf } from "../../../utils";
@@ -11,7 +11,7 @@ import getConnectionDetailsPDF from "../../../utils/getConnectionDetails";
 const GetConnectionDetails = () => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [displayMenu, setDisplayMenu] = useState(false);
   const [showToast, setShowToast] = useState(null);
   let filters = func.getQueryStringParams(location.search);
@@ -24,7 +24,12 @@ const GetConnectionDetails = () => {
   const stateCode = Digit.ULBService.getStateId();
   const actionConfig = ["BILL_AMENDMENT_BUTTON", "DISCONNECTION_BUTTON"];
 
-  const { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useConnectionDetail(t, tenantId, applicationNumber, serviceType, {
+  const {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useConnectionDetail(t, tenantId, applicationNumber, serviceType, {
     privacy: Digit.Utils.getPrivacyObject(),
   });
   const menuRef = useRef();
@@ -33,8 +38,12 @@ const GetConnectionDetails = () => {
   Digit.SessionStorage.del("PT_CREATE_EMP_WS_NEW_FORM");
 
   const { isLoading: isLoadingDemand, data: demandData } = Digit.Hooks.useDemandSearch(
-    { consumerCode: applicationDetails?.applicationData?.connectionNo || applicationNumber, businessService: serviceType === "WATER" ? "WS" : "SW", tenantId },
-    { enabled: !!(applicationDetails?.applicationData?.connectionNo || applicationNumber) }
+    {
+      consumerCode: applicationDetails?.applicationData?.connectionNo || applicationNumber,
+      businessService: serviceType === "WATER" ? "WS" : "SW",
+      tenantId,
+    },
+    { enabled: !!(applicationDetails?.applicationData?.connectionNo || applicationNumber) },
   );
 
   const [showModal, setshowModal] = useState(false);
@@ -126,7 +135,7 @@ const GetConnectionDetails = () => {
 
     let pathname = `/digit-ui/employee/ws/modify-application?applicationNumber=${applicationDetails?.applicationData?.connectionNo}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}&from=WS_COMMON_CONNECTION_DETAIL`;
 
-    history.push(`${pathname}`, JSON.stringify({ data: applicationDetails }));
+    navigate(`${pathname}`, { state: JSON.stringify({ data: applicationDetails }) });
   };
 
   const getBillAmendmentButton = () => {
@@ -157,10 +166,9 @@ const GetConnectionDetails = () => {
     const finalTenantId = getTenantId || tenantId || applicationDetails?.applicationData?.tenantId;
     const connNo = applicationDetails?.applicationData?.connectionNo || applicationNumber;
     const finalServiceType = serviceType || (connNo?.includes("SW") ? "SEWERAGE" : "WATER");
-    history.push(
-      `/digit-ui/employee/ws/required-documents?connectionNumber=${connNo}&tenantId=${finalTenantId}&service=${finalServiceType}`,
-      JSON.stringify({ data: applicationDetails })
-    );
+    navigate(`/digit-ui/employee/ws/required-documents?connectionNumber=${connNo}&tenantId=${finalTenantId}&service=${finalServiceType}`, {
+      state: JSON.stringify({ data: applicationDetails }),
+    });
   };
 
   const closeMenu = () => {
@@ -185,7 +193,7 @@ const GetConnectionDetails = () => {
       if (billData[0]?.status === "ACTIVE" || applicationDetails?.fetchBillsData?.length <= 0 || due == "0" || due < 0) {
         Digit.SessionStorage.set("WS_DISCONNECTION", applicationDetails);
         const connectionNumber = applicationDetails?.applicationData?.connectionNo || applicationNumber;
-        history.push(`${pathname}?from=connection-details&connectionNumber=${encodeURIComponent(connectionNumber)}`);
+        navigate(`${pathname}?from=connection-details&connectionNumber=${encodeURIComponent(connectionNumber)}`);
       } else {
         setshowModal(true);
       }
@@ -203,7 +211,7 @@ const GetConnectionDetails = () => {
       if (billData[0]?.status === "ACTIVE" || applicationDetails?.fetchBillsData?.length <= 0 || due === "0" || due == "0" || due < 0) {
         Digit.SessionStorage.set("WS_DISCONNECTION", { ...applicationDetails, serviceType });
         const connectionNumber = applicationDetails?.applicationData?.connectionNo || applicationNumber;
-        history.push(`${pathname}?from=connection-details&connectionNumber=${encodeURIComponent(connectionNumber)}`);
+        navigate(`${pathname}?from=connection-details&connectionNumber=${encodeURIComponent(connectionNumber)}`);
       } else {
         setshowModal(true);
       }
@@ -351,10 +359,10 @@ const GetConnectionDetails = () => {
           actionCancelLabel={t(`${"CS_COMMON_CANCEL"}`)}
           actionSaveLabel={t(`${"WS_COMMON_COLLECT_LABEL"}`)}
           actionSaveOnSubmit={() => {
-            history.push(
+            navigate(
               `/digit-ui/employee/payment/collect/${serviceType === "WATER" ? "WS" : "SW"}/${encodeURIComponent(
-                applicationNumber
-              )}/${getTenantId}?tenantId=${getTenantId}&ISWSCON`
+                applicationNumber,
+              )}/${getTenantId}?tenantId=${getTenantId}&ISWSCON`,
             );
             setshowModal(false);
           }}

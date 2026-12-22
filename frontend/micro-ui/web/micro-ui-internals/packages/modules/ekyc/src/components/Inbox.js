@@ -1,8 +1,7 @@
 import React, { useMemo, useCallback, useReducer } from "react";
 import { useLocation } from "react-router-dom";
-import { InboxComposer } from "@djb25/digit-ui-react-components";
+import { InboxComposer, FaClock, FaUsers, FaCheckCircle } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { FaUsers, FaCheckCircle, FaClock } from "react-icons/fa";
 import useInboxTableConfig from "../hook/useInboxTableConfig";
 import SearchFormFieldsComponents from "./SearchFormFieldsComponent";
 
@@ -70,7 +69,7 @@ const Inbox = ({ parentRoute }) => {
     {
       enabled: !!tenantId,
       keepPreviousData: true,
-    }
+    },
   );
 
   const filteredData = (listData?.consumerList || []).map((item) => {
@@ -141,7 +140,7 @@ const Inbox = ({ parentRoute }) => {
     ({ registerRef, searchFormState, controlSearchForm }) => (
       <SearchFormFieldsComponents {...{ registerRef, searchFormState, controlSearchForm }} searchType="kno" className="search" />
     ),
-    []
+    [],
   );
 
   const tableOrderFormDefaultValues = {

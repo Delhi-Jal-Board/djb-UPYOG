@@ -16,7 +16,7 @@ const ApplicationTable = ({
   pageSizeLimit,
   sortParams,
   totalRecords,
-  isPaginationRequired
+  isPaginationRequired,
 }) => {
   return (
     <Table

@@ -37,19 +37,25 @@ const FstpInbox = () => {
     ? { limit: 100, offset: 0, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isLoading: applicationLoading, isError, data: applicationData, error } = Digit.Hooks.fsm.useSearch(
-    tenantId,
-    { applicationNos: searchParams?.refernceNos, uuid: userInfo.uuid },
-    { staleTime: Infinity }
-  );
+  const {
+    isLoading: applicationLoading,
+    isError,
+    data: applicationData,
+    error,
+  } = Digit.Hooks.fsm.useSearch(tenantId, { applicationNos: searchParams?.refernceNos, uuid: userInfo.uuid }, { staleTime: Infinity });
 
-  const { data: dsoData, isLoading: isDsoLoading, isSuccess: isDsoSuccess, error: dsoError } = Digit.Hooks.fsm.useDsoSearch(
+  const {
+    data: dsoData,
+    isLoading: isDsoLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+  } = Digit.Hooks.fsm.useDsoSearch(
     tenantId,
     {
       name: searchParams?.name,
       status: "ACTIVE",
     },
-    { enabled: searchParams?.name?.length > 1 }
+    { enabled: searchParams?.name?.length > 1 },
   );
   let filters = {
     businessService: "FSM_VEHICLE_TRIP",
@@ -75,7 +81,11 @@ const FstpInbox = () => {
       totalCount: 0,
     };
   }
-  const { isLoading, data: { totalCount, vehicleLog } = {}, isSuccess } = Digit.Hooks.fsm.useVehicleSearch({
+  const {
+    isLoading,
+    data: { totalCount, vehicleLog } = {},
+    isSuccess,
+  } = Digit.Hooks.fsm.useVehicleSearch({
     tenantId,
     filters,
     config,

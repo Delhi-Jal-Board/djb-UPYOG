@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Header } from "@djb25/digit-ui-react-components";
 
 import DesktopInbox from "../../components/DesktopInbox";
@@ -44,7 +44,13 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
   // TODO: Here fromDate and toDate is only for mobile and it is not working for search application for mobile screen
-  const { data: applications, isLoading, isIdle, refetch, revalidate } = Digit.Hooks.fsm.useInbox(
+  const {
+    data: applications,
+    isLoading,
+    isIdle,
+    refetch,
+    revalidate,
+  } = Digit.Hooks.fsm.useInbox(
     tenantId,
     {
       ...searchParams,
@@ -55,7 +61,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     {
       enabled: isInbox,
     },
-    DSO ? true : false
+    DSO ? true : false,
   );
 
   const inboxTotalCount = DSO
@@ -79,7 +85,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
       toDate: searchParams?.toDate ? new Date(searchParams?.toDate).getTime() : undefined,
     },
     null,
-    { enabled: shouldSearch && isSearch }
+    { enabled: shouldSearch && isSearch },
   );
 
   useEffect(() => {
@@ -118,7 +124,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
     if (isSearch) {
       if (Object.keys(params)?.length === 0) {
         setShouldSearch(false);
-        queryClient.resetQueries("FSM_CITIZEN_SEARCH");
+        queryClient.resetQueries({ queryKey: ["FSM_CITIZEN_SEARCH"] });
       } else {
         setShouldSearch(true);
       }

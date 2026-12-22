@@ -1,13 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import {
-  FormStep,
-  CardLabel,
-  Dropdown,
-  RadioButtons,
-  LabelFieldPair,
-  RadioOrSelect,
-  TextInput,
-} from "@djb25/digit-ui-react-components";
+import { FormStep, CardLabel, Dropdown, RadioButtons, LabelFieldPair, RadioOrSelect, TextInput } from "@djb25/digit-ui-react-components";
 import Timeline from "../components/TLTimelineInFSM";
 import { useLocation } from "react-router-dom";
 
@@ -69,7 +61,7 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
       Digit.SessionStorage.get("fsm.file.address.city") ||
       Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY") ||
       property ||
-      null
+      null,
   );
   const [newLocality, setNewLocality] = useState();
 
@@ -79,22 +71,17 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
-  const { data: urcConfig } = Digit.Hooks.fsm.useMDMS(
-    tenantId,
-    "FSM",
-    "UrcConfig"
-  );
-  const isUrcEnable =
-    urcConfig && urcConfig.length > 0 && urcConfig[0].URCEnable;
+  const { data: urcConfig } = Digit.Hooks.fsm.useMDMS(tenantId, "FSM", "UrcConfig");
+  const isUrcEnable = urcConfig && urcConfig.length > 0 && urcConfig[0].URCEnable;
 
   const [selectLocation, setSelectLocation] = useState(() =>
     formData?.address?.propertyLocation
       ? formData?.address?.propertyLocation
       : Digit.SessionStorage.get("locationType")
         ? Digit.SessionStorage.get("locationType")
-        : inputs[0]
+        : inputs[0],
   );
 
   const [localities, setLocalities] = useState();
@@ -118,11 +105,7 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
         });
       }
     }
-    if (
-      (!isUrcEnable || isNewVendor || isEditVendor) &&
-      selectedCity &&
-      fetchedLocalities
-    ) {
+    if ((!isUrcEnable || isNewVendor || isEditVendor) && selectedCity && fetchedLocalities) {
       let __localityList = fetchedLocalities;
       let filteredLocalityList = [];
 
@@ -131,18 +114,14 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
       }
 
       if (formData?.address?.pincode) {
-        filteredLocalityList = __localityList.filter((obj) =>
-          obj.pincode?.find((item) => item == formData.address.pincode)
-        );
+        filteredLocalityList = __localityList.filter((obj) => obj.pincode?.find((item) => item == formData.address.pincode));
         if (!formData?.address?.locality) setSelectedLocality();
       }
 
       if (userType === "employee") {
         onSelect(config.key, { ...formData[config.key], city: selectedCity });
       }
-      setLocalities(() =>
-        filteredLocalityList.length > 0 ? filteredLocalityList : __localityList
-      );
+      setLocalities(() => (filteredLocalityList.length > 0 ? filteredLocalityList : __localityList));
       if (filteredLocalityList.length === 1) {
         setSelectedLocality(filteredLocalityList[0]);
         if (userType === "employee") {
@@ -202,9 +181,7 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
   function onSubmit() {
     onSelect(config.key, {
       city: selectedCity,
-      propertyLocation: Digit.SessionStorage.get("locationType")
-        ? Digit.SessionStorage.get("locationType")
-        : selectLocation,
+      propertyLocation: Digit.SessionStorage.get("locationType") ? Digit.SessionStorage.get("locationType") : selectLocation,
     });
   }
 
@@ -238,36 +215,28 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
                 className="form-field"
                 isMandatory
                 selected={selectedLocality}
-                option={localities?.sort((a, b) =>
-                  a.name.localeCompare(b.name)
-                )}
+                option={localities?.sort((a, b) => a.name.localeCompare(b.name))}
                 select={selectLocality}
                 optionKey="i18nkey"
                 t={t}
               />
             </LabelFieldPair>
-            {!isNewVendor &&
-              !isEditVendor &&
-              !isUrcEnable &&
-              formData?.address?.locality?.name === "Other" && (
-                <LabelFieldPair>
-                  <CardLabel className="card-label-smaller">{`${t(
-                    "ES_INBOX_PLEASE_SPECIFY_LOCALITY"
-                  )} `} <span className="check-page-link-button"> * </span></CardLabel>
-                  <div className="field">
-                    <TextInput
-                      id="newLocality"
-                      key="newLocality"
-                      value={newLocality}
-                      onChange={(e) => onNewLocality(e.target.value)}
-                    />
-                  </div>
-                </LabelFieldPair>
-              )}
+            {!isNewVendor && !isEditVendor && !isUrcEnable && formData?.address?.locality?.name === "Other" && (
+              <LabelFieldPair>
+                <CardLabel className="card-label-smaller">
+                  {`${t("ES_INBOX_PLEASE_SPECIFY_LOCALITY")} `} <span className="check-page-link-button"> * </span>
+                </CardLabel>
+                <div className="field">
+                  <TextInput id="newLocality" key="newLocality" value={newLocality} onChange={(e) => onNewLocality(e.target.value)} />
+                </div>
+              </LabelFieldPair>
+            )}
           </div>
         ) : (
           <LabelFieldPair>
-            <CardLabel>{`${t("CS_PROPERTY_LOCATION")}`} <span className="check-page-link-button"> * </span></CardLabel>
+            <CardLabel>
+              {`${t("CS_PROPERTY_LOCATION")}`} <span className="check-page-link-button"> * </span>
+            </CardLabel>
             <div className="field">
               <RadioButtons
                 selectedOption={selectLocation}
@@ -276,7 +245,7 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
                 innerStyles={{ marginLeft: "10px" }}
                 options={inputs}
                 optionsKey="i18nKey"
-              // disabled={editScreen}
+                // disabled={editScreen}
               />
             </div>
           </LabelFieldPair>
@@ -287,30 +256,25 @@ const SelectAddress = ({ t, config, onSelect, userType, formData }) => {
   return (
     <React.Fragment>
       <Timeline currentStep={1} flow="APPLY" />
-      <FormStep
-        config={config}
-        onSelect={onSubmit}
-        t={t}
-        isDisabled={selectLocation ? false : true}
-      >
+      <FormStep config={config} onSelect={onSubmit} t={t} isDisabled={selectLocation ? false : true}>
         {isUrcEnable && (
           <>
-            <CardLabel>{`${t("CS_PROPERTY_LOCATION")}`} <span className="check-page-link-button"> * </span></CardLabel>
+            <CardLabel>
+              {`${t("CS_PROPERTY_LOCATION")}`} <span className="check-page-link-button"> * </span>
+            </CardLabel>
             <RadioOrSelect
               isMandatory={config.isMandatory}
               options={inputs}
-              selectedOption={
-                Digit.SessionStorage.get("locationType")
-                  ? Digit.SessionStorage.get("locationType")
-                  : selectLocation
-              }
+              selectedOption={Digit.SessionStorage.get("locationType") ? Digit.SessionStorage.get("locationType") : selectLocation}
               optionKey="i18nKey"
               onSelect={selectedValue}
               t={t}
             />
           </>
         )}
-        <CardLabel>{`${t("MYCITY_CODE_LABEL")}`} <span className="check-page-link-button"> * </span></CardLabel>
+        <CardLabel>
+          {`${t("MYCITY_CODE_LABEL")}`} <span className="check-page-link-button"> * </span>
+        </CardLabel>
         <RadioOrSelect
           options={cities?.sort((a, b) => a.name.localeCompare(b.name))}
           selectedOption={cities?.length === 1 ? cities[0] : selectedCity}

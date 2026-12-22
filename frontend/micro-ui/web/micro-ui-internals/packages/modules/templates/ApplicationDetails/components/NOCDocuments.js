@@ -127,7 +127,7 @@ const NOCDocuments = ({ t, noc, docs, isNoc, applicationData, NOCdata, bpaAction
           data.WFState == applicationData?.status &&
           data.RiskType == applicationData?.riskType &&
           data.ServiceType == applicationData?.additionalDetails?.serviceType &&
-          data.applicationType == applicationData?.additionalDetails?.applicationType
+          data.applicationType == applicationData?.additionalDetails?.applicationType,
       );
     }
     if (filteredData?.[0]?.docTypes?.[0]) {

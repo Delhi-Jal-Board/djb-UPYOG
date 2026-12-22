@@ -11,7 +11,7 @@ const ProvideSubUsageTypeOfRentedArea = ({ t, config, onSelect, userType, formDa
   let SubUsageTypeOfRentedArea, setSelfOccupied;
   if (!isNaN(index)) {
     [SubUsageTypeOfRentedArea, setSelfOccupied] = useState(
-      (formData.units && formData.units[index] && formData.units[index].SubUsageTypeOfRentedArea) || ""
+      (formData.units && formData.units[index] && formData.units[index].SubUsageTypeOfRentedArea) || "",
     );
   } else {
     [SubUsageTypeOfRentedArea, setSelfOccupied] = useState(formData.Subusagetypeofrentedarea?.SubUsageTypeOfRentedArea || "");
@@ -120,7 +120,7 @@ const ProvideSubUsageTypeOfRentedArea = ({ t, config, onSelect, userType, formDa
   }
   return (
     <React.Fragment>
-          {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
       <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!SubUsageTypeOfRentedArea}>
         <CardLabel>{t("PT_SUB_USAGE_TYPE_LABEL")}</CardLabel>
         <div className={"form-pt-dropdown-only"}>

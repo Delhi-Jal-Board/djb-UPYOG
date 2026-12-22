@@ -142,7 +142,7 @@ const useRoute = (start, end) => {
       try {
         // Using OSRM public API
         const response = await fetch(
-          `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson&steps=true`
+          `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson&steps=true`,
         );
 
         if (!response.ok) throw new Error(t("FAILED_TO_FETCH_ROUTE"));
@@ -175,7 +175,6 @@ const useRoute = (start, end) => {
   return { routeData, loading, error };
 };
 
-
 // Component to display route on map
 const RouteLayer = ({ start, end, color = "#2196f3", weight = 6 }) => {
   const { t } = useTranslation();
@@ -185,7 +184,6 @@ const RouteLayer = ({ start, end, color = "#2196f3", weight = 6 }) => {
 
   if (loading) {
     return (
-
       <div
         style={{
           position: "absolute",
@@ -218,24 +216,18 @@ const RouteLayer = ({ start, end, color = "#2196f3", weight = 6 }) => {
           zIndex: 1000,
         }}
       >
-        {t("ERROR_LOADING_ROUTE")}{error}
+        {t("ERROR_LOADING_ROUTE")}
+        {error}
       </div>
     );
   }
 
   if (!routeData) return null;
 
-
   return (
     <React.Fragment>
       {/* Clean solid blue route line */}
-      <Polyline
-        positions={routeData.coordinates}
-        color="#1F5FA8"
-        weight={5}
-        opacity={0.8}
-        lineJoin="round"
-      />
+      <Polyline positions={routeData.coordinates} color="#1F5FA8" weight={5} opacity={0.8} lineJoin="round" />
 
       {/* Route information panel */}
       {(selectedStep || showSteps) && (
@@ -356,7 +348,6 @@ const RouteLayer = ({ start, end, color = "#2196f3", weight = 6 }) => {
   );
 };
 
-
 const StatusBadge = ({ isOnline }) => (
   <span
     style={{
@@ -383,7 +374,6 @@ const StatusBadge = ({ isOnline }) => (
     {isOnline ? "ONLINE" : "OFFLINE"}
   </span>
 );
-
 
 const DriverCard = ({ driver, isSelected, onClick, vendorList }) => {
   const { t } = useTranslation();
@@ -427,13 +417,13 @@ const DriverCard = ({ driver, isSelected, onClick, vendorList }) => {
   const driverDetails = useMemo(() => {
     if (!vendorList || !vendorList.length) return { name: "Unknown", vehicle: "N/A" };
     for (const vendor of vendorList) {
-      const match = vendor.drivers?.find(d =>
-        d.id === driver.driverId || d.owner?.mobileNumber === driver.driverId || d.owner?.uuid === driver.driverId
+      const match = vendor.drivers?.find(
+        (d) => d.id === driver.driverId || d.owner?.mobileNumber === driver.driverId || d.owner?.uuid === driver.driverId,
       );
       if (match) {
         return {
           name: match.owner?.name || "Unknown",
-          vehicle: vendor.vehicles?.[0]?.registrationNumber || "N/A"
+          vehicle: vendor.vehicles?.[0]?.registrationNumber || "N/A",
         };
       }
     }
@@ -471,9 +461,7 @@ const DriverCard = ({ driver, isSelected, onClick, vendorList }) => {
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
-              <div style={{ fontWeight: "700", fontSize: "14px", color: "#0d47a1" }}>
-                DRV-{driver.driverId.substring(0, 4).toUpperCase()}
-              </div>
+              <div style={{ fontWeight: "700", fontSize: "14px", color: "#0d47a1" }}>DRV-{driver.driverId.substring(0, 4).toUpperCase()}</div>
               <div style={{ fontSize: "11px", color: "#666" }}>
                 {driverDetails.name} • {driverDetails.vehicle}
               </div>
@@ -504,7 +492,6 @@ const DriverCard = ({ driver, isSelected, onClick, vendorList }) => {
       </div>
       <div>
         <div>
-
           <div style={{ fontSize: "10px", fontWeight: "600", color: "#aaa", marginBottom: "2px" }}>{t("DESTINATION")}</div>
           <div style={{ fontSize: "11px", fontWeight: "700", color: "#333", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {deliveryAddress}
@@ -514,7 +501,6 @@ const DriverCard = ({ driver, isSelected, onClick, vendorList }) => {
     </div>
   );
 };
-
 
 export default function LiveTrackingSystem() {
   const { t } = useTranslation();
@@ -558,11 +544,14 @@ export default function LiveTrackingSystem() {
   }, [vendorOptions]);
   useEffect(() => {
     if (vendorOptions?.length && Object.keys(drivers).length) {
-      console.log("Vendor[0] drivers:", vendorOptions[0]?.drivers?.map(d => ({
-        id: d.id,
-        mobile: d.owner?.mobileNumber,
-        uuid: d.owner?.uuid,
-      })));
+      console.log(
+        "Vendor[0] drivers:",
+        vendorOptions[0]?.drivers?.map((d) => ({
+          id: d.id,
+          mobile: d.owner?.mobileNumber,
+          uuid: d.owner?.uuid,
+        })),
+      );
       console.log("Socket driverId example:", Object.keys(drivers)[0]);
     }
   }, [vendorOptions, drivers]);
@@ -678,38 +667,39 @@ export default function LiveTrackingSystem() {
   const filteredDrivers = Object.values(drivers).filter((driver) => {
     const matchesSearch = driver.driverId.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus =
-      filterOnline === "all" ||
-      (filterOnline === "online" && driver.isOnline) ||
-      (filterOnline === "offline" && !driver.isOnline);
+      filterOnline === "all" || (filterOnline === "online" && driver.isOnline) || (filterOnline === "offline" && !driver.isOnline);
 
     // Filling point filter: selected vendor ke fillingPoint se match karo
     // (vendor already fillingPoint se filter ho chuka hai dropdown mein)
-    const matchesFillingPoint = !selectedFillingPoint || (() => {
-      if (!vendorOptions || !vendorOptions.length) return false;
-      // Check karo ki driver kisi aisi vendor ka part hai jo is filling point se linked hai
-      return vendorOptions.some((vendor) => {
-        return vendor.drivers?.some((d) =>
-          d.owner?.mobileNumber === driver.driverId ||
-          d.owner?.uuid === driver.driverId ||
-          d.id === driver.driverId ||
-          String(d.owner?.mobileNumber) === String(driver.driverId) ||
-          String(d.owner?.uuid) === String(driver.driverId)
-        );
-      });
-    })();
+    const matchesFillingPoint =
+      !selectedFillingPoint ||
+      (() => {
+        if (!vendorOptions || !vendorOptions.length) return false;
+        // Check karo ki driver kisi aisi vendor ka part hai jo is filling point se linked hai
+        return vendorOptions.some((vendor) => {
+          return vendor.drivers?.some(
+            (d) =>
+              d.owner?.mobileNumber === driver.driverId ||
+              d.owner?.uuid === driver.driverId ||
+              d.id === driver.driverId ||
+              String(d.owner?.mobileNumber) === String(driver.driverId) ||
+              String(d.owner?.uuid) === String(driver.driverId),
+          );
+        });
+      })();
 
     // Vendor filter: selected vendor ke drivers se match karo
-    const matchesVendor = !selectedVendor || (() => {
-      const vendorDriverIds = selectedVendor.drivers?.map((d) => [
-        d.owner?.mobileNumber,
-        d.owner?.uuid,
-        d.id,
-        String(d.owner?.mobileNumber),
-        String(d.owner?.uuid),
-      ]).flat().filter(Boolean) || [];
+    const matchesVendor =
+      !selectedVendor ||
+      (() => {
+        const vendorDriverIds =
+          selectedVendor.drivers
+            ?.map((d) => [d.owner?.mobileNumber, d.owner?.uuid, d.id, String(d.owner?.mobileNumber), String(d.owner?.uuid)])
+            .flat()
+            .filter(Boolean) || [];
 
-      return vendorDriverIds.some((id) => driver.driverId === id);
-    })();
+        return vendorDriverIds.some((id) => driver.driverId === id);
+      })();
 
     return matchesSearch && matchesStatus && matchesFillingPoint && matchesVendor;
   });
@@ -753,9 +743,7 @@ export default function LiveTrackingSystem() {
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <h1 style={{ margin: 0, fontSize: "24px", fontWeight: "700", color: "#0d47a1" }}>
-              {t("WT_LIVE_DRIVER_TRACKING")}
-            </h1>
+            <h1 style={{ margin: 0, fontSize: "24px", fontWeight: "700", color: "#0d47a1" }}>{t("WT_LIVE_DRIVER_TRACKING")}</h1>
             <div
               style={{
                 display: "flex",
@@ -782,9 +770,7 @@ export default function LiveTrackingSystem() {
               {/* {isConnected ? "CONNECTED" : "DISCONNECTED"} */}
             </div>
           </div>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#666" }}>
-            {t("REAL_TIME_TELEMETRY_AND_FLEET_COORDINATION")}
-          </p>
+          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#666" }}>{t("REAL_TIME_TELEMETRY_AND_FLEET_COORDINATION")}</p>
         </div>
 
         <div style={{ display: "flex", gap: "12px" }}>
@@ -806,12 +792,8 @@ export default function LiveTrackingSystem() {
                 border: "1px solid #e0e0e0",
               }}
             >
-              <div style={{ fontSize: "10px", fontWeight: "600", color: "#888", marginBottom: "4px" }}>
-                {stat.label}
-              </div>
-              <div style={{ fontSize: "20px", fontWeight: "700", color: stat.color }}>
-                {stat.value}
-              </div>
+              <div style={{ fontSize: "10px", fontWeight: "600", color: "#888", marginBottom: "4px" }}>{stat.label}</div>
+              <div style={{ fontSize: "20px", fontWeight: "700", color: stat.color }}>{stat.value}</div>
             </div>
           ))}
         </div>
@@ -879,9 +861,7 @@ export default function LiveTrackingSystem() {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                  <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "#888", letterSpacing: "1px" }}>
-                    {t("WT_FILTER_FLEET")}
-                  </h3>
+                  <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "#888", letterSpacing: "1px" }}>{t("WT_FILTER_FLEET")}</h3>
                   <button
                     onClick={() => {
                       setSelectedFillingPoint(null);
@@ -983,7 +963,9 @@ export default function LiveTrackingSystem() {
                       onChange={(e) => setShowRoutes(e.target.checked)}
                       style={{ cursor: "pointer" }}
                     />
-                    <label htmlFor="showRoutes" style={{ fontSize: "12px", color: "#666", cursor: "pointer" }}>Routes</label>
+                    <label htmlFor="showRoutes" style={{ fontSize: "12px", color: "#666", cursor: "pointer" }}>
+                      Routes
+                    </label>
                   </div>
                 </div>
 
@@ -1035,12 +1017,7 @@ export default function LiveTrackingSystem() {
             border: "1px solid #e0e0e0",
           }}
         >
-          <MapContainer
-            center={mapCenter}
-            zoom={mapZoom}
-            style={{ height: "100%", width: "100%" }}
-            zoomControl={false}
-          >
+          <MapContainer center={mapCenter} zoom={mapZoom} style={{ height: "100%", width: "100%" }} zoomControl={false}>
             {/* <TileLayer
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -1096,13 +1073,17 @@ export default function LiveTrackingSystem() {
                     <div style={{ fontSize: isMobile ? "12px" : "13px" }}>
                       <div style={{ marginBottom: "8px" }}>
                         <strong>Current Location</strong>
-                        <div><Address lat={selectedDriver.lat} lng={selectedDriver.lng} /></div>
+                        <div>
+                          <Address lat={selectedDriver.lat} lng={selectedDriver.lng} />
+                        </div>
                       </div>
 
                       {selectedDriver.activeDeliveryLat && selectedDriver.activeDeliveryLng && (
                         <div style={{ marginBottom: "8px" }}>
                           <strong>{t("DELIVERY_DESTINATION")}</strong>
-                          <div><Address lat={selectedDriver.activeDeliveryLat} lng={selectedDriver.activeDeliveryLng} /></div>
+                          <div>
+                            <Address lat={selectedDriver.activeDeliveryLat} lng={selectedDriver.activeDeliveryLng} />
+                          </div>
                         </div>
                       )}
 
@@ -1120,7 +1101,9 @@ export default function LiveTrackingSystem() {
                         {selectedDriver.speed && (
                           <React.Fragment>
                             <span>{t("WT_SPEED")}:</span>
-                            <span>{(selectedDriver.speed * 3.6).toFixed(1)} {t("WT_KM_PER_HOUR")}</span>
+                            <span>
+                              {(selectedDriver.speed * 3.6).toFixed(1)} {t("WT_KM_PER_HOUR")}
+                            </span>
                           </React.Fragment>
                         )}
                         {selectedDriver.heading && (
@@ -1156,14 +1139,19 @@ export default function LiveTrackingSystem() {
               />
             )}
 
-            {showRoutes && selectedDriver && selectedDriver.lat && selectedDriver.lng && selectedDriver.activeDeliveryLat && selectedDriver.activeDeliveryLng && (
-              <RouteLayer
-                start={{ lat: selectedDriver.lat, lng: selectedDriver.lng }}
-                end={{ lat: selectedDriver.activeDeliveryLat, lng: selectedDriver.activeDeliveryLng }}
-                color="#2196f3"
-                weight={6}
-              />
-            )}
+            {showRoutes &&
+              selectedDriver &&
+              selectedDriver.lat &&
+              selectedDriver.lng &&
+              selectedDriver.activeDeliveryLat &&
+              selectedDriver.activeDeliveryLng && (
+                <RouteLayer
+                  start={{ lat: selectedDriver.lat, lng: selectedDriver.lng }}
+                  end={{ lat: selectedDriver.activeDeliveryLat, lng: selectedDriver.activeDeliveryLng }}
+                  color="#2196f3"
+                  weight={6}
+                />
+              )}
           </MapContainer>
 
           {/* Map Controls - Mobile Responsive */}

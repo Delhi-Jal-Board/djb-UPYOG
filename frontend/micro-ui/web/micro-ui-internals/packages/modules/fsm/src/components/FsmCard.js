@@ -52,14 +52,18 @@ const FSMCard = () => {
           info[t("ES_READY_FOR_DISPOSAL")] += totalVol / 1000;
           return info;
         },
-        { [t("ES_READY_FOR_DISPOSAL")]: 0 }
+        { [t("ES_READY_FOR_DISPOSAL")]: 0 },
       );
       info[t("ES_READY_FOR_DISPOSAL")] = `(${info[t("ES_READY_FOR_DISPOSAL")]} KL)`;
       return info;
     },
   };
 
-  const { isLoading, data: info, isSuccess } = Digit.Hooks.fsm.useVehicleSearch({
+  const {
+    isLoading,
+    data: info,
+    isSuccess,
+  } = Digit.Hooks.fsm.useVehicleSearch({
     tenantId,
     filters: { applicationStatus: "WAITING_FOR_DISPOSAL" },
     config,
@@ -84,15 +88,14 @@ const FSMCard = () => {
     {
       enabled: canViewInbox,
     },
-    isDso
+    isDso,
   );
 
+  const inboxTotal = inbox?.totalCount || 0;
+
   useEffect(() => {
-    if (inbox) {
-      const total = inbox?.totalCount || 0;
-      setTotal(total);
-    }
-  }, [inbox]);
+    setTotal((currentTotal) => (currentTotal === inboxTotal ? currentTotal : inboxTotal));
+  }, [inboxTotal]);
 
   const allFSMLinks = [
     canViewInbox && {
@@ -140,24 +143,24 @@ const FSMCard = () => {
 
   const kpis = canViewInbox
     ? [
-      {
-        count: total,
-        label: t("TOTAL_FSM"),
-        link: `/digit-ui/employee/fsm/inbox`,
-      },
-      {
-        label: t("TOTAL_NEARING_SLA"),
-        link: `/digit-ui/employee/fsm/inbox`,
-      },
-    ]
-    : isFstpOperator
-      ? [
         {
-          count: info?.[t("ES_READY_FOR_DISPOSAL")] || "-",
-          label: t("ES_TITLE_VEHICLE_LOG"),
-          link: `/digit-ui/employee/fsm/fstp-inbox`,
+          count: total,
+          label: t("TOTAL_FSM"),
+          link: `/digit-ui/employee/fsm/inbox`,
+        },
+        {
+          label: t("TOTAL_NEARING_SLA"),
+          link: `/digit-ui/employee/fsm/inbox`,
         },
       ]
+    : isFstpOperator
+      ? [
+          {
+            count: info?.[t("ES_READY_FOR_DISPOSAL")] || "-",
+            label: t("ES_TITLE_VEHICLE_LOG"),
+            link: `/digit-ui/employee/fsm/fstp-inbox`,
+          },
+        ]
       : [];
 
   const propsForModuleCard = {

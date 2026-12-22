@@ -1,7 +1,7 @@
 import { FormComposer, Header, Loader, Toast } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import * as func from "../../../utils";
 import _ from "lodash";
 import { newConfig as newConfigLocal } from "../../../config/wsCreateConfig";
@@ -62,7 +62,7 @@ const convertEditApplicationDetails1 = (data, appData, serviceType) => {
           : {
               roadType: details?.roadType?.code,
               roadCuttingArea: details?.area,
-            }
+            },
       ),
     connectionNo: null,
     ...(serviceType === "WATER"
@@ -106,7 +106,7 @@ const WSEditApplicationByConfig = () => {
   const { t } = useTranslation();
   let { state } = useLocation();
   state = state ? (typeof state === "string" ? JSON.parse(state) : state) : {};
-  const history = useHistory();
+  const navigate = useNavigate();
   let filters = func.getQueryStringParams(location.search);
   const [canSubmit, setSubmitValve] = useState(false);
   const [showToast, setShowToast] = useState(null);
@@ -127,13 +127,14 @@ const WSEditApplicationByConfig = () => {
 
   let details = cloneDeep(state?.data?.applicationDetails);
   const actionData = cloneDeep(state?.data?.action);
-  let { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useWSDetailsPage(
-    t,
-    tenantId,
-    details?.applicationNo,
-    details?.applicationData?.serviceType,
-    { privacy: Digit.Utils.getPrivacyObject() }
-  );
+  let {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useWSDetailsPage(t, tenantId, details?.applicationNo, details?.applicationData?.serviceType, {
+    privacy: Digit.Utils.getPrivacyObject(),
+  });
   details = applicationDetails;
   const [propertyId, setPropertyId] = useState(new URLSearchParams(useLocation().search).get("propertyId"));
 
@@ -147,7 +148,7 @@ const WSEditApplicationByConfig = () => {
       tenantId: tenantId,
       enabled: propertyId && propertyId != "" ? true : false,
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
 
   useEffect(() => {
@@ -271,7 +272,9 @@ const WSEditApplicationByConfig = () => {
       setSubmitValve(false);
       sessionStorage.setItem("redirectedfromEDIT", true);
       sessionStorage.setItem("WS_SESSION_APPLICATION_DETAILS", JSON.stringify(convertAppData));
-      window.location.assign(`${window.location.origin}${state?.url || `/digit-ui/employee/ws/application-details?applicationNumber=${applicationNumber}&service=${serviceType}`}`);
+      window.location.assign(
+        `${window.location.origin}${state?.url || `/digit-ui/employee/ws/application-details?applicationNumber=${applicationNumber}&service=${serviceType}`}`,
+      );
 
       // if (mutate) {
       //   mutate(reqDetails, {

@@ -18,7 +18,7 @@ const Filter = (props) => {
       { code: "ASSIGNED_TO_ME", name: t("ASSIGNED_TO_ME") },
       { code: "ASSIGNED_TO_ALL", name: t("ASSIGNED_TO_ALL") },
     ],
-    [t]
+    [t],
   );
 
   const [selectAssigned, setSelectedAssigned] = useState(isAssignedToMe ? assignedToOptions[0] : assignedToOptions[1]);
@@ -32,13 +32,13 @@ const Filter = (props) => {
       serviceCode: [],
       locality: [],
       applicationStatus: [],
-    }
+    },
   );
 
   const [wfFilters, setWfFilters] = useState(
     searchParams?.filters?.wfFilters || {
       assignee: [{ code: uuid }],
-    }
+    },
   );
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -60,9 +60,8 @@ const Filter = (props) => {
         let params = pgrfilters[property].map((prop) => prop.code).join();
         if (params) {
           pgrQuery[property] = params;
-        }
-        else{
-          delete pgrQuery?.[property]
+        } else {
+          delete pgrQuery?.[property];
         }
       }
     }
@@ -162,13 +161,12 @@ const Filter = (props) => {
         <div className="filter-label">{lable}</div>
         {<Dropdown option={options} selected={selected} select={(value) => select(value, key)} optionKey={optionKey} />}
 
-        {pgrfilters[key].length > 0 && (
-          <div className="tag-container">
-            {pgrfilters[key].map((value, index) => {
+        <div className="tag-container">
+          {pgrfilters[key].length > 0 &&
+            pgrfilters[key].map((value, index) => {
               return <RemoveableTag key={index} text={`${value[optionKey].slice(0, 22)} ...`} onClick={() => onRemove(index, key)} />;
             })}
-          </div>
-        )}
+        </div>
       </div>
     );
   };
@@ -203,7 +201,7 @@ const Filter = (props) => {
                 complaintType,
                 "i18nKey",
                 onRemove,
-                "serviceCode"
+                "serviceCode",
               )}
             </div>
             <div>{GetSelectOptions(t("CS_PGR_LOCALITY"), localities, selectedLocality, onSelectLocality, "i18nkey", onRemove, "locality")}</div>

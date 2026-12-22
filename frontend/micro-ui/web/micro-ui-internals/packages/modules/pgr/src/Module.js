@@ -21,10 +21,9 @@ import SelectRating from "./pages/citizen/Rating/SelectRating";
 import ResponseCitizen from "./pages/citizen/Response";
 import EditApplication from "./pages/employee/EditApplication";
 
-
 export const PGRReducers = getRootReducer;
 
-export const PGRModule = ({ stateCode, userType, tenants }) => {
+const PGRModule = ({ stateCode, userType, tenants }) => {
   const moduleCode = "PGR";
   const language = Digit.StoreData.getCurrentLanguage();
   const { isLoading, data: store } = Digit.Services.useStore({ stateCode, moduleCode, language });
@@ -42,7 +41,7 @@ export const PGRModule = ({ stateCode, userType, tenants }) => {
   }
 };
 
-export const PGRLinks = ({ matchPath }) => {
+const PGRLinks = ({ matchPath }) => {
   const { t } = useTranslation();
   const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage(PGR_CITIZEN_CREATE_COMPLAINT, {});
 
@@ -52,31 +51,31 @@ export const PGRLinks = ({ matchPath }) => {
 
   const links = [
     {
-      link: `${matchPath}/create-complaint/complaint-type`,
+      link: `/create-complaint/complaint-type`,
       i18nKey: t("CS_COMMON_FILE_A_COMPLAINT"),
     },
     {
-      link: `${matchPath}/complaints`,
+      link: `/complaints`,
       i18nKey: t(LOCALE.MY_COMPLAINTS),
     },
   ];
 
-  return <CitizenHomeCard header={t("CS_COMMON_HOME_COMPLAINTS")} links={links} Icon={() => <ComplaintIcon className="fill-path-primary-main" />} />;
+  return <CitizenHomeCard header={t("CS_COMMON_HOME_COMPLAINTS")} links={links} Icon={ComplaintIcon} />;
 };
 
 const componentsToRegister = {
   PGRModule,
   PGRLinks,
   PGRCard,
-  PGRComplaintDetails : ComplaintDetails,
-  PGRCreateComplaintEmp : CreateComplaintEmp,
-  PGRInbox : Inbox,
-  PGRResponseEmp : ResponseEmp,
-  PGRCreateComplaintCitizen : CreateComplaintCitizen,
-  PGRComplaintsList : ComplaintsList,
-  PGRComplaintDetailsPage : ComplaintDetailsPage,
-  PGRSelectRating : SelectRating,
-  PGRResponseCitzen : ResponseCitizen,
+  PGRComplaintDetails: ComplaintDetails,
+  PGRCreateComplaintEmp: CreateComplaintEmp,
+  PGRInbox: Inbox,
+  PGRResponseEmp: ResponseEmp,
+  PGRCreateComplaintCitizen: CreateComplaintCitizen,
+  PGRComplaintsList: ComplaintsList,
+  PGRComplaintDetailsPage: ComplaintDetailsPage,
+  PGRSelectRating: SelectRating,
+  PGRResponseCitzen: ResponseCitizen,
   PGREditApplication: EditApplication,
 };
 

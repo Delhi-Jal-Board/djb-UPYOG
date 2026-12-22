@@ -85,33 +85,21 @@ const WSZROVerification = () => {
         Cell: ({ row }) => (row.original?.verification?.status ? t(`WS_ZRO_STATUS_${row.original.verification.status}`) : "NA"),
       },
     ],
-    [t]
+    [t],
   );
 
   return (
     <React.Fragment>
       <Card>
-        <SearchForm 
-          onSubmit={onSubmit} 
-          handleSubmit={(fn) => fn} 
-          className="formcomposer-section-grid"
-        >
+        <SearchForm onSubmit={onSubmit} handleSubmit={(fn) => fn} className="formcomposer-section-grid">
           <SearchField>
             <label>{t("WS_CONNECTION_NO_LABEL")}</label>
-            <TextInput
-              name="connectionNo"
-              value={connectionNo}
-              onChange={(e) => setConnectionNo(e.target.value)}
-            />
+            <TextInput name="connectionNo" value={connectionNo} onChange={(e) => setConnectionNo(e.target.value)} />
           </SearchField>
 
           <SearchField className="ws-submit">
             <SubmitBar label={t("ES_COMMON_SEARCH")} submit={true} className="submit-bar generic-button" />
-            <button
-              type="button"
-              className="clear-search generic-button"
-              onClick={clearSearch}
-            >
+            <button type="button" className="clear-search generic-button" onClick={clearSearch}>
               {t("ES_COMMON_CLEAR_SEARCH")}
             </button>
           </SearchField>

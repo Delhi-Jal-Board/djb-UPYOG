@@ -13,8 +13,18 @@ export const TLList = () => {
   if (licenseno) filter1.licenseNumbers = licenseno;
   if (licenseno) filter1.tenantId = tenantID;
   if (!licenseno) filter1.mobileNumber = userInfo?.info?.mobileNumber;
-  filter1 = { ...filter1, RenewalPending:true, tenantId: tenantId || tenantID, status: "APPROVED,CANCELLED,EXPIRED,MANUALEXPIRED" };
-  const { isLoading, isError, error, data } = Digit.Hooks.tl.useTradeLicenseSearch({ filters: filter1 }, {});
+  filter1 = {
+    ...filter1,
+    RenewalPending: true,
+    tenantId: tenantId || tenantID,
+    status: "APPROVED,CANCELLED,EXPIRED,MANUALEXPIRED",
+  };
+  const { isLoading, isError, error, data } = Digit.Hooks.tl.useTradeLicenseSearch(
+    {
+      filters: filter1,
+    },
+    {},
+  );
   useEffect(() => {
     localStorage.setItem("TLAppSubmitEnabled", "true");
   }, []);
@@ -23,7 +33,6 @@ export const TLList = () => {
   }
   let { Licenses: applicationsList } = data || {};
   let newapplicationlist = applicationsList;
-
   return (
     <React.Fragment>
       <Card>
@@ -37,14 +46,14 @@ export const TLList = () => {
               <TradeLicenseList application={application} />
             </div>
           ))}
-        {!newapplicationlist?.length > 0 && <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("PT_NO_APPLICATION_FOUND_MSG")}</p>}
+        {!newapplicationlist?.length > 0 && <p className="tl-index-mt-md-ml-md">{t("PT_NO_APPLICATION_FOUND_MSG")}</p>}
       </div>
-      {/* <p style={{ marginLeft: "16px", marginTop: "16px" }}>
+      {/* <p className="custom-style">
         {t("TL_NOT_ABLE_TO_FIND_TRADE_LICENSE")}{" "}
-        <span className="link" style={{ display: "block" }}>
-          <Link to="/digit-ui/citizen/tl/tradelicence/trade-search">{t("TL_SEARCH_TRADE_LICENSE")}</Link>
+        <span className="link" className="custom-style">
+          <Link to="/upyog-ui/citizen/tl/tradelicence/trade-search">{t("TL_SEARCH_TRADE_LICENSE")}</Link>
         </span>
-      </p> */}
+       </p> */}
     </React.Fragment>
   );
 };

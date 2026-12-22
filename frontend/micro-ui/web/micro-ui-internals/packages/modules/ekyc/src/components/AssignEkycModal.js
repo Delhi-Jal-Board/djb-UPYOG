@@ -127,7 +127,7 @@ const AssignEkycModal = ({ surveyor, isReassign, closeModal, refetchDashboard, t
     },
     {
       staleTime: Infinity,
-    }
+    },
   );
 
   const pincodeOptions = useMemo(() => {
@@ -154,7 +154,11 @@ const AssignEkycModal = ({ surveyor, isReassign, closeModal, refetchDashboard, t
     setCurrentPage(0);
   }, [debouncedFilters, filters.kno]);
 
-  const { data: applicationData, isFetching: isLoading, refetch: refetchApplicationList } = Digit.Hooks.ekyc.useEkycApplicationList(
+  const {
+    data: applicationData,
+    isFetching: isLoading,
+    refetch: refetchApplicationList,
+  } = Digit.Hooks.ekyc.useEkycApplicationList(
     {
       assignedOnly: isReassign,
       /*
@@ -197,7 +201,7 @@ const AssignEkycModal = ({ surveyor, isReassign, closeModal, refetchDashboard, t
     },
     {
       keepPreviousData: true,
-    }
+    },
   );
 
   const handleAssignmentError = (errMsg) => {
@@ -419,7 +423,7 @@ const AssignEkycModal = ({ surveyor, isReassign, closeModal, refetchDashboard, t
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedKnos, paginatedData, allData]
+    [selectedKnos, paginatedData, allData],
   );
 
   return (

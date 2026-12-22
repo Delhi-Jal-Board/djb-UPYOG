@@ -1,7 +1,7 @@
-import React, {  useState } from "react";
+import React, { Fragment, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Header, MultiLink, LinkButton } from "@djb25/digit-ui-react-components";
+import { Header, CardSectionHeader, PDFSvg, StatusTable, Row, MultiLink, LinkButton } from "@djb25/digit-ui-react-components";
 import ApplicationDetailsTemplate from "../../../../../templates/ApplicationDetails";
 import { downloadAndPrintReciept } from "../../../utils";
 
@@ -14,12 +14,12 @@ const ApplicationDetail = () => {
   const [showOptions, setShowOptions] = useState(false);
   const { isLoading, data: applicationDetails } = Digit.Hooks.obps.useLicenseDetails(stateCode, { applicationNumber: id, tenantId: stateCode }, {});
   const isMobile = window.Digit.Utils.browser.isMobile();
-  // const [viewTimeline, setViewTimeline] = useState(false);
+  const [viewTimeline, setViewTimeline] = useState(false);
   const {
-    // isLoading: updatingApplication,
-    // isError: updateApplicationError,
-    // data: updateResponse,
-    // error: updateError,
+    isLoading: updatingApplication,
+    isError: updateApplicationError,
+    data: updateResponse,
+    error: updateError,
     mutate,
   } = Digit.Hooks.obps.useBPAREGApplicationActions(tenantId);
 
@@ -34,7 +34,7 @@ const ApplicationDetail = () => {
   };
 
   const handleViewTimeline = () => {
-    // setViewTimeline(true);
+    setViewTimeline(true);
     const timelineSection = document.getElementById("timeline");
     if (timelineSection) {
       timelineSection.scrollIntoView({ behavior: "smooth" });
@@ -50,17 +50,17 @@ const ApplicationDetail = () => {
           applicationDetails?.payments?.[0]?.paymentDetails?.[0]?.businessService || "BPAREG",
           applicationDetails?.applicationData?.applicationNumber,
           applicationDetails?.applicationData?.tenantId,
-          applicationDetails?.payments
+          applicationDetails?.payments,
         ),
     });
   }
 
   return (
     <div className={"employee-main-application-details"}>
-      <div className={"employee-application-details"} style={{ height: "auto !important", maxHeight: "none !important" }}>
+      <div className={`${"employee-application-details"} obps-index-wrapper-8`}>
         <Header>{t("CS_TITLE_APPLICATION_DETAILS")}</Header>
         <div>
-          <div style={{ zIndex: "10", position: "relative" }}>
+          <div className="obps-index-wrapper-9">
             {applicationDetails?.payments?.length > 0 && (
               <MultiLink
                 className="multilinkWrapper"
@@ -73,7 +73,7 @@ const ApplicationDetail = () => {
             )}
           </div>
           {workflowDetails?.data?.timeline?.length > 0 && (
-            <LinkButton label={t("VIEW_TIMELINE")} style={{ color: "#A52A2A" }} onClick={handleViewTimeline}></LinkButton>
+            <LinkButton label={t("VIEW_TIMELINE")} className="obps-index-action-btn" onClick={handleViewTimeline}></LinkButton>
           )}
         </div>
       </div>

@@ -61,12 +61,12 @@ const WTAcknowledgement = ({ data, onSuccess }) => {
     try {
       data.tenantId = tenantId;
       let formdata = waterTankerPayload(data);
-      mutation.mutate(formdata, { 
+      mutation.mutate(formdata, {
         onSuccess: (res) => {
           if (!res?.error) {
             onSuccess();
           }
-        }
+        },
       });
     } catch (err) {
       console.error("WT payload construction error:", err);

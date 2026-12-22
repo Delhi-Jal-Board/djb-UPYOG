@@ -1,8 +1,8 @@
 import { Banner, Card, Loader, ActionBar, SubmitBar } from "@djb25/digit-ui-react-components";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 const getMessage = (mutation) => {
   if (mutation.isSuccess) return mutation.data?.Documents?.[0]?.uuid;
@@ -21,38 +21,40 @@ const BannerPicker = (props) => {
   );
 };
 
-const Response = (props) => {
+const Response = () => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const mutation = Digit.Hooks.engagement.useDocUpdate();
-  const { state } = props.location;
+  const { state } = useLocation();
 
   useEffect(() => {
     const onSuccess = () => {
       queryClient.clear();
     };
 
-    const DocumentEntity = state?.DocumentEntity;
-    if (DocumentEntity) {
-      mutation.mutate({ DocumentEntity: DocumentEntity }, {
-        onSuccess,
-      });
-    }
+    mutation.mutate(state, {
+      onSuccess,
+    });
   }, []);
 
-  if (mutation.isLoading || mutation.isIdle) {
+  if (mutation.isPending || mutation.isIdle) {
     return <Loader />;
   }
 
   return (
     <div>
-
       <Card>
-        <BannerPicker t={t} data={mutation.data} mutation={mutation} isSuccess={mutation.isSuccess} isLoading={mutation.isIdle || mutation.isLoading} />
+        <BannerPicker
+          t={t}
+          data={mutation.data}
+          mutation={mutation}
+          isSuccess={mutation.isSuccess}
+          isLoading={mutation.isIdle || mutation.isLoading}
+        />
       </Card>
       <ActionBar>
-        <Link to={"/digit-ui/employee"}>
+        <Link to={"/upyog-ui/employee"}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       </ActionBar>

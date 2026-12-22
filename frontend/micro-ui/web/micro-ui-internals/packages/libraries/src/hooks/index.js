@@ -2,6 +2,7 @@ import { useInitStore } from "./store";
 import useWorkflowDetails from "./workflow";
 import useSessionStorage from "./useSessionStorage";
 import useQueryParams from "./useQueryParams";
+import useModuleBasePath from "./useModuleBasePath";
 import useDocumentSearch from "./useDocumentSearch";
 import useClickOutside from "./useClickOutside";
 import useAudit from "./core/useAudit";
@@ -30,7 +31,7 @@ import useCustomAPIHook from "./useCustomAPIHook";
 import useInboxGeneral from "./useInboxGeneral/useInboxGeneral";
 import useApplicationStatusGeneral from "./useStatusGeneral";
 import useModuleTenants from "./useModuleTenants";
-import useStore from "./useStore";
+import { useStore } from "./store";
 import { useTenants } from "./useTenants";
 import { useEvents, useClearNotifications, useNotificationCount } from "./events";
 import useCreateEvent from "./events/useCreateEvent";
@@ -221,7 +222,6 @@ import WSSearchMdmsTypes from "./ws/WSSearchMdmsTypes";
 import usewsTenants from "./ws/useTenants";
 import useWaterSearch from "./ws/useWaterSearch";
 import useWSZROVerification from "./ws/useWSZROVerification";
-import useWSMeterAccountSearch from "./ws/useWSMeterAccountSearch";
 import useSewarageSearch from "./ws/useSewarageSearch";
 import useMyBillsWaterSearch from "./ws/useMyBillsWaterSearch";
 import useMyBillsSewarageSearch from "./ws/useMyBillsSewarageSearch";
@@ -263,6 +263,7 @@ import useDisConnectionDetails from "./ws/useDisConnectionDetails";
 import useWSModifyDetailsPage from "./ws/useWSModifyDetailsPage";
 import useBulkMeterReadingCreateAPI from "./ws/useBulkMeterCreate";
 import useDueVerification from "./ws/useDueVerification";
+import useWSMeterAccountSearch from "./ws/useWSMeterAccountSearch";
 
 import useGetHowItWorksJSON from "./useHowItWorksJSON";
 import useGetFAQsJSON from "./useGetFAQsJSON";
@@ -801,6 +802,7 @@ const cm = {
 const Hooks = {
   useSessionStorage,
   useQueryParams,
+  useModuleBasePath,
   useFetchPayment,
   useAssetQrCode,
   usePaymentUpdate,

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { GalleryIcon, RemoveIcon, UploadFile } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 
-function UploadDrawer({ setProfilePic, closeDrawer, userType, removeProfilePic ,showToast}) {
+function UploadDrawer({ setProfilePic, closeDrawer, userType, removeProfilePic, showToast }) {
   const [uploadedFile, setUploadedFile] = useState(null);
   const [file, setFile] = useState("");
   const [error, setError] = useState(null);
@@ -64,14 +64,7 @@ function UploadDrawer({ setProfilePic, closeDrawer, userType, removeProfilePic ,
      */
     const hasSpecialChars = /[^a-z0-9_\-\. ()]/.test(fileName);
 
-    return (
-      isValidExtension &&
-      !hasDoubleExtension &&
-      !hasDoubleDot &&
-      !hasNullByte &&
-      !hasMetaChars &&
-      !hasSpecialChars
-    );
+    return isValidExtension && !hasDoubleExtension && !hasDoubleDot && !hasNullByte && !hasMetaChars && !hasSpecialChars;
   };
 
   useEffect(() => {
@@ -99,12 +92,7 @@ function UploadDrawer({ setProfilePic, closeDrawer, userType, removeProfilePic ,
         const checksum = await calculateChecksum(file);
         setFileChecksum(checksum);
 
-        const response = await Digit.UploadServices.Filestorage(
-          `${userType}-profile`,
-          file,
-          Digit.ULBService.getStateId(),
-          checksum
-        );
+        const response = await Digit.UploadServices.Filestorage(`${userType}-profile`, file, Digit.ULBService.getStateId(), checksum);
 
         if (response?.data?.files?.length > 0) {
           const fileStoreId = response.data.files[0].fileStoreId;

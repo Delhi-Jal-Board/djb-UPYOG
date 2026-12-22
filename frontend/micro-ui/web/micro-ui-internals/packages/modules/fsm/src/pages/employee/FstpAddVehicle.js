@@ -1,18 +1,16 @@
-import React, { useEffect, useState } from "react";
-import { FormStep, TextInput, LabelFieldPair, CardLabel, Header, InfoIcon } from "@djb25/digit-ui-react-components";
-import { useForm, Controller } from "react-hook-form";
-import _ from "lodash";
+import React, { useState } from "react";
+import { FormStep, VerticalTimeline } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const FstpAddVehicle = ({ onSelect }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [vehicleNumber, setVehicleNumber] = useState("");
 
   let inputs = {
     texts: {
-      // "header": t("ES_FSM_ADD_VEHICLE_LOG"),
+      header: t("ES_FSM_ADD_VEHICLE_LOG"),
       cardText: "",
       submitBarLabel: "CS_COMMON_NEXT",
     },
@@ -32,26 +30,29 @@ const FstpAddVehicle = ({ onSelect }) => {
   };
 
   const onSubmit = (data) => {
-    history.push(`/digit-ui/employee/fsm/fstp-fsm-request/${data.vehicleNumber.trim()}`);
+    navigate(`/digit-ui/employee/fsm/fstp-fsm-request/${data.vehicleNumber.trim()}`);
   };
 
   function onChange(e) {
-    return e.target.value.trim().length != 0 ? setVehicleNumber(e.target.value) : null;
+    setVehicleNumber(e.target.value.trim());
   }
-  const isMobile = window.Digit.Utils.browser.isMobile();
 
   return (
-    <div className="employee-form-content">
-      <Header>{t("ES_FSM_ADD_VEHICLE_LOG")}</Header>
-      <FormStep
-        config={inputs}
-        onChange={onChange}
-        onSelect={onSubmit}
-        t={t}
-        isDisabled={!vehicleNumber}
-        textInputStyle={{ maxWidth: "540px" }}
+    <React.Fragment>
+      <VerticalTimeline
+        config={[
+          {
+            route: "fstp-add-vehicle",
+            timeLine: [{ actions: t("ES_FSM_ADD_VEHICLE_LOG"), currentStep: 1 }],
+          },
+        ]}
+        currentActiveIndex={0}
+        showFinalStep={false}
       />
-    </div>
+      <div style={{ flex: "1", overflowY: "auto" }}>
+        <FormStep config={inputs} onChange={onChange} onSelect={onSubmit} t={t} isDisabled={!vehicleNumber} textInputStyle={{ maxWidth: "540px" }} />
+      </div>
+    </React.Fragment>
   );
 };
 

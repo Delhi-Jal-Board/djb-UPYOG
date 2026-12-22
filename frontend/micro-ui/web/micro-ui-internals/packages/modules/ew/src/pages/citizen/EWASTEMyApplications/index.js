@@ -24,17 +24,17 @@ export const EWASTEMyApplications = () => {
   let off;
   if (!isNaN(parseInt(filter))) {
     off = filter;
-    t1 = parseInt(filter) + 50;
+    t1 = parseInt(filter) + 10;
   } else {
-    t1 = 4;
+    t1 = 10;
   }
 
   /**
    * Search filters for API request
    */
   let filter1 = !isNaN(parseInt(filter))
-    ? { limit: "50", sortOrder: "ASC", sortBy: "createdTime", offset: off, tenantId }
-    : { limit: "4", sortOrder: "ASC", sortBy: "createdTime", offset: "0", mobileNumber: user?.mobileNumber, tenantId };
+    ? { limit: "10", sortOrder: "ASC", sortBy: "createdTime", offset: off, tenantId, mobileNumber: user?.mobileNumber }
+    : { limit: "10", sortOrder: "ASC", sortBy: "createdTime", offset: "0", mobileNumber: user?.mobileNumber, tenantId };
 
   const { isLoading, isError, error, data } = Digit.Hooks.ew.useEWSearch({ filters: filter1 }, { filters: filter1 });
 
@@ -51,12 +51,12 @@ export const EWASTEMyApplications = () => {
 
   const { isLoading: serviceloading, data: servicedata } = Digit.Hooks.useFeedBackSearch(
     { filters: { serviceSearchArgs } },
-    { filters: { serviceSearchArgs }, enabled: combinedApplicationNumber?.length > 0 ? true : false, cacheTime: 0 }
+    { filters: { serviceSearchArgs }, enabled: combinedApplicationNumber?.length > 0 ? true : false, cacheTime: 0 },
   );
 
   /**
    * Determines button label based on feedback status
-   * 
+   *
    * @param {Object} curservice Current application data
    * @returns {string} Translated label text
    */
@@ -79,22 +79,20 @@ export const EWASTEMyApplications = () => {
               <EwasteApplication application={application} tenantId={user?.permanentCity} buttonLabel={getLabelValue(application)} />
             </div>
           ))}
-
-        {!applicationsList?.length > 0 && <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("EWASTE_NO_APPLICATION_FOUND_MSG")}</p>}
+        {!applicationsList?.length > 0 && <p className="ew-index-top-spacing">{t("EWASTE_NO_APPLICATION_FOUND_MSG")}</p>}
 
         {applicationsList?.length !== 0 && (
           <div>
-            <p style={{ marginLeft: "16px", marginTop: "16px" }}>
-              <span className="link">{<Link to={`/digit-ui/citizen/ew/myApplication/${t1}`}>{t("EWASTE_LOAD_MORE_MSG")}</Link>}</span>
+            <p className="ew-index-top-spacing">
+              <span className="link">{<Link to={`/upyog-ui/citizen/ew/myApplication/${t1}`}>{t("EWASTE_LOAD_MORE_MSG")}</Link>}</span>
             </p>
           </div>
         )}
       </div>
 
-      <p style={{ marginLeft: "16px", marginTop: "16px" }}>
-        {t("EWASTE_TEXT_NOT_ABLE_TO_FIND_THE_APPLICATION")}{" "}
-        <span className="link" style={{ display: "block" }}>
-          <Link to="/digit-ui/citizen/ew/raiseRequest/productdetails">{t("EWASTE_COMMON_CLICK_HERE_TO_REGISTER_NEW_APPLICATION")}</Link>
+      <p className="ew-index-top-spacing">
+        <span className="link ew-index-wrapper">
+          <Link to="/upyog-ui/citizen/ew/raiseRequest/productdetails">{t("EWASTE_COMMON_CLICK_HERE_TO_REGISTER_NEW_APPLICATION")}</Link>
         </span>
       </p>
     </React.Fragment>

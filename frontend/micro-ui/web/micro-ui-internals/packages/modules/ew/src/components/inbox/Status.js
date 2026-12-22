@@ -17,7 +17,7 @@ import StatusCount from "./StatusCount";
  */
 const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap, moduleCode }) => {
   const { t } = useTranslation();
-  
+
   /**
    * State to control visibility of additional status options
    * @type {[boolean, Function]}
@@ -51,9 +51,7 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
   // Only render if there are non-terminated states
   return userRoleStates?.filter((e) => !e.isTerminateState).length ? (
     <div className="status-container">
-      <div className="filter-label" style={{ fontWeight: "normal" }}>
-        {t("ES_INBOX_STATUS")}
-      </div>
+      <div className="filter-label ew-new-inbox-filter-text-style">{t("ES_INBOX_STATUS")}</div>
       {/* Display first 4 status options */}
       {userRoleStates
         ?.filter((e) => !e.isTerminateState)

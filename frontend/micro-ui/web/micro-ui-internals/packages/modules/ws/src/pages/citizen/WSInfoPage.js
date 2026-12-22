@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useHistory, useRouteMatch, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { RadioButtons, Dropdown, Loader, Label, TextInput, Toast, OTPInput } from "@djb25/digit-ui-react-components";
 
@@ -181,9 +181,8 @@ const getAddress = (address, t, property) => {
 
 const WSInfoPage = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
-  const match = useRouteMatch();
   const isEmployee = window.location.href.includes("/employee");
   const user = Digit.UserService.getUser();
   const userMobileNumber = user?.info?.userName?.match(/^[0-9]{10}$/) ? user.info.userName : user?.info?.mobileNumber;
@@ -196,7 +195,7 @@ const WSInfoPage = () => {
   const searchParams = new URLSearchParams(location.search);
   const isFromPropertyCreate =
     Boolean(
-      location?.state?.property || location?.state?.propertyId || location?.state?.hasProperty === "YES" || location?.state?.fromPropertyCreate
+      location?.state?.property || location?.state?.propertyId || location?.state?.hasProperty === "YES" || location?.state?.fromPropertyCreate,
     ) ||
     searchParams.get("hasProperty") === "YES" ||
     Boolean(searchParams.get("propertyId"));
@@ -207,7 +206,7 @@ const WSInfoPage = () => {
   const [hasProperty, setHasProperty] = useState(isFromPropertyCreate ? radioOptions[0] : radioOptions[1]);
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [searchMobileNumber, setSearchMobileNumber] = useState(
-    createdProperty?.owners?.[0]?.mobileNumber || location?.state?.mobileNumber || (isEmployee ? "" : userMobileNumber || "")
+    createdProperty?.owners?.[0]?.mobileNumber || location?.state?.mobileNumber || (isEmployee ? "" : userMobileNumber || ""),
   );
   const [showOtpVerification, setShowOtpVerification] = useState(false);
   const [otp, setOtp] = useState("");
@@ -252,10 +251,7 @@ const WSInfoPage = () => {
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
-  const { isLoading: wsDocsLoading, data: wsDocs } = Digit.Hooks.ws.WSSearchMdmsTypes.useWSServicesNewMasters(
-    stateId,
-    "NewWSDocuments"
-  );
+  const { isLoading: wsDocsLoading, data: wsDocs } = Digit.Hooks.ws.WSSearchMdmsTypes.useWSServicesNewMasters(stateId, "NewWSDocuments");
 
   const { data: propByIdData } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: createdPropertyId }, tenantId: tenantId },
@@ -263,7 +259,7 @@ const WSInfoPage = () => {
       filters: { propertyIds: createdPropertyId },
       tenantId: tenantId,
       enabled: Boolean(isFromPropertyCreate && createdPropertyId && !createdProperty),
-    }
+    },
   );
 
   useEffect(() => {
@@ -282,7 +278,7 @@ const WSInfoPage = () => {
       filters: { mobileNumber: mobileNumberToSearch },
       tenantId: tenantId,
       enabled: hasProperty?.code === "YES" && mobileNumberToSearch?.length === 10 && isMobileVerified ? true : false,
-    }
+    },
   );
 
   useEffect(() => {
@@ -332,9 +328,9 @@ const WSInfoPage = () => {
     if (hasProperty?.code === "YES" && targetProp) {
       // Bind the OTP verification to the property selected before verification.
       sessionStorage.setItem("WS_OTP_VERIFIED_PROPERTY_ID", targetProp.propertyId);
-      history.push(`${baseUrl}/old-application?propertyId=${targetProp.propertyId}`);
+      navigate(`${baseUrl}/old-application?propertyId=${targetProp.propertyId}`);
     } else {
-      history.push(`${baseUrl}/old-application`);
+      navigate(`${baseUrl}/old-application`);
     }
   };
 
@@ -484,7 +480,7 @@ const WSInfoPage = () => {
     const propertyUrl = isEmployee
       ? `/digit-ui/employee/commonpt/new-application?redirectToUrl=${encodeURIComponent("/digit-ui/employee/ws/info")}`
       : `/digit-ui/citizen/commonpt/property/new-application?redirectToUrl=${encodeURIComponent("/digit-ui/citizen/ws/info")}`;
-    history.push(propertyUrl);
+    navigate(propertyUrl);
   };
 
   const propertyOptions = React.useMemo(() => {
@@ -1504,8 +1500,8 @@ const WSInfoPage = () => {
         {/* 1. Header & Guidance Banner */}
         {/* <div className="ws-info-header-card"> */}
         {/* <div className="ws-header-badge-row"> */}
-          {/* <span className="ws-service-tag">{t("Apply For New Connection")}</span> */}
-          {/* <span className="ws-portal-tag">{isEmployee ? t("Employee Portal") : t("Citizen Services")}</span> */}
+        {/* <span className="ws-service-tag">{t("Apply For New Connection")}</span> */}
+        {/* <span className="ws-portal-tag">{isEmployee ? t("Employee Portal") : t("Citizen Services")}</span> */}
         {/* </div> */}
         {/* <h1 className="ws-page-title">{t("Apply For New Connection")}</h1> */}
         {/* <p className="ws-page-subtitle">
@@ -1590,21 +1586,17 @@ const WSInfoPage = () => {
               </h3>
               <p className="ws-docs-info-sub">
                 {t(
-                  "The following documents will be required to apply for a new water connection. Please keep these documents ready in your DigiLocker for a smoother and faster application process."
+                  "The following documents will be required to apply for a new water connection. Please keep these documents ready in your DigiLocker for a smoother and faster application process.",
                 )}
               </p>
             </div>
-            <button
-              type="button"
-              className="ws-docs-toggle-btn"
-              onClick={() => setShowDocsChecklist((prev) => !prev)}
-            >
+            <button type="button" className="ws-docs-toggle-btn" onClick={() => setShowDocsChecklist((prev) => !prev)}>
               {showDocsChecklist ? t("Hide Documents") : t("View Documents")}
             </button>
           </div>
 
-          {showDocsChecklist && (
-            wsDocsLoading ? (
+          {showDocsChecklist &&
+            (wsDocsLoading ? (
               <div style={{ padding: "16px 0" }}>
                 <Loader />
               </div>
@@ -1612,10 +1604,7 @@ const WSInfoPage = () => {
               <div className="ws-docs-grid">
                 {(() => {
                   const baseDocs = (wsDocs?.NewWSDocuments || []).filter(
-                    (doc) =>
-                      doc?.code !== "OWNER.APPLICANTPHOTO" &&
-                      !doc?.code?.includes("APPLICANTPHOTO") &&
-                      !doc?.code?.includes("PHOTO")
+                    (doc) => doc?.code !== "OWNER.APPLICANTPHOTO" && !doc?.code?.includes("APPLICANTPHOTO") && !doc?.code?.includes("PHOTO"),
                   );
 
                   const hasStp = baseDocs.some((d) => {
@@ -1658,7 +1647,9 @@ const WSInfoPage = () => {
                   return [...baseDocs, ...extraDocs].map((doc, idx) => {
                     const { maxSizeText, formatsText } = getDocSizeInfo(doc);
                     const categoryLabel = t(doc?.i18nKey || doc?.code?.replaceAll(".", "_"));
-                    const isOther = String(doc?.code || "").toUpperCase().includes("OTHER");
+                    const isOther = String(doc?.code || "")
+                      .toUpperCase()
+                      .includes("OTHER");
                     const options = (doc?.dropdownData || []).filter((opt) => {
                       if (!isOther) return true;
                       const str = `${opt?.code || ""} ${opt?.name || ""} ${opt?.i18nKey || ""}`.toUpperCase();
@@ -1695,8 +1686,7 @@ const WSInfoPage = () => {
                   });
                 })()}
               </div>
-            )
-          )}
+            ))}
         </div>
 
         {/* 2. Step 1: Property Verification Card & Action Bar (Only in Property YES / OTP flow) */}

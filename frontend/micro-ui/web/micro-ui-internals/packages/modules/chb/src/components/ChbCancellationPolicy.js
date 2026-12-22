@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CardLabel, CardText, CardLabelDesc, CardSubHeader, Modal } from '@djb25/digit-ui-react-components';
+import React, { useState, useEffect } from "react";
+import { CardLabel, CardText, CardLabelDesc, CardSubHeader, Modal } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 // Close button component
 const Close = () => (
@@ -19,81 +19,84 @@ const CloseBtn = (props) => {
 
 /**
  * ChbCancellationPolicy Component
- * 
+ *
  * This component is responsible for displaying the cancellation policy, price breakup, and demand estimation for community hall bookings in the CHB module.
  * It provides modals to show detailed information about each of these aspects.
- * 
+ *
  * Props:
  * - `slotDetail`: Object containing details of the booking slots.
- * 
+ *
  * State Variables:
  * - `showCancellationPolicy`: Boolean state to manage the visibility of the cancellation policy modal.
  * - `showPriceBreakup`: Boolean state to manage the visibility of the price breakup modal.
  * - `showdemandEstimation`: Boolean state to manage the visibility of the demand estimation modal.
- * 
+ *
  * Hooks:
  * - `useTranslation`: Provides the `t` function for internationalization.
  * - `Digit.Hooks.useEnabledMDMS`: Custom hook to fetch MDMS (Master Data Management System) data for community halls.
- * 
+ *
  * Variables:
  * - `stateId`: The state ID fetched using the `Digit.ULBService.getStateId` function.
  * - `tenantId`: The tenant ID fetched using the `Digit.ULBService.getCitizenCurrentTenant` or `Digit.ULBService.getCurrentTenantId` function.
  * - `cancelpolicyData`: Data fetched from MDMS for community halls, formatted for use in the component.
- * 
+ *
  * Functions:
  * - `Close`: Renders a close button icon for modals or popups.
  * - `CloseBtn`: Wrapper component for the close button, with an `onClick` handler to close the modal.
  * - `DateConvert`: Converts a date object to a formatted string. Returns an empty string if the date is invalid.
- * 
+ *
  * Logic:
  * - Fetches cancellation policy data using the `useEnabledMDMS` hook.
  * - Formats the fetched data for easier use in the component.
  * - Manages the visibility of modals for cancellation policy, price breakup, and demand estimation using state variables.
- * 
+ *
  * Returns:
  * - A component that displays modals for cancellation policy, price breakup, and demand estimation.
  * - Includes a close button to hide the modals.
  */
-const ChbCancellationPolicy = ({ slotDetail }) => {
+const ChbCancellationPolicy = ({ slotDetail, SlotSearchData }) => {
   const [showCancellationPolicy, setShowCancellationPolicy] = useState(false);
   const [showPriceBreakup, setShowPriceBreakup] = useState(false);
-  const [showdemandEstimation,setShowDemandEstimation]=useState(false);
+  const [showdemandEstimation, setShowDemandEstimation] = useState(false);
   const { t } = useTranslation();
   const stateId = Digit.ULBService.getStateId();
   const tenantId = Digit.ULBService.getCitizenCurrentTenant(true) || Digit.ULBService.getCurrentTenantId();
-  const { data: cancelpolicyData } = Digit.Hooks.useEnabledMDMS(tenantId, "CHB", [{ name: "CommunityHalls" }],
-    {
-      select: (data) => {
-        const formattedData = data?.["CHB"]?.["CommunityHalls"];
-        return formattedData;
-      },
+  const { data: cancelpolicyData } = Digit.Hooks.useEnabledMDMS(tenantId, "CHB", [{ name: `${SlotSearchData?.venueTypes?.parentMasterType}` }], {
+    select: (data) => {
+      const formattedData = data?.["CHB"]?.[`${SlotSearchData?.venueTypes?.parentMasterType}`];
+      return formattedData;
+    },
   });
+
   const DateConvert = (date) => {
     if (!date) return "";
     const [day, month, year] = date.split("-");
     return `${year}-${month}-${day}`; // For the <input type="date" /> format
   };
-  let hallDetails = slotDetail.map((slot) => {
-    return { 
-      hallCode: slot.hallCode1,
-      bookingDate:DateConvert(slot.bookingDate),
-      bookingFromTime:slot.fromTime,
-      bookingToTime:slot.toTime,
-      status:"BOOKING_CREATED",
-      capacity:slot.capacity
-    }; });
-  const mutation = Digit.Hooks.chb.useDemandEstimation();
-      let formdata = {
-        tenantId:tenantId,
-        bookingSlotDetails:hallDetails,
-        communityHallCode:slotDetail[0].code
-        
-      };
 
-  if(showdemandEstimation===false){
-    mutation.mutate(formdata);
-    setShowDemandEstimation(true);
-  }
+  const hallDetails =
+    slotDetail?.map((slot) => ({
+      unitCode: SlotSearchData?.searchData?.unitCode,
+      bookingDate: DateConvert(slot.bookingDate),
+      bookingFromTime: SlotSearchData?.searchData?.fromTime,
+      bookingToTime: SlotSearchData?.searchData?.toTime,
+      status: "BOOKING_CREATED",
+    })) || [];
+
+  const mutation = Digit.Hooks.chb.useDemandEstimation();
+  let formdata = {
+    tenantId: tenantId,
+    bookingSlotDetails: hallDetails,
+    venueCode: SlotSearchData?.searchData?.venueCode,
+  };
+
+  useEffect(() => {
+    if (!showdemandEstimation && hallDetails?.length) {
+      mutation.mutate(formdata);
+      setShowDemandEstimation(true);
+    }
+  }, [showdemandEstimation]);
+
   const handleCancellationPolicyClick = () => {
     setShowCancellationPolicy(!showCancellationPolicy);
   };
@@ -104,14 +107,16 @@ const ChbCancellationPolicy = ({ slotDetail }) => {
 
   const renderCancellationPolicy = (policy) => {
     const policyLines = policy
-      .split('\n')
-      .filter(line => line.trim() !== '')
+      .split("\n")
+      .filter((line) => line.trim() !== "")
       .map((line, index) => `${line.trim()}`);
 
     return (
-      <ol style={{ paddingLeft: '20px' }}>
+      <ol className="chb-chb-cancellation-policy-spacing">
         {policyLines.map((line, index) => (
-          <li key={index} style={{ marginBottom: '10px' }}><CardLabelDesc>{line}</CardLabelDesc></li>
+          <li key={index} className="chb-chb-cancellation-policy-bottom-spacing">
+            <CardLabelDesc>{line}</CardLabelDesc>
+          </li>
         ))}
       </ol>
     );
@@ -122,104 +127,95 @@ const ChbCancellationPolicy = ({ slotDetail }) => {
   };
   return (
     <div>
-      <CardSubHeader style={{ color: '#a82227', fontSize: '18px'}}>
-        Total Booking Amount
-      </CardSubHeader>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <div style={{ marginLeft: '30px', marginRight: '60px', fontSize: '16px', fontWeight: 'bold' }}>
-          Rs {mutation.data?.demands[0]?.demandDetails ? calculateTotalAmount(mutation.data?.demands[0]?.demandDetails) : 'Loading...'} /-
+      <CardSubHeader className="chb-chb-cancellation-policy-header">{t("CHB_TOTAL_BOOKING_AMOUNT")}</CardSubHeader>
+      <div className="chb-chb-cancellation-policy-flex-row">
+        <div className="chb-chb-cancellation-policy-spacing-2">
+          Rs {mutation.data?.demands[0]?.demandDetails ? calculateTotalAmount(mutation.data?.demands[0]?.demandDetails) : "Loading..."} /-
         </div>
-        <div 
-          onClick={handlePriceBreakupClick} 
-          style={{ cursor: 'pointer', margin: '0 18px', color: '#a82227', fontSize: '20px', textDecoration: 'none' }}
-        >
-          Estimate Price Breakup
+        <div onClick={handlePriceBreakupClick} className="chb-chb-cancellation-policy-clickable">
+          {t("CHB_PRICE_BREAKUP")}
         </div>
-        <div 
-          onClick={handleCancellationPolicyClick} 
-          style={{ cursor: 'pointer', color: '#a82227', fontSize: '20px', textDecoration: 'none' }}
-        >
-          Terms and Conditions
+        <div onClick={handleCancellationPolicyClick} className="chb-chb-cancellation-policy-clickable-2">
+          {t("CHB_TERMS_CONDITION")}
         </div>
       </div>
 
       {showCancellationPolicy && (
         <Modal
-          headerBarMain={<CardSubHeader style={{ color: '#a82227', margin: '25px' }}>Terms and Conditions</CardSubHeader>}
+          headerBarMain={<CardSubHeader className="chb-chb-cancellation-policy-header-2">{t("CHB_TERMS_AND_CONDITIONS")}</CardSubHeader>}
           headerBarEnd={<CloseBtn onClick={handleCancellationPolicyClick} />}
-          popupStyles={{ backgroundColor: "#fff", position: 'relative', maxHeight: '90vh', width: '80%', overflowY: 'auto' }}
+          popupStyles={{ backgroundColor: "#fff", position: "relative", maxHeight: "90vh", width: "80%", overflowY: "auto" }}
           children={
             <div>
               {cancelpolicyData ? (
-                <div>
-                  {renderCancellationPolicy(cancelpolicyData[0].termsAndCondition)}
-                </div>
+                <div>{renderCancellationPolicy(cancelpolicyData[0].termsAndCondition)}</div>
               ) : (
-                <CardLabel style={{ fontSize: '20px' }}>Loading...</CardLabel>
+                <CardLabel className="chb-chb-cancellation-policy-card">Loading...</CardLabel>
               )}
             </div>
           }
-          actionCancelLabel={null}  // Hide Cancel button
-          actionCancelOnSubmit={null}  // No action for Cancel
-          actionSaveLabel={null}  // Hide Save button
-          actionSaveOnSubmit={null}  // No action for Save
-          actionSingleLabel={null}  // Hide Submit button
-          actionSingleSubmit={null}  // No action for Submit
+          actionCancelLabel={null} // Hide Cancel button
+          actionCancelOnSubmit={null} // No action for Cancel
+          actionSaveLabel={null} // Hide Save button
+          actionSaveOnSubmit={null} // No action for Save
+          actionSingleLabel={null} // Hide Submit button
+          actionSingleSubmit={null} // No action for Submit
           error={null}
           setError={() => {}}
           formId="modalForm"
           isDisabled={false}
-          hideSubmit={true}  // Ensure submit is hidden
-          style={{}}
+          hideSubmit={true} // Ensure submit is hidden
           popupModuleMianStyles={{ padding: "10px" }}
-          headerBarMainStyle={{position: "sticky",top: 0, backgroundColor: "#f5f5f5" }}
+          headerBarMainStyle={{ position: "sticky", top: 0, backgroundColor: "#f5f5f5" }}
           isOBPSFlow={false}
-          popupModuleActionBarStyles={{ display: 'none' }}  // Hide Action Bar
-          isOpen={showCancellationPolicy}  // Pass isOpen prop
-          onClose={handleCancellationPolicyClick}  // Pass onClose prop
+          popupModuleActionBarStyles={{ display: "none" }} // Hide Action Bar
+          isOpen={showCancellationPolicy} // Pass isOpen prop
+          onClose={handleCancellationPolicyClick} // Pass onClose prop
         />
       )}
       {showPriceBreakup && (
         <Modal
-          headerBarMain={<CardSubHeader style={{ color: '#a82227', margin: '25px' }}>Price Breakup</CardSubHeader>}
+          headerBarMain={<CardSubHeader className="chb-chb-cancellation-policy-header-2">{t("CHB_PRICE_BREAKUP")}</CardSubHeader>}
           headerBarEnd={<CloseBtn onClick={handlePriceBreakupClick} />}
-          popupStyles={{ backgroundColor: "#fff", position: 'relative', maxHeight: '60vh', width: '60%', overflowY: 'auto' }}
+          popupStyles={{ backgroundColor: "#fff", position: "relative", maxHeight: "60vh", width: "60%", overflowY: "auto" }}
           children={
             <div>
-              <CardLabelDesc style={{ marginBottom: '15px' }}>Estimate Price Details</CardLabelDesc>
+              <CardLabelDesc className="chb-chb-cancellation-policy-card-2">{t("CHB_ESTIMATE_PRICE_DETAILS)")}</CardLabelDesc>
               <ul>
-                {mutation.data?.demands[0]?.demandDetails && mutation.data?.demands[0]?.demandDetails.map((demands, index) => (
-                  <li key={index} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <CardText>{t(`${demands.taxHeadMasterCode}`)}</CardText>
-                    <CardText>Rs {demands.taxAmount}</CardText>
-                  </li>
-                ))}
+                {mutation.data?.demands[0]?.demandDetails &&
+                  mutation.data?.demands[0]?.demandDetails.map((demands, index) => (
+                    <li key={index} className="chb-chb-cancellation-policy-flex-row-2">
+                      <CardText>{t(`${demands.taxHeadMasterCode}`)}</CardText>
+                      <CardText>Rs {demands.taxAmount}</CardText>
+                    </li>
+                  ))}
               </ul>
               <hr />
-              <div style={{ fontWeight: 'bold', marginTop: '10px', display: 'flex', justifyContent: 'space-between' }}>
-                <CardLabelDesc>Total</CardLabelDesc>
-                <CardLabelDesc>Rs {mutation.data?.demands[0]?.demandDetails && calculateTotalAmount(mutation.data?.demands[0]?.demandDetails)}</CardLabelDesc>
+              <div className="chb-chb-cancellation-policy-flex-row-3">
+                <CardLabelDesc>{t("CHB_TOTAL")}</CardLabelDesc>
+                <CardLabelDesc>
+                  Rs {mutation.data?.demands[0]?.demandDetails && calculateTotalAmount(mutation.data?.demands[0]?.demandDetails)}
+                </CardLabelDesc>
               </div>
             </div>
           }
-          actionCancelLabel={null}  // Hide Cancel button
-          actionCancelOnSubmit={null}  // No action for Cancel
-          actionSaveLabel={null}  // Hide Save button
-          actionSaveOnSubmit={null}  // No action for Save
-          actionSingleLabel={null}  // Hide Submit button
-          actionSingleSubmit={null}  // No action for Submit
+          actionCancelLabel={null} // Hide Cancel button
+          actionCancelOnSubmit={null} // No action for Cancel
+          actionSaveLabel={null} // Hide Save button
+          actionSaveOnSubmit={null} // No action for Save
+          actionSingleLabel={null} // Hide Submit button
+          actionSingleSubmit={null} // No action for Submit
           error={null}
           setError={() => {}}
           formId="modalForm"
           isDisabled={false}
-          hideSubmit={true}  // Ensure submit is hidden
-          style={{}}
+          hideSubmit={true} // Ensure submit is hidden
           // popupModuleMianStyles={{ padding: "10px" }}
-          headerBarMainStyle={{position: "sticky",top: 0, backgroundColor: "#f5f5f5" }}
+          headerBarMainStyle={{ position: "sticky", top: 0, backgroundColor: "#f5f5f5" }}
           isOBPSFlow={false}
-          popupModuleActionBarStyles={{ display: 'none' }}  // Hide Action Bar
-          isOpen={showPriceBreakup}  // Pass isOpen prop
-          onClose={handlePriceBreakupClick}  // Pass onClose prop
+          popupModuleActionBarStyles={{ display: "none" }} // Hide Action Bar
+          isOpen={showPriceBreakup} // Pass isOpen prop
+          onClose={handlePriceBreakupClick} // Pass onClose prop
         />
       )}
     </div>

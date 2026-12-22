@@ -10,7 +10,6 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
   const [error, setError] = useState(null);
   const cityDetails = Digit.ULBService.getCurrentUlb();
   let acceptFormat = ".jpg,.png,.pdf,.jpeg";
-
   const [dropdownValue, setDropdownValue] = useState(formData?.owners?.documents?.OwnerPhotoProof?.documentType || null);
   // let dropdownData = [];
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -47,12 +46,10 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
     // onSelect(config.key, { specialProofIdentity: fileDetails }, "", index);
   };
   const onSkip = () => onSelect();
-
   function selectfile(e) {
     setUploadedFile(null);
     setFile(e.target.files[0]);
   }
-
   useEffect(() => {
     (async () => {
       setError(null);
@@ -74,23 +71,22 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
       }
     })();
   }, [file]);
-
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? <Timeline currentStep={3} /> : null}
       <FormStep config={config} onSelect={handleSubmit} onSkip={onSkip} t={t} isDisabled={!uploadedFile || error}>
-        <CardLabelDesc style={{ fontWeight: "unset" }}>{t(`TL_UPLOAD_PHOTO_RESTRICTIONS_TYPES`)}</CardLabelDesc>
-        <CardLabelDesc style={{ fontWeight: "unset" }}>{t(`TL_UPLOAD_RESTRICTIONS_SIZE`)}</CardLabelDesc>
+        <CardLabelDesc className="tl-proof-label">{t(`TL_UPLOAD_PHOTO_RESTRICTIONS_TYPES`)}</CardLabelDesc>
+        <CardLabelDesc className="tl-proof-label">{t(`TL_UPLOAD_RESTRICTIONS_SIZE`)}</CardLabelDesc>
         <CardLabel>{`${t("TL_CATEGORY_DOCUMENT_TYPE")}`}</CardLabel>
         {/* <Dropdown
-        t={t}
-        isMandatory={false}
-        option={dropdownData}
-        selected={dropdownValue}
-        optionKey="i18nKey"
-        select={setTypeOfDropdownValue}
-        //placeholder={t(`PT_MUTATION_SELECT_DOC_LABEL`)}
-      /> */}
+         t={t}
+         isMandatory={false}
+         option={dropdownData}
+         selected={dropdownValue}
+         optionKey="i18nKey"
+         select={setTypeOfDropdownValue}
+         //placeholder={t(`PT_MUTATION_SELECT_DOC_LABEL`)}
+         /> */}
         <UploadFile
           id={"tl-doc"}
           extraStyleName={"propertyCreate"}
@@ -102,11 +98,10 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
           message={uploadedFile ? `1 ${t(`TL_ACTION_FILEUPLOADED`)}` : t(`TL_ACTION_NO_FILEUPLOADED`)}
           error={error}
         />
-        {error ? <div style={{ height: "20px", width: "100%", fontSize: "20px", color: "red", marginTop: "5px" }}>{error}</div> : ""}
-        <div style={{ disabled: "true", height: "20px", width: "100%" }}></div>
+        {error ? <div className="tl-proof-full-width-title-md">{error}</div> : ""}
+        <div className="tl-proof-full-width"></div>
       </FormStep>
     </React.Fragment>
   );
 };
-
 export default Proof;

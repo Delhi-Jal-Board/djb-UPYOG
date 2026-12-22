@@ -4,10 +4,7 @@ import { TextInput, MultiSelectDropdown, CustomNameDropdown, CardLabel, Loader }
 
 import { useForm, Controller } from "react-hook-form";
 
-
-
 const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
-
   const now = new Date();
 
   const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -23,60 +20,50 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
     return Boolean(parsedValue);
   };
 
-
-
   const defaultValues = initialValues
-
     ? {
-
-      ...initialValues,
-      arrivalTimeFpl: initialValues.arrivalTimeFpl || initialValues.arrival_time_to_fpl || currentTime,
-      departureTimeFpl: initialValues.departureTimeFpl || initialValues.departure_time_from_fpl || currentTime,
-      arrivalFixedPoint: initialValues.arrivalFixedPoint || initialValues.arrival_time_delivery_point || currentTime,
-      departureFixedPoint: initialValues.departureFixedPoint || initialValues.departure_time_delivery_point || currentTime,
-      returnFpl: initialValues.returnFpl || initialValues.time_of_arriving_back_fpl_after_delivery || currentTime,
-      frequencyNo: initialValues.frequencyNo || initialValues.trip_no || 1,
-      vehicleId: initialValues.vehicleId || initialValues.vehicle_id || "",
-      fixedPointCode: initialValues.fixedPointCode || initialValues.fixed_point_code || initialValues.fixedPointId || "",
-      fillingPointCode: initialValues.fillingPointCode || initialValues.fillingPointId || "",
-      day: initialValues.day || [],
-      volume: initialValues.volume || initialValues.volume_water_tobe_delivery || "",
-      remarks: initialValues.remarks || "",
-      active: normalizeActiveValue(initialValues.active),
-    }
-
+        ...initialValues,
+        arrivalTimeFpl: initialValues.arrivalTimeFpl || initialValues.arrival_time_to_fpl || currentTime,
+        departureTimeFpl: initialValues.departureTimeFpl || initialValues.departure_time_from_fpl || currentTime,
+        arrivalFixedPoint: initialValues.arrivalFixedPoint || initialValues.arrival_time_delivery_point || currentTime,
+        departureFixedPoint: initialValues.departureFixedPoint || initialValues.departure_time_delivery_point || currentTime,
+        returnFpl: initialValues.returnFpl || initialValues.time_of_arriving_back_fpl_after_delivery || currentTime,
+        frequencyNo: initialValues.frequencyNo || initialValues.trip_no || 1,
+        vehicleId: initialValues.vehicleId || initialValues.vehicle_id || "",
+        fixedPointCode: initialValues.fixedPointCode || initialValues.fixed_point_code || initialValues.fixedPointId || "",
+        fillingPointCode: initialValues.fillingPointCode || initialValues.fillingPointId || "",
+        day: initialValues.day || [],
+        volume: initialValues.volume || initialValues.volume_water_tobe_delivery || "",
+        remarks: initialValues.remarks || "",
+        active: normalizeActiveValue(initialValues.active),
+      }
     : {
+        fixedPointCode: "",
 
-      fixedPointCode: "",
+        fillingPointCode: "",
 
-      fillingPointCode: "",
+        day: [],
 
-      day: [],
+        arrivalTimeFpl: currentTime,
 
-      arrivalTimeFpl: currentTime,
+        departureTimeFpl: currentTime,
 
-      departureTimeFpl: currentTime,
+        arrivalFixedPoint: currentTime,
 
-      arrivalFixedPoint: currentTime,
+        departureFixedPoint: currentTime,
 
-      departureFixedPoint: currentTime,
+        returnFpl: currentTime,
 
-      returnFpl: currentTime,
+        volume: "",
 
-      volume: "",
+        remarks: "",
 
-      remarks: "",
+        frequencyNo: 1,
 
-      frequencyNo: 1,
-
-      active: true,
-
-    };
-
-
+        active: true,
+      };
 
   const {
-
     register,
 
     handleSubmit,
@@ -86,18 +73,11 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
     formState: { errors },
 
     watch,
-
   } = useForm({
-
     defaultValues,
-
   });
 
-
-
   const tenantId = Digit.ULBService.getCurrentTenantId();
-
-
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
@@ -113,28 +93,23 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
     setSearchQuery(val);
   }, []);
 
-  const { isLoading: isFixedPointLoading, data: fixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI({
+  const { isLoading: isFixedPointLoading, data: fixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI(
+    {
+      tenantId,
 
-    tenantId,
-
-    filters: { 
-      limit: 1000,
-      ...(debouncedSearchQuery ? { name: debouncedSearchQuery } : {})
+      filters: {
+        limit: 1000,
+        ...(debouncedSearchQuery ? { name: debouncedSearchQuery } : {}),
+      },
     },
-
-  }, { keepPreviousData: true });
-
-
+    { keepPreviousData: true },
+  );
 
   const { isLoading: isFillingPointLoading, data: fillingPointsData } = Digit.Hooks.wt.useFillPointSearch({
-
     tenantId,
 
     filters: { limit: 1000 },
-
   });
-
-
 
   const fixedPoints = [
     ...(fixedPointsData?.waterTankerBookingDetail || []),
@@ -143,8 +118,6 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
   ];
 
   const fillingPoints = fillingPointsData?.fillingPoints || [];
-
-
 
   const initialFixedPointCode = initialValues?.fixedPointCode || initialValues?.fixed_point_code || initialValues?.fixedPointId || "";
   const initialFixedPointName = initialValues?.fixedPointName || initialFixedPointCode || "NA";
@@ -180,8 +153,8 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
   const fixedPointOptions = baseFixedPointOptions.reduce((acc, option) => {
     const isDuplicate = acc.some((existing) =>
       [existing.value, existing.code, existing.id].some((candidate) =>
-        [option.value, option.code, option.id].some((incoming) => normalizeToString(candidate) === normalizeToString(incoming))
-      )
+        [option.value, option.code, option.id].some((incoming) => normalizeToString(candidate) === normalizeToString(incoming)),
+      ),
     );
     if (!isDuplicate) acc.push(option);
     return acc;
@@ -190,7 +163,7 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
   const hasInitialFixedPointInOptions =
     initialFixedPointCode &&
     fixedPointOptions.some((opt) =>
-      [opt.value, opt.code, opt.id].some((candidate) => normalizeToString(candidate) === normalizeToString(initialFixedPointCode))
+      [opt.value, opt.code, opt.id].some((candidate) => normalizeToString(candidate) === normalizeToString(initialFixedPointCode)),
     );
 
   if (initialFixedPointCode && !hasInitialFixedPointInOptions) {
@@ -212,13 +185,10 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
 
   const getFixedPointByAnyKey = (selectedValue) =>
     fixedPointOptions.find((opt) =>
-      [opt.value, opt.code, opt.id].some((candidate) => normalizeToString(candidate) === normalizeToString(selectedValue))
+      [opt.value, opt.code, opt.id].some((candidate) => normalizeToString(candidate) === normalizeToString(selectedValue)),
     );
 
-
-
   const fillingPointOptions = fillingPoints.map((fp) => ({
-
     displayLabel: fp?.fillingPointName || "NA",
 
     value: fp?.fillingPointId || fp?.id,
@@ -226,19 +196,13 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
     eeName: fp?.eeName || "NA",
 
     aeName: fp?.aeName || "NA",
-
   }));
-
-
 
   const selectedFixedPointCode = watch("fixedPointCode");
 
   const selectedFixedPoint = getFixedPointByAnyKey(selectedFixedPointCode);
 
-
-
   const dayOptions = [
-
     { label: t("MONDAY"), value: "MONDAY" },
 
     { label: t("TUESDAY"), value: "TUESDAY" },
@@ -252,7 +216,6 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
     { label: t("SATURDAY"), value: "SATURDAY" },
 
     { label: t("SUNDAY"), value: "SUNDAY" },
-
   ];
 
   const activeOptions = [
@@ -260,60 +223,37 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
     { label: "false", value: false },
   ];
 
-
-
   const formData = watch();
 
-
-
   const isFormValid =
-
     formData?.fixedPointCode &&
-
     formData?.fillingPointCode &&
-
     formData?.day &&
-
-    (Array.isArray(formData?.day) && formData?.day?.length > 0) &&
-
+    Array.isArray(formData?.day) &&
+    formData?.day?.length > 0 &&
     formData?.arrivalTimeFpl &&
-
     formData?.departureTimeFpl &&
-
     formData?.arrivalFixedPoint &&
-
     formData?.departureFixedPoint &&
-
     formData?.returnFpl &&
-
     formData?.volume !== "" &&
-
     formData?.volume !== undefined &&
-
     formData?.volume !== null;
-
-
 
   const onFormSubmit = (data) => {
     const selectedFixedPoint = getFixedPointByAnyKey(data.fixedPointCode);
     const enrichedData = {
       ...data,
-      fixedPointId: selectedFixedPoint ? selectedFixedPoint.id : (initialValues?.fixedPointId || ""),
-      fixedPointCode: selectedFixedPoint ? selectedFixedPoint.code : (data.fixedPointCode || initialValues?.fixedPointCode || ""),
+      fixedPointId: selectedFixedPoint ? selectedFixedPoint.id : initialValues?.fixedPointId || "",
+      fixedPointCode: selectedFixedPoint ? selectedFixedPoint.code : data.fixedPointCode || initialValues?.fixedPointCode || "",
     };
     onSubmit(enrichedData);
   };
 
-
-
   return (
-
     <div
-
       className="custom-modal-overlay"
-
       style={{
-
         position: "fixed",
 
         top: 30,
@@ -333,13 +273,9 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
         alignItems: "center",
 
         zIndex: 200000,
-
       }}
-
     >
-
       <style>
-
         {`
 
           .custom-modal-content {
@@ -453,19 +389,14 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
           }
 
         `}
-
       </style>
 
       <div className="custom-modal-content">
-
         {/* Header */}
 
         <div
-
           className="custom-modal-header"
-
           style={{
-
             padding: "16px 24px",
 
             borderBottom: "1px solid #eee",
@@ -475,19 +406,13 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
             justifyContent: "space-between",
 
             alignItems: "center",
-
           }}
-
         >
-
           <h1 style={{ margin: 0, fontSize: "20px", fontWeight: "600", color: "#1D4E7F" }}>{initialValues ? t("WT_EDIT_TRIP") : t("WT_ADD_TRIP")}</h1>
 
           <button
-
             onClick={closeModal}
-
             style={{
-
               background: "none",
 
               border: "none",
@@ -497,94 +422,56 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
               cursor: "pointer",
 
               color: "#666",
-
             }}
-
           >
-
             ×
-
           </button>
-
         </div>
-
-
 
         {/* Body */}
 
         <div
-
           className="custom-modal-body"
-
           style={{
-
             padding: "24px",
 
             overflowY: "auto",
-
           }}
-
         >
-
           <div className="add-trip-form">
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_FIXED_POINT_CODE")}</CardLabel>
 
               {isFixedPointLoading ? (
-
                 <Loader />
-
               ) : (
-
                 <Controller
-
                   control={control}
-
                   name="fixedPointCode"
-
                   defaultValue={defaultValues.fixedPointCode || defaultValues.fixedPointId || ""}
-
                   render={(props) => (
-
                     <CustomNameDropdown
-
                       option={fixedPointOptions}
-
                       optionKey="displayLabel"
-
                       selected={getFixedPointByAnyKey(props.value)}
-
                       select={(val) => props.onChange(val.code || val.id || val.value)}
-
                       t={t}
-
                       optionsHeader={{
-
                         name: "WT_NAME",
 
                         mobileNumber: "WT_MOBILE_NUMBER",
 
                         locality: "WT_LOCALITY",
-
                       }}
                       onSearch={handleSearch}
-
                     />
-
                   )}
-
                 />
-
               )}
 
               {selectedFixedPoint?.fullAddress && (
-
                 <div
-
                   style={{
-
                     marginTop: "8px",
 
                     padding: "10px",
@@ -598,245 +485,141 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
                     fontSize: "14px",
 
                     color: "#555",
-
                   }}
-
                 >
-
                   <strong>{t("WT_ADDRESS")}:</strong> {selectedFixedPoint.fullAddress}
-
                 </div>
-
               )}
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_FILLING_POINT")}</CardLabel>
 
               {isFillingPointLoading ? (
-
                 <Loader />
-
               ) : (
-
                 <Controller
-
                   control={control}
-
                   name="fillingPointCode"
-
                   defaultValue={defaultValues.fillingPointCode}
-
                   render={(props) => (
-
                     <CustomNameDropdown
-
                       option={fillingPointOptions}
-
                       optionKey="displayLabel"
-
                       selected={fillingPointOptions.find((opt) => opt.value === props.value)}
-
                       select={(val) => props.onChange(val.value)}
-
                       t={t}
-
                     />
-
                   )}
-
                 />
-
               )}
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_DAY")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="day"
-
                 render={(props) => (
-
                   <MultiSelectDropdown
-
                     options={dayOptions}
-
                     optionsKey="label"
-
                     selected={dayOptions.filter((opt) => (props.value || []).some((v) => v === opt.value || v?.value === opt.value))}
-
                     onSelect={(val) => {
-
                       const selectedData = (val || []).map((v) => (v?.[1] ? v[1] : v?.value || v));
 
                       props.onChange(selectedData);
-
                     }}
-
                     t={t}
-
                     defaultLabel={t("WT_SELECT_DAYS")}
-
                     defaultUnit={t("WT_DAYS")}
-                    ServerStyle={{ backgroundColor: "#fff", zIndex: 1000, border: "1px solid #ccc", boxShadow: "0px 4px 6px rgba(0,0,0,0.1)", borderRadius: "4px" }}
+                    ServerStyle={{
+                      backgroundColor: "#fff",
+                      zIndex: 1000,
+                      border: "1px solid #ccc",
+                      boxShadow: "0px 4px 6px rgba(0,0,0,0.1)",
+                      borderRadius: "4px",
+                    }}
                   />
-
                 )}
-
               />
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_ARRIVAL_TIME_TO_FPL")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="arrivalTimeFpl"
-
                 defaultValue={defaultValues.arrivalTimeFpl}
-
                 render={(props) => (
-
                   <TextInput type="time" value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />
-
                 )}
-
               />
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_DEPARTURE_TIME_FROM_FPL")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="departureTimeFpl"
-
                 defaultValue={defaultValues.departureTimeFpl}
-
                 render={(props) => (
-
                   <TextInput type="time" value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />
-
                 )}
-
               />
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_ARRIVAL_AT_FIXED_POINT")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="arrivalFixedPoint"
-
                 defaultValue={defaultValues.arrivalFixedPoint}
-
                 render={(props) => (
-
                   <TextInput type="time" value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />
-
                 )}
-
               />
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_DEPARTURE_AT_FIXED_POINT")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="departureFixedPoint"
-
                 defaultValue={defaultValues.departureFixedPoint}
-
                 render={(props) => (
-
                   <TextInput type="time" value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />
-
                 )}
-
               />
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_RETURN_TO_FPL")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="returnFpl"
-
                 defaultValue={defaultValues.returnFpl}
-
                 render={(props) => (
-
                   <TextInput type="time" value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />
-
                 )}
-
               />
-
             </div>
 
-
-
             <div className="field-group">
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_VOLUME")}</CardLabel>
 
-              <Controller 
-
+              <Controller
                 control={control}
-
                 name="volume"
-
                 defaultValue={defaultValues.volume}
-
                 render={(props) => <TextInput value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />}
-
               />
-
             </div>
 
             {isEditMode && (
@@ -859,40 +642,24 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
               </div>
             )}
 
-
-
             <div className="field-group remarks-field-group" style={{ gridColumn: "span 2" }}>
-
               <CardLabel style={{ marginBottom: "8px", fontWeight: "500" }}>{t("WT_REMARKS")}</CardLabel>
 
               <Controller
-
                 control={control}
-
                 name="remarks"
-
                 defaultValue={defaultValues.remarks}
-
                 render={(props) => <TextInput value={props.value} onChange={(e) => props.onChange(e.target.value)} onBlur={props.onBlur} />}
-
               />
-
             </div>
-
           </div>
-
         </div>
-
-
 
         {/* Footer */}
 
         <div
-
           className="custom-modal-footer"
-
           style={{
-
             padding: "16px 24px",
 
             borderTop: "1px solid #eee",
@@ -902,19 +669,12 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
             justifyContent: "flex-end",
 
             gap: "12px",
-
           }}
-
         >
-
           <button
-
             className="button-cancel"
-
             onClick={closeModal}
-
             style={{
-
               padding: "8px 20px",
 
               border: "1px solid #ccc",
@@ -924,25 +684,17 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
               borderRadius: "4px",
 
               cursor: "pointer",
-
             }}
-
           >
-
             {t("CS_COMMON_CANCEL")}
-
           </button>
 
           <button
-
             className="button-save"
-
             // disabled={!isFormValid}
 
             onClick={handleSubmit(onFormSubmit)}
-
             style={{
-
               padding: "8px 20px",
 
               background: "#1D4E7F",
@@ -953,26 +705,15 @@ const AddTripModal = ({ t, closeModal, onSubmit, initialValues }) => {
 
               borderRadius: "4px",
 
-              cursor:"pointer",
-
+              cursor: "pointer",
             }}
-
           >
-
             {initialValues ? t("WT_UPDATE") : t("CS_COMMON_SAVE")}
-
           </button>
-
         </div>
-
       </div>
-
     </div>
-
   );
-
 };
-
-
 
 export default AddTripModal;

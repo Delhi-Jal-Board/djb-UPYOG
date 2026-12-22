@@ -53,18 +53,31 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
   };
   const [signatureFile, setSignatureFile] = useState(
     formData?.declarationData?.signatureFile ||
-    formData?.declaration?.signatureFile ||
-    (initialFsId ? { fileStoreId: initialFsId, fileName: initialFileName } : null)
+      formData?.declaration?.signatureFile ||
+      (initialFsId ? { fileStoreId: initialFsId, fileName: initialFileName } : null),
   );
 
-  const { control, formState: localFormState, watch, trigger, getValues, setValue } = useForm({
+  const {
+    control,
+    formState: localFormState,
+    watch,
+    trigger,
+    getValues,
+    setValue,
+  } = useForm({
     defaultValues: {
       agree: formData?.declarationData?.agree || formData?.declaration?.agree || false,
       submittedBy: formData?.declarationData?.submittedBy || formData?.declaration?.submittedBy || { code: "SELF", i18nKey: "WS_SUBMITTED_BY_SELF" },
-      signatureFile: formData?.declarationData?.signatureFile || formData?.declaration?.signatureFile || (initialFsId ? { fileStoreId: initialFsId, fileName: initialFileName } : null),
+      signatureFile:
+        formData?.declarationData?.signatureFile ||
+        formData?.declaration?.signatureFile ||
+        (initialFsId ? { fileStoreId: initialFsId, fileName: initialFileName } : null),
       signatureFileStoreId: initialFsId,
       signatureFileName: initialFileName,
-      declarations: formData?.declarationData?.declarations || formData?.declaration?.declarations || Array(10).fill(formData?.declarationData?.agree || formData?.declaration?.agree || false),
+      declarations:
+        formData?.declarationData?.declarations ||
+        formData?.declaration?.declarations ||
+        Array(10).fill(formData?.declarationData?.agree || formData?.declaration?.agree || false),
     },
   });
   const formValue = watch();
@@ -114,15 +127,14 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
 
   const lastSentValue = React.useRef(formData?.declarationData || formData?.declaration || null);
   useEffect(() => {
-    const fileName = formValue?.signatureFileName || (typeof signatureFile === "object" ? (signatureFile?.name || signatureFile?.fileName) : null) || "signature.png";
+    const fileName =
+      formValue?.signatureFileName || (typeof signatureFile === "object" ? signatureFile?.name || signatureFile?.fileName : null) || "signature.png";
     const currentValues = {
       ...formValue,
       signatureFileStoreId,
       signatureFileName: signatureFileStoreId ? fileName : "",
       signature: signatureFileStoreId,
-      signatureFile: signatureFileStoreId
-        ? { fileStoreId: signatureFileStoreId, fileName: fileName }
-        : null,
+      signatureFile: signatureFileStoreId ? { fileStoreId: signatureFileStoreId, fileName: fileName } : null,
     };
     if (!_.isEqual(lastSentValue.current, currentValues)) {
       lastSentValue.current = currentValues;
@@ -218,35 +230,37 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
     <React.Fragment>
       {renderDeclarationContainer(
         <React.Fragment>
-        <div>
-          {declarationPoints.map((point, index) => (
-            <div key={index} style={{ display: "flex", alignItems: "flex-start", padding: "10px 0", borderBottom: "1px solid #eee" }}>
-              <span style={{ fontSize: "14px", lineHeight: "1.5", marginRight: "8px", fontWeight: "bold" }}>{index + 1}.</span>
-              <span style={{ fontSize: "14px", lineHeight: "1.5", flex: 1 }}>{t(point.code) !== point.code ? t(point.code) : point.description}</span>
-            </div>
-          ))}
-        </div>
+          <div>
+            {declarationPoints.map((point, index) => (
+              <div key={index} style={{ display: "flex", alignItems: "flex-start", padding: "10px 0", borderBottom: "1px solid #eee" }}>
+                <span style={{ fontSize: "14px", lineHeight: "1.5", marginRight: "8px", fontWeight: "bold" }}>{index + 1}.</span>
+                <span style={{ fontSize: "14px", lineHeight: "1.5", flex: 1 }}>
+                  {t(point.code) !== point.code ? t(point.code) : point.description}
+                </span>
+              </div>
+            ))}
+          </div>
 
-        <div style={{ marginTop: "10px" }}>
-          <Controller
-            control={control}
-            name="agree"
-            render={(props) => (
-              <CheckBox
-                label={t("WS_I_AGREE_TO_ALL_DECLARATIONS") || "I agree to all the above declarations"}
-                checked={props.value}
-                onChange={(e) => {
-                  const val = e.target.checked;
-                  setValue("declarations", Array(10).fill(val));
-                  props.onChange(val);
-                }}
-              />
-            )}
-          />
-        </div>
+          <div style={{ marginTop: "10px" }}>
+            <Controller
+              control={control}
+              name="agree"
+              render={(props) => (
+                <CheckBox
+                  label={t("WS_I_AGREE_TO_ALL_DECLARATIONS") || "I agree to all the above declarations"}
+                  checked={props.value}
+                  onChange={(e) => {
+                    const val = e.target.checked;
+                    setValue("declarations", Array(10).fill(val));
+                    props.onChange(val);
+                  }}
+                />
+              )}
+            />
+          </div>
 
-        <div className="formcomposer-section-grid">
-          {/* <div>
+          <div className="formcomposer-section-grid">
+            {/* <div>
             <LabelFieldPair>
               <CardLabel>{t("WS_SUBMITTED_BY")}</CardLabel>
               <div className="field">
@@ -261,7 +275,7 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
             </LabelFieldPair>
           </div> */}
 
-          {/* Commented out as per requirement: comment out the photo and signed
+            {/* Commented out as per requirement: comment out the photo and signed
           <div>
             <LabelFieldPair>
               <div>
@@ -327,8 +341,8 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
             </LabelFieldPair>
           </div>
           */}
-        </div>
-        </React.Fragment>
+          </div>
+        </React.Fragment>,
       )}
       {showDocModal && (
         <Modal

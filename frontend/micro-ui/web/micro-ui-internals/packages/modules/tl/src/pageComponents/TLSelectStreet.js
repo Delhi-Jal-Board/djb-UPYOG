@@ -6,22 +6,37 @@ import Timeline from "../components/TLTimelineInFSM";
 
 const TLSelectStreet = ({ t, config, onSelect, userType, formData, formState, setError, clearErrors }) => {
   const onSkip = () => onSelect();
-
-  const [focusIndex, setFocusIndex] = useState({ index: -1, type: "" });
-
-  const { control, formState: localFormState, watch, setError: setLocalError, clearErrors: clearLocalErrors, setValue, getValues, trigger } = useForm();
+  const [focusIndex, setFocusIndex] = useState({
+    index: -1,
+    type: "",
+  });
+  const {
+    control,
+    formState: localFormState,
+    watch,
+    setError: setLocalError,
+    clearErrors: clearLocalErrors,
+    setValue,
+    getValues,
+    trigger,
+  } = useForm();
   const formValue = watch();
   const { errors } = localFormState;
   const checkLocation = window.location.href.includes("tl/new-application") || window.location.href.includes("tl/renew-application-details");
   const isRenewal = window.location.href.includes("edit-application") || window.location.href.includes("tl/renew-application-details");
-
   let inputs;
   if (window.location.href.includes("tl")) {
     inputs = config.inputs;
     config.inputs[0].disable = window.location.href.includes("edit-application");
     config.inputs[1].disable = window.location.href.includes("edit-application");
-    inputs[0].validation = { minLength: 0, maxLength: 256 };
-    inputs[1].validation = { minLength: 0, maxLength: 256 };
+    inputs[0].validation = {
+      minLength: 0,
+      maxLength: 256,
+    };
+    inputs[1].validation = {
+      minLength: 0,
+      maxLength: 256,
+    };
   } else {
     inputs = [
       {
@@ -46,7 +61,6 @@ const TLSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
       },
     ];
   }
-
   const convertValidationToRules = ({ validation, name, messages }) => {
     if (validation) {
       let { pattern: valPattern, maxlength, minlength, required: valReq } = validation || {};
@@ -61,47 +75,55 @@ const TLSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
       let maxLength = (value) => (maxlength ? (value?.length <= maxlength ? true : messages?.maxlength || `${name.toUpperCase()}_MAXLENGTH`) : true);
       let minLength = (value) => (minlength ? (value?.length >= minlength ? true : messages?.minlength || `${name.toUpperCase()}_MINLENGTH`) : true);
       let required = (value) => (valReq ? (!!value ? true : messages?.required || `${name.toUpperCase()}_REQUIRED`) : true);
-
-      return { pattern, required, minLength, maxLength };
+      return {
+        pattern,
+        required,
+        minLength,
+        maxLength,
+      };
     }
     return {};
   };
-
   useEffect(() => {
     trigger();
   }, []);
-
   useEffect(() => {
     if (userType === "employee") {
-      if (Object.keys(errors).length && !_.isEqual(formState.errors[config.key]?.type || {}, errors)) setError(config.key, { type: errors });
+      if (Object.keys(errors).length && !_.isEqual(formState.errors[config.key]?.type || {}, errors))
+        setError(config.key, {
+          type: errors,
+        });
       else if (!Object.keys(errors).length && formState.errors[config.key]) clearErrors(config.key);
     }
   }, [errors]);
-
   useEffect(() => {
     const keys = Object.keys(formValue);
     const part = {};
     keys?.forEach((key) => (part[key] = formData[config.key]?.[key]));
-
     if (!_.isEqual(formValue, part)) {
-      onSelect(config.key, { ...formData[config.key], ...formValue });
+      onSelect(config.key, {
+        ...formData[config.key],
+        ...formValue,
+      });
       trigger();
     }
   }, [formValue]);
-
   useEffect(() => {
-    if(formData?.cpt?.details && window.location.href.includes("tl"))
-    {
+    if (formData?.cpt?.details && window.location.href.includes("tl")) {
       inputs?.map((input) => {
-        if(getValues(input.name) !== formData?.cpt?.details?.address?.[input.name])
-        {
-          setValue(input.name,(formData?.cpt?.details?.address?.[input.name] === null || formData?.cpt?.details?.address?.[input.name] === "" ? (formData?.address?.[input.name] ? formData?.address?.[input.name] : "") : formData?.cpt?.details?.address?.[input.name]))
+        if (getValues(input.name) !== formData?.cpt?.details?.address?.[input.name]) {
+          setValue(
+            input.name,
+            formData?.cpt?.details?.address?.[input.name] === null || formData?.cpt?.details?.address?.[input.name] === ""
+              ? formData?.address?.[input.name]
+                ? formData?.address?.[input.name]
+                : ""
+              : formData?.cpt?.details?.address?.[input.name],
+          );
         }
-      })
+      });
     }
-    
-  },[formData?.cpt?.details])
-
+  }, [formData?.cpt?.details]);
   if (userType === "employee") {
     return inputs?.map((input, index) => {
       return (
@@ -116,46 +138,48 @@ const TLSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
               defaultValue={formData?.cpt?.details?.address?.[input.name] || formData?.address?.[input.name]}
               name={input.name}
               rules={{ validate: convertValidationToRules(input) }}
-              render={(_props) => (
-                <div style={{display:"flex",alignItems:"baseline",marginRight: "unset"}}>
-                <TextInput
-                  id={input.name}
-                  key={input.name}
-                  value={_props.value}
-                  onChange={(e) => {
-                    setFocusIndex({ index });
-                    _props.onChange(e.target.value);
-                  }}
-                  onBlur={_props.onBlur}
-                  // disable={isRenewal}
-                  disable={formData?.cpt?.details?.address?.[input.name] ? true : false}
-                  autoFocus={focusIndex?.index == index}
-                  {...input?.validation}
-                />
-                <div style={{marginRight:"-50px",marginLeft:"10px"}}>
+              render={({ field }) => (
+                <div className="tl-select-street-flex">
+                  <TextInput
+                    id={input.name}
+                    key={input.name}
+                    value={field.value}
+                    onChange={(e) => {
+                      setFocusIndex({ index });
+                      field.onChange(e.target.value);
+                    }}
+                    onBlur={field.onBlur}
+                    // disable={isRenewal}
+                    disable={formData?.cpt?.details?.address?.[input.name] ? true : false}
+                    autoFocus={focusIndex?.index == index}
+                    {...input?.validation}
+                  />
+                  <div className="tl-select-street-item">
                     <WrapUnMaskComponent
                       unmaskField={(e) => {
-                        _props.onChange(e);
+                        field.onChange(e);
                       }}
-                      iseyevisible={(_props.value ? _props.value?.includes("*") :  formData?.cpt?.details?.address?.[input.name]?.includes("*")) ? true : false}
+                      iseyevisible={
+                        (field.value ? field.value?.includes("*") : formData?.cpt?.details?.address?.[input.name]?.includes("*")) ? true : false
+                      }
                       privacy={{
-                          uuid: formData?.cpt?.details?.owners?.[0]?.uuid,
-                          fieldName: [input.name],
-                          model: "Property",
-                          loadData: {
-                              serviceName: "/property-services/property/_search",
-                              requestBody: {},
-                              requestParam: {
-                                  tenantId: formData?.cpt?.details?.tenantId,
-                                  propertyIds: formData?.cpt?.details?.propertyId,
-                                },
-                              jsonPath: `Properties[0].address.${input.name}`,
-                              isArray: false,
-                                    },
-                                }}>
-                      </WrapUnMaskComponent>
-                      </div>
-                    </div>
+                        uuid: formData?.cpt?.details?.owners?.[0]?.uuid,
+                        fieldName: [input.name],
+                        model: "Property",
+                        loadData: {
+                          serviceName: "/property-services/property/_search",
+                          requestBody: {},
+                          requestParam: {
+                            tenantId: formData?.cpt?.details?.tenantId,
+                            propertyIds: formData?.cpt?.details?.propertyId,
+                          },
+                          jsonPath: `Properties[0].address.${input.name}`,
+                          isArray: false,
+                        },
+                      }}
+                    ></WrapUnMaskComponent>
+                  </div>
+                </div>
               )}
             />
           </div>
@@ -167,8 +191,14 @@ const TLSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
     <React.Fragment>
       {window.location.href.includes("/tl") ? <Timeline currentStep={2} /> : <Timeline currentStep={1} flow="APPLY" />}
       <FormStep
-        config={{ ...config, inputs }}
-        _defaultValues={{ street: formData?.address.street, doorNo: formData?.address.doorNo }}
+        config={{
+          ...config,
+          inputs,
+        }}
+        _defaultValues={{
+          street: formData?.address.street,
+          doorNo: formData?.address.doorNo,
+        }}
         onSelect={(data) => onSelect(config.key, data)}
         onSkip={onSkip}
         t={t}
@@ -176,7 +206,4 @@ const TLSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
     </React.Fragment>
   );
 };
-
-
 export default TLSelectStreet;
-

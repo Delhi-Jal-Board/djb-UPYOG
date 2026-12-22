@@ -16,7 +16,7 @@ const QuickServices = () => {
     { icon: <MutationIcon />, label: "Apply for Mutation" },
     { icon: <GrievanceIcon />, label: "Apply for Grievance" },
     { icon: <AddServiceIcon />, label: "Add Service" },
-    { icon: <RainWaterHarvestingIcon />, label: "Rain Water Harvesting" }
+    { icon: <RainWaterHarvestingIcon />, label: "Rain Water Harvesting" },
   ];
 
   return (

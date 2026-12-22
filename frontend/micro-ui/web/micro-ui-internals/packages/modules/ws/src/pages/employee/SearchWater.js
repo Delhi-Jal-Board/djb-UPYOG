@@ -31,7 +31,7 @@ const SearchWater = ({ path }) => {
       setPayload(
         Object.keys(_data)
           .filter((k) => _data[k])
-          .reduce((acc, key) => ({ ...acc, [key]: typeof _data[key] === "object" ? _data[key].code : _data[key] }), {})
+          .reduce((acc, key) => ({ ...acc, [key]: typeof _data[key] === "object" ? _data[key].code : _data[key] }), {}),
       );
     }
   });

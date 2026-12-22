@@ -1,14 +1,7 @@
 import { Dropdown, UploadFile } from "@djb25/digit-ui-react-components";
 import React from "react";
 
-export const configPTRApproverApplication = ({
-  t,
-  action,
-  selectFile,
-  uploadedFile,
-  setUploadedFile,
-  businessService,
-}) => {
+export const configPTRApproverApplication = ({ t, action, selectFile, uploadedFile, setUploadedFile, businessService }) => {
   return {
     label: {
       heading: `WF_${action?.action}_APPLICATION`,
@@ -17,7 +10,7 @@ export const configPTRApproverApplication = ({
     },
     form: [
       {
-        body: [  
+        body: [
           {
             label: t("ES_PTR_ACTION_COMMENTS"),
             type: "textarea",

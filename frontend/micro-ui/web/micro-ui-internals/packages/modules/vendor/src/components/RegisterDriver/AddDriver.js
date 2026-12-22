@@ -1,26 +1,25 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { FormComposer, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
-//import DriverConfig from "../../configs/DriverConfig";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import DriverConfig from "../../config/DriverConfig";
-// import DriverConfig from "../../../config/DriverConfig";
 
 const AddDriver = () => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const stateId = Digit.ULBService.getStateId();
   const [showToast, setShowToast] = useState(null);
   const queryClient = useQueryClient();
-  const history = useHistory();
 
   const [, setMutationHappened] = Digit.Hooks.useSessionStorage("FSM_MUTATION_HAPPENED", false);
   const [, , clearError] = Digit.Hooks.useSessionStorage("FSM_ERROR_DATA", false);
   const [, , clearSuccessData] = Digit.Hooks.useSessionStorage("FSM_MUTATION_SUCCESS_DATA", false);
 
   const isCitizen = Digit.UserService.getType() === "WT_VENDOR" || Digit.UserService.hasAccess(["WT_VENDOR"]);
+
   const { mutate } = Digit.Hooks.fsm.useDriverCreate(stateId);
   const { mutate: mutateVendor } = Digit.Hooks.fsm.useVendorUpdate("dl.djb");
 
@@ -28,8 +27,8 @@ const AddDriver = () => {
 
   const { data: vendorData, isLoading: isVendorLoading } = Digit.Hooks.fsm.useDsoSearch(
     tenantId,
-    { mobileNumber: mobileNumber },
-    { enabled: !!(isCitizen && mobileNumber) }
+    { mobileNumber },
+    { enabled: !!(isCitizen && mobileNumber) },
   );
 
   useEffect(() => {
@@ -60,10 +59,13 @@ const AddDriver = () => {
     if (formData?.license) {
       const cleaned = formData.license.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       let formatted = cleaned;
+
       if (cleaned.length > 2) formatted = cleaned.slice(0, 2) + "-" + cleaned.slice(2);
       if (cleaned.length > 4) formatted = formatted.slice(0, 5) + "-" + formatted.slice(5);
       if (cleaned.length > 8) formatted = formatted.slice(0, 10) + "-" + formatted.slice(10);
+
       const finalFormatted = formatted.slice(0, 18);
+
       if (formData.license !== finalFormatted) {
         setValue("license", finalFormatted);
       }
@@ -87,7 +89,6 @@ const AddDriver = () => {
   const closeToast = () => {
     setShowToast(null);
   };
-  console.log(isCitizen, "iscitizen");
 
   const onSubmit = (data) => {
     const name = data?.driverName;
@@ -95,45 +96,53 @@ const AddDriver = () => {
     const gender = data?.selectGender?.code;
     const emailId = data?.emailId;
     const phone = data?.phone;
-    const dob = new Date(`${data.dob}`).getTime() || new Date(`1/1/1970`).getTime();
+    const dob = new Date(`${data.dob}`).getTime() || new Date("1/1/1970").getTime();
     const additionalDetails = data?.serviceType?.code;
+
     const formData = {
       driver: {
         tenantId: "dl.djb",
-        name: name,
+        name,
         licenseNumber: license,
         status: "ACTIVE",
         owner: {
           tenantId: stateId,
-          name: name,
+          name,
           fatherOrHusbandName: name,
           relationship: "OTHER",
-          gender: gender,
-          dob: dob,
+          gender,
+          dob,
           emailId: emailId || "abc@egov.com",
           mobileNumber: phone,
         },
         additionalDetails: {
           serviceType: additionalDetails,
         },
-
         vendorDriverStatus: "ACTIVE",
       },
     };
 
     mutate(formData, {
-      onError: (error, variables) => {
+      onError: (error) => {
         setShowToast({ key: "error", action: error });
         setTimeout(closeToast, 5000);
       },
-      onSuccess: (data, variables) => {
+
+      onSuccess: (response) => {
         setShowToast({ key: "success", action: "ADD_DRIVER" });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
+
+        queryClient.invalidateQueries({ queryKey: ["FSM_DRIVER_SEARCH"] });
 
         if (isCitizen && vendorData?.[0]?.dsoDetails) {
-          const newDriver = data.driver.map((v) => ({ ...v, vendorDriverStatus: "ACTIVE", status: "ACTIVE" }));
+          const newDriver = response.driver.map((driver) => ({
+            ...driver,
+            vendorDriverStatus: "ACTIVE",
+            status: "ACTIVE",
+          }));
+
           const vendor = vendorData[0].dsoDetails;
+
           const updatedVendor = {
             vendor: {
               ...vendor,
@@ -145,28 +154,30 @@ const AddDriver = () => {
             onError: (error) => {
               setShowToast({ key: "error", action: error });
             },
+
             onSuccess: () => {
               setShowToast({ key: "success", action: "ADD_DRIVER" });
-              queryClient.invalidateQueries("DSO_SEARCH");
+
+              queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
+
               const userType = Digit.UserService.getUser()?.info?.type?.toLowerCase() || "citizen";
+
               setTimeout(() => {
                 closeToast();
-                history.push(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=DRIVER`);
+                navigate(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=DRIVER`);
               }, 3000);
             },
           });
         } else {
           const userType = Digit.UserService.getUser()?.info?.type?.toLowerCase() || "citizen";
-          queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
+
+          queryClient.invalidateQueries({ queryKey: ["FSM_DRIVER_SEARCH"] });
+
           setTimeout(() => {
             closeToast();
-            history.push(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=DRIVER`);
+            navigate(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=DRIVER`);
           }, 3000);
         }
-        // setTimeout(() => {
-        //   closeToast();
-        //   history.push(`/digit-ui/employee/vendor/search-vendor`);
-        // }, 5000);
       },
     });
   };
@@ -183,18 +194,17 @@ const AddDriver = () => {
         currentActiveIndex={0}
         showFinalStep={false}
       />
+
       <div style={{ flex: "1", overflowY: "auto" }}>
         <FormComposer
-          isDisabled={!canSubmit}
+          isDisabled={!canSubmit || (isCitizen && isVendorLoading)}
           label={t("ES_COMMON_APPLICATION_SUBMIT")}
-          config={Config.filter((i) => !i.hideInEmployee).map((config) => {
-            return {
-              ...config,
-              isCollapsible: true,
-              isDefaultOpen: true,
-              body: config.body.filter((a) => !a.hideInEmployee),
-            };
-          })}
+          config={Config.filter((i) => !i.hideInEmployee).map((config) => ({
+            ...config,
+            isCollapsible: true,
+            isDefaultOpen: true,
+            body: config.body.filter((a) => !a.hideInEmployee),
+          }))}
           fieldStyle={{ marginRight: 0 }}
           onSubmit={onSubmit}
           defaultValues={defaultValues}
@@ -203,9 +213,10 @@ const AddDriver = () => {
           mode="onChange"
           noCard={true}
         />
+
         {showToast && (
           <Toast
-            error={showToast.key === "error" ? true : false}
+            error={showToast.key === "error"}
             label={t(showToast.key === "success" ? `ES_FSM_${showToast.action}_SUCCESS` : showToast.action)}
             onClose={closeToast}
           />

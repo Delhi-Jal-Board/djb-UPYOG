@@ -1,44 +1,24 @@
-/**
- * Created By : Umesh Kumar
- * Created On : 13-05-2025
- * Purpose : FinanceApp component for routing
- */
-import { PrivateRoute } from "@djb25/digit-ui-react-components";
 import React from "react";
-import { useTranslation } from "react-i18next";
-import { Link, Switch, useLocation } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
+import EGFFinance from "./employee/EGFFinance";
 
-const FinanceApp = ({ path, url, userType }) => {
-  const { t } = useTranslation();
-  const location = useLocation();
-  const mobileView = innerWidth <= 640;
-  const tenantId = Digit.ULBService.getCurrentTenantId();
-
-  const inboxInitialState = {
-    searchParams: {
-      tenantId: tenantId,
-    },
-  };
-
-  const FinanceInbox = Digit.ComponentRegistryService.getComponent("RedirectToFinanceInbox");
-  const FinanceHome = Digit.ComponentRegistryService.getComponent("RedirectToFinanceHome");
-
+/**
+ * Employee router for the Finance (EGF) module.
+ *
+ * All sub-paths under /upyog-ui/employee/egf/* are forwarded
+ * to EGFFinance, which in turn passes the full pathname to the
+ * ERP iframe as the target URL.
+ *
+ * e.g.  /upyog-ui/employee/egf/services/EGF/expensebill/newform
+ *        → erp_url = https://<finEnv>.<domain>/services/EGF/expensebill/newform
+ */
+const EmployeeApp = ({ path }) => {
   return (
-    <Switch>
-      <React.Fragment>
-        <div className="ground-container">
-          <p className="breadcrumb" style={{ marginLeft: mobileView ? "1vw" : "15px" }}>
-            <Link to="/digit-ui/employee" style={{ cursor: "pointer", color: "#666" }}>
-              {t("Home")}
-            </Link>{" "}
-            / <span>{location.pathname === "/digit-ui/employee/finance/inbox" ? t("inbox") : t("inbox")}</span>
-          </p>
-          <PrivateRoute exact path={`${path}/inbox`} component={() => <FinanceInbox />} />
-          <PrivateRoute exact path={`${path}/home`} component={() => <FinanceHome />} />
-        </div>
-      </React.Fragment>
-    </Switch>
+    <Routes>
+      {/* Catch all sub-paths and render the EGFFinance iframe wrapper */}
+      <Route path="*" element={<EGFFinance />} />
+    </Routes>
   );
 };
 
-export default FinanceApp;
+export default EmployeeApp;

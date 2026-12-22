@@ -24,34 +24,32 @@ const InspectionInformation = ({ applicationData }) => {
 
       const apiInspectionType = applicationData.inspectionInformation.inspectionType;
       let matchedType = null;
-      
-      const inspectionCode = typeof apiInspectionType === "object" && apiInspectionType !== null 
-        ? apiInspectionType.code 
-        : apiInspectionType;
+
+      const inspectionCode = typeof apiInspectionType === "object" && apiInspectionType !== null ? apiInspectionType.code : apiInspectionType;
 
       if (inspectionCode) {
-        matchedType = [
-          { i18nKey: "New Connection Visit", code: "new_connection_visit" }
-        ].find(opt => opt.code === inspectionCode || opt.i18nKey === inspectionCode);
+        matchedType = [{ i18nKey: "New Connection Visit", code: "new_connection_visit" }].find(
+          (opt) => opt.code === inspectionCode || opt.i18nKey === inspectionCode,
+        );
       }
-      
+
       setInspectionType(matchedType || defaultInspectionType);
-      
+
       let dateValue = applicationData.inspectionInformation.inspectionDate || "";
-      if (dateValue && typeof dateValue === 'number') {
+      if (dateValue && typeof dateValue === "number") {
         const d = new Date(dateValue);
-        dateValue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      } else if (dateValue && typeof dateValue === 'string' && dateValue.includes('-')) {
+        dateValue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      } else if (dateValue && typeof dateValue === "string" && dateValue.includes("-")) {
         // already in YYYY-MM-DD
       } else if (dateValue) {
         // Handle string timestamp if applicable
         const num = Number(dateValue);
         if (!isNaN(num)) {
           const d = new Date(num);
-          dateValue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          dateValue = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         }
       }
-      
+
       setInspectionDate(dateValue);
       setInspectorName(applicationData.inspectionInformation.inspectorName || "");
     }
@@ -145,11 +143,7 @@ const InspectionInformation = ({ applicationData }) => {
             {t("Inspection Date")}
           </span>
 
-          <DatePicker
-            date={inspectionDate}
-            onChange={handleInspectionDateChange}
-            disabled={readOnly}
-          />
+          <DatePicker date={inspectionDate} onChange={handleInspectionDateChange} disabled={readOnly} />
         </div>
       </div>
 
@@ -165,11 +159,7 @@ const InspectionInformation = ({ applicationData }) => {
             {t("Inspector Name")}
           </span>
 
-          <TextInput
-            value={inspectorName}
-            onChange={handleInspectorNameChange}
-            disabled={readOnly}
-          />
+          <TextInput value={inspectorName} onChange={handleInspectorNameChange} disabled={readOnly} />
         </div>
       </div>
     </div>

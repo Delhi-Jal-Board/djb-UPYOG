@@ -23,7 +23,7 @@ import {
   Card,
 } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
-import { useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import DisconnectTimeline from "../components/DisconnectTimeline";
 import { stringReplaceAll, createPayloadOfWSDisconnection, updatePayloadOfWSDisconnection } from "../utils";
 import { addDays, addMonths, format } from "date-fns";
@@ -33,10 +33,19 @@ const INVALID_REQUESTED_PERIOD_MESSAGE = "Requested period must be between 1 and
 const parseFormDate = (date) => {
   if (typeof date !== "string") return null;
   const dateParts = date.split("-");
-  if (dateParts.length !== 3 || dateParts[0].length !== 4 || dateParts[1].length !== 2 || dateParts[2].length !== 2 || dateParts.some((part) => !Number.isInteger(Number(part)))) return null;
+  if (
+    dateParts.length !== 3 ||
+    dateParts[0].length !== 4 ||
+    dateParts[1].length !== 2 ||
+    dateParts[2].length !== 2 ||
+    dateParts.some((part) => !Number.isInteger(Number(part)))
+  )
+    return null;
   const [year, month, day] = date.split("-").map(Number);
   const parsedDate = new Date(Date.UTC(year, month - 1, day));
-  return parsedDate.getUTCFullYear() === year && parsedDate.getUTCMonth() === month - 1 && parsedDate.getUTCDate() === day ? parsedDate.getTime() : null;
+  return parsedDate.getUTCFullYear() === year && parsedDate.getUTCMonth() === month - 1 && parsedDate.getUTCDate() === day
+    ? parsedDate.getTime()
+    : null;
 };
 
 const DISCONNECTION_REASONS = {
@@ -76,8 +85,7 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
     !applicationData?.applicationData?.connectionNo?.includes("SW");
 
   const serviceType = isWaterConn ? "WATER" : "SEWERAGE";
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
 
   const [disconnectionData, setDisconnectionData] = useState(() => {
     let type = applicationData.WSDisconnectionForm ? applicationData.WSDisconnectionForm.type : "";
@@ -240,7 +248,7 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
                 },
                 onSuccess: (data, variables) => {
                   Digit.SessionStorage.set("WS_DISCONNECTION", { ...applicationData, DisconnectionResponse: data?.WaterConnection?.[0] });
-                  history.push(`/digit-ui/employee/ws/ws-disconnection-response?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
+                  navigate(`/digit-ui/employee/ws/ws-disconnection-response?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
                 },
               });
             },
@@ -271,7 +279,7 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
                 },
                 onSuccess: (data, variables) => {
                   Digit.SessionStorage.set("WS_DISCONNECTION", { ...applicationData, DisconnectionResponse: data?.SewerageConnections?.[0] });
-                  history.push(`/digit-ui/employee/ws/ws-disconnection-response?applicationNumber=${data?.SewerageConnections?.[0]?.applicationNo}`);
+                  navigate(`/digit-ui/employee/ws/ws-disconnection-response?applicationNumber=${data?.SewerageConnections?.[0]?.applicationNo}`);
                 },
               });
             },
@@ -328,12 +336,40 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
                 <div style={{ width: "100%" }}>
                   <CardLabel className="card-label-smaller">REQUESTED PERIOD (IN MONTHS)</CardLabel>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "8px" }}>
-                    <TextInput type="number" value={disconnectionData.requestedPeriodMonths} onChange={(event) => { const months = event.target.value; setDisconnectionData({ ...disconnectionData, requestedPeriodMonths: months, endDate: disconnectionData.date && Number(months) > 0 ? format(addMonths(new Date(disconnectionData.date), Number(months)), "yyyy-MM-dd") : "" }); }} />
+                    <TextInput
+                      type="number"
+                      value={disconnectionData.requestedPeriodMonths}
+                      onChange={(event) => {
+                        const months = event.target.value;
+                        setDisconnectionData({
+                          ...disconnectionData,
+                          requestedPeriodMonths: months,
+                          endDate:
+                            disconnectionData.date && Number(months) > 0
+                              ? format(addMonths(new Date(disconnectionData.date), Number(months)), "yyyy-MM-dd")
+                              : "",
+                        });
+                      }}
+                    />
                     <span style={{ fontWeight: 600, color: "#4f6380" }}>Months</span>
                   </div>
-                  <div style={{ marginTop: "12px", padding: "16px", border: "1px solid #f5c542", borderRadius: "16px", background: "#fffaf0", color: "#572b00", lineHeight: 1.5 }}>
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      padding: "16px",
+                      border: "1px solid #f5c542",
+                      borderRadius: "16px",
+                      background: "#fffaf0",
+                      color: "#572b00",
+                      lineHeight: 1.5,
+                    }}
+                  >
                     <strong>⚠️ DJB Regulatory Warning Alert:</strong>
-                    <div style={{ marginTop: "4px" }}>In case water connections remain disconnected beyond <strong>2 years (24 months)</strong>, the service line will be <strong>permanently disconnected</strong> from the main distribution lines, and re-opening will require standard new connection sanction fees.</div>
+                    <div style={{ marginTop: "4px" }}>
+                      In case water connections remain disconnected beyond <strong>2 years (24 months)</strong>, the service line will be{" "}
+                      <strong>permanently disconnected</strong> from the main distribution lines, and re-opening will require standard new connection
+                      sanction fees.
+                    </div>
                   </div>
                 </div>
               </LabelFieldPair>
@@ -366,7 +402,7 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
                     setError(validationError);
                     setTimeout(() => setError(null), 3000);
                   } else {
-                    history.push(match.path.replace("application-form", "check"));
+                    navigate(location.pathname.replace("application-form", "check"));
                   }
                 }}
               />
@@ -379,7 +415,7 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
   }
 
   const isMobileForm = window.Digit.Utils.browser.isMobile();
-  
+
   const sectionStyle = {
     padding: isMobileForm ? "12px" : "20px",
     backgroundColor: "#f9f9f9",
@@ -461,9 +497,13 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
               {t("WS_DISCONNECTION_TYPE")} *
               <div className="tooltip" style={{ marginLeft: "8px", position: "relative", top: "2px", display: "inline-block" }}>
                 <InfoIcon />
-                <span className="tooltiptext" style={{ whiteSpace: isMobileForm ? "unset" : "nowrap", fontSize: "medium", width: isMobileForm ? "250px" : "400px" }}>
+                <span
+                  className="tooltiptext"
+                  style={{ whiteSpace: isMobileForm ? "unset" : "nowrap", fontSize: "medium", width: isMobileForm ? "250px" : "400px" }}
+                >
                   {t("WS_DISCONNECTION_PERMANENT_TOOLTIP")}
-                  <br /><br />
+                  <br />
+                  <br />
                   {t("WS_DISCONNECTION_TEMPORARY_TOOLTIP")}
                 </span>
               </div>
@@ -487,27 +527,55 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
 
         {/* 3. Proposed Date / Requested Period */}
         {disconnectionData.type?.value?.code === "Temporary" && (
-        <div style={sectionStyle}>
-          <div style={headerFlexStyle}>
-            <div style={numberBadgeStyle}>3</div>
-            <CardSectionHeader style={{ margin: 0 }}>REQUESTED PERIOD (IN MONTHS)</CardSectionHeader>
-          </div>
-          <div style={{ paddingLeft: isMobileForm ? "0" : "42px" }}>
-            <div style={fieldStyle}>
-              <div style={{ width: "100%" }}>
-                <h4 style={labelStyle}>REQUESTED PERIOD (IN MONTHS)</h4>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <TextInput type="number" value={disconnectionData.requestedPeriodMonths} onChange={(event) => { const months = event.target.value; setDisconnectionData({ ...disconnectionData, requestedPeriodMonths: months, endDate: disconnectionData.date && Number(months) > 0 ? format(addMonths(new Date(disconnectionData.date), Number(months)), "yyyy-MM-dd") : "" }); }} />
-                  <span style={{ fontWeight: 600, color: "#4f6380" }}>Months</span>
-                </div>
-                <div style={{ marginTop: "12px", padding: "16px", border: "1px solid #f5c542", borderRadius: "16px", background: "#fffaf0", color: "#572b00", lineHeight: 1.5 }}>
-                  <strong>⚠️ DJB Regulatory Warning Alert:</strong>
-                  <div style={{ marginTop: "4px" }}>In case water connections remain disconnected beyond <strong>2 years (24 months)</strong>, the service line will be <strong>permanently disconnected</strong> from the main distribution lines, and re-opening will require standard new connection sanction fees.</div>
+          <div style={sectionStyle}>
+            <div style={headerFlexStyle}>
+              <div style={numberBadgeStyle}>3</div>
+              <CardSectionHeader style={{ margin: 0 }}>REQUESTED PERIOD (IN MONTHS)</CardSectionHeader>
+            </div>
+            <div style={{ paddingLeft: isMobileForm ? "0" : "42px" }}>
+              <div style={fieldStyle}>
+                <div style={{ width: "100%" }}>
+                  <h4 style={labelStyle}>REQUESTED PERIOD (IN MONTHS)</h4>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <TextInput
+                      type="number"
+                      value={disconnectionData.requestedPeriodMonths}
+                      onChange={(event) => {
+                        const months = event.target.value;
+                        setDisconnectionData({
+                          ...disconnectionData,
+                          requestedPeriodMonths: months,
+                          endDate:
+                            disconnectionData.date && Number(months) > 0
+                              ? format(addMonths(new Date(disconnectionData.date), Number(months)), "yyyy-MM-dd")
+                              : "",
+                        });
+                      }}
+                    />
+                    <span style={{ fontWeight: 600, color: "#4f6380" }}>Months</span>
+                  </div>
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      padding: "16px",
+                      border: "1px solid #f5c542",
+                      borderRadius: "16px",
+                      background: "#fffaf0",
+                      color: "#572b00",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong>⚠️ DJB Regulatory Warning Alert:</strong>
+                    <div style={{ marginTop: "4px" }}>
+                      In case water connections remain disconnected beyond <strong>2 years (24 months)</strong>, the service line will be{" "}
+                      <strong>permanently disconnected</strong> from the main distribution lines, and re-opening will require standard new connection
+                      sanction fees.
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
         )}
 
         {/* 4. Reason */}
@@ -563,23 +631,16 @@ const WSDisconnectionForm = ({ t, config, onSelect, userType }) => {
         {docError && (
           <Toast error={docError?.key === "error"} label={t(docError?.message)} warning={docError?.warning} onClose={() => setDocError(null)} />
         )}
-        {error && (
-          <Toast error={error?.key === "error"} label={t(error?.message)} warning={error?.warning} onClose={() => setError(null)} />
-        )}
+        {error && <Toast error={error?.key === "error"} label={t(error?.message)} warning={error?.warning} onClose={() => setError(null)} />}
 
         {/* Actions */}
         <ActionBar style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline" }}>
-          <SubmitBar
-            label={t("ACTION_TEST_SUBMIT")}
-            onSubmit={() => onSubmit(disconnectionData)}
-            style={{ margin: "10px 10px 0px 0px" }}
-          />
+          <SubmitBar label={t("ACTION_TEST_SUBMIT")} onSubmit={() => onSubmit(disconnectionData)} style={{ margin: "10px 10px 0px 0px" }} />
         </ActionBar>
       </Card>
     </div>
   );
 };
-
 
 function SelectDocument({ t, key, document: doc, setDocuments, error, setError, documents, setCheckRequiredFields, isMobileForm }) {
   const filteredDocument = documents?.filter((item) => item?.documentType?.includes(doc?.code))[0];
@@ -588,8 +649,8 @@ function SelectDocument({ t, key, document: doc, setDocuments, error, setError, 
     filteredDocument
       ? { ...filteredDocument, active: true, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType }
       : doc?.dropdownData?.length === 1
-      ? doc?.dropdownData[0]
-      : {}
+        ? doc?.dropdownData[0]
+        : {},
   );
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(() => filteredDocument?.fileStoreId || null);
