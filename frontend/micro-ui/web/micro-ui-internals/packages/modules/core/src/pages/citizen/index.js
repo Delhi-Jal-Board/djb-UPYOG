@@ -156,7 +156,7 @@ const Home = ({
     return Module ? (
       <Route
         key={index}
-        path={`${path}/${code.toLowerCase()}/*`}
+        path={`${code.toLowerCase()}/*`}
         element={
           <AppContainer>
             <Module stateCode={stateCode} moduleCode={code} userType="citizen" tenants={getTenants(tenants, appTenants)} />
@@ -232,7 +232,7 @@ const Home = ({
       <React.Fragment key={index}>
         <Route
           key={index}
-          path={`${path}/${code.toLowerCase()}-home`}
+          path={`${code.toLowerCase()}-home`}
           element={
             <AppContainer>
               <div className="moduleLinkHomePage">
@@ -277,7 +277,7 @@ const Home = ({
                         title={ad.title}
                         location={ad.location}
                         price={ad.price}
-                        path={`${path}/${code.toLowerCase()}/`}
+                        path={`${code.toLowerCase()}/`}
                         adType={ad.adtype}
                         faceArea={ad.faceArea}
                       />
@@ -291,7 +291,7 @@ const Home = ({
         />
         <Route
           key={"faq" + index}
-          path={`${path}/${code.toLowerCase()}-faq`}
+          path={`${code.toLowerCase()}-faq`}
           element={
             <AppContainer>
               <FAQsSection module={code?.toUpperCase()} />
@@ -300,7 +300,7 @@ const Home = ({
         />
         <Route
           key={"hiw" + index}
-          path={`${path}/${code.toLowerCase()}-how-it-works`}
+          path={`${code.toLowerCase()}-how-it-works`}
           element={
             <AppContainer>
               <HowItWorks module={code?.toUpperCase()} />
@@ -343,10 +343,10 @@ const Home = ({
               }}
             >
               <Routes>
-                <Route path={path} element={<CitizenHome />} />
+                <Route index element={<CitizenHome />} />
 
                 <Route
-                  path={`${path}/feedback`}
+                  path="feedback"
                   element={
                     <PrivateRoute>
                       <CitizenFeedback />
@@ -354,7 +354,7 @@ const Home = ({
                   }
                 />
                 <Route
-                  path={`${path}/feedback-acknowledgement`}
+                  path="feedback-acknowledgement"
                   element={
                     <PrivateRoute>
                       <AcknowledgementCF />
@@ -362,11 +362,11 @@ const Home = ({
                   }
                 />
 
-                <Route path={`${path}/select-language`} element={<LanguageSelection />} />
+                <Route path="select-language" element={<LanguageSelection />} />
 
-                <Route path={`${path}/select-location`} element={<LocationSelection />} />
+                <Route path="select-location" element={<LocationSelection />} />
                 <Route
-                  path={`${path}/error`}
+                  path="error"
                   element={
                     <ErrorComponent
                       initData={initData}
@@ -377,7 +377,7 @@ const Home = ({
                   }
                 />
                 <Route
-                  path={`${path}/all-services`}
+                  path="all-services"
                   element={
                     <AppHome
                       userType="citizen"
@@ -389,12 +389,12 @@ const Home = ({
                   }
                 />
 
-                <Route path={`${path}/login`} element={<Login stateCode={stateCode} />} />
+                <Route path="login" element={<Login stateCode={stateCode} />} />
 
-                <Route path={`${path}/register/*`} element={<Register stateCode={stateCode} />} />
+                <Route path="register/*" element={<Register stateCode={stateCode} />} />
 
                 <Route
-                  path={`${path}/user/profile`}
+                  path="user/profile"
                   element={
                     <PrivateRoute>
                       <UserProfile stateCode={stateCode} userType={"citizen"} cityDetails={cityDetails} />
@@ -402,13 +402,13 @@ const Home = ({
                   }
                 />
 
-                <Route path={`${path}/Audit`} element={<Search />} />
-                <Route path={`${path}/payment/verification`} element={<QRCode />} />
-                <Route path={`${path}/assets/services`} element={<AssetsQRCode />} />
-                <Route path={`${path}/verificationsearch-home`} element={<VSearchCertificate />} />
-                <Route path={`${path}/challan/details`} element={<ChallanQRCode />} />
-                <Route path={`${APPLICATION_PATH}/citizen/core/edcr/scrutiny`} element={<CreateAnonymousEDCR />} />
-                <Route path={`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`} element={<EDCRAcknowledgement />} />
+                <Route path="Audit" element={<Search />} />
+                <Route path="payment/verification" element={<QRCode />} />
+                <Route path="assets/services" element={<AssetsQRCode />} />
+                <Route path="verificationsearch-home" element={<VSearchCertificate />} />
+                <Route path="challan/details" element={<ChallanQRCode />} />
+                <Route path="core/edcr/scrutiny" element={<CreateAnonymousEDCR />} />
+                <Route path="core/edcr/scrutiny/acknowledgement" element={<EDCRAcknowledgement />} />
                 {ModuleLevelLinkHomePages}
                 {appRoutes}
               </Routes>
