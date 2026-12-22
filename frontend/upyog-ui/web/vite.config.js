@@ -389,7 +389,7 @@ export default defineConfig(({ mode }) => {
 
     cacheDir: path.resolve(__dirname, "node_modules/.vite"),
 
-    base: "/digit-ui/",
+    base: "/upyog-ui/",
 
     define: {
       "process.env": JSON.stringify({

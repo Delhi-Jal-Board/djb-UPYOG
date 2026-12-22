@@ -44,14 +44,11 @@ RUN echo "Checking build output..." \
 # ==========================================
 FROM nginx:mainline-alpine AS production
 
-ENV WORK_DIR=/var/web/digit-ui
+ENV WORK_DIR=/var/web/upyog-ui
 
 RUN mkdir -p ${WORK_DIR}
 
-# Change dist to build if Vite is configured with outDir: "build"
-# COPY --from=build /app/web/dist/ ${WORK_DIR}/
 COPY --from=build /app/web/build/ ${WORK_DIR}/
-
 
 COPY --from=build /app/web/docker/nginx.conf /etc/nginx/conf.d/default.conf
 
