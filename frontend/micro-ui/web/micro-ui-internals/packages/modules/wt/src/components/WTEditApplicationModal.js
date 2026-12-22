@@ -62,6 +62,7 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
       ),
     },
   });
+
   // MDMS Data
   const { data: VehicleType } = Digit.Hooks.useCustomMDMS(stateId, "request-service", [{ name: "VehicleType" }], {
     select: (data) => data?.["request-service"]?.["VehicleType"] || [],

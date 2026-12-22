@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { WTService } from "../../services/elements/WT";
 
 export const useCreateFillPoint = (tenantId, type = true) => {
-  return useMutation((data) => WTService.CreateFillPoint(data, tenantId));
+  return useMutation({ mutationFn: (data) => WTService.CreateFillPoint(data, tenantId) });
 };
 
 export default useCreateFillPoint;

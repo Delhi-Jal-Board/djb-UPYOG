@@ -2174,7 +2174,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:^5, @tanstack/react-query@npm:^5.0.0":
+"@tanstack/react-query@npm:5.108.9":
   version: 5.108.9
   resolution: "@tanstack/react-query@npm:5.108.9"
   dependencies:
@@ -4908,7 +4908,7 @@ __metadata:
     "@djb25/digit-ui-module-ws": "npm:1.0.144"
     "@djb25/digit-ui-module-wt": "npm:1.0.84"
     "@djb25/digit-ui-react-components": "workspace:*"
-    "@tanstack/react-query": "npm:^5.0.0"
+    "@tanstack/react-query": "npm:5.108.9"
     "@vitejs/plugin-react": "npm:^4.4.0"
     autoprefixer: "npm:10.5.0"
     cssnano: "npm:^8.0.2"

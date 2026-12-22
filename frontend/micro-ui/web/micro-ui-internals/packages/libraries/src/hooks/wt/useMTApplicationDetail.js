@@ -19,12 +19,12 @@ const useMTApplicationDetail = (t, tenantId, applicationNo, config = {}, userTyp
     }
   };
 
-  return useQuery(
-    [ applicationNo, userType, args],
-    () => MTSearch.applicationDetails(t, tenantId, applicationNo, userType, args),
-    { select: defaultSelect, ...config }
- 
-  );
+  return useQuery({
+    queryKey: [applicationNo, userType, args],
+    queryFn: () => MTSearch.applicationDetails(t, tenantId, applicationNo, userType, args),
+    select: defaultSelect,
+    ...config,
+  });
 };
 
 export default useMTApplicationDetail;

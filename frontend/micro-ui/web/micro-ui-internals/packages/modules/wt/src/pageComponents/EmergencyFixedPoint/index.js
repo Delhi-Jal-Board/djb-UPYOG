@@ -79,7 +79,7 @@ const WTEmergencyFixedPointCreate = () => {
       if (!isNaN(nextStep.split("/").pop())) {
         nextPage = `${match.path}/${nextStep}`;
       } else {
-        nextPage = isMultiple && nextStep !== "map" ? `${match.path}/${nextStep}/${index}` : `${match.path}/${nextStep}`;
+        nextPage = isMultiple && nextStep !== "map" ? `${match.path}/${nextStep}/${index}` : `${match.path}/fixed-point/request-service/${nextStep}`;
       }
       redirectWithHistory(nextPage);
     },

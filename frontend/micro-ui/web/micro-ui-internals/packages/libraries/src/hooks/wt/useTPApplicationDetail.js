@@ -19,12 +19,12 @@ const useTPApplicationDetail = (t, tenantId, applicationNo, config = {}, userTyp
     }
   };
 
-  return useQuery(
-    [ applicationNo, userType, args],
-    () => TPSearch.applicationDetails(t, tenantId, applicationNo, userType, args),
-    { select: defaultSelect, ...config }
- 
-  );
+  return useQuery({
+    queryKey: [applicationNo, userType, args],
+    queryFn: () => TPSearch.applicationDetails(t, tenantId, applicationNo, userType, args),
+    select: defaultSelect,
+    ...config,
+  });
 };
 
 export default useTPApplicationDetail;
