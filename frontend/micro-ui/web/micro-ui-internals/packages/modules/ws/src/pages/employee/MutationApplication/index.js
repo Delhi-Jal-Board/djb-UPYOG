@@ -1,8 +1,8 @@
 import React, { useState, useEffect, Fragment } from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Header, Loader, Toast } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory, Switch, Route, useRouteMatch, Redirect } from "react-router-dom";
+import { useLocation, useNavigate, Routes, Route, Navigate } from "react-router-dom";
 import cloneDeep from "lodash/cloneDeep";
 import * as func from "../../../utils";
 import { convertApplicationData, convertModifyApplicationDetails } from "../../../utils";
@@ -18,28 +18,29 @@ import { VerticalTimeline } from "@djb25/digit-ui-react-components";
 
 const MutationApplication = () => {
   const { t } = useTranslation();
-  const { path } = useRouteMatch();
+  const { path: moduleBasePath } = Digit.Hooks.useModuleBasePath();
+  const path = `${moduleBasePath}/mutation-application`;
   const location = useLocation();
   let { state } = location;
   state = state ? (typeof state === "string" ? JSON.parse(state) : state) : {};
-  const history = useHistory();
+  const navigate = useNavigate();
   let filters = func.getQueryStringParams(location.search);
 
   const currentStep = location.pathname.includes("/search-connection")
     ? 1
     : location.pathname.includes("/existing-connection")
-    ? 2
-    : location.pathname.includes("/consumer-details")
-    ? 3
-    : location.pathname.includes("/document")
-    ? 4
-    : location.pathname.includes("/preview")
-    ? 5
-    : location.pathname.includes("/verification")
-    ? 6
-    : location.pathname.includes("/submission")
-    ? 7
-    : 1;
+      ? 2
+      : location.pathname.includes("/consumer-details")
+        ? 3
+        : location.pathname.includes("/document")
+          ? 4
+          : location.pathname.includes("/preview")
+            ? 5
+            : location.pathname.includes("/verification")
+              ? 6
+              : location.pathname.includes("/submission")
+                ? 7
+                : 1;
   const [formData, setFormData, clearFormData] = Digit.Hooks.useSessionStorage("MUTATION_APP_FORM_DATA", {});
   const [showToast, setShowToast] = useState(null);
   const [generatedAppNo, setGeneratedAppNo] = Digit.Hooks.useSessionStorage("MUTATION_APP_GENERATED_NO", null);
@@ -111,14 +112,14 @@ const MutationApplication = () => {
   }, [location.pathname, path]);
   // Determine if we are editing an existing application
   const editApplicationNumber = details?.applicationNo || applicationNumber;
-  const { isLoading: isWorkflowLoading, data: workflowData } = useQuery(
-    ["WORKFLOW_SEARCH", editApplicationNumber, tenantId],
-    async () => {
+  const { isLoading: isWorkflowLoading, data: workflowData } = useQuery({
+    queryKey: ["WORKFLOW_SEARCH", editApplicationNumber, tenantId],
+    queryFn: async () => {
       const res = await Digit.WorkflowService.getByBusinessId(tenantId, editApplicationNumber);
       return res?.ProcessInstances?.[0];
     },
-    { enabled: !!editApplicationNumber }
-  );
+    enabled: !!editApplicationNumber,
+  });
   const isEmployee = window.location.href.includes("/employee/");
 
   // FIX: Airtight check ensuring we are truly in an Edit Flow and not a Create Flow
@@ -132,9 +133,9 @@ const MutationApplication = () => {
   const fallbackServiceType = serviceType || authServiceType;
   const businessService = fallbackServiceType?.toUpperCase() === "SEWERAGE" ? "SW" : "WS";
 
-  const { isLoading: isDetailsLoading, data: fetchedApplicationDetails } = useQuery(
-    ["WS_MUTATION_DIRECT_SEARCH", querySearchParam, tenantId, mobileNumber, businessService, isEditFlow],
-    async () => {
+  const { isLoading: isDetailsLoading, data: fetchedApplicationDetails } = useQuery({
+    queryKey: ["WS_MUTATION_DIRECT_SEARCH", querySearchParam, tenantId, mobileNumber, businessService, isEditFlow],
+    queryFn: async () => {
       if (!querySearchParam) return null;
       const params = isEditFlow
         ? {
@@ -163,21 +164,21 @@ const MutationApplication = () => {
         processInstancesDetails: [],
       };
     },
-    // Skip the fetch when employee already provided full data via router state
-    { enabled: !!querySearchParam && !hasStateData }
-  );
+    // Skip the fetch when employee already provided full data via router state.
+    enabled: !!querySearchParam && !hasStateData,
+  });
 
   // Prefer router state data (employee) over fetched data (citizen)
   const applicationDetails = hasStateData ? details : fetchedApplicationDetails;
   const resolvedServiceType = serviceType || authServiceType || applicationDetails?.applicationData?.serviceType || "WATER";
 
   const [propertyId, setPropertyId] = useState(
-    new URLSearchParams(useLocation().search).get("propertyId") || applicationDetails?.applicationData?.propertyId
+    new URLSearchParams(useLocation().search).get("propertyId") || applicationDetails?.applicationData?.propertyId,
   );
 
   const { data: propertyDetails, isLoading: isPropertyLoading } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId: tenantId },
-    { filters: { propertyIds: propertyId }, tenantId: tenantId, enabled: !!propertyId }
+    { filters: { propertyIds: propertyId }, tenantId: tenantId, enabled: !!propertyId },
   );
 
   const [sessionFormData, setSessionFormData, clearSessionFormData] = Digit.Hooks.useSessionStorage("PT_CREATE_EMP_WS_NEW_FORM", {});
@@ -191,7 +192,7 @@ const MutationApplication = () => {
           resolvedServiceType?.toUpperCase() || dataToConvert?.applicationData?.serviceType,
           true,
           undefined,
-          t
+          t,
         );
         setSessionFormData((prev) => ({ ...prev, ...convertAppData }));
         sessionStorage.setItem("IsDetailsExists", JSON.stringify(true));
@@ -217,33 +218,28 @@ const MutationApplication = () => {
         if (Object.keys(prev).length > 0) return prev;
 
         const identityDoc = documents.find((d) =>
-          ["AADHAAR", "VOTERID", "VOTER_ID", "PAN", "DRIVING_LICENSE", "PASSPORT"].includes(d.documentType?.toUpperCase())
+          ["AADHAAR", "VOTERID", "VOTER_ID", "PAN", "DRIVING_LICENSE", "PASSPORT"].includes(d.documentType?.toUpperCase()),
         );
         const mutationDoc = documents.find((d) =>
           [
             "Purchase of Property Proof",
             "Inheritance Proof",
-            "Will Proof",
             "Devolution/Other Proof",
             "Supporting Document",
             "REGISTERED_SALE_DEED",
             "SALE_DEED",
             "GIFT_DEED",
             "WILL",
-          ].includes(d.documentType)
-        );
-        const survivalDoc = documents.find((d) =>
-          ["SURVIVAL_MEMBER_CERTIFICATE", "Survival Member Certificate"].includes(d.documentType)
+          ].includes(d.documentType),
         );
 
         const reasonOptions = [
           { code: "SALE_PURCHASE", i18nKey: "Purchase of Property" },
           { code: "DEVOLUTION_INHERITANCE", i18nKey: "Inheritance" },
-          { code: "WILL", i18nKey: "Will" },
           { code: "OTHER", i18nKey: "Devolution/Other" },
         ];
         const relationshipOptions = [
-          { code: "BLOOD_RELATION", i18nKey: "Blood Relation (Son / Daughter)" },
+          { code: "BLOOD_RELATION", i18nKey: "Blood Relation (Son / Daughter / Spouse)" },
           { code: "LEGAL_HEIR", i18nKey: "Legal Heir" },
           { code: "OTHER", i18nKey: "Other" },
         ];
@@ -268,12 +264,11 @@ const MutationApplication = () => {
 
           saleDeedDocumentId: additionalDetails.saleDeedDocumentId || mutationDoc?.fileStoreId || "",
           identityProofDocumentId: additionalDetails.identityProofDocumentId || identityDoc?.fileStoreId || "",
-          survivalMemberDocumentId: additionalDetails.survivalMemberDocumentId || survivalDoc?.fileStoreId || "",
           identityProofType: additionalDetails.identityProofDocumentName
             ? { code: additionalDetails.identityProofDocumentName, i18nKey: additionalDetails.identityProofDocumentName }
             : identityDoc?.documentType
-            ? { code: identityDoc.documentType, i18nKey: identityDoc.documentType }
-            : null,
+              ? { code: identityDoc.documentType, i18nKey: identityDoc.documentType }
+              : null,
           documentNumber: additionalDetails.identityProofDocumentNumber || additionalDetails.identityProofNumber || identityDoc?.documentUid || "",
         };
       });
@@ -394,7 +389,6 @@ const MutationApplication = () => {
           const reasonDocTypeMap = {
             SALE_PURCHASE: "Purchase of Property Proof",
             DEVOLUTION_INHERITANCE: "Inheritance Proof",
-            WILL: "Will Proof",
             OTHER: "Devolution/Other Proof",
           };
           const mutationDocType = reasonDocTypeMap[reasonCode] || "Supporting Document";
@@ -420,18 +414,6 @@ const MutationApplication = () => {
           convertAppData.additionalDetails.identityProofDocumentName = mutDetails.identityProofType?.code || "IDENTITY_PROOF";
           convertAppData.additionalDetails.identityProofDocumentId = mutDetails.identityProofDocumentId || "";
         }
-
-        if (mutDetails.survivalMemberDocumentId) {
-          if (!convertAppData.documents) convertAppData.documents = [];
-          convertAppData.documents.push({
-            documentType: "SURVIVAL_MEMBER_CERTIFICATE",
-            fileStoreId: mutDetails.survivalMemberDocumentId,
-            documentUid: mutDetails.survivalMemberDocumentId,
-            status: "ACTIVE",
-          });
-          if (!convertAppData.additionalDetails) convertAppData.additionalDetails = {};
-          convertAppData.additionalDetails.survivalMemberDocumentId = mutDetails.survivalMemberDocumentId;
-        }
       }
 
       if (params?.isOtpVerified) {
@@ -447,7 +429,6 @@ const MutationApplication = () => {
 
       convertAppData.applicationType = resolvedServiceType === "WATER" ? "MUTATION_WATER_CONNECTION" : "MUTATION_SEWERAGE_CONNECTION";
       delete convertAppData.dueVerification;
-
 
       if (isEditFlow) {
         let updatePayload = {
@@ -493,7 +474,7 @@ const MutationApplication = () => {
         setIsSubmitting(false);
         setCreatedMutationApp(updatePayload);
         setCompletedSteps((prev) => [...new Set([...prev, 5])]);
-        history.push({
+        navigate({
           pathname: `${path}/verification`,
           search: `?applicationNumber=${encodeURIComponent(editApplicationNumber)}&tenantId=${tenantId}&service=${resolvedServiceType}`,
         });
@@ -533,7 +514,7 @@ const MutationApplication = () => {
             setCreatedMutationApp(createdConnection);
             setCompletedSteps((prev) => [...new Set([...prev, 5])]);
             const createdAppNo = createdConnection?.applicationNo || "";
-            history.push({
+            navigate({
               pathname: `${path}/verification`,
               search: createdAppNo
                 ? `?applicationNumber=${encodeURIComponent(createdAppNo)}&tenantId=${tenantId}&service=${resolvedServiceType}`
@@ -552,11 +533,11 @@ const MutationApplication = () => {
   const handleTimelineSelect = (route, index) => {
     const targetStep = index + 1;
     if (targetStep < currentStep) {
-      if (targetStep === 1) history.push(`${path}/search-connection`);
-      else if (targetStep === 2) history.push(`${path}/existing-connection`);
-      else if (targetStep === 3) history.push(`${path}/consumer-details`);
-      else if (targetStep === 4) history.push(`${path}/document`);
-      else if (targetStep === 5) history.push(`${path}/preview`);
+      if (targetStep === 1) navigate(`${path}/search-connection`);
+      else if (targetStep === 2) navigate(`${path}/existing-connection`);
+      else if (targetStep === 3) navigate(`${path}/consumer-details`);
+      else if (targetStep === 4) navigate(`${path}/document`);
+      else if (targetStep === 5) navigate(`${path}/preview`);
     } else if (targetStep > currentStep) {
       setShowToast({ key: "warning", message: `Please complete Step ${currentStep} before proceeding to Step ${targetStep}.` });
     }
@@ -586,135 +567,173 @@ const MutationApplication = () => {
         )}
 
         <div style={{ flex: "1", minWidth: 0 }}>
-          <Switch>
-            <Route path={`${path}/search-connection`}>
-              {isEditFlow ? (
-                <Redirect to={{ pathname: `${path}/consumer-details`, search: location.search, state: location.state }} />
-              ) : (
-                <Step1_SearchConnection
-                  t={t}
-                  defaultKNumber={isEditFlow ? applicationDetails?.applicationData?.connectionNo : ""}
-                  isEditFlow={isEditFlow}
-                  onNext={({ kNumber, mobileNumber, serviceType: detectedServiceType, activeConnection }) => {
-                    setAuthKNumber(kNumber);
-                    setAuthMobileNumber(mobileNumber);
-                    if (detectedServiceType) setAuthServiceType(detectedServiceType);
-                    if (activeConnection) setAuthActiveConnection(activeConnection);
-                    setCompletedSteps((prev) => [...new Set([...prev, 1])]);
-                    history.push(`${path}/existing-connection`);
-                  }}
-                />
-              )}
-            </Route>
+          <Routes>
+            <Route
+              path="search-connection"
+              element={
+                <>
+                  {isEditFlow ? (
+                    <Navigate to={`../consumer-details${location.search}`} state={location.state} replace />
+                  ) : (
+                    <Step1_SearchConnection
+                      t={t}
+                      defaultKNumber={isEditFlow ? applicationDetails?.applicationData?.connectionNo : ""}
+                      isEditFlow={isEditFlow}
+                      onNext={({ kNumber, mobileNumber, serviceType: detectedServiceType, activeConnection }) => {
+                        setAuthKNumber(kNumber);
+                        setAuthMobileNumber(mobileNumber);
+                        if (detectedServiceType) setAuthServiceType(detectedServiceType);
+                        if (activeConnection) setAuthActiveConnection(activeConnection);
+                        setCompletedSteps((prev) => [...new Set([...prev, 1])]);
+                        navigate(`${path}/existing-connection`);
+                      }}
+                    />
+                  )}
+                </>
+              }
+            />
 
-            <Route path={`${path}/existing-connection`}>
-              {isEditFlow ? (
-                <Redirect to={{ pathname: `${path}/consumer-details`, search: location.search, state: location.state }} />
-              ) : (
-                <Fragment>
-                  <Step1_ExistingConnection
+            <Route
+              path="existing-connection"
+              element={
+                <>
+                  {isEditFlow ? (
+                    <Navigate to={`../consumer-details${location.search}`} state={location.state} replace />
+                  ) : (
+                    <Fragment>
+                      <Step1_ExistingConnection
+                        t={t}
+                        applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
+                        propertyId={authActiveConnection?.propertyId || applicationDetails?.applicationData?.propertyId}
+                        mobileNumber={authMobileNumber}
+                        onVerify={() => {
+                          setCompletedSteps((prev) => [...new Set([...prev, 2])]);
+                          navigate(`${path}/consumer-details`);
+                        }}
+                      />
+                    </Fragment>
+                  )}
+                </>
+              }
+            />
+
+            <Route
+              path="consumer-details"
+              element={
+                <>
+                  <Step2_NewConsumerDetails
                     t={t}
+                    defaultValues={formData}
                     applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
-                    propertyId={authActiveConnection?.propertyId || applicationDetails?.applicationData?.propertyId}
-                    mobileNumber={authMobileNumber}
-                    onVerify={() => {
-                      setCompletedSteps((prev) => [...new Set([...prev, 2])]);
-                      history.push(`${path}/consumer-details`);
+                    existingConnectionHolders={(authActiveConnection || applicationDetails?.applicationData)?.connectionHolders || []}
+                    onNext={(data) => {
+                      setFormData((prev) => ({ ...prev, ...data }));
+                      setCompletedSteps((prev) => [...new Set([...prev, 3])]);
+                      navigate(`${path}/document`);
+                    }}
+                    onBack={() => navigate(`${path}/existing-connection`)}
+                  />
+                </>
+              }
+            />
+
+            <Route
+              path="document"
+              element={
+                <>
+                  <Step3_UploadDocuments
+                    t={t}
+                    defaultValues={formData}
+                    onNext={(data) => {
+                      setFormData((prev) => ({ ...prev, ...data }));
+                      setCompletedSteps((prev) => [...new Set([...prev, 4])]);
+                      navigate(`${path}/preview`);
+                    }}
+                    onBack={() => navigate(`${path}/consumer-details`)}
+                  />
+                </>
+              }
+            />
+
+            <Route
+              path="preview"
+              element={
+                <>
+                  <Step4_Preview
+                    t={t}
+                    formData={formData}
+                    applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
+                    resolvedServiceType={resolvedServiceType}
+                    onBack={() => navigate(`${path}/document`)}
+                    onSubmit={submitApplication}
+                    isLoading={isSubmitting}
+                    isEditFlow={isEditFlow}
+                    authMobileNumber={authMobileNumber}
+                  />
+                </>
+              }
+            />
+
+            <Route
+              path="verification"
+              element={
+                <>
+                  <VerificationModeSelection
+                    t={t}
+                    createdConnection={createdMutationApp}
+                    applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
+                    formData={formData}
+                    resolvedServiceType={resolvedServiceType}
+                    authMobileNumber={authMobileNumber}
+                    isEditFlow={isEditFlow}
+                    onBack={() => navigate(`${path}/preview`)}
+                    onComplete={({ applicationNo: completedAppNo, isOtpVerified }) => {
+                      clearSessionFormData();
+                      clearFormData();
+                      clearCompletedSteps();
+                      clearAuthKNumber();
+                      clearAuthMobileNumber();
+                      clearAuthServiceType();
+                      clearAuthActiveConnection();
+                      clearCreatedMutationApp();
+                      setSubmissionIsOtpVerified(!!isOtpVerified);
+                      setGeneratedAppNo(completedAppNo);
+                      navigate(`${path}/submission`);
                     }}
                   />
-                </Fragment>
-              )}
-            </Route>
+                </>
+              }
+            />
 
-            <Route path={`${path}/consumer-details`}>
-              <Step2_NewConsumerDetails
-                t={t}
-                defaultValues={formData}
-                applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
-                existingConnectionHolders={(authActiveConnection || applicationDetails?.applicationData)?.connectionHolders || []}
-                onNext={(data) => {
-                  setFormData((prev) => ({ ...prev, ...data }));
-                  setCompletedSteps((prev) => [...new Set([...prev, 3])]);
-                  history.push(`${path}/document`);
-                }}
-                onBack={() => history.push(`${path}/existing-connection`)}
-              />
-            </Route>
+            <Route
+              path="submission"
+              element={
+                <>
+                  <Step5_Submission
+                    t={t}
+                    applicationNumber={generatedAppNo}
+                    serviceType={resolvedServiceType}
+                    tenantId={tenantId}
+                    formData={formData}
+                    isOtpVerified={submissionIsOtpVerified}
+                  />
+                </>
+              }
+            />
 
-            <Route path={`${path}/document`}>
-              <Step3_UploadDocuments
-                t={t}
-                defaultValues={formData}
-                onNext={(data) => {
-                  setFormData((prev) => ({ ...prev, ...data }));
-                  setCompletedSteps((prev) => [...new Set([...prev, 4])]);
-                  history.push(`${path}/preview`);
-                }}
-                onBack={() => history.push(`${path}/consumer-details`)}
-              />
-            </Route>
-
-            <Route path={`${path}/preview`}>
-              <Step4_Preview
-                t={t}
-                formData={formData}
-                applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
-                resolvedServiceType={resolvedServiceType}
-                onBack={() => history.push(`${path}/document`)}
-                onSubmit={submitApplication}
-                isLoading={isSubmitting}
-                isEditFlow={isEditFlow}
-                authMobileNumber={authMobileNumber}
-              />
-            </Route>
-
-            <Route path={`${path}/verification`}>
-              <VerificationModeSelection
-                t={t}
-                createdConnection={createdMutationApp}
-                applicationDetails={authActiveConnection ? { applicationData: authActiveConnection } : applicationDetails}
-                formData={formData}
-                resolvedServiceType={resolvedServiceType}
-                authMobileNumber={authMobileNumber}
-                isEditFlow={isEditFlow}
-                onBack={() => history.push(`${path}/preview`)}
-                onComplete={({ applicationNo: completedAppNo, isOtpVerified }) => {
-                  clearSessionFormData();
-                  clearFormData();
-                  clearCompletedSteps();
-                  clearAuthKNumber();
-                  clearAuthMobileNumber();
-                  clearAuthServiceType();
-                  clearAuthActiveConnection();
-                  clearCreatedMutationApp();
-                  setSubmissionIsOtpVerified(!!isOtpVerified);
-                  setGeneratedAppNo(completedAppNo);
-                  history.push(`${path}/submission`);
-                }}
-              />
-            </Route>
-
-            <Route path={`${path}/submission`}>
-              <Step5_Submission
-                t={t}
-                applicationNumber={generatedAppNo}
-                serviceType={resolvedServiceType}
-                tenantId={tenantId}
-                formData={formData}
-                isOtpVerified={submissionIsOtpVerified}
-              />
-            </Route>
-
-            <Route exact path={path}>
-              <Redirect
-                to={{
-                  pathname: isEditFlow ? `${path}/consumer-details` : `${path}/search-connection`,
-                  search: location.search,
-                  state: location.state,
-                }}
-              />
-            </Route>
-          </Switch>
+            <Route
+              index
+              element={
+                <>
+                  <Navigate
+                    to={isEditFlow ? `consumer-details${location.search}` : `search-connection${location.search}`}
+                    state={location.state}
+                    replace
+                  />
+                </>
+              }
+            />
+          </Routes>
 
           {showToast && (
             <Toast

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Card, CardText, SubmitBar, TextInput, Toast, Modal, CloseSvg } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
@@ -15,7 +15,7 @@ const CloseBtn = (props) => {
 };
 
 const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [kNumber, setKNumber] = useState(defaultKNumber || "");
   const [isLoading, setIsLoading] = useState(false);
   const [isConsenting, setIsConsenting] = useState(false);
@@ -65,21 +65,11 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
 
       let detectedServiceType = "WATER";
       const wsResponse = await Digit.WSService.search({ tenantId, filters: params, businessService: "WS" }).catch(() => null);
-      if (wsResponse?.WaterConnection?.some((c) => c.applicationStatus === "DISCONNECTION_EXECUTED")) {
-        setIsLoading(false);
-        setShowToast({ key: "error", message: "This connection is deactivated. Please try with another one" });
-        return;
-      }
-      let connection = wsResponse?.WaterConnection?.find(c => c.applicationStatus === 'CONNECTION_ACTIVATED');
+      let connection = wsResponse?.WaterConnection?.find((c) => c.applicationStatus === "CONNECTION_ACTIVATED");
 
       if (!connection) {
         const swResponse = await Digit.WSService.search({ tenantId, filters: params, businessService: "SW" }).catch(() => null);
-        if (swResponse?.SewerageConnections?.some((c) => c.applicationStatus === "DISCONNECTION_EXECUTED")) {
-          setIsLoading(false);
-          setShowToast({ key: "error", message: "This connection is deactivated. Please try with another one" });
-          return;
-        }
-        connection = swResponse?.SewerageConnections?.find(c => c.applicationStatus === 'CONNECTION_ACTIVATED');
+        connection = swResponse?.SewerageConnections?.find((c) => c.applicationStatus === "CONNECTION_ACTIVATED");
         if (connection) detectedServiceType = "SEWERAGE";
       }
 
@@ -100,12 +90,12 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
           "CANCELLED",
           "TERMINATED",
           "DISCONNECTION_EXECUTED",
-          "CONNECTION_DISCONNECTED"
+          "CONNECTION_DISCONNECTED",
         ];
 
         // 1. Fast check: find any application for this connection that is currently in-progress
         const pendingStatusApp = allConnections.find(
-          c => c.applicationNo && c.applicationStatus && !terminalStatuses.includes(c.applicationStatus)
+          (c) => c.applicationNo && c.applicationStatus && !terminalStatuses.includes(c.applicationStatus),
         );
 
         if (pendingStatusApp) {
@@ -120,22 +110,17 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         // 2. Comprehensive check: query Workflow service ONLY for non-terminal applications
         // Applications that are already CONNECTION_ACTIVATED or terminal are never in-progress
         const appsToCheck = allConnections
-          .filter(c => c.applicationNo && !terminalStatuses.includes(c.applicationStatus))
-          .map(c => c.applicationNo);
+          .filter((c) => c.applicationNo && !terminalStatuses.includes(c.applicationStatus))
+          .map((c) => c.applicationNo);
 
         if (appsToCheck.length > 0 && Digit?.WorkflowService?.getByBusinessId) {
           try {
             // Pass history = false so workflow service returns only the latest process instance
-            const wfRes = await Digit.WorkflowService.getByBusinessId(
-              connection?.tenantId || tenantId,
-              appsToCheck.join(","),
-              {},
-              false
-            );
+            const wfRes = await Digit.WorkflowService.getByBusinessId(connection?.tenantId || tenantId, appsToCheck.join(","), {}, false);
 
             // Group by businessId to check ONLY the latest process instance per application
             const latestProcessMap = {};
-            (wfRes?.ProcessInstances || []).forEach(pi => {
+            (wfRes?.ProcessInstances || []).forEach((pi) => {
               if (pi?.businessId) {
                 const existing = latestProcessMap[pi.businessId];
                 if (!existing || (pi.auditDetails?.lastModifiedTime || 0) > (existing.auditDetails?.lastModifiedTime || 0)) {
@@ -145,7 +130,11 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
             });
 
             const activeProcess = Object.values(latestProcessMap).find(
-              pi => pi?.state && !pi.state.isTerminateState && !terminalStatuses.includes(pi.state.state) && !terminalStatuses.includes(pi.state.applicationStatus)
+              (pi) =>
+                pi?.state &&
+                !pi.state.isTerminateState &&
+                !terminalStatuses.includes(pi.state.state) &&
+                !terminalStatuses.includes(pi.state.applicationStatus),
             );
 
             if (activeProcess) {
@@ -212,12 +201,21 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         <h2 style={{ fontSize: isMobileView ? "16px" : "18px", fontWeight: "700", margin: 0 }}>1. Connection Authentication</h2>
       </div>
       <CardText style={{ fontSize: isMobileView ? "13px" : undefined }}>
-        {isEditFlow 
-          ? "Please verify the K Number to proceed with the mutation edit." 
+        {isEditFlow
+          ? "Please verify the K Number to proceed with the mutation edit."
           : "Please enter your K Number to proceed with the mutation application."}
       </CardText>
 
-      <div style={{ marginBottom: "24px", marginTop: "16px", padding: isMobileView ? "12px" : "16px", backgroundColor: "#f9f9f9", borderRadius: "8px", borderLeft: "4px solid #00497e" }}>
+      <div
+        style={{
+          marginBottom: "24px",
+          marginTop: "16px",
+          padding: isMobileView ? "12px" : "16px",
+          backgroundColor: "#f9f9f9",
+          borderRadius: "8px",
+          borderLeft: "4px solid #00497e",
+        }}
+      >
         <div style={{ marginBottom: "16px" }}>
           <div style={{ fontWeight: "bold", marginBottom: "8px", fontSize: isMobileView ? "14px" : undefined }}>K Number / Connection ID *</div>
           <TextInput
@@ -228,7 +226,7 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
             disabled={isEditFlow}
           />
         </div>
-        
+
         {/* Hide DigiLocker during Edit Flow */}
         {!isEditFlow && (
           <div>
@@ -245,13 +243,25 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
           <button
             onClick={handleSendOtp}
             disabled={isLoading}
-            style={{ padding: isMobileView ? "12px 16px" : "10px 20px", backgroundColor: "#00497e", color: "white", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold", opacity: isLoading ? 0.7 : 1, width: isMobileView ? "100%" : "auto", maxWidth: isMobileView ? "100%" : "200px", fontSize: isMobileView ? "14px" : undefined }}
+            style={{
+              padding: isMobileView ? "12px 16px" : "10px 20px",
+              backgroundColor: "#00497e",
+              color: "white",
+              border: "none",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontWeight: "bold",
+              opacity: isLoading ? 0.7 : 1,
+              width: isMobileView ? "100%" : "auto",
+              maxWidth: isMobileView ? "100%" : "200px",
+              fontSize: isMobileView ? "14px" : undefined,
+            }}
           >
             {isLoading ? "Proceeding..." : "Proceed →"}
           </button>
         </div>
       </div>
-      
+
       {showDuesModal && duesInfo ? (
         <Modal
           open={showDuesModal}
@@ -267,7 +277,7 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
               ? `/digit-ui/employee/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}/${duesInfo.tenantId}?tenantId=${duesInfo.tenantId}&ISWSCON`
               : `/digit-ui/citizen/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}/${duesInfo.tenantId}?consumerCode=${encodeURIComponent(duesInfo.connectionNo)}&tenantId=${duesInfo.tenantId}&workflow=WNS`;
             setShowDuesModal(false);
-            history.push(payPath);
+            navigate(payPath);
           }}
           popupStyles={isMobileView ? { width: "720px" } : {}}
           style={
@@ -288,7 +298,15 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         </Modal>
       ) : null}
 
-      {showToast && <Toast error={showToast.key === "error"} warning={showToast.key === "warning"} label={showToast.message} onClose={() => setShowToast(null)} isDleteBtn={true} />}
+      {showToast && (
+        <Toast
+          error={showToast.key === "error"}
+          warning={showToast.key === "warning"}
+          label={showToast.message}
+          onClose={() => setShowToast(null)}
+          isDleteBtn={true}
+        />
+      )}
     </Card>
   );
 };

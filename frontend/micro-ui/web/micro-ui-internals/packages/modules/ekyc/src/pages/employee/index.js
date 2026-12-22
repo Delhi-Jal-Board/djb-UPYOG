@@ -1,17 +1,8 @@
 import React, { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, Route, useLocation, matchPath } from "react-router-dom";
+import { Route, useLocation, matchPath, Routes } from "react-router-dom";
 
-import {
-  AppContainer,
-  PrivateRoute,
-  ModuleHeader,
-  ArrowLeft,
-  HomeIcon,
-  LayoutWrapper,
-  Loader,
-  NotFound
-} from "@djb25/digit-ui-react-components";
+import { AppContainer, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper, Loader, NotFound } from "@djb25/digit-ui-react-components";
 
 import Inbox from "../../components/Inbox";
 import Review from "../../components/Review";
@@ -58,27 +49,15 @@ const ekycBreadcrumbRoutes = [
   },
   {
     path: "/vendors/:vendorId",
-    breadcrumb: breadcrumb(
-      "EKYC_VENDORS",
-      "/digit-ui/employee/ekyc/admin-dashboard",
-      "EKYC_VENDOR_DETAILS"
-    ),
+    breadcrumb: breadcrumb("EKYC_VENDORS", "/digit-ui/employee/ekyc/admin-dashboard", "EKYC_VENDOR_DETAILS"),
   },
   {
     path: "/supervisor-dashboard/:id",
-    breadcrumb: breadcrumb(
-      "EKYC_SUPERVISOR_DASHBOARD",
-      "/digit-ui/employee/ekyc/supervisor-dashboard",
-      "EKYC_SUPERVISOR_DETAILS"
-    ),
+    breadcrumb: breadcrumb("EKYC_SUPERVISOR_DASHBOARD", "/digit-ui/employee/ekyc/supervisor-dashboard", "EKYC_SUPERVISOR_DETAILS"),
   },
   {
     path: "/surveyor-dashboard/:id",
-    breadcrumb: breadcrumb(
-      "EKYC_SURVEYOR_DASHBOARD",
-      "/digit-ui/employee/ekyc/surveyor-dashboard",
-      "EKYC_SURVEYOR_DETAILS"
-    ),
+    breadcrumb: breadcrumb("EKYC_SURVEYOR_DASHBOARD", "/digit-ui/employee/ekyc/surveyor-dashboard", "EKYC_SURVEYOR_DETAILS"),
   },
   {
     path: "/supervisor-dashboard",
@@ -106,10 +85,13 @@ const useBreadcrumbs = (basePath) => {
       let params = null;
 
       for (const p of paths) {
-        const match = matchPath(pathname, {
-          path: `${basePath}/${stripSlashes(p)}`,
-          exact: true,
-        });
+        const match = matchPath(
+          {
+            path: `${basePath}/${stripSlashes(p)}`,
+            end: true,
+          },
+          pathname,
+        );
 
         if (match) {
           params = match.params;
@@ -120,20 +102,14 @@ const useBreadcrumbs = (basePath) => {
       if (!params) continue;
 
       const fillParams = (url) =>
-        Object.entries(params).reduce(
-          (result, [key, value]) =>
-            value
-              ? result.replace(new RegExp(`:${key}\\??(?!\\w)`, "g"), value)
-              : result,
-          url
-        );
+        Object.entries(params).reduce((result, [key, value]) => (value ? result.replace(new RegExp(`:${key}\\??(?!\\w)`, "g"), value) : result), url);
 
       if (Array.isArray(route.breadcrumb)) {
         route.breadcrumb.forEach(({ label, path }) =>
           crumbs.push({
             label: t(label),
             ...(path ? { path: fillParams(path) } : {}),
-          })
+          }),
         );
       } else {
         crumbs.push({ label: t(route.breadcrumb) });
@@ -165,15 +141,14 @@ const EmployeeApp = ({ path }) => {
 
       return {
         key: routePath,
-        path: routePath,
-        exact: true,
-        component: Routed,
+        path: stripSlashes(routePath.replace(path, "")),
+        element: <Routed />,
       };
     };
 
     return [
-      createRoute(`${path}/inbox`, Inbox, {props: { parentRoute: path }}),
-      createRoute(`${path}/review/:kno`, Review, {layout: "action"}),
+      createRoute(`${path}/inbox`, Inbox, { props: { parentRoute: path } }),
+      createRoute(`${path}/review/:kno`, Review, { layout: "action" }),
       createRoute(`${path}/admin-dashboard`, AdminDashboard),
       createRoute(`${path}/data-report`, DataReport),
       createRoute(`${path}/vendors/:vendorId`, VendorDetailsCard),
@@ -199,15 +174,15 @@ const EmployeeApp = ({ path }) => {
 
         <div className="employee-form">
           <Suspense fallback={<Loader />}>
-            <Switch>
+            <Routes>
               {/* Valid eKYC routes */}
-              {routes.map(({ key, ...route }) => (
-                <PrivateRoute key={key} {...route} />
+              {routes.map(({ key, path: routePath, element }) => (
+                <Route key={key} path={routePath} element={element} />
               ))}
 
               {/* Fallback for all invalid eKYC routes */}
-              <Route component={NotFound} />
-            </Switch>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
           </Suspense>
         </div>
       </div>

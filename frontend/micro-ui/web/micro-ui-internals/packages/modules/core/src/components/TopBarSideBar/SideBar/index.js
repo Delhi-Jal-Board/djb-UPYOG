@@ -31,7 +31,7 @@ const SideBar = ({
       />
     );
   else {
-    if (!mobileView && kc.authenticated) return <EmployeeSideBar {...{ mobileView, userDetails, modules }} />;
+    if (!mobileView && kc?.authenticated) return <EmployeeSideBar {...{ mobileView, userDetails, modules }} />;
     else return <CitizenSideBar isOpen={isSidebarOpen} isMobile={true} toggleSidebar={toggleSidebar} onLogout={handleLogout} isEmployee={true} />;
   }
 };

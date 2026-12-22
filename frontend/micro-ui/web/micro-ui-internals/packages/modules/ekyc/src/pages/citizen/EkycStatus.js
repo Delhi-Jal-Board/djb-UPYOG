@@ -1,19 +1,12 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, useHistory } from "react-router-dom";
-import {
-  Card,
-  Loader,
-  StatusTable,
-  Row,
-  SubmitBar,
-  ActionBar,
-} from "@djb25/digit-ui-react-components";
+import { useParams, useNavigate } from "react-router-dom";
+import { Card, Loader, StatusTable, Row, SubmitBar, ActionBar } from "@djb25/digit-ui-react-components";
 
 const EkycStatus = () => {
   const { t } = useTranslation();
   const { id } = useParams();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const [kNumber, setKNumber] = useState(id || "");
   const [searchQuery, setSearchQuery] = useState(id || "");
@@ -31,12 +24,9 @@ const EkycStatus = () => {
       enabled: !!searchQuery.trim(),
       retry: false,
       onError: (err) => {
-        setErrorMsg(
-          err?.message ||
-            t("EKYC_STATUS_NOT_FOUND", "eKYC Application not found.")
-        );
+        setErrorMsg(err?.message || t("EKYC_STATUS_NOT_FOUND", "eKYC Application not found."));
       },
-    }
+    },
   );
 
   const handleSearch = (e) => {
@@ -46,9 +36,7 @@ const EkycStatus = () => {
 
     if (!value) {
       setSearchQuery("");
-      setErrorMsg(
-        t("EKYC_PLEASE_ENTER_KNO", "Please enter a valid K-Number.")
-      );
+      setErrorMsg(t("EKYC_PLEASE_ENTER_KNO", "Please enter a valid K-Number."));
       return;
     }
 
@@ -67,10 +55,7 @@ const EkycStatus = () => {
 
   const details = newData && {
     kno: newData.kno || naText,
-    consumerName:
-      [newData.firstName, newData.middleName, newData.lastName]
-        .filter(Boolean)
-        .join(" ") || naText,
+    consumerName: [newData.firstName, newData.middleName, newData.lastName].filter(Boolean).join(" ") || naText,
     phoneNumber: newData.mobileNo || naText,
     connectionType: newData.connectionCategory || naText,
     status: newData.ekycStatus || naText,
@@ -80,15 +65,10 @@ const EkycStatus = () => {
     <div className="employee-form-section-wrapper">
       <div className="inbox-container" style={{ width: "100%" }}>
         <div className="employee-form-content">
-          <form
-            className="search-form-wrapper search-complaint-container"
-            onSubmit={handleSearch}
-          >
+          <form className="search-form-wrapper search-complaint-container" onSubmit={handleSearch}>
             <div className="formcomposer-section-grid">
               <span className="mobile-input">
-                <h4 className="h4 flex-roww flex-gap-2">
-                  {t("EKYC_K_NUMBER_LABEL", "K. Number")}
-                </h4>
+                <h4 className="h4 flex-roww flex-gap-2">{t("EKYC_K_NUMBER_LABEL", "K. Number")}</h4>
 
                 <div className="text-input">
                   <input
@@ -106,10 +86,7 @@ const EkycStatus = () => {
             </div>
 
             <div className="formcomposer-section-button">
-              <div
-                className="generic-button clear-search"
-                onClick={handleReset}
-              >
+              <div className="generic-button clear-search" onClick={handleReset}>
                 <p>{t("CS_COMMON_CLEAR_SEARCH", "CLEAR SEARCH")}</p>
               </div>
 
@@ -119,9 +96,7 @@ const EkycStatus = () => {
             </div>
           </form>
 
-          {errorMsg && (
-            <div className="ekyc-status-error-msg">{errorMsg}</div>
-          )}
+          {errorMsg && <div className="ekyc-status-error-msg">{errorMsg}</div>}
 
           {isLoading ? (
             <Loader />
@@ -133,55 +108,29 @@ const EkycStatus = () => {
                   <p>Application details and verification status</p>
                 </div>
 
-                <span
-                  className={`ekyc-status-badge ${details.status
-                    .toLowerCase()
-                    .replace(/\s+/g, "_")}`}
-                >
-                  {details.status}
-                </span>
+                <span className={`ekyc-status-badge ${details.status.toLowerCase().replace(/\s+/g, "_")}`}>{details.status}</span>
               </div>
 
               <div className="ekyc-status-table-wrapper">
                 <StatusTable>
                   <Row label={t("EKYC_K_NUMBER", "K-Number")} text={details.kno} />
-                  <Row
-                    label={t("EKYC_CONSUMER_NAME", "Consumer Name")}
-                    text={details.consumerName}
-                  />
-                  <Row
-                    label={t("EKYC_MOBILE_NO", "Mobile Number")}
-                    text={details.phoneNumber}
-                  />
-                  <Row
-                    label={t("EKYC_CONNECTION_TYPE", "Connection Type")}
-                    text={details.connectionType}
-                  />
-                  <Row
-                    label={t("EKYC_STATUS", "Status")}
-                    text={details.status}
-                  />
+                  <Row label={t("EKYC_CONSUMER_NAME", "Consumer Name")} text={details.consumerName} />
+                  <Row label={t("EKYC_MOBILE_NO", "Mobile Number")} text={details.phoneNumber} />
+                  <Row label={t("EKYC_CONNECTION_TYPE", "Connection Type")} text={details.connectionType} />
+                  <Row label={t("EKYC_STATUS", "Status")} text={details.status} />
                 </StatusTable>
               </div>
             </Card>
           ) : (
             searchQuery.trim() &&
-            !errorMsg && (
-              <div className="employeeCard margin-unset text-align-center">
-                {t("CS_NO_APPLICATIONS_FOUND", "No Applications found")}
-              </div>
-            )
+            !errorMsg && <div className="employeeCard margin-unset text-align-center">{t("CS_NO_APPLICATIONS_FOUND", "No Applications found")}</div>
           )}
 
           {details?.kno && (
             <ActionBar>
               <SubmitBar
                 label={t("EKYC_VIEW_APPLICATION", "View Application")}
-                onSubmit={() =>
-                  history.push(
-                    `/digit-ui/citizen/ekyc/review/${details.kno}`
-                  )
-                }
+                onSubmit={() => navigate(`/digit-ui/citizen/ekyc/review/${details.kno}`)}
               />
             </ActionBar>
           )}

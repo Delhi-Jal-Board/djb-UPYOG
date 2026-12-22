@@ -5,34 +5,29 @@ import StatusCount from "./StatusCount";
 
 const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap, moduleCode }) => {
   const { t } = useTranslation();
-
   const [moreStatus, showMoreStatus] = useState(false);
-
-  const { data: statusData, isLoading } = Digit.Hooks.useApplicationStatusGeneral({ businessServices }, {});
-
+  const { data: statusData, isLoading } = Digit.Hooks.useApplicationStatusGeneral(
+    {
+      businessServices,
+    },
+    {},
+  );
   const { userRoleStates, otherRoleStates } = statusData || {};
-
   const map = {
     "PT.CREATE": "ES_PT_NEW_PROPERTY",
     "PT.MUTATION": "ES_PT_TRANSFER_OWNERSHIP",
     "PT.UPDATE": "ES_PT_UPDATE_PROPERTY",
   };
-
   const translateState = (state, t) => {
     return `${t(map[state.stateBusinessService])}` + " - " + t(`ES_PT_COMMON_STATUS_${state.state || "CREATED"}`);
     // return t(`ES_PT_COMMON_STATUS_${state.state || "CREATED"}`);
   };
-
-
   if (isLoading) {
     return <Loader />;
   }
-
   return userRoleStates?.filter((e) => !e.isTerminateState).length ? (
     <div className="status-container">
-      <div className="filter-label" style={{ fontWeight: "normal" }}>
-        {t("ES_INBOX_STATUS")}
-      </div>
+      <div className="filter-label pt-status-font-normal">{t("ES_INBOX_STATUS")}</div>
       {userRoleStates
         ?.filter((e) => !e.isTerminateState)
         ?.slice(0, 4)
@@ -42,7 +37,11 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
               businessServices={businessServices}
               key={index}
               onAssignmentChange={onAssignmentChange}
-              status={{ name: translateState(option, t), code: option.applicationStatus, ...option }}
+              status={{
+                name: translateState(option, t),
+                code: option.applicationStatus,
+                ...option,
+              }}
               searchParams={searchParams}
               statusMap={statusMap}
             />
@@ -60,7 +59,11 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
                     businessServices={businessServices}
                     key={option.uuid}
                     onAssignmentChange={onAssignmentChange}
-                    status={{ name: translateState(option, t), code: option.applicationStatus, ...option }}
+                    status={{
+                      name: translateState(option, t),
+                      code: option.applicationStatus,
+                      ...option,
+                    }}
                     searchParams={searchParams}
                     statusMap={statusMap}
                   />
@@ -76,5 +79,4 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
     </div>
   ) : null;
 };
-
 export default Status;

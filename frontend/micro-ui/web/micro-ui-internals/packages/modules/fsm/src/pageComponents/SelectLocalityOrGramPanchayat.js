@@ -33,18 +33,14 @@ const SelectLocalityOrGramPanchayat = ({ t, config, onSelect, userType, formData
     userType === "employee"
       ? allCities.filter((city) => city?.code === tenantId)
       : pincode
-      ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
-      : allCities;
-  const [selectedLocality, setSelectedLocality] = useState(formData?.cpt?.details?.address?.locality||localitySelected?.address?.locality || "");
+        ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
+        : allCities;
+  const [selectedLocality, setSelectedLocality] = useState(formData?.cpt?.details?.address?.locality || localitySelected?.address?.locality || "");
   const [localities, setLocalities] = useState();
   const [gramPanchayats, setGramPanchayats] = useState();
-  const [selectedGp, setSelectedGp] = useState(() =>
-    formData?.address?.gramPanchayat ? formData?.address?.gramPanchayat : {}
-  );
+  const [selectedGp, setSelectedGp] = useState(() => (formData?.address?.gramPanchayat ? formData?.address?.gramPanchayat : {}));
   const [villages, setVillages] = useState([]);
-  const [selectedVillage, setSelectedVillage] = useState(() =>
-    formData?.address?.village ? formData?.address?.village : {}
-  );
+  const [selectedVillage, setSelectedVillage] = useState(() => (formData?.address?.village ? formData?.address?.village : {}));
   const [newVillage, setNewVillage] = useState();
   const [newGp, setNewGp] = useState();
   const [newLocality, setNewLocality] = useState();
@@ -63,7 +59,7 @@ const SelectLocalityOrGramPanchayat = ({ t, config, onSelect, userType, formData
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
   var { data: fetchedLocalities } = Digit.Hooks.useBoundaryLocalities(
     selectedCity?.code,
@@ -71,15 +67,15 @@ const SelectLocalityOrGramPanchayat = ({ t, config, onSelect, userType, formData
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
-  useEffect(()=>{
+  useEffect(() => {
     if (!isMounted.current) return;
-    if(formData?.cpt?.details?.address?.locality && userType === "employee"){
-      setSelectedLocality(formData?.cpt?.details?.address?.locality)
+    if (formData?.cpt?.details?.address?.locality && userType === "employee") {
+      setSelectedLocality(formData?.cpt?.details?.address?.locality);
       onSelect(config.key, { ...formData[config.key], locality: formData?.cpt?.details?.address?.locality });
     }
-  },[formData?.cpt?.details?.address?.locality])
+  }, [formData?.cpt?.details?.address?.locality]);
 
   useEffect(() => {
     if (!isMounted.current) return;
@@ -114,13 +110,12 @@ const SelectLocalityOrGramPanchayat = ({ t, config, onSelect, userType, formData
     }
   }, [selectedCity, fetchedLocalities]);
 
-  useEffect(()=>{
+  useEffect(() => {
     if (!isMounted.current) return;
-    if(formData?.address?.gramPanchayat)
-    {
-      selectGramPanchayat(formData?.address?.gramPanchayat)
+    if (formData?.address?.gramPanchayat) {
+      selectGramPanchayat(formData?.address?.gramPanchayat);
     }
-  },[fetchedGramPanchayats])
+  }, [fetchedGramPanchayats]);
 
   useEffect(() => {
     if (!isMounted.current) return;
@@ -130,7 +125,7 @@ const SelectLocalityOrGramPanchayat = ({ t, config, onSelect, userType, formData
       }
       if (formData?.address?.additionalDetails?.gramPanchayat?.code) {
         const filteredGramPanchayat = fetchedGramPanchayats.filter(
-          (obj) => obj?.code === formData?.address?.additionalDetails?.gramPanchayat?.code
+          (obj) => obj?.code === formData?.address?.additionalDetails?.gramPanchayat?.code,
         )[0];
         if (isMounted.current) {
           setSelectedGp(filteredGramPanchayat);
@@ -246,7 +241,9 @@ const SelectLocalityOrGramPanchayat = ({ t, config, onSelect, userType, formData
             </LabelFieldPair>
             {selectedGp?.name === "Other" && (
               <LabelFieldPair>
-                <CardLabel className="card-label-smaller">{`${t("ES_INBOX_PLEASE_SPECIFY_GRAM_PANCHAYAT")}`} <span className="check-page-link-button"> * </span></CardLabel>
+                <CardLabel className="card-label-smaller">
+                  {`${t("ES_INBOX_PLEASE_SPECIFY_GRAM_PANCHAYAT")}`} <span className="check-page-link-button"> * </span>
+                </CardLabel>
                 <div className="field">
                   <TextInput id="newGp" key="newGp" value={newGp} onChange={(e) => onNewGpChange(e.target.value)} />
                 </div>

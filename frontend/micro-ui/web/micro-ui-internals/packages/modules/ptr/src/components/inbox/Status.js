@@ -12,13 +12,9 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
 
   const { userRoleStates } = statusData || {};
 
- 
-
   const translateState = (state, t) => {
-    return `${t(map[state.stateBusinessService])}` + " - " + t(`ES_PTR_COMMON_STATUS_${state.state || "CREATED"}`);
-    // return t(`ES_PT_COMMON_STATUS_${state.state || "CREATED"}`);
+    return t(`ES_PTR_COMMON_STATUS_${state.state || "CREATED"}`);
   };
-
 
   if (isLoading) {
     return <Loader />;
@@ -26,9 +22,7 @@ const Status = ({ onAssignmentChange, searchParams, businessServices, statusMap,
 
   return userRoleStates?.filter((e) => !e.isTerminateState).length ? (
     <div className="status-container">
-      <div className="filter-label" style={{ fontWeight: "normal" }}>
-        {t("ES_INBOX_STATUS")}
-      </div>
+      <div className="filter-label ptr-new-inbox-filter-text-style">{t("ES_INBOX_STATUS")}</div>
       {userRoleStates
         ?.filter((e) => !e.isTerminateState)
         ?.slice(0, 4)

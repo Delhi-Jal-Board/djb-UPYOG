@@ -32,18 +32,17 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
       },
     },
   ];
-  useEffect(()=>{
-    if(property?.propertyDetails?.address?.pincode){ 
-        setPincode(property?.propertyDetails?.address?.pincode);   
+  useEffect(() => {
+    if (property?.propertyDetails?.address?.pincode) {
+      setPincode(property?.propertyDetails?.address?.pincode);
     }
-  },[ property?.propertyDetails?.address?.pincode])
+  }, [property?.propertyDetails?.address?.pincode]);
 
   useEffect(() => {
     if (formData?.address?.pincode) {
       setPincode(formData.address.pincode);
-    }
-    else if(formData?.cpt?.details?.address?.pincode){
-      setPincode(formData?.cpt?.details?.address?.pincode)
+    } else if (formData?.cpt?.details?.address?.pincode) {
+      setPincode(formData?.cpt?.details?.address?.pincode);
     }
   }, [formData?.address?.pincode, formData?.cpt?.details?.address?.pincode]);
 

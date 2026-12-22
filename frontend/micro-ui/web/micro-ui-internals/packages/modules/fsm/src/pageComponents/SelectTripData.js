@@ -9,18 +9,21 @@ const SelectTripData = ({ t, config, onSelect, formData = {}, userType }) => {
     formData?.address?.city?.code ||
     (rawTenantId?.includes(".")
       ? rawTenantId
-      : Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code ||
-        Digit.ULBService.getCitizenCurrentTenant(true) ||
-        "dl.djb");
+      : Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || Digit.ULBService.getCitizenCurrentTenant(true) || "dl.djb");
   const state = Digit.ULBService.getStateId();
   const { pathname: url } = useLocation();
   const editScreen = url.includes("/modify-application/");
   let { id: applicationNumber } = useParams();
   const userInfo = Digit.UserService.getUser();
-  const { isLoading: applicationLoading, isError, data: applicationData, error } = Digit.Hooks.fsm.useSearch(
+  const {
+    isLoading: applicationLoading,
+    isError,
+    data: applicationData,
+    error,
+  } = Digit.Hooks.fsm.useSearch(
     tenantId,
     { applicationNos: applicationNumber, uuid: userInfo?.uuid },
-    { staleTime: Infinity, enabled: Boolean(applicationNumber) }
+    { staleTime: Infinity, enabled: Boolean(applicationNumber) },
   );
   const { pathname } = useLocation();
   const presentInModifyApplication = pathname.includes("modify");
@@ -30,7 +33,12 @@ const SelectTripData = ({ t, config, onSelect, formData = {}, userType }) => {
 
   const { isLoading: isVehicleMenuLoading, data: vehicleData } = Digit.Hooks.fsm.useMDMS(state, "Vehicle", "VehicleType", { staleTime: Infinity });
 
-  const { data: dsoData, isLoading: isDsoLoading, isSuccess: isDsoSuccess, error: dsoError } = Digit.Hooks.fsm.useDsoSearch(tenantId, {
+  const {
+    data: dsoData,
+    isLoading: isDsoLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+  } = Digit.Hooks.fsm.useDsoSearch(tenantId, {
     limit: -1,
     status: "ACTIVE",
   });
@@ -79,9 +87,7 @@ const SelectTripData = ({ t, config, onSelect, formData = {}, userType }) => {
         title: t("ES_APPLICATION_BILL_SLAB_ERROR"),
       },
       default: formData?.tripData?.amountPerTrip,
-      disable: formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT"
-      ? false
-      : true,
+      disable: formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT" ? false : true,
       isMandatory: true,
     },
     {
@@ -159,7 +165,11 @@ const SelectTripData = ({ t, config, onSelect, formData = {}, userType }) => {
           setError(false);
         } else {
           // If no slab found, keep manually entered rate if employee already provided one
-          if (formData?.tripData?.amountPerTrip !== undefined && formData?.tripData?.amountPerTrip !== null && formData?.tripData?.amountPerTrip !== "") {
+          if (
+            formData?.tripData?.amountPerTrip !== undefined &&
+            formData?.tripData?.amountPerTrip !== null &&
+            formData?.tripData?.amountPerTrip !== ""
+          ) {
             const totalAmt = Number(formData.tripData.amountPerTrip) * trips;
             if (formData?.tripData?.amount !== totalAmt) {
               setValue({
@@ -216,10 +226,8 @@ const SelectTripData = ({ t, config, onSelect, formData = {}, userType }) => {
           </div>
         </LabelFieldPair>
       ))}
-      {billError && (!formData?.tripData?.amountPerTrip && formData?.tripData?.amountPerTrip !== 0) ? (
-        <CardLabelError style={{ width: "100%", textAlign: "center", gridColumn: "span 2" }}>
-          {t("ES_APPLICATION_BILL_SLAB_ERROR")}
-        </CardLabelError>
+      {billError && !formData?.tripData?.amountPerTrip && formData?.tripData?.amountPerTrip !== 0 ? (
+        <CardLabelError style={{ width: "100%", textAlign: "center", gridColumn: "span 2" }}>{t("ES_APPLICATION_BILL_SLAB_ERROR")}</CardLabelError>
       ) : null}
     </div>
   );

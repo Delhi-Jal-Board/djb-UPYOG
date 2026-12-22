@@ -24,11 +24,18 @@ const BillInbox = ({ parentRoute, initialStates, businessService, filterComponen
     ? { limit: 10, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = Digit.Hooks.useBillSearch({
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = Digit.Hooks.useBillSearch({
     tenantId,
     filters: { ...searchParams, businessService, ...paginationParams, sortParams },
     config: {
-      cacheTime : 0
+      cacheTime: 0,
     },
   });
 

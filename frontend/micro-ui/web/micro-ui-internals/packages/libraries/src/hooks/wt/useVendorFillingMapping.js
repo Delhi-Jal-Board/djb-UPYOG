@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { WTService } from "../../services/elements/WT";
 
 const useVendorFillingMapping = (tenantId, config = {}) => {

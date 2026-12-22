@@ -49,18 +49,18 @@ export const ApplicationCard = ({
   let result;
   if (!data || data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="ptr-ptrdesktop-inbox-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="ptr-ptrdesktop-inbox-centered">
               {text}
             </p>
           ))}
       </Card>
     );
   } else if (data && data?.length > 0) {
-    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/digit-ui/employee/ptr/"} />;
+    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/upyog-ui/employee/ptr/"} />;
   }
 
   return (
@@ -101,9 +101,7 @@ export const ApplicationCard = ({
             </div>
           )}
           {type === "SORT" && (
-            <div className="popup-module">
-              {<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}
-            </div>
+            <div className="popup-module">{<SortBy type="mobile" sortParams={sortParams} onClose={handlePopupClose} onSort={onSort} />}</div>
           )}
           {type === "SEARCH" && (
             <div className="popup-module">

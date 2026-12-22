@@ -1801,6 +1801,126 @@ const TLIconComp = () => (
   </svg>
 );
 
+const FaBuilding = ({ size = 24, color = "currentColor", strokeWidth = 2, className, style, title, ...props }) => {
+  return (
+    <svg
+      viewBox="0 0 448 512"
+      width={size}
+      height={size}
+      fill={color}
+      strokeWidth={strokeWidth}
+      className={className}
+      style={style}
+      aria-hidden={title ? undefined : true}
+      role="img"
+      {...props}
+    >
+      {title ? <title>{title}</title> : null}
+      <path d="M436 480h-20V24c0-13.255-10.745-24-24-24H56C42.745 0 32 10.745 32 24v456H12c-6.627 0-12 5.373-12 12v20h448v-20c0-6.627-5.373-12-12-12zM128 76c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v40c0 6.627-5.373 12-12 12h-40c-6.627 0-12-5.373-12-12V76zm0 96c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v40c0 6.627-5.373 12-12 12h-40c-6.627 0-12-5.373-12-12v-40zm52 148h-40c-6.627 0-12-5.373-12-12v-40c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v40c0 6.627-5.373 12-12 12zm76 160h-64v-84c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v84zm64-172c0 6.627-5.373 12-12 12h-40c-6.627 0-12-5.373-12-12v-40c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v40zm0-96c0 6.627-5.373 12-12 12h-40c-6.627 0-12-5.373-12-12v-40c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v40zm0-96c0 6.627-5.373 12-12 12h-40c-6.627 0-12-5.373-12-12V76c0-6.627 5.373-12 12-12h40c6.627 0 12 5.373 12 12v40z" />
+    </svg>
+  );
+};
+
+const FaUser = ({ size = 24, color = "currentColor", strokeWidth = 2, className, style, title, ...props }) => {
+  return (
+    <svg
+      viewBox="0 0 448 512"
+      width={size}
+      height={size}
+      fill={color}
+      strokeWidth={strokeWidth}
+      className={className}
+      style={style}
+      aria-hidden={title ? undefined : true}
+      role="img"
+      {...props}
+    >
+      {title ? <title>{title}</title> : null}
+      <path d="M224 256c70.7 0 128-57.3 128-128S294.7 0 224 0 96 57.3 96 128s57.3 128 128 128zm89.6 32h-16.7c-22.2 10.2-46.9 16-72.9 16s-50.6-5.8-72.9-16h-16.7C60.2 288 0 348.2 0 422.4V464c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48v-41.6c0-74.2-60.2-134.4-134.4-134.4z" />
+    </svg>
+  );
+};
+
+export const FaClock = ({ size = 24, color = "currentColor", strokeWidth = 2, className, style, title, ...props }) => {
+  return (
+    <svg
+      viewBox="0 0 512 512"
+      width={size}
+      height={size}
+      fill={color}
+      strokeWidth={strokeWidth}
+      className={className}
+      style={style}
+      aria-hidden={title ? undefined : true}
+      role="img"
+      {...props}
+    >
+      {title ? <title>{title}</title> : null}
+      <path d="M256 0a256 256 0 1 1 0 512A256 256 0 1 1 256 0zM232 120l0 136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2 280 120c0-13.3-10.7-24-24-24s-24 10.7-24 24z" />
+    </svg>
+  );
+};
+
+export const FaCheckCircle = ({ size = 24, color = "currentColor", strokeWidth = 2, className, style, title, ...props }) => {
+  return (
+    <svg
+      viewBox="0 0 512 512"
+      width={size}
+      height={size}
+      fill={color}
+      strokeWidth={strokeWidth}
+      className={className}
+      style={style}
+      aria-hidden={title ? undefined : true}
+      role="img"
+      {...props}
+    >
+      {title ? <title>{title}</title> : null}
+      <path d="M504 256c0 136.967-111.033 248-248 248S8 392.967 8 256 119.033 8 256 8s248 111.033 248 248zM227.314 387.314l184-184c6.248-6.248 6.248-16.379 0-22.627l-22.627-22.627c-6.248-6.249-16.379-6.249-22.628 0L216 308.118l-70.059-70.059c-6.248-6.248-16.379-6.248-22.628 0l-22.627 22.627c-6.248 6.248-6.248 16.379 0 22.627l104 104c6.249 6.249 16.379 6.249 22.628.001z" />
+    </svg>
+  );
+};
+
+export const FaUsers = ({ size = 24, color = "currentColor", strokeWidth = 2, className, style, title, ...props }) => {
+  return (
+    <svg
+      viewBox="0 0 640 512"
+      width={size}
+      height={size}
+      fill={color}
+      strokeWidth={strokeWidth}
+      className={className}
+      style={style}
+      aria-hidden={title ? undefined : true}
+      role="img"
+      {...props}
+    >
+      {title ? <title>{title}</title> : null}
+      <path d="M96 224c35.3 0 64-28.7 64-64s-28.7-64-64-64-64 28.7-64 64 28.7 64 64 64zm448 0c35.3 0 64-28.7 64-64s-28.7-64-64-64-64 28.7-64 64 28.7 64 64 64zm32 32h-64c-17.6 0-33.5 7.1-45.1 18.6 40.3 22.1 68.9 62 75.1 109.4h66c17.7 0 32-14.3 32-32v-32c0-35.3-28.7-64-64-64zm-256 0c61.9 0 112-50.1 112-112S381.9 32 320 32 208 82.1 208 144s50.1 112 112 112zm76.8 32h-8.3c-20.8 10-43.9 16-68.5 16s-47.6-6-68.5-16h-8.3C179.6 288 128 339.6 128 403.2V432c0 26.5 21.5 48 48 48h288c26.5 0 48-21.5 48-48v-28.8c0-63.6-51.6-115.2-115.2-115.2zm-223.7-13.4C161.5 263.1 145.6 256 128 256H64c-35.3 0-64 28.7-64 64v32c0 17.7 14.3 32 32 32h65.9c6.3-47.4 34.9-87.3 75.2-109.4z" />
+    </svg>
+  );
+};
+
+export const FaChartLine = ({ size = 24, color = "currentColor", strokeWidth = 2, className, style, title, ...props }) => {
+  return (
+    <svg
+      viewBox="0 0 512 512"
+      width={size}
+      height={size}
+      fill={color}
+      strokeWidth={strokeWidth}
+      className={className}
+      style={style}
+      aria-hidden={title ? undefined : true}
+      role="img"
+      {...props}
+    >
+      {title ? <title>{title}</title> : null}
+      <path d="M496 384H64V80c0-8.84-7.16-16-16-16H16C7.16 64 0 71.16 0 80v336c0 17.67 14.33 32 32 32h464c8.84 0 16-7.16 16-16v-32c0-8.84-7.16-16-16-16zM464 96H345.94c-21.38 0-32.09 25.85-16.97 40.97l32.4 32.4L288 242.75l-73.37-73.37c-12.5-12.5-32.76-12.5-45.25 0l-68.69 68.69c-6.25 6.25-6.25 16.38 0 22.63l22.62 22.62c6.25 6.25 16.38 6.25 22.63 0L192 237.25l73.37 73.37c12.5 12.5 32.76 12.5 45.25 0l96-96 32.4 32.4c15.12 15.12 40.97 4.41 40.97-16.97V112c.01-8.84-7.15-16-15.99-16z" />
+    </svg>
+  );
+};
+
 const UploadCloudIcon = ({ size = 24, color = "currentColor", className = "", style = {}, uploading, progress, gradientColor = "#ccdaf4" }) => {
   const gradientId = useRef(`cloudGradient-${Math.random().toString(36).substr(2, 9)}`);
   return (
@@ -2133,4 +2253,6 @@ export {
   WhatsappIcon,
   WhatsappIconGreen,
   WSICon,
+  FaBuilding,
+  FaUser,
 };

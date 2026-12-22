@@ -1,11 +1,11 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { VendorService } from "../../services/elements/EmpVendor";
 
 
 
 const useEmpvendorSearch = (args) => {
   const { tenantId, filters, config } = args;
-  return useQuery(["EMP_VENDOR_SEARCH", filters], () => VendorService.vendorSearch(tenantId, filters), config);
+  return useQuery({ queryKey: ["EMP_VENDOR_SEARCH", filters], queryFn: () => VendorService.vendorSearch(tenantId, filters), ...config });
 };
 
 export default useEmpvendorSearch;

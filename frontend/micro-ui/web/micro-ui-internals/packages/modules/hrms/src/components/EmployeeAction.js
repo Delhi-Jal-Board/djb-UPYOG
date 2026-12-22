@@ -1,12 +1,12 @@
 import { FormComposer, Loader, Modal } from "@djb25/digit-ui-react-components";
 import set from "lodash/set";
 import React, { useEffect, useState } from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { configEmployeeActiveApplication } from "./Modal/EmployeeActivation";
 import { configEmployeeApplication } from "./Modal/EmployeeAppliaction";
 
 const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applicationData, billData }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [config, setConfig] = useState({});
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -28,7 +28,7 @@ const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applica
             selectedReason,
             Reasons,
             selectReason,
-          })
+          }),
         );
       case "ACTIVATE_EMPLOYEE_HEAD":
         return setConfig(
@@ -41,8 +41,8 @@ const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applica
             selectedReason,
             Reasons,
             selectReason,
-            employees: applicationData?.Employees[0] || {}
-          })
+            employees: applicationData?.Employees[0] || {},
+          }),
         );
       default:
         break;
@@ -79,7 +79,7 @@ const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applica
       data?.["egov-hrms"]?.DeactivationReason.map((ele) => {
         ele["i18key"] = "EGOV_HRMS_DEACTIVATIONREASON_" + ele.code;
         return ele;
-      })
+      }),
     );
   }, [data]);
 
@@ -121,13 +121,13 @@ const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applica
         applicationData.Employees[0]["documents"].push(documents);
       }
 
-      set(Employees[0], 'deactivationDetails[0].effectiveFrom', new Date()?.getTime());
-      set(Employees[0], 'deactivationDetails[0].orderNo', data?.orderNo);
-      set(Employees[0], 'deactivationDetails[0].reasonForDeactivation', data?.reasonForDeactivation);
-      set(Employees[0], 'deactivationDetails[0].remarks', data?.remarks);
+      set(Employees[0], "deactivationDetails[0].effectiveFrom", new Date()?.getTime());
+      set(Employees[0], "deactivationDetails[0].orderNo", data?.orderNo);
+      set(Employees[0], "deactivationDetails[0].reasonForDeactivation", data?.reasonForDeactivation);
+      set(Employees[0], "deactivationDetails[0].remarks", data?.remarks);
 
       Employees[0].isActive = false;
-      history.replace("/digit-ui/employee/hrms/response", { Employees, key: "UPDATE", action: "DEACTIVATION" });
+      navigate("/digit-ui/employee/hrms/response", { replace: true, state: { Employees, key: "UPDATE", action: "DEACTIVATION" } });
     } else {
       if (file) {
         let documents = {
@@ -138,13 +138,13 @@ const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applica
         applicationData.Employees[0]["documents"].push(documents);
       }
 
-      set(Employees[0], 'reactivationDetails[0].effectiveFrom', new Date()?.getTime());
-      set(Employees[0], 'reactivationDetails[0].orderNo', data?.orderNo);
-      set(Employees[0], 'reactivationDetails[0].reasonForDeactivation', data?.reasonForDeactivation);
-      set(Employees[0], 'reactivationDetails[0].remarks', data?.remarks);
+      set(Employees[0], "reactivationDetails[0].effectiveFrom", new Date()?.getTime());
+      set(Employees[0], "reactivationDetails[0].orderNo", data?.orderNo);
+      set(Employees[0], "reactivationDetails[0].reasonForDeactivation", data?.reasonForDeactivation);
+      set(Employees[0], "reactivationDetails[0].remarks", data?.remarks);
       Employees[0].isActive = true;
 
-      history.replace("/digit-ui/employee/hrms/response", { Employees, key: "UPDATE", action: "ACTIVATION" });
+      navigate("/digit-ui/employee/hrms/response", { replace: true, state: { Employees, key: "UPDATE", action: "ACTIVATION" } });
     }
   }
 
@@ -154,7 +154,7 @@ const EmployeeAction = ({ t, action, tenantId, closeModal, submitAction, applica
       headerBarEnd={<CloseBtn onClick={closeModal} />}
       actionCancelOnSubmit={closeModal}
       actionSaveLabel={t(config?.label?.submit)}
-      actionSaveOnSubmit={() => { }}
+      actionSaveOnSubmit={() => {}}
       formId="modal-action"
       isDisabled={!selectedReason}
     >

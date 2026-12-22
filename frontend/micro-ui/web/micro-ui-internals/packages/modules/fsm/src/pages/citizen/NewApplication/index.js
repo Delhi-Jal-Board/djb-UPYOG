@@ -1,18 +1,18 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Redirect, Route, Switch, useHistory, useRouteMatch, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate, useResolvedPath, useLocation } from "react-router-dom";
 import { Loader } from "@djb25/digit-ui-react-components";
 import CheckPage from "./CheckPage";
 import Response from "./Response";
 import { NewApplication as EmployeeStyleNewApplication } from "../../employee/NewApplication";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 const FileComplaint = ({ parentRoute }) => {
   const queryClient = useQueryClient();
-  const match = useRouteMatch();
+  const routeBase = useResolvedPath(".").pathname;
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const stateId = Digit.ULBService.getStateId();
   let config = [];
   let configs = [];
@@ -35,18 +35,17 @@ const FileComplaint = ({ parentRoute }) => {
   const goNext = (skipStep) => {
     const currentPath = pathname.split("/").pop();
     const { nextStep } = configs.find((routeObj) => routeObj.route === currentPath);
-    let redirectWithHistory = history.push;
-    if (skipStep) {
-      redirectWithHistory = history.replace;
-    }
+    const navigationOptions = skipStep ? { replace: true } : undefined;
+
     if (nextStep === null) {
-      return redirectWithHistory(`${parentRoute}/new-application/check`);
+      return navigate(`${parentRoute}/new-application/check`, navigationOptions);
     }
-    redirectWithHistory(`${match.path}/${nextStep}`);
+
+    navigate(`${routeBase}/${nextStep}`, navigationOptions);
   };
 
   const submitComplaint = async () => {
-    history.push(`${parentRoute}/new-application/response`);
+    navigate(`${parentRoute}/new-application/response`);
   };
 
   function handleSelect(key, data, skipStep) {
@@ -58,7 +57,7 @@ const FileComplaint = ({ parentRoute }) => {
 
   const handleSUccess = () => {
     clearParams();
-    queryClient.invalidateQueries("FSM_CITIZEN_SEARCH");
+    queryClient.invalidateQueries({ queryKey: ["FSM_CITIZEN_SEARCH"] });
     setMutationHappened(true);
   };
 
@@ -398,30 +397,30 @@ const FileComplaint = ({ parentRoute }) => {
   configs = [...newConfig];
   configs.indexRoute = "select-trip-number";
   return (
-    <Switch>
+    <Routes>
       {configs.map((routeObj, index) => {
         const { component, texts, inputs, key } = routeObj;
         const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
-        if (!Component) return null;
+
+        if (!Component || !routeObj.route) return null;
+
         return (
-          <Route path={`${match.path}/${routeObj.route}`} key={index}>
-            <Component config={{ texts, inputs, key }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} />
-          </Route>
+          <Route
+            path={`${routeBase}/${routeObj.route}`}
+            key={index}
+            element={<Component config={{ texts, inputs, key }} onSelect={handleSelect} onSkip={handleSkip} t={t} formData={params} />}
+          />
         );
       })}
-      <Route path={`${match.path}/apply`}>
-        <EmployeeStyleNewApplication heading={t("CS_TITLE_NEW_APPLICATION")} />
-      </Route>
-      <Route path={`${match.path}/check`}>
-        <CheckPage onSubmit={submitComplaint} value={params} />
-      </Route>
-      <Route path={`${match.path}/response`}>
-        <Response data={params} onSuccess={handleSUccess} />
-      </Route>
-      <Route>
-        <Redirect to={`${match.path}/${configs.indexRoute}`} />
-      </Route>
-    </Switch>
+
+      <Route path={`${routeBase}/apply`} element={<EmployeeStyleNewApplication heading={t("CS_TITLE_NEW_APPLICATION")} />} />
+
+      <Route path={`${routeBase}/check`} element={<CheckPage onSubmit={submitComplaint} value={params} />} />
+
+      <Route path={`${routeBase}/response`} element={<Response data={params} onSuccess={handleSUccess} />} />
+
+      <Route path="*" element={<Navigate to={`${routeBase}/${configs.indexRoute}`} replace />} />
+    </Routes>
   );
 };
 

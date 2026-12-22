@@ -9,24 +9,24 @@ const InboxLinks = ({ parentRoute, businessService }) => {
   const allLinks = [
     {
       text: "ES_TITLE_NEW_PET_REGISTRATION",
-      link: "/digit-ui/employee/ptr/new-application",
+      link: "/upyog-ui/employee/ptr/new-application",
       businessService: "ptr",
       roles: ["PT_CEMP"],
     },
     {
       text: "PTR_SEARCH_PET",
-      link: `/digit-ui/employee/ptr/search`,
+      link: `/upyog-ui/employee/ptr/search`,
       businessService: "ptr",
       roles: [],
     },
     {
       text: "PTR_COMMON_APPLICATION_SEARCH",
-      link: `/digit-ui/employee/ptr/application-search`,
+      link: `/upyog-ui/employee/ptr/application-search`,
       businessService: "ptr",
       roles: [],
     },
-    // { text: "PT_REPORTS", hyperLink: true, link: "/digit-ui/employee/integration/dss/propertytax", roles: [], businessService: "PT" },
-    // { text: "PT_DASHBOARD", link: "/digit-ui/employee/", roles: [], businessService: "PT" },
+    // { text: "PT_REPORTS", hyperLink: true, link: "/upyog-ui/employee/integration/dss/propertytax", roles: [], businessService: "PT" },
+    // { text: "PT_DASHBOARD", link: "/upyog-ui/employee/", roles: [], businessService: "PT" },
   ];
 
   const [links, setLinks] = useState([]);
@@ -50,11 +50,11 @@ const InboxLinks = ({ parentRoute, businessService }) => {
   );
 
   return (
-    // <Card style={{ paddingRight: 0, marginTop: 0 }} className="employeeCard filter inboxLinks">
+    // <Card className="custom-style" className="employeeCard filter inboxLinks">
     <Card className="employeeCard filter inboxLinks">
       <div className="complaint-links-container">
         {GetLogo()}
-        {/* <div style={{ marginLeft: "unset", paddingLeft: "0px" }} className="body"> */}
+        {/* <div className="custom-style" className="body"> */}
         <div className="body">
           {links.map(({ link, text, hyperlink = false, roles = [] }, index) => {
             return (

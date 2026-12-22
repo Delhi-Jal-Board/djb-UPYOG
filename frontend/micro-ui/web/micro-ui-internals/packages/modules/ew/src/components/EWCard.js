@@ -6,7 +6,7 @@ import { EmployeeModuleCard, PropertyHouse } from "@djb25/digit-ui-react-compone
  * Renders the E-Waste module card for employee dashboard.
  * Displays navigation links and module information based on user permissions.
  * The card is only rendered if the user has access to the E-Waste module.
- * 
+ *
  * @returns {JSX.Element|null} Module card component or null if user lacks access
  */
 const EWCard = () => {
@@ -24,12 +24,12 @@ const EWCard = () => {
   const links = [
     {
       label: t("INBOX"),
-      link: `/digit-ui/employee/ew/inbox`,
+      link: `/upyog-ui/employee/ew/inbox`,
       role: "EW_CEMP",
     },
     {
       label: t("ES_COMMON_APPLICATION_SEARCH"),
-      link: `/digit-ui/employee/ew/my-applications`,
+      link: `/upyog-ui/employee/ew/my-applications`,
     },
   ];
 
@@ -37,7 +37,7 @@ const EWCard = () => {
 
   const propsForModuleCard = {
     Icon: <PropertyHouse />,
-    moduleName: <div style={{ width: "200px", wordWrap: "break-word" }}>{t("TITLE_E_WASTE")}</div>,
+    moduleName: <div className="ew-ewcard-wrapper">{t("TITLE_E_WASTE")}</div>,
     kpis: [],
     links: links.filter((link) => !link?.role || EW_CEMP),
   };

@@ -122,13 +122,23 @@ const useInitializeUser = (options = {}) => {
       );
 
       const finalUser = response?.data?.user?.[0] || userInfo;
+      const resolvedType =
+        finalUser?.type ||
+        userInfo?.type ||
+        kc.idTokenParsed?.type ||
+        kc.tokenParsed?.type ||
+        import.meta.env.REACT_APP_USER_TYPE;
 
-      if (!finalUser?.type) {
+      if (!resolvedType) {
         throw new Error("User type is missing.");
       }
 
-      // 4. Initialize application session and storage.
-      const initializedUser = initializeUserSession(finalUser);
+      // User type may be omitted by the user search response; recover it from
+      // the authenticated Keycloak claims or configured local development type.
+      const initializedUser = initializeUserSession({
+        ...finalUser,
+        type: resolvedType.toUpperCase(),
+      });
 
       setUser(initializedUser);
 

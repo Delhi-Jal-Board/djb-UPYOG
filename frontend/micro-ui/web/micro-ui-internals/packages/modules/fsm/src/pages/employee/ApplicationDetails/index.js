@@ -17,9 +17,9 @@ import {
 import ActionModal from "./Modal";
 import TLCaption from "../../../components/TLCaption";
 
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { Link, useHistory, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ViewImages } from "../../../components/ViewImages";
 import WorkflowTimeline from "../../../components/WorkflowTimeline";
 import { getFSMRolePermissions } from "../../../utils";
@@ -28,7 +28,7 @@ const ApplicationDetails = (props) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const state = Digit.ULBService.getStateId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   let { id: applicationNumber } = useParams();
   const [displayMenu, setDisplayMenu] = useState(false);
@@ -45,7 +45,7 @@ const ApplicationDetails = (props) => {
   const { isLoading: isDataLoading, data: applicationData } = Digit.Hooks.fsm.useSearch(
     tenantId,
     { applicationNos: applicationNumber },
-    { staleTime: Infinity }
+    { staleTime: Infinity },
   );
 
   const { mutate } = Digit.Hooks.fsm.useApplicationActions(tenantId);
@@ -57,14 +57,14 @@ const ApplicationDetails = (props) => {
       applicationData?.paymentPreference === "POST_PAY"
         ? "FSM_POST_PAY_SERVICE"
         : applicationData?.advanceAmount === 0
-        ? "PAY_LATER_SERVICE"
-        : applicationData?.advanceAmount > 0
-        ? "FSM_ADVANCE_PAY_SERVICE"
-        : applicationData?.paymentPreference === null &&
-          applicationData?.additionalDetails?.tripAmount === 0 &&
-          applicationData?.advanceAmount === null
-        ? "FSM_ZERO_PAY_SERVICE"
-        : "FSM",
+          ? "PAY_LATER_SERVICE"
+          : applicationData?.advanceAmount > 0
+            ? "FSM_ADVANCE_PAY_SERVICE"
+            : applicationData?.paymentPreference === null &&
+                applicationData?.additionalDetails?.tripAmount === 0 &&
+                applicationData?.advanceAmount === null
+              ? "FSM_ZERO_PAY_SERVICE"
+              : "FSM",
     role: userType === "DSO" ? "FSM_DSO" : "FSM_EMPLOYEE",
     serviceData: applicationDetails,
     getTripData: true,
@@ -103,11 +103,11 @@ const ApplicationDetails = (props) => {
         return setShowModal(true);
       case "SUBMIT":
       case "FSM_SUBMIT":
-        return history.push("/digit-ui/employee/fsm/modify-application/" + applicationNumber);
+        return navigate("/digit-ui/employee/fsm/modify-application/" + applicationNumber);
       case "PAY":
       case "FSM_PAY":
       case "ADDITIONAL_PAY_REQUEST":
-        return history.push(`/digit-ui/employee/payment/collect/FSM.TRIP_CHARGES/${applicationNumber}?workflow=FSM`);
+        return navigate(`/digit-ui/employee/payment/collect/FSM.TRIP_CHARGES/${applicationNumber}?workflow=FSM`);
       default:
         break;
     }
@@ -132,8 +132,8 @@ const ApplicationDetails = (props) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: selectedAction });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_CITIZEN_SEARCH");
-        const inbox = queryClient.getQueryData("FUNCTION_RESET_INBOX");
+        queryClient.invalidateQueries({ queryKey: ["FSM_CITIZEN_SEARCH"] });
+        const inbox = queryClient.getQueryData(["FUNCTION_RESET_INBOX"]);
         inbox?.revalidate();
       },
     });

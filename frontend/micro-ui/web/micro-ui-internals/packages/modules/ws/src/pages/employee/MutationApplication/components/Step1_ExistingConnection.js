@@ -6,7 +6,10 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
 
   const getMaskedName = (name) => {
     if (!name) return "NA";
-    return name.split("").map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char)).join("");
+    return name
+      .split("")
+      .map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char))
+      .join("");
   };
 
   const getMaskedPhone = (phone) => {
@@ -26,27 +29,30 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
   const meterId = appData?.meterId || "NA";
   const registeredMeter = getMaskedMeter(meterId);
   const connectionStatus = appData?.status || "NA";
-  
+
   const holderDetails = appData?.connectionHolders?.[0] || {};
   const fullHolderName = [holderDetails?.name, holderDetails?.middleName, holderDetails?.lastName].filter(Boolean).join(" ");
   const registeredName = getMaskedName(fullHolderName);
   const registeredPhone = getMaskedPhone(holderDetails?.mobileNumber);
-  
+
   const tenantId = appData?.tenantId || Digit.ULBService.getCurrentTenantId();
   const { data: propertyData } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId },
-    { filters: { propertyIds: propertyId }, tenantId, enabled: !!propertyId }
+    { filters: { propertyIds: propertyId }, tenantId, enabled: !!propertyId },
   );
 
   const propertyAddress = propertyData?.Properties?.[0]?.address || appData?.property?.address || {};
-  const formattedAddress = [
-    propertyAddress?.houseNo || propertyAddress?.doorNo,
-    propertyAddress?.buildingName,
-    propertyAddress?.street,
-    propertyAddress?.locality?.name,
-    propertyAddress?.city,
-    propertyAddress?.pincode
-  ].filter(Boolean).join(", ") || "NA";
+  const formattedAddress =
+    [
+      propertyAddress?.houseNo || propertyAddress?.doorNo,
+      propertyAddress?.buildingName,
+      propertyAddress?.street,
+      propertyAddress?.locality?.name,
+      propertyAddress?.city,
+      propertyAddress?.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ") || "NA";
 
   const isDataComplete = connectionNo !== "NA" && registeredName !== "NA";
   const missingFields = [];
@@ -65,13 +71,40 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
   return (
     <Card style={{ marginBottom: "20px", padding: isMobileView ? "12px" : undefined }}>
       {/* Notice Banner */}
-      <div style={{ padding: isMobileView ? "10px 12px" : "12px 16px", backgroundColor: "#fff3cd", color: "#856404", borderRadius: "8px", border: "1px solid #ffeeba", marginBottom: "20px", display: "flex", alignItems: "flex-start", gap: "8px" }}>
+      <div
+        style={{
+          padding: isMobileView ? "10px 12px" : "12px 16px",
+          backgroundColor: "#fff3cd",
+          color: "#856404",
+          borderRadius: "8px",
+          border: "1px solid #ffeeba",
+          marginBottom: "20px",
+          display: "flex",
+          alignItems: "flex-start",
+          gap: "8px",
+        }}
+      >
         <span style={{ fontSize: isMobileView ? "16px" : "18px", flexShrink: 0 }}>ℹ️</span>
-        <span style={{ fontWeight: "500", fontSize: isMobileView ? "12px" : "14px", lineHeight: "1.4" }}>Name Change / Mutation is limited to changing the name of the consumer/account holder on the existing water connection. It does not constitute or imply transfer of property ownership.</span>
+        <span style={{ fontWeight: "500", fontSize: isMobileView ? "12px" : "14px", lineHeight: "1.4" }}>
+          Name Change / Mutation is limited to changing the name of the consumer/account holder on the existing water connection. It does not
+          constitute or imply transfer of property ownership.
+        </span>
       </div>
 
       {missingFields.length > 0 && (
-        <div style={{ padding: isMobileView ? "10px 12px" : "12px 16px", backgroundColor: "#fdecea", color: "#611a15", borderRadius: "8px", border: "1px solid #f5c6cb", marginBottom: "16px", display: "flex", alignItems: "flex-start", gap: "8px" }}>
+        <div
+          style={{
+            padding: isMobileView ? "10px 12px" : "12px 16px",
+            backgroundColor: "#fdecea",
+            color: "#611a15",
+            borderRadius: "8px",
+            border: "1px solid #f5c6cb",
+            marginBottom: "16px",
+            display: "flex",
+            alignItems: "flex-start",
+            gap: "8px",
+          }}
+        >
           <span style={{ fontSize: "16px", flexShrink: 0 }}>⚠️</span>
           <span style={{ fontWeight: "500", fontSize: isMobileView ? "12px" : "14px" }}>
             Note: Some connection details are missing ({missingFields.join(", ")}). You may need to update them during the mutation process.
@@ -85,11 +118,13 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
       </div>
 
       <div style={{ padding: isMobileView ? "12px" : "16px", backgroundColor: "#f9f9f9", borderRadius: "8px", borderLeft: "4px solid #00497e" }}>
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: isMobileView ? "1fr 1fr" : "repeat(auto-fill, minmax(150px, 1fr))",
-          gap: isMobileView ? "12px" : "16px"
-        }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: isMobileView ? "1fr 1fr" : "repeat(auto-fill, minmax(150px, 1fr))",
+            gap: isMobileView ? "12px" : "16px",
+          }}
+        >
           <div style={infoItemStyle}>
             <div style={{ color: "#555", fontSize: isMobileView ? "11px" : "13px", marginBottom: "4px" }}>Connection Number</div>
             <div style={{ fontWeight: "bold", wordBreak: "break-all", fontSize: isMobileView ? "13px" : undefined }}>{connectionNo}</div>
@@ -104,7 +139,15 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
           </div>
           <div style={infoItemStyle}>
             <div style={{ color: "#555", fontSize: isMobileView ? "11px" : "13px", marginBottom: "4px" }}>Connection Status</div>
-            <div style={{ fontWeight: "bold", color: connectionStatus?.toLowerCase() === "active" ? "#28a745" : "#dc3545", fontSize: isMobileView ? "13px" : undefined }}>{connectionStatus}</div>
+            <div
+              style={{
+                fontWeight: "bold",
+                color: connectionStatus?.toLowerCase() === "active" ? "#28a745" : "#dc3545",
+                fontSize: isMobileView ? "13px" : undefined,
+              }}
+            >
+              {connectionStatus}
+            </div>
           </div>
           <div style={infoItemStyle}>
             <div style={{ color: "#555", fontSize: isMobileView ? "11px" : "13px", marginBottom: "4px" }}>Meter Number</div>
@@ -118,7 +161,15 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
       </div>
 
       {/* Action / Navigation Section */}
-      <div style={{ marginTop: isMobileView ? "16px" : "24px", borderTop: "1px solid #e0e0e0", paddingTop: "16px", display: "flex", justifyContent: isMobileView ? "center" : "flex-end" }}>
+      <div
+        style={{
+          marginTop: isMobileView ? "16px" : "24px",
+          borderTop: "1px solid #e0e0e0",
+          paddingTop: "16px",
+          display: "flex",
+          justifyContent: isMobileView ? "center" : "flex-end",
+        }}
+      >
         <button
           type="button"
           onClick={onVerify}
@@ -132,14 +183,22 @@ const Step1_ExistingConnection = ({ t, applicationDetails, propertyId, mobileNum
             fontWeight: "bold",
             width: isMobileView ? "100%" : "auto",
             maxWidth: isMobileView ? "100%" : "200px",
-            fontSize: isMobileView ? "14px" : undefined
+            fontSize: isMobileView ? "14px" : undefined,
           }}
         >
           Proceed →
         </button>
       </div>
 
-      {showToast && <Toast error={showToast?.key === "error"} warning={showToast?.key === "warning"} label={showToast?.message} onClose={() => setShowToast(null)} isDleteBtn={true} />}
+      {showToast && (
+        <Toast
+          error={showToast?.key === "error"}
+          warning={showToast?.key === "warning"}
+          label={showToast?.message}
+          onClose={() => setShowToast(null)}
+          isDleteBtn={true}
+        />
+      )}
     </Card>
   );
 };

@@ -16,7 +16,6 @@ const WSActivationSupportingDocuments = ({
 }) => {
   const tenantIdCode = Digit.ULBService.getCurrentTenantId();
 
-  
   // Determine whether Self or DJB
   const plumberPref =
     formData?.plumberDetails?.[0]?.detailsProvidedBy?.code ||
@@ -39,12 +38,10 @@ const WSActivationSupportingDocuments = ({
     (existingDocs[0]?.fileStoreId ? existingDocs[0] : null);
 
   const initialWarranty =
-    formData?.supportingDocuments?.meterWarranty ||
-    existingDocs.find((d) => d?.documentType === "METER_WARRANTY_CARD_TESTING_REPORT_INVOICE");
+    formData?.supportingDocuments?.meterWarranty || existingDocs.find((d) => d?.documentType === "METER_WARRANTY_CARD_TESTING_REPORT_INVOICE");
 
   const initialDeclaration =
-    formData?.supportingDocuments?.plumberDeclaration ||
-    existingDocs.find((d) => d?.documentType === "DECLARATION_OF_LICENSED_PLUMBER");
+    formData?.supportingDocuments?.plumberDeclaration || existingDocs.find((d) => d?.documentType === "DECLARATION_OF_LICENSED_PLUMBER");
 
   const [meterPhoto, setMeterPhoto] = useState(initialPhoto || null);
   const [meterWarranty, setMeterWarranty] = useState(initialWarranty || null);
@@ -238,7 +235,7 @@ const WSActivationSupportingDocuments = ({
                 500 * 1024,
                 /(.*?)(jpg|jpeg|png|image|pdf)$/i,
                 "File size exceeds maximum limit of 500 KB",
-                "Only JPEG/PNG images or PDF files are allowed"
+                "Only JPEG/PNG images or PDF files are allowed",
               );
             }}
             onDelete={() => {
@@ -246,11 +243,7 @@ const WSActivationSupportingDocuments = ({
               setNewlyUploaded((prev) => ({ ...prev, meterPhoto: false }));
               setErrors((prev) => ({ ...prev, meterPhoto: null }));
             }}
-            uploadedFiles={
-              meterPhoto?.fileStoreId && !newlyUploaded.meterPhoto
-                ? [[meterPhoto.fileName || "Meter_Photo", meterPhoto]]
-                : []
-            }
+            uploadedFiles={meterPhoto?.fileStoreId && !newlyUploaded.meterPhoto ? [[meterPhoto.fileName || "Meter_Photo", meterPhoto]] : []}
             removeTargetedFile={() => {
               setMeterPhoto(null);
               setNewlyUploaded((prev) => ({ ...prev, meterPhoto: false }));
@@ -260,8 +253,8 @@ const WSActivationSupportingDocuments = ({
               uploading.meterPhoto
                 ? "Uploading..."
                 : meterPhoto
-                ? meterPhoto.fileName || `1 ${t("CS_ACTION_FILEUPLOADED")}`
-                : t("CS_ACTION_NO_FILEUPLOADED")
+                  ? meterPhoto.fileName || `1 ${t("CS_ACTION_FILEUPLOADED")}`
+                  : t("CS_ACTION_NO_FILEUPLOADED")
             }
             textStyles={{ width: "100%" }}
             inputStyles={{ width: "100%", maxWidth: "280px" }}
@@ -376,7 +369,7 @@ const WSActivationSupportingDocuments = ({
                 1024 * 1024,
                 /(.*?)(jpg|jpeg|png|image|pdf)$/i,
                 "File size exceeds maximum limit of 1 MB",
-                "Only JPEG/PNG images or PDF files are allowed"
+                "Only JPEG/PNG images or PDF files are allowed",
               );
             }}
             onDelete={() => {
@@ -398,8 +391,8 @@ const WSActivationSupportingDocuments = ({
               uploading.meterWarranty
                 ? "Uploading..."
                 : meterWarranty
-                ? meterWarranty.fileName || `1 ${t("CS_ACTION_FILEUPLOADED")}`
-                : t("CS_ACTION_NO_FILEUPLOADED")
+                  ? meterWarranty.fileName || `1 ${t("CS_ACTION_FILEUPLOADED")}`
+                  : t("CS_ACTION_NO_FILEUPLOADED")
             }
             textStyles={{ width: "100%" }}
             inputStyles={{ width: "100%", maxWidth: "280px" }}

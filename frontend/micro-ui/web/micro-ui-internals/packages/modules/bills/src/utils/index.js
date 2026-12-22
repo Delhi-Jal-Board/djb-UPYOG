@@ -1,5 +1,5 @@
 import { Toast } from "@djb25/digit-ui-react-components";
-import React, { useEffect,useState,Fragment } from "react";
+import React, { useEffect, useState, Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 export const printReciept = async (businessService, consumerCode) => {
@@ -10,20 +10,20 @@ export const printBill = async (businessService, consumerCode) => {
   await Digit.Utils.downloadBill(consumerCode, businessService, "consolidatedreceipt");
 };
 
-const retrywnsDownloadBill = async (key, tenantId, locality, isConsolidated, bussinessService, setShowToast,t) => {
+const retrywnsDownloadBill = async (key, tenantId, locality, isConsolidated, bussinessService, setShowToast, t) => {
   const result = await Digit.WSService.wnsGroupBill({ key, tenantId, locality, isConsolidated, bussinessService });
-  
-  if(result){    
-    setShowToast(() => ({ label: `${t("GRP_JOB_INITIATED_STATUS")} ${result?.jobId}` }))
+
+  if (result) {
+    setShowToast(() => ({ label: `${t("GRP_JOB_INITIATED_STATUS")} ${result?.jobId}` }));
   }
-  
+
   //setTimeout(setShowToast(null), 5000)
 };
 
-const cancelwnsDownloadBill = async (jobid, setShowToast,t) => {
-  const result = await Digit.WSService.cancelGroupBill({ jobId:jobid });
+const cancelwnsDownloadBill = async (jobid, setShowToast, t) => {
+  const result = await Digit.WSService.cancelGroupBill({ jobId: jobid });
   if (result) {
-    setShowToast(() => ({ label: `${t("GRP_JOB_INITIATED_STATUS")} ${result?.jobId}` }))
+    setShowToast(() => ({ label: `${t("GRP_JOB_INITIATED_STATUS")} ${result?.jobId}` }));
   }
   //setTimeout(setShowToast(null),5000)
 };
@@ -89,10 +89,7 @@ export const getActionButton = (businessService, receiptNumber) => {
   const { t } = useTranslation();
   return (
     <a
-      style={{
-        color: "#5282e6",
-        cursor: "pointer",
-      }}
+      className="bills-mobile-search-application-clickable"
       onClick={() => {
         printReciept(businessService, receiptNumber);
       }}
@@ -107,10 +104,7 @@ export const getBillNumber = (businessService, consumerCode, billNumber) => {
   return (
     <a
       href="javascript:void(0)"
-      style={{
-        color: "#5282e6",
-        cursor: "pointer",
-      }}
+      className="bills-mobile-search-application-clickable"
       onClick={() => {
         printBill(businessService, consumerCode);
       }}
@@ -133,34 +127,27 @@ export const printRecieptMobile = async (businessService, receiptNumber) => {
   const fileStore = await Digit.PaymentService.printReciept(state, { fileStoreIds: response.filestoreIds[0] });
   window.open(fileStore[response.filestoreIds[0]], "_blank");
 };
-export const getRetryButton = (key, tenantId, locality, isConsolidated, businessService,setShowToast,t) => {
+export const getRetryButton = (key, tenantId, locality, isConsolidated, businessService, setShowToast, t) => {
   return (
     <>
-    <div
-      style={{
-        color: "#5282e6",
-        cursor: "pointer",
-      }}
-      onClick={() => {
-        retrywnsDownloadBill(key, tenantId, locality, isConsolidated, businessService,setShowToast,t);
-      }}
-    >
-      {t(`${"ABG_RETRY"}`)}
-    </div>
+      <div
+        className="bills-mobile-search-application-clickable"
+        onClick={() => {
+          retrywnsDownloadBill(key, tenantId, locality, isConsolidated, businessService, setShowToast, t);
+        }}
+      >
+        {t(`${"ABG_RETRY"}`)}
+      </div>
     </>
   );
 };
 
-export const getCancelButton = (jobid,setShowToast,t) => {
-  
+export const getCancelButton = (jobid, setShowToast, t) => {
   return (
     <div
-      style={{
-        color: "#5282e6",
-        cursor: "pointer",
-      }}
+      className="bills-mobile-search-application-clickable"
       onClick={() => {
-        cancelwnsDownloadBill(jobid,setShowToast,t);
+        cancelwnsDownloadBill(jobid, setShowToast, t);
       }}
     >
       {t(`${"GRP_BILL_ACT_CANCEL"}`)}

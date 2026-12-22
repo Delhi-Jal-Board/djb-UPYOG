@@ -66,7 +66,7 @@ const RegistrationSuccess = ({ t, params, history, showToast, closeToast, Toast,
                 </StatusTable>
               </div>
 
-              <button className="continue-btn" onClick={() => history.push("/digit-ui/citizen/login")}>
+              <button className="continue-btn" onClick={() => navigate("/digit-ui/citizen/login")}>
                 {t("CORE_COMMON_CONTINUE_TO_LOGIN")}
               </button>
             </div>

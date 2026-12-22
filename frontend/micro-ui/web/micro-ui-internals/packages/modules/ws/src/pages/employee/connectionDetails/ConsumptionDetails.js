@@ -71,7 +71,7 @@ const ConsumptionDetails = ({ view }) => {
           setMeterReadingDetailsModal(false);
           setIsLoadingDetails(false);
         },
-      }
+      },
     );
   };
 
@@ -155,7 +155,7 @@ const ConsumptionDetails = ({ view }) => {
         okOption || {
           code: "OK",
           i18nKey: `WS_SERVICES_CALCULATION_DJBREADINGQUALITYCODE_${Digit.Utils.locale.getTransformedLocale("OK")}`,
-        }
+        },
       );
     } else {
       setSelectReadingQualityCode("");
@@ -243,29 +243,29 @@ const ConsumptionDetails = ({ view }) => {
 
   const optionsList = useMemo(() => {
     return (
-      mdmsMeterStatus?.MdmsRes?.["ws-services-calculation"]?.MeterStatus
-        ?.filter((status) => (typeof status === "object" ? status?.active === true || status?.active === "true" : true))
-        ?.map((status) => {
-          const statusCode = typeof status === "object" ? status.name || status.code : status;
-          return {
-            code: statusCode,
-            i18nKey: `WS_SERVICES_CALCULATION_METERSTATUS_${Digit.Utils.locale.getTransformedLocale(statusCode)}`,
-          };
-        }) || []
+      mdmsMeterStatus?.MdmsRes?.["ws-services-calculation"]?.MeterStatus?.filter((status) =>
+        typeof status === "object" ? status?.active === true || status?.active === "true" : true,
+      )?.map((status) => {
+        const statusCode = typeof status === "object" ? status.name || status.code : status;
+        return {
+          code: statusCode,
+          i18nKey: `WS_SERVICES_CALCULATION_METERSTATUS_${Digit.Utils.locale.getTransformedLocale(statusCode)}`,
+        };
+      }) || []
     );
   }, [mdmsMeterStatus]);
 
   const ReadingQualityCodeList = useMemo(() => {
     return (
-      DJBReadingQualityCode?.MdmsRes?.["ws-services-calculation"]?.DJBReadingQualityCode
-        ?.filter((status) => (typeof status === "object" ? status?.active === true || status?.active === "true" : true))
-        ?.map((status) => {
-          const statusCode = typeof status === "object" ? status.code || status.name : status;
-          return {
-            code: statusCode,
-            i18nKey: `WS_SERVICES_CALCULATION_DJBREADINGQUALITYCODE_${Digit.Utils.locale.getTransformedLocale(statusCode)}`,
-          };
-        }) || []
+      DJBReadingQualityCode?.MdmsRes?.["ws-services-calculation"]?.DJBReadingQualityCode?.filter((status) =>
+        typeof status === "object" ? status?.active === true || status?.active === "true" : true,
+      )?.map((status) => {
+        const statusCode = typeof status === "object" ? status.code || status.name : status;
+        return {
+          code: statusCode,
+          i18nKey: `WS_SERVICES_CALCULATION_DJBREADINGQUALITYCODE_${Digit.Utils.locale.getTransformedLocale(statusCode)}`,
+        };
+      }) || []
     );
   }, [DJBReadingQualityCode]);
 
@@ -360,7 +360,7 @@ const ConsumptionDetails = ({ view }) => {
                       okOption || {
                         code: "OK",
                         i18nKey: `WS_SERVICES_CALCULATION_DJBREADINGQUALITYCODE_${Digit.Utils.locale.getTransformedLocale("OK")}`,
-                      }
+                      },
                     );
                   } else {
                     setSelectReadingQualityCode("");
@@ -418,12 +418,7 @@ const ConsumptionDetails = ({ view }) => {
               customProps: {},
               defaultValue: Digit.Utils.date.getDate(),
               component: (props, customProps) => (
-                <DatePicker
-                  onChange={props.onChange}
-                  date={props.value}
-                  {...customProps}
-                  disabled={isWorkingMeter ? false : true}
-                />
+                <DatePicker onChange={props.onChange} date={props.value} {...customProps} disabled={isWorkingMeter ? false : true} />
               ),
             },
           },
@@ -451,15 +446,14 @@ const ConsumptionDetails = ({ view }) => {
             type: "number",
             disable: isWorkingMeter ? true : false,
             populators: {
-              ...(tempObj1 =
-                isWorkingMeter
-                  ? {
-                      name: "consumption",
-                      value: selectedConsumtion,
-                    }
-                  : {
-                      name: "consumption",
-                    }),
+              ...(tempObj1 = isWorkingMeter
+                ? {
+                    name: "consumption",
+                    value: selectedConsumtion,
+                  }
+                : {
+                    name: "consumption",
+                  }),
             },
           },
         ],
@@ -536,9 +530,7 @@ const ConsumptionDetails = ({ view }) => {
         Header: t("WS_CONSUMPTION_DETAILS_LAST_READING_DATE_LABEL"),
         accessor: "lastReadingDate",
         disableSortBy: true,
-        Cell: ({ row }) => (
-          <span>{row.original?.lastReadingDate ? Digit.DateUtils.ConvertEpochToDate(row.original?.lastReadingDate) : t("NA")}</span>
-        ),
+        Cell: ({ row }) => <span>{row.original?.lastReadingDate ? Digit.DateUtils.ConvertEpochToDate(row.original?.lastReadingDate) : t("NA")}</span>,
       },
       {
         Header: t("WS_SERV_DETAIL_CUR_METER_READ"),
@@ -584,7 +576,7 @@ const ConsumptionDetails = ({ view }) => {
         ),
       },
     ],
-    [t]
+    [t],
   );
 
   if (isLoading || isConnectionDetailsLoading) {
@@ -592,26 +584,32 @@ const ConsumptionDetails = ({ view }) => {
   }
   let { meterReadings } = response || {};
   const connObj =
-    (businessService === "WS"
-      ? connectionDetailsData?.WaterConnection?.[0]
-      : connectionDetailsData?.SewerageConnections?.[0]) ||
+    (businessService === "WS" ? connectionDetailsData?.WaterConnection?.[0] : connectionDetailsData?.SewerageConnections?.[0]) ||
     connectionDetailsData?.WaterConnection?.[0] ||
     connectionDetailsData?.SewerageConnections?.[0] ||
     {};
   const holder = connObj?.connectionHolders?.[0] || {};
   const connAddDetails = connObj?.additionalDetails || {};
   const meterAccount =
-    meterAccountData?.rows?.find((r) => r?.connectionNo === applicationNo) ||
-    meterAccountData?.rows?.[0] ||
-    location?.state?.accountData ||
-    {};
+    meterAccountData?.rows?.find((r) => r?.connectionNo === applicationNo) || meterAccountData?.rows?.[0] || location?.state?.accountData || {};
   const summaryItems = [
     { label: t("WS_CONSUMER_NAME_LABEL"), value: meterAccount?.consumerName || connAddDetails?.ownerName || holder?.name || t("NA") },
     { label: t("WS_CONNECTION_NO_LABEL"), value: meterAccount?.connectionNo || connObj?.connectionNo || applicationNo || t("NA") },
-    { label: t("WS_MOBILE_NUMBER_LABEL"), value: meterAccount?.mobileNumber || connAddDetails?.ownerContactNumber || holder?.mobileNumber || t("NA") },
+    {
+      label: t("WS_MOBILE_NUMBER_LABEL"),
+      value: meterAccount?.mobileNumber || connAddDetails?.ownerContactNumber || holder?.mobileNumber || t("NA"),
+    },
     { label: t("WS_SERV_DETAIL_METER_ID"), value: meterAccount?.meterNumber || connObj?.meterId || t("NA") },
     { label: t("WS_CONNECTION_TYPE_LABEL"), value: connObj?.connectionType || (meterAccount?.meterNumber ? "Metered" : t("NA")) },
-    { label: t("WS_CATEGORY_LABEL"), value: meterAccount?.categoryCode || connAddDetails?.categoryType || connAddDetails?.propertyCategory?.name || connAddDetails?.propertyCategory?.code || t("NA") },
+    {
+      label: t("WS_CATEGORY_LABEL"),
+      value:
+        meterAccount?.categoryCode ||
+        connAddDetails?.categoryType ||
+        connAddDetails?.propertyCategory?.name ||
+        connAddDetails?.propertyCategory?.code ||
+        t("NA"),
+    },
     { label: t("WS_ZONE_LABEL"), value: meterAccount?.zoneLocation || connAddDetails?.zone || connAddDetails?.zro || t("NA") },
     { label: t("WS_STATUS_LABEL"), value: meterAccount?.accountStatus || connObj?.status || t("NA") },
   ];
@@ -621,58 +619,63 @@ const ConsumptionDetails = ({ view }) => {
       {/* <div className="employee-form-section-wrapper">
         <VerticalTimeline config={[{ timeLine: [{ actions: "WS_VIEW_CONSUMPTION", currentStep: 1 }] }]} showFinalStep={false} /> */}
 
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px", minWidth: 0, overflowX: "auto" }}>
-          <Card style={{ marginBottom: 0 }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: "16px 24px",
-                padding: "4px 0",
-              }}
-            >
-              {summaryItems.map((item, idx) => (
-                <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <span style={{ fontSize: "13px", color: "#505A5F", fontWeight: 500 }}>{item.label}</span>
-                  <span style={{ fontSize: "15px", color: "#0B0C0C", fontWeight: 600, wordBreak: "break-word" }}>{item.value}</span>
-                </div>
-              ))}
-            </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px", minWidth: 0, overflowX: "auto" }}>
+        <Card style={{ marginBottom: 0 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "16px 24px",
+              padding: "4px 0",
+            }}
+          >
+            {summaryItems.map((item, idx) => (
+              <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                <span style={{ fontSize: "13px", color: "#505A5F", fontWeight: 500 }}>{item.label}</span>
+                <span style={{ fontSize: "15px", color: "#0B0C0C", fontWeight: 600, wordBreak: "break-word" }}>{item.value}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+        {meterReadings?.length > 0 ? (
+          <Table
+            t={t}
+            data={meterReadings}
+            columns={columns}
+            totalRecords={meterReadings?.length}
+            manualPagination={false}
+            isPaginationRequired={true}
+            pageSizeLimit={10}
+            disableSort={true}
+            autoSort={false}
+            getCellProps={() => ({
+              style: {
+                whiteSpace: "nowrap",
+                padding: "16px 14px",
+                fontSize: "14px",
+              },
+            })}
+          />
+        ) : (
+          <Card>
+            <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("WS_NO_CONSUMPTION_FOUND")}</p>
           </Card>
-          {meterReadings?.length > 0 ? (
-            <Table
-              t={t}
-              data={meterReadings}
-              columns={columns}
-              totalRecords={meterReadings?.length}
-              manualPagination={false}
-              isPaginationRequired={true}
-              pageSizeLimit={10}
-              disableSort={true}
-              autoSort={false}
-              getCellProps={() => ({
-                style: {
-                  whiteSpace: "nowrap",
-                  padding: "16px 14px",
-                  fontSize: "14px",
-                },
-              })}
-            />
-          ) : (
-            <Card>
-              <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("WS_NO_CONSUMPTION_FOUND")}</p>
-            </Card>
+        )}
+      </div>
+      {isLoading ||
+      meterStatusLoading ||
+      billingPeriodLoading ||
+      !isUserAllowedToAddMeterReading ||
+      filters?.from === "WS_COMMON_CONNECTION_DETAIL" ||
+      filters?.from === "ABG_BILL_DETAILS_HEADER" ? null : (
+        <div>
+          {isAddMeterReadingButtonEnable && (
+            <ActionBar>
+              <SubmitBar label={t("WS_CONSUMPTION_BUTTON_METER_READING_LABEL")} onSubmit={popUp} />
+            </ActionBar>
           )}
         </div>
-        {isLoading || meterStatusLoading || billingPeriodLoading || !isUserAllowedToAddMeterReading || filters?.from === "WS_COMMON_CONNECTION_DETAIL" || filters?.from === "ABG_BILL_DETAILS_HEADER" ? null : (
-          <div>
-            {isAddMeterReadingButtonEnable && (
-              <ActionBar>
-                <SubmitBar label={t("WS_CONSUMPTION_BUTTON_METER_READING_LABEL")} onSubmit={popUp} />
-              </ActionBar>
-            )}
-          </div>
-        )}
+      )}
       {/* </div> */}
       {openModal && (
         <Modal

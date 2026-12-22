@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Header } from "@djb25/digit-ui-react-components";
+
 import MobileInbox from "../../components/MobileInbox";
 import EWDesktopInbox from "../../components/EWDesktopInbox";
 
 /**
  * Inbox component for E-Waste management system.
- * Provides a responsive interface for managing E-Waste applications with filtering, 
+ * Provides a responsive interface for managing E-Waste applications with filtering,
  * sorting, and pagination capabilities.
  *
  * @param {Object} props Component properties
@@ -43,6 +44,7 @@ const Inbox = ({
   EmptyResultInboxComp,
 }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
+
   const { t } = useTranslation();
 
   /**
@@ -67,7 +69,14 @@ const Inbox = ({
   /**
    * Data fetching hook configuration
    */
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = useNewInboxAPI
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = useNewInboxAPI
     ? Digit.Hooks.useNewInboxGeneral({
         tenantId,
         ModuleCode: moduleCode,

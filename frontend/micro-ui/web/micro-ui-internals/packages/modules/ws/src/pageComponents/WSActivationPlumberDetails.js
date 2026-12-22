@@ -127,7 +127,6 @@ const PlumberDetails = (_props) => {
     setPlumberDetails,
   } = _props;
 
-  
   const appPlumber = getAppPlumberInfo(formData);
 
   const initialPref =
@@ -137,19 +136,25 @@ const PlumberDetails = (_props) => {
       ? options[1]
       : plumberDetail?.detailsProvidedBy || options[0];
 
-  const { control, formState: localFormState, watch, setError: setLocalError, clearErrors: clearLocalErrors, setValue, getValues } = useForm(
-    {
-      mode: "all",
-      reValidateMode: "onChange",
-      defaultValues: {
-        detailsProvidedBy: initialPref,
-        plumberName: plumberDetail?.plumberName || appPlumber?.name || "",
-        plumberLicenseNo: plumberDetail?.plumberLicenseNo || appPlumber?.licenseNo || "",
-        plumberMobileNo: plumberDetail?.plumberMobileNo || appPlumber?.mobileNumber || "",
-        jeOrFirmName: plumberDetail?.jeOrFirmName || "",
-      },
-    }
-  );
+  const {
+    control,
+    formState: localFormState,
+    watch,
+    setError: setLocalError,
+    clearErrors: clearLocalErrors,
+    setValue,
+    getValues,
+  } = useForm({
+    mode: "all",
+    reValidateMode: "onChange",
+    defaultValues: {
+      detailsProvidedBy: initialPref,
+      plumberName: plumberDetail?.plumberName || appPlumber?.name || "",
+      plumberLicenseNo: plumberDetail?.plumberLicenseNo || appPlumber?.licenseNo || "",
+      plumberMobileNo: plumberDetail?.plumberMobileNo || appPlumber?.mobileNumber || "",
+      jeOrFirmName: plumberDetail?.jeOrFirmName || "",
+    },
+  });
 
   const formValue = watch();
   const isMobile = window.Digit.Utils.browser.isMobile();
@@ -169,11 +174,7 @@ const PlumberDetails = (_props) => {
   };
 
   const isFieldTouched = (fieldName) => {
-    return Boolean(
-      localFormState?.touched?.[fieldName] ||
-      touchedFields[fieldName] ||
-      (formState?.submitCount > 0)
-    );
+    return Boolean(localFormState?.touched?.[fieldName] || touchedFields[fieldName] || formState?.submitCount > 0);
   };
 
   const getActiveErrors = () => {
@@ -183,24 +184,24 @@ const PlumberDetails = (_props) => {
       return errs;
     }
     if (isDJB) {
-      const val = formValue?.jeOrFirmName !== undefined ? formValue.jeOrFirmName : (plumberDetail?.jeOrFirmName || "");
+      const val = formValue?.jeOrFirmName !== undefined ? formValue.jeOrFirmName : plumberDetail?.jeOrFirmName || "";
       if (!val || !val.trim()) {
         errs.jeOrFirmName = { message: t("REQUIRED_FIELD") };
       }
     } else if (isSelf) {
-      const pName = formValue?.plumberName !== undefined ? formValue.plumberName : (plumberDetail?.plumberName || "");
+      const pName = formValue?.plumberName !== undefined ? formValue.plumberName : plumberDetail?.plumberName || "";
       if (!pName || !pName.trim()) {
         errs.plumberName = { message: t("REQUIRED_FIELD") };
       } else if (!/^[a-zA-Z\s]{1,50}$/.test(pName)) {
         errs.plumberName = { message: t("WS_NAME_ERROR_MESSAGE") };
       }
 
-      const pLic = formValue?.plumberLicenseNo !== undefined ? formValue.plumberLicenseNo : (plumberDetail?.plumberLicenseNo || "");
+      const pLic = formValue?.plumberLicenseNo !== undefined ? formValue.plumberLicenseNo : plumberDetail?.plumberLicenseNo || "";
       if (!pLic || !pLic.toString().trim()) {
         errs.plumberLicenseNo = { message: t("REQUIRED_FIELD") };
       }
 
-      const pMob = formValue?.plumberMobileNo !== undefined ? formValue.plumberMobileNo : (plumberDetail?.plumberMobileNo || "");
+      const pMob = formValue?.plumberMobileNo !== undefined ? formValue.plumberMobileNo : plumberDetail?.plumberMobileNo || "";
       const cleanMob = pMob ? pMob.toString().trim() : "";
       if (!cleanMob) {
         errs.plumberMobileNo = { message: t("REQUIRED_FIELD") };
@@ -399,12 +400,7 @@ const PlumberDetails = (_props) => {
                 rules={
                   isSelf
                     ? {
-                        validate: (e) =>
-                          !e || !e.trim()
-                            ? t("REQUIRED_FIELD")
-                            : /^[a-zA-Z\s]{1,50}$/.test(e)
-                            ? true
-                            : t("WS_NAME_ERROR_MESSAGE"),
+                        validate: (e) => (!e || !e.trim() ? t("REQUIRED_FIELD") : /^[a-zA-Z\s]{1,50}$/.test(e) ? true : t("WS_NAME_ERROR_MESSAGE")),
                         required: t("REQUIRED_FIELD"),
                       }
                     : {}

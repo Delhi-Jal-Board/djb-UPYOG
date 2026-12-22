@@ -11,13 +11,24 @@ const SearchFormFieldsComponents = ({ registerRef, searchFormState }) => {
     componentInFront: "+91",
   };
   let validation = {};
+  const applicationNumberRegistration = registerRef("applicationNumber");
+  const consumerNumberRegistration = registerRef("consumerNo");
+  const mobileNumberRegistration = registerRef("mobileNumber");
+
+  const setRegisteredRef = (registration) => (element) => {
+    if (typeof registration.ref === "function") registration.ref(element);
+    else if (registration.ref) registration.ref.current = element;
+  };
+
   return (
     <React.Fragment>
       <SearchField className="wns-search-field">
         <label>{t("WS_ACK_COMMON_APP_NO_LABEL")}</label>
         <TextInput
           name="applicationNumber"
-          inputRef={registerRef({})}
+          inputRef={setRegisteredRef(applicationNumberRegistration)}
+          onChange={applicationNumberRegistration.onChange}
+          onBlur={applicationNumberRegistration.onBlur}
           {...(validation = {
             isRequired: false,
             pattern: "^[a-zA-Z0-9-_/]*$",
@@ -30,7 +41,9 @@ const SearchFormFieldsComponents = ({ registerRef, searchFormState }) => {
         <label>{t("WS_MYCONNECTIONS_CONSUMER_NO")}</label>
         <TextInput
           name="consumerNo"
-          inputRef={registerRef({})}
+          inputRef={setRegisteredRef(consumerNumberRegistration)}
+          onChange={consumerNumberRegistration.onChange}
+          onBlur={consumerNumberRegistration.onBlur}
           {...(validation = {
             isRequired: false,
             pattern: "^[a-zA-Z0-9/-]*$",
@@ -41,7 +54,14 @@ const SearchFormFieldsComponents = ({ registerRef, searchFormState }) => {
       </SearchField> */}
       <SearchField className="wns-search-field">
         <label>{t("CORE_COMMON_MOBILE_NUMBER")}</label>
-        <MobileNumber name="mobileNumber" type="number" inputRef={registerRef({})} {...propsForMobileNumber} />
+        <MobileNumber
+          name="mobileNumber"
+          type="number"
+          inputRef={setRegisteredRef(mobileNumberRegistration)}
+          onChange={mobileNumberRegistration.onChange}
+          onBlur={mobileNumberRegistration.onBlur}
+          {...propsForMobileNumber}
+        />
         {searchFormState?.errors?.["mobileNumber"]?.message ? (
           <CardLabelError>{searchFormState?.errors?.["mobileNumber"]?.message}</CardLabelError>
         ) : null}

@@ -1,15 +1,7 @@
 import React, { useState } from "react";
 import { ArrowDown } from "@djb25/digit-ui-react-components";
 
-const CollapsibleCardPage = ({
-  number,
-  title,
-  children,
-  defaultOpen = false,
-  tabs = null,
-  defaultTab = "",
-  onTabChange = () => {},
-}) => {
+const CollapsibleCardPage = ({ number, title, children, defaultOpen = false, tabs = null, defaultTab = "", onTabChange = () => {} }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [activeTab, setActiveTab] = useState(defaultTab || (tabs && tabs[0]) || "");
 
@@ -21,17 +13,12 @@ const CollapsibleCardPage = ({
   return (
     <div className="collapsible-card">
       {/* Header */}
-      <div
-        className="collapsible-card-header"
-        onClick={() => setIsOpen(!isOpen)}
-      >
+      <div className="collapsible-card-header" onClick={() => setIsOpen(!isOpen)}>
         <h3 className="collapsible-card-title">
           {number ? `${number}. ` : ""}
           {title}
         </h3>
-        <span
-          className={`collapsible-card-arrow ${isOpen ? "rotate" : ""}`}
-        >
+        <span className={`collapsible-card-arrow ${isOpen ? "rotate" : ""}`}>
           <ArrowDown />
         </span>
       </div>
@@ -55,13 +42,7 @@ const CollapsibleCardPage = ({
           )}
 
           {/* Tab content */}
-          <div className="collapsible-card-tab-content">
-            {tabs ? (
-              <div key={activeTab}>{children(activeTab)}</div>
-            ) : (
-              <div>{children}</div>
-            )}
-          </div>
+          <div className="collapsible-card-tab-content">{tabs ? <div key={activeTab}>{children(activeTab)}</div> : <div>{children}</div>}</div>
         </div>
       )}
     </div>

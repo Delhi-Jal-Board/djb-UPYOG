@@ -40,11 +40,7 @@ const EkycFilterModal = ({
     const start = startOfDay(new Date(startDate));
     const end = startOfDay(new Date(endDate));
 
-    if (
-      Number.isNaN(start.getTime()) ||
-      Number.isNaN(end.getTime()) ||
-      start > end
-    ) {
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
       return false;
     }
 

@@ -2,10 +2,10 @@ import { EditIcon, Header, LinkLabel, Loader, Modal } from "@djb25/digit-ui-reac
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import ApplicationDetailsTemplate from "../../../../templates/ApplicationDetails";
 import OwnerHistory from "./PropertyMutation/ownerHistory";
-import usePropertyAPI from "../../../../../libraries/src/hooks/pt/usePropertyAPI"
+import usePropertyAPI from "../../../../../libraries/src/hooks/pt/usePropertyAPI";
 
 const Close = () => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF">
@@ -13,7 +13,6 @@ const Close = () => (
     <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" />
   </svg>
 );
-
 const CloseBtn = (props) => {
   return (
     <div className="icon-bg-secondary" onClick={props.onClick}>
@@ -21,7 +20,6 @@ const CloseBtn = (props) => {
     </div>
   );
 };
-
 const PropertyDetails = () => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -33,30 +31,38 @@ const PropertyDetails = () => {
   const [showUpdateNo, setShowUpdateNo] = useState(false);
   const PT_CEMP = Digit.UserService.hasAccess(["PT_CEMP"]) || false;
   const [businessService, setBusinessService] = useState("PT.CREATE");
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   sessionStorage.setItem("propertyIdinPropertyDetail", applicationNumber);
   // const isMobile = window.Digit.Utils.browser.isMobile();
   const [isMobile, setIsMobile] = React.useState(window.innerWidth <= 780);
-
   let { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.pt.useApplicationDetail(t, tenantId, applicationNumber);
-  const { data: fetchBillData, isLoading: fetchBillLoading, revalidate } = Digit.Hooks.useFetchBillsForBuissnessService({
+  const {
+    data: fetchBillData,
+    isLoading: fetchBillLoading,
+    revalidate,
+  } = Digit.Hooks.useFetchBillsForBuissnessService({
     businessService: "PT",
     consumerCode: applicationNumber,
   });
-
-  const { isLoading: auditDataLoading, isError: isAuditError, data: auditData } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: auditDataLoading,
+    isError: isAuditError,
+    data: auditData,
+  } = Digit.Hooks.pt.usePropertySearch(
     {
       tenantId,
-      filters: { propertyIds: applicationNumber, audit: true },
+      filters: {
+        propertyIds: applicationNumber,
+        audit: true,
+      },
     },
     {
       enabled: enableAudit,
       select: (data) =>
         data.Properties.filter((e) => e.status === "ACTIVE")?.sort((a, b) => b.auditDetails.lastModifiedTime - a.auditDetails.lastModifiedTime),
-    }
+    },
   );
   const mutation = Digit.Hooks.pt.usePropertyAPI(tenantId, false);
-
   const { data: UpdateNumberConfig } = Digit.Hooks.useCommonMDMSV2(Digit.ULBService.getStateId(), "PropertyTax", ["UpdateNumber"], {
     select: (data) => {
       return data?.PropertyTax?.UpdateNumber?.[0];
@@ -64,7 +70,6 @@ const PropertyDetails = () => {
     retry: false,
     enable: false,
   });
-
   React.useEffect(() => {
     const onResize = () => {
       if (window.innerWidth <= 780 && !isMobile) {
@@ -72,76 +77,70 @@ const PropertyDetails = () => {
       } else if (window.innerWidth > 780 && isMobile) {
         setIsMobile(false);
       }
-    }
-
+    };
     window.addEventListener("resize", () => {
       onResize();
     });
-
     return () => {
       window.removeEventListener("resize", () => {
-        onResize()
+        onResize();
       });
     };
   });
-
-
   useEffect(() => {
     if (applicationDetails && !enableAudit) {
-      if(applicationDetails?.applicationDetails[1].title =="PT_ASSESMENT_INFO_SUB_HEADER")
-      {
-      if (applicationDetails?.applicationDetails[1].values.length ==4)
-      {
-        let obj = {
-          "title": "PT_ASSESMENT_ELECTRICITY",
-          "value": applicationDetails?.additionalDetails?.electricity || "NA"
+      if (applicationDetails?.applicationDetails[1].title == "PT_ASSESMENT_INFO_SUB_HEADER") {
+        if (applicationDetails?.applicationDetails[1].values.length == 4) {
+          let obj = {
+            title: "PT_ASSESMENT_ELECTRICITY",
+            value: applicationDetails?.additionalDetails?.electricity || "NA",
+          };
+          applicationDetails?.applicationDetails[1].values.push(obj);
         }
-        applicationDetails?.applicationDetails[1].values.push(obj)
-      }
-      if (applicationDetails?.applicationDetails[1].values.length ==5)
-      {
-        let obj = {
-          "title": "PT_ASSESMENT_ELECTRICITY_UID",
-          "value": applicationDetails?.additionalDetails?.uid || "NA"
+        if (applicationDetails?.applicationDetails[1].values.length == 5) {
+          let obj = {
+            title: "PT_ASSESMENT_ELECTRICITY_UID",
+            value: applicationDetails?.additionalDetails?.uid || "NA",
+          };
+          applicationDetails?.applicationDetails[1].values.push(obj);
         }
-        applicationDetails?.applicationDetails[1].values.push(obj)
       }
-    }
       setAppDetailsToShow(_.cloneDeep(applicationDetails));
       if (applicationDetails?.applicationData?.status !== "ACTIVE") {
         setEnableAudit(true);
       }
     }
   }, [applicationDetails]);
-
   useEffect(() => {
     if (enableAudit && auditData?.length && Object.keys(appDetailsToShow).length) {
       const lastActiveProperty = auditData?.[0];
       lastActiveProperty.owners = lastActiveProperty?.owners?.filter((owner) => owner.status == "ACTIVE");
       if (lastActiveProperty) {
-        let applicationDetails = appDetailsToShow?.transformToAppDetailsForEmployee({ property: lastActiveProperty, t });
-        setAppDetailsToShow({ ...appDetailsToShow, applicationDetails });
+        let applicationDetails = appDetailsToShow?.transformToAppDetailsForEmployee({
+          property: lastActiveProperty,
+          t,
+        });
+        setAppDetailsToShow({
+          ...appDetailsToShow,
+          applicationDetails,
+        });
       }
     }
   }, [auditData, enableAudit, applicationDetails]);
-
   let workflowDetails = Digit.Hooks.useWorkflowDetails({
     tenantId: applicationDetails?.tenantId || tenantId,
     id: applicationDetails?.applicationData?.acknowldgementNumber,
     moduleCode: "PT.UPDATE",
     role: "PT_CEMP",
   });
-
   const closeToast = () => {
     setShowToast(null);
   };
-
   useEffect(() => {
     if (workflowDetails?.data?.applicationBusinessService) {
       setBusinessService(workflowDetails?.data?.applicationBusinessService);
     }
   }, [workflowDetails.data]);
-
   if (appDetailsToShow?.applicationDetails) {
     appDetailsToShow.applicationDetails = appDetailsToShow?.applicationDetails?.map((e) => {
       if (e.title === "PT_OWNERSHIP_INFO_SUB_HEADER") {
@@ -149,7 +148,10 @@ const PropertyDetails = () => {
           e.additionalDetails.owners.map((owner, ind) => {
             owner.values.map((value) => {
               if (value.title == "PT_OWNERSHIP_INFO_MOBILE_NO") {
-                value.textStyle = { display: "flex", wordBreak:"revert" };
+                value.textStyle = {
+                  display: "flex",
+                  wordBreak: "revert",
+                };
                 value.caption = (
                   <span
                     onClick={() => {
@@ -160,7 +162,7 @@ const PropertyDetails = () => {
                         index: ind,
                       });
                     }}
-                    style={{ cursor: "pointer", display: "inline-flex", paddingLeft: "20px" }}
+                    className="pt-property-details-icon-action-indent-20"
                   >
                     <EditIcon />
                   </span>
@@ -176,7 +178,7 @@ const PropertyDetails = () => {
               onClick={() => {
                 setShowModal((prev) => !prev);
               }}
-              style={{ display: "inline", marginLeft: "25px" }}
+              className="pt-property-details-link"
             >
               {t("PT_VIEW_HISTORY")}
             </LinkLabel>
@@ -193,7 +195,7 @@ const PropertyDetails = () => {
         asSectionHeader: true,
         belowComponent: () => (
           <LinkLabel
-            onClick={() => history.push({ pathname: `/digit-ui/employee/pt/payment-details/${applicationNumber}`})}
+            onClick={() => navigate({ pathname: `/upyog-ui/employee/pt/payment-details/${applicationNumber}` })}
             style={isMobile ? { marginTop: "15px", marginLeft: "0px" } : { marginTop: "15px" }}
           >
             {t("PT_VIEW_PAYMENT")}
@@ -212,14 +214,16 @@ const PropertyDetails = () => {
       });
     }
     return () => {
-      if (appDetailsToShow?.applicationDetails?.[0]?.values?.[1].title == "PT_TOTAL_DUES" && !(sessionStorage.getItem("revalidateddone") === "done")) {
+      if (
+        appDetailsToShow?.applicationDetails?.[0]?.values?.[1].title == "PT_TOTAL_DUES" &&
+        !(sessionStorage.getItem("revalidateddone") === "done")
+      ) {
         appDetailsToShow?.applicationDetails.shift();
         sessionStorage.setItem("revalidateddone", "done");
         revalidate();
       }
     };
   }, [fetchBillData, appDetailsToShow]);
-
   if (applicationDetails?.applicationData?.status === "ACTIVE") {
     workflowDetails = {
       ...workflowDetails,
@@ -228,81 +232,116 @@ const PropertyDetails = () => {
         actionState: {
           nextActions: PT_CEMP
             ? [
-              {
-                action: "ASSESS_PROPERTY",
-                forcedName: "PT_ASSESS",
-                showFinancialYearsModal: true,
-                customFunctionToExecute: (data) => {
-                  delete data.customFunctionToExecute;
-                  history.replace({ pathname: `/digit-ui/employee/pt/ptsearch/assessment-details/${applicationNumber}`, state: { ...data } });
+                {
+                  action: "ASSESS_PROPERTY",
+                  forcedName: "PT_ASSESS",
+                  showFinancialYearsModal: true,
+                  customFunctionToExecute: (data) => {
+                    delete data.customFunctionToExecute;
+                    navigate(`/upyog-ui/employee/pt/ptsearch/assessment-details/${applicationNumber}`, { replace: true, state: { ...data } });
+                  },
+                  tenantId: Digit.ULBService.getStateId(),
                 },
-                tenantId: Digit.ULBService.getStateId(),
-              },
-              {
-                action: !fetchBillData?.Bill[0]?.totalAmount ? "MUTATE_PROPERTY" : "PT_TOTALDUES_PAY",
-                forcedName: "PT_OWNERSHIP_TRANSFER",
-                AmountDueForPay: fetchBillData?.Bill[0]?.totalAmount,
-                isWarningPopUp: !fetchBillData?.Bill[0]?.totalAmount ? false : true,
-                redirectionUrl: {
-                  pathname: !fetchBillData?.Bill[0]?.totalAmount
-                    ? `/digit-ui/employee/pt/property-mutate-docs-required/${applicationNumber}`
-                    : `/digit-ui/employee/payment/collect/PT/${applicationNumber}`,
-                  // state: { workflow: { action: "OPEN", moduleName: "PT", businessService } },
-                  state: null,
+                {
+                  action: !fetchBillData?.Bill[0]?.totalAmount ? "MUTATE_PROPERTY" : "PT_TOTALDUES_PAY",
+                  forcedName: "PT_OWNERSHIP_TRANSFER",
+                  AmountDueForPay: fetchBillData?.Bill[0]?.totalAmount,
+                  isWarningPopUp: !fetchBillData?.Bill[0]?.totalAmount ? false : true,
+                  redirectionUrl: {
+                    pathname: !fetchBillData?.Bill[0]?.totalAmount
+                      ? `/upyog-ui/employee/pt/property-mutate-docs-required/${applicationNumber}`
+                      : `/upyog-ui/employee/payment/collect/PT/${applicationNumber}`,
+                    // state: { workflow: { action: "OPEN", moduleName: "PT", businessService } },
+                    state: null,
+                  },
+                  tenantId: Digit.ULBService.getStateId(),
                 },
-                tenantId: Digit.ULBService.getStateId(),
-              },
-              {
-                action: "INACTIVE_PROPERTY",
-                forcedName: "PT_INACTIVE_PROPERTY",
-                showInactiveYearModel: true,
-                customFunctionToExecute: (data) => {
-                history.push("/digit-ui/employee/pt/response", { Property: data.Property, key: "UPDATE", action: "SUBMIT" });
+                {
+                  action: "INACTIVE_PROPERTY",
+                  forcedName: "PT_INACTIVE_PROPERTY",
+                  showInactiveYearModel: true,
+                  customFunctionToExecute: (data) => {
+                    mutation.mutate(
+                      {
+                        Property: data.Property,
+                      },
+                      {
+                        onError: (error) => {
+                          navigate("/upyog-ui/employee/pt/response", {
+                            replace: true,
+                            state: {
+                              Property: data.Property,
+                              responseData: null,
+                              isSuccess: false,
+                              error: error?.response?.data?.Errors?.[0]?.message || error?.message || "Error updating property",
+                              action: "SUBMIT",
+                              key: "UPDATE",
+                            },
+                          });
+                        },
+                        onSuccess: (responseData) => {
+                          navigate("/upyog-ui/employee/pt/response", {
+                            replace: true,
+                            state: {
+                              Property: data.Property,
+                              responseData,
+                              isSuccess: true,
+                              action: "SUBMIT",
+                              key: "UPDATE",
+                            },
+                          });
+                        },
+                      },
+                    );
+                  },
+                  // redirectionUrl: {
+
+                  //   state: { workflow: { action: "OPEN", moduleName: "PT", businessService: "PT.CREATE" } },
+                  // },
+                  // AmountDueForPay: fetchBillData?.Bill[0]?.totalAmount,
+                  //isWarningPopUp: !fetchBillData?.Bill[0]?.totalAmount ? true : true,
+                  // redirectionUrl: {
+                  //   pathname: !fetchBillData?.Bill[0]?.totalAmount
+                  //     ? `/upyog-ui/employee/pt/property-mutate-docs-required/${applicationNumber}`
+                  //     : `/upyog-ui/employee/payment/collect/PT/${applicationNumber}`,
+                  //   // state: { workflow: { action: "OPEN", moduleName: "PT", businessService } },
+                  //   state: null,
+                  // },
+                  tenantId: Digit.ULBService.getStateId(),
                 },
-                // redirectionUrl: {
-                 
-                //   state: { workflow: { action: "OPEN", moduleName: "PT", businessService: "PT.CREATE" } },
-                // },
-               // AmountDueForPay: fetchBillData?.Bill[0]?.totalAmount,
-                //isWarningPopUp: !fetchBillData?.Bill[0]?.totalAmount ? true : true,
-                // redirectionUrl: {
-                //   pathname: !fetchBillData?.Bill[0]?.totalAmount
-                //     ? `/digit-ui/employee/pt/property-mutate-docs-required/${applicationNumber}`
-                //     : `/digit-ui/employee/payment/collect/PT/${applicationNumber}`,
-                //   // state: { workflow: { action: "OPEN", moduleName: "PT", businessService } },
-                //   state: null,
-                // },
-                tenantId: Digit.ULBService.getStateId(),
-              },
-            ]
+              ]
             : [],
         },
       },
     };
   }
-
   if (appDetailsToShow?.applicationData?.status === "ACTIVE" && PT_CEMP) {
     if (businessService == "PT.CREATE") setBusinessService("PT.UPDATE");
     if (!workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "UPDATE")) {
       workflowDetails?.data?.actionState?.nextActions?.push({
         action: "UPDATE",
         redirectionUrl: {
-          pathname: `/digit-ui/employee/pt/modify-application/${applicationNumber}`,
-          state: { workflow: { action: "OPEN", moduleName: "PT", businessService: "PT.UPDATE" } },
+          pathname: `/upyog-ui/employee/pt/modify-application/${applicationNumber}`,
+          state: {
+            workflow: {
+              action: "OPEN",
+              moduleName: "PT",
+              businessService: "PT.UPDATE",
+            },
+          },
         },
         tenantId: Digit.ULBService.getStateId(),
       });
     }
   }
 
-  if (fetchBillLoading) {
+  if (fetchBillLoading || mutation.isPending) {
     return <Loader />;
   }
   const UpdatePropertyNumberComponent = Digit?.ComponentRegistryService?.getComponent("EmployeeUpdateOwnerNumber");
- 
-    appDetailsToShow?.applicationData?.owners.sort((item, item2) => { return item?.additionalDetails?.ownerSequence - item2?.additionalDetails?.ownerSequence })
-    
-  
+  appDetailsToShow?.applicationData?.owners.sort((item, item2) => {
+    return item?.additionalDetails?.ownerSequence - item2?.additionalDetails?.ownerSequence;
+  });
   return (
     <div>
       <Header>{t("PT_PROPERTY_INFORMATION")}</Header>
@@ -334,7 +373,15 @@ const PropertyDetails = () => {
           }
           hideSubmit={true}
           isDisabled={false}
-          popupStyles={showUpdateNo ? { width: isMobile ? "95%" : "50%", maxWidth: "473px" } : { width: isMobile ? "95%" : "75%" }}
+          popupStyles={
+            showUpdateNo
+              ? {
+                  width: isMobile ? "473px" : "50%",
+                }
+              : {
+                  width: "75%",
+                }
+          }
         >
           {showUpdateNo && (
             <UpdatePropertyNumberComponent
@@ -344,11 +391,15 @@ const PropertyDetails = () => {
               mobileNumber={showUpdateNo?.mobileNumber}
               t={t}
               onValidation={(data, showToast) => {
-                let newProp = { ...appDetailsToShow?.applicationData };
+                let newProp = {
+                  ...appDetailsToShow?.applicationData,
+                };
                 newProp.owners[showUpdateNo?.index].mobileNumber = data.mobileNumber;
                 newProp.creationReason = "UPDATE";
                 newProp.workflow = null;
-                let newDocObj = { ...data };
+                let newDocObj = {
+                  ...data,
+                };
                 delete newDocObj.mobileNumber;
                 newProp.documents = [
                   ...newProp.documents,
@@ -370,7 +421,7 @@ const PropertyDetails = () => {
                         window.location.reload();
                       }, 3000);
                     },
-                  }
+                  },
                 );
               }}
             ></UpdatePropertyNumberComponent>
@@ -381,5 +432,4 @@ const PropertyDetails = () => {
     </div>
   );
 };
-
 export default PropertyDetails;

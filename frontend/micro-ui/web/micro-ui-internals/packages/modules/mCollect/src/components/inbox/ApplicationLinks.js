@@ -8,15 +8,16 @@ const InboxLinks = ({ parentRoute, businessService, allLinks, headerText }) => {
   const [links, setLinks] = useState([]);
   const { roles: userRoles } = Digit.UserService.getUser().info;
   useEffect(() => {
-    
-    let linksToShow = allLinks ? allLinks
-      .filter((e) => e.businessService === businessService)
-      .filter(({ roles }) => roles.some((e) => userRoles.map(({ code }) => code).includes(e)) || !roles.length):[];
+    let linksToShow = allLinks
+      ? allLinks
+          .filter((e) => e.businessService === businessService)
+          .filter(({ roles }) => roles.some((e) => userRoles.map(({ code }) => code).includes(e)) || !roles.length)
+      : [];
     setLinks(linksToShow);
   }, []);
 
   const GetLogo = () => (
-    <div className="header" style={{ justifyContent: "flex-start" }}>
+    <div className="header mc-application-links-wrapper">
       <span className="logo">
         <ShippingTruck />
       </span>{" "}
@@ -25,7 +26,7 @@ const InboxLinks = ({ parentRoute, businessService, allLinks, headerText }) => {
   );
 
   return (
-    <Card style={{ paddingRight: 0, marginTop: 0 }} className="employeeCard filter">
+    <Card className="employeeCard filter mc-application-links-card">
       <div className="complaint-links-container">
         {GetLogo()}
         <div className="body">

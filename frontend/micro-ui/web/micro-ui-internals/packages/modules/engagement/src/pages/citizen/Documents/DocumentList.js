@@ -29,7 +29,7 @@ const DocumentList = ({ match }) => {
           filestoreId,
         }));
       },
-    }
+    },
   );
 
   const handleKeyPress = async (event) => {

@@ -1,5 +1,5 @@
 import { EWSearch } from "../../services/molecules/EW/Search";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 /**
  * Custom hook for fetching and managing E-Waste application details.
@@ -35,14 +35,14 @@ const useEwApplicationDetail = (t, tenantId, requestId, config = {}, userType, a
 
     return {
       applicationData: data,
-      applicationDetails,
+      applicationDetails
     };
   };
 
-  return useQuery(
-    ["APP_SEARCH", "EW_SEARCH", requestId, userType, args],
+  return useQuery({ queryKey:
+    ["APP_SEARCH", "EW_SEARCH", requestId, userType, args], queryFn:
     () => EWSearch.applicationDetails(t, tenantId, requestId, userType, args),
-    { select: defaultSelect, ...config }
+    select: defaultSelect, ...config }
   );
 };
 

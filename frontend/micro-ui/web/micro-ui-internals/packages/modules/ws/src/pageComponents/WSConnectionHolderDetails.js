@@ -42,7 +42,7 @@ const createConnectionHolderDetails = () => ({
 const isAuthRep = (type, t) => {
   if (!type) return false;
   const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
-    Boolean
+    Boolean,
   );
   return candidates.some((cand) => {
     const s = String(cand).toLowerCase();
@@ -208,7 +208,6 @@ const WSConnectionHolderDetails = ({ config, onSelect, userType, formData, setEr
     setConnectionHolderDetails,
     setIsErrors,
     isErrors,
-    connectionHolderDetails,
     filters,
     menu,
 
@@ -326,24 +325,31 @@ const ConnectionDetails = (_props) => {
       emailId,
       watsAppMobileNumber,
       isWatsappSameAsMobile,
-    ]
+    ],
   );
 
   useEffect(() => {
     if (connectionHolderDetail) {
       if (connectionHolderDetail.name !== undefined && connectionHolderDetail.name !== name) setName(connectionHolderDetail.name);
-      if (connectionHolderDetail.middleName !== undefined && connectionHolderDetail.middleName !== middleName) setMiddleName(connectionHolderDetail.middleName);
+      if (connectionHolderDetail.middleName !== undefined && connectionHolderDetail.middleName !== middleName)
+        setMiddleName(connectionHolderDetail.middleName);
       if (connectionHolderDetail.lastName !== undefined && connectionHolderDetail.lastName !== lastName) setLastName(connectionHolderDetail.lastName);
       if (connectionHolderDetail.gender !== undefined && connectionHolderDetail.gender !== gender) setGender(connectionHolderDetail.gender);
-      if (connectionHolderDetail.mobileNumber !== undefined && connectionHolderDetail.mobileNumber !== mobileNumber) setMobileNumber(connectionHolderDetail.mobileNumber);
+      if (connectionHolderDetail.mobileNumber !== undefined && connectionHolderDetail.mobileNumber !== mobileNumber)
+        setMobileNumber(connectionHolderDetail.mobileNumber);
       if (connectionHolderDetail.guardian !== undefined && connectionHolderDetail.guardian !== guardian) setGuardian(connectionHolderDetail.guardian);
-      if (connectionHolderDetail.relationship !== undefined && connectionHolderDetail.relationship !== relationship) setRelationship(connectionHolderDetail.relationship);
+      if (connectionHolderDetail.relationship !== undefined && connectionHolderDetail.relationship !== relationship)
+        setRelationship(connectionHolderDetail.relationship);
       if (connectionHolderDetail.address !== undefined && connectionHolderDetail.address !== address) setAddress(connectionHolderDetail.address);
-      if (connectionHolderDetail.ownerType !== undefined && connectionHolderDetail.ownerType !== ownerType) setOwnerType(connectionHolderDetail.ownerType);
-      if (connectionHolderDetail.sameAsOwnerDetails !== undefined && connectionHolderDetail.sameAsOwnerDetails !== sameAsOwnerDetails) setSameAsOwnerDetails(connectionHolderDetail.sameAsOwnerDetails);
+      if (connectionHolderDetail.ownerType !== undefined && connectionHolderDetail.ownerType !== ownerType)
+        setOwnerType(connectionHolderDetail.ownerType);
+      if (connectionHolderDetail.sameAsOwnerDetails !== undefined && connectionHolderDetail.sameAsOwnerDetails !== sameAsOwnerDetails)
+        setSameAsOwnerDetails(connectionHolderDetail.sameAsOwnerDetails);
       if (connectionHolderDetail.emailId !== undefined && connectionHolderDetail.emailId !== emailId) setEmailId(connectionHolderDetail.emailId);
-      if (connectionHolderDetail.watsAppMobileNumber !== undefined && connectionHolderDetail.watsAppMobileNumber !== watsAppMobileNumber) setWatsAppMobileNumber(connectionHolderDetail.watsAppMobileNumber);
-      if (connectionHolderDetail.isWatsappSameAsMobile !== undefined && connectionHolderDetail.isWatsappSameAsMobile !== isWatsappSameAsMobile) setIsWatsappSameAsMobile(connectionHolderDetail.isWatsappSameAsMobile);
+      if (connectionHolderDetail.watsAppMobileNumber !== undefined && connectionHolderDetail.watsAppMobileNumber !== watsAppMobileNumber)
+        setWatsAppMobileNumber(connectionHolderDetail.watsAppMobileNumber);
+      if (connectionHolderDetail.isWatsappSameAsMobile !== undefined && connectionHolderDetail.isWatsappSameAsMobile !== isWatsappSameAsMobile)
+        setIsWatsappSameAsMobile(connectionHolderDetail.isWatsappSameAsMobile);
     }
   }, [connectionHolderDetail]);
   const { errors } = localFormState;
@@ -457,13 +463,9 @@ const ConnectionDetails = (_props) => {
   };
   const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
   const applicantType =
-    formData?.ConnectionDetails?.[0]?.applicantType ||
-    formData?.ConnectionDetails?.applicantType ||
-    formData?.additionalDetails?.applicantType;
+    formData?.ConnectionDetails?.[0]?.applicantType || formData?.ConnectionDetails?.applicantType || formData?.additionalDetails?.applicantType;
   const isAuthorizedRep = isAuthRep(applicantType, t);
-  const cardTitle = isAuthorizedRep
-    ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE")
-    : t("WS_CONNECTION_HOLDER_DETAILS");
+  const cardTitle = isAuthorizedRep ? t("WS_APPLICANT_DETAILS_AUTHORIZED_REPRESENTATIVE") : t("WS_CONNECTION_HOLDER_DETAILS");
   return (
     <CollapsibleCardPage title={cardTitle} defaultOpen={true}>
       {/* <div className="field">
@@ -494,11 +496,7 @@ const ConnectionDetails = (_props) => {
         <div className="formcomposer-section-grid">
           <div>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("WS_OWN_DETAIL_NAME")}
-                isMandatory={true}
-                infoText={t("CORE_COMMON_FIRST_NAME_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("WS_OWN_DETAIL_NAME")} isMandatory={true} infoText={t("CORE_COMMON_FIRST_NAME_INFO_MSG")} />
               <Controller
                 control={control}
                 name="name"
@@ -508,8 +506,8 @@ const ConnectionDetails = (_props) => {
                     !e || !e.trim()
                       ? t("REQUIRED_FIELD")
                       : e.includes("*") || /^[a-zA-Z\s]{1,50}$/.test(e)
-                      ? true
-                      : t("WS_NAME_ERROR_MESSAGE") || t("PT_NAME_ERROR_MESSAGE") || "Only alphabets are allowed",
+                        ? true
+                        : t("WS_NAME_ERROR_MESSAGE") || t("PT_NAME_ERROR_MESSAGE") || "Only alphabets are allowed",
                   required: t("REQUIRED_FIELD"),
                 }}
                 isMandatory={true}
@@ -566,11 +564,7 @@ const ConnectionDetails = (_props) => {
           </div>
           <div>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("WS_OWN_DETAIL_MIDDLE_NAME")}
-                isMandatory={false}
-                infoText={t("CORE_COMMON_MIDDLE_NAME_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("WS_OWN_DETAIL_MIDDLE_NAME")} isMandatory={false} infoText={t("CORE_COMMON_MIDDLE_NAME_INFO_MSG")} />
               <Controller
                 control={control}
                 name="middleName"
@@ -608,11 +602,7 @@ const ConnectionDetails = (_props) => {
           </div>
           <div>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("WS_OWN_DETAIL_LAST_NAME")}
-                isMandatory={false}
-                infoText={t("CORE_COMMON_LAST_NAME_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("WS_OWN_DETAIL_LAST_NAME")} isMandatory={false} infoText={t("CORE_COMMON_LAST_NAME_INFO_MSG")} />
               <Controller
                 control={control}
                 name="lastName"
@@ -650,11 +640,7 @@ const ConnectionDetails = (_props) => {
           </div>
           <div>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL")}
-                isMandatory={true}
-                infoText={t("WS_GENDER_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL")} isMandatory={true} infoText={t("WS_GENDER_INFO_MSG")} />
               <div className="field">
                 <Controller
                   control={control}
@@ -848,11 +834,7 @@ const ConnectionDetails = (_props) => {
           </div> */}
           <div>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("CORE_COMMON_MOBILE_NUMBER")}
-                isMandatory={true}
-                infoText={t("PT_MOBILE_NUMBER_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("CORE_COMMON_MOBILE_NUMBER")} isMandatory={true} infoText={t("PT_MOBILE_NUMBER_INFO_MSG")} />
               <div className="field">
                 <Controller
                   control={control}
@@ -1051,11 +1033,7 @@ const ConnectionDetails = (_props) => {
           </div>
           <div>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("WS_EMAIL_ID")}
-                isMandatory={false}
-                infoText={t("CORE_COMMON_EMAIL_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("WS_EMAIL_ID")} isMandatory={false} infoText={t("CORE_COMMON_EMAIL_INFO_MSG")} />
               <div className="field">
                 <Controller
                   control={control}

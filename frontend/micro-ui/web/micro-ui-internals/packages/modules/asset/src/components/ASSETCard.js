@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmployeeModuleCard, PropertyHouse } from "@djb25/digit-ui-react-components";
+import { EmployeeModuleCard } from "@djb25/digit-ui-react-components";
 
 const ASSETCard = () => {
   const { t } = useTranslation();
+
   const [total, setTotal] = useState("-");
   const { data, isLoading, isFetching, isSuccess } = Digit.Hooks.useNewInboxGeneral({
     tenantId: Digit.ULBService.getCurrentTenantId(),
@@ -22,38 +23,38 @@ const ASSETCard = () => {
     if (!isFetching && isSuccess) setTotal(data);
   }, [isFetching]);
 
+  if (!Digit.Utils.assetAccess()) {
+    return null;
+  }
   const links = [
     {
       count: isLoading ? "0" : total?.totalCount,
       label: t("Inbox"),
-      link: `/digit-ui/employee/asset/assetservice/inbox`,
+      link: `/upyog-ui/employee/asset/assetservice/inbox`,
     },
     {
       label: t("ASSET_ADD"),
-      link: `/digit-ui/employee/asset/assetservice/new-assets`,
+      link: `/upyog-ui/employee/asset/assetservice/new-assets`,
       role: "ASSET_INITIATOR",
     },
     {
       label: t("MY_ASSET_APPLICATION"),
-      link: `/digit-ui/employee/asset/assetservice/my-asset`,
+      link: `/upyog-ui/employee/asset/assetservice/my-asset`,
     },
-    {
-      label: t("AST_REPORT"),
-      link: `/digit-ui/employee/asset/assetservice/report`,
-    },
+    // {
+    //   label: t("AST_REPORT"),
+    //   link: `/upyog-ui/employee/asset/assetservice/report`,
+    // }
   ];
-  if (!Digit.Utils.assetAccess()) {
-    return null;
-  }
   const ASSETRole = Digit.UserService.hasAccess(["ASSET_INITIATOR"]) || false;
   const propsForModuleCard = {
-    Icon: <PropertyHouse />,
+    // Icon: <PropertyHouse />,
     moduleName: t("TITLE_ASSET_MANAGEMENT"),
     kpis: [
       {
         count: total?.totalCount,
         label: t("Inbox"),
-        link: `/digit-ui/employee/asset/assetservice/inbox`,
+        link: `/upyog-ui/employee/asset/assetservice/inbox`,
       },
     ],
     links: links.filter((link) => !link?.role || ASSETRole),

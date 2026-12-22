@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Header, InfoIcon } from "@djb25/digit-ui-react-components";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import RegisryInbox from "../../../components/RegistryInbox";
 
@@ -16,7 +16,7 @@ const FSMRegistry = (props) => {
   const [vehicleIds, setVehicleIds] = useState("");
   const [driverIds, setDriverIds] = useState("");
   const [tableData, setTableData] = useState([]);
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const selectedTabs = queryParams.get("selectedTabs") || "VENDOR";
@@ -25,18 +25,23 @@ const FSMRegistry = (props) => {
   const userInfo = Digit.UserService.getUser();
 
   let paginationParms = { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
-  const { data: dsoData, isLoading: isLoading, isSuccess: isDsoSuccess, error: dsoError, refetch } =
-    selectedTabs === "VEHICLE"
-      ? Digit.Hooks.fsm.useVehiclesSearch({
-          tenantId,
-          filters: {
-            ...paginationParms,
-            registrationNumber: searchParams?.registrationNumber,
-            status: "ACTIVE,DISABLED",
-          },
-          config: { enabled: false },
-        })
-      : selectedTabs === "DRIVER"
+  const {
+    data: dsoData,
+    isLoading: isLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+    refetch,
+  } = selectedTabs === "VEHICLE"
+    ? Digit.Hooks.fsm.useVehiclesSearch({
+        tenantId,
+        filters: {
+          ...paginationParms,
+          registrationNumber: searchParams?.registrationNumber,
+          status: "ACTIVE,DISABLED",
+        },
+        config: { enabled: false },
+      })
+    : selectedTabs === "DRIVER"
       ? Digit.Hooks.fsm.useDriverSearch({
           tenantId,
           filters: {
@@ -69,7 +74,7 @@ const FSMRegistry = (props) => {
       driverIds: driverIds,
       // status: "ACTIVE",
     },
-    { enabled: false }
+    { enabled: false },
   );
   const inboxTotalCount = dsoData?.totalCount || 50;
 
@@ -88,12 +93,18 @@ const FSMRegistry = (props) => {
 
   useEffect(() => {
     if (dsoData?.vehicle && selectedTabs === "VEHICLE") {
-      const vehicleIds = dsoData.vehicle.map(data => data.id).filter(Boolean).join(",");
+      const vehicleIds = dsoData.vehicle
+        .map((data) => data.id)
+        .filter(Boolean)
+        .join(",");
       setVehicleIds(vehicleIds);
       setTableData(dsoData?.vehicle);
     }
     if (dsoData?.driver && selectedTabs === "DRIVER") {
-      const driverIds = dsoData.driver.map(data => data.id).filter(Boolean).join(",");
+      const driverIds = dsoData.driver
+        .map((data) => data.id)
+        .filter(Boolean)
+        .join(",");
       setDriverIds(driverIds);
       setTableData(dsoData?.driver);
     }
@@ -194,18 +205,18 @@ const FSMRegistry = (props) => {
           },
         ]
       : selectedTabs === "DRIVER"
-      ? [
-          {
-            label: t("ES_FSM_REGISTRY_SEARCH_DRIVER_NAME"),
-            name: "name",
-          },
-        ]
-      : [
-          {
-            label: t("ES_FSM_REGISTRY_SEARCH_VENDOR_NAME"),
-            name: "name",
-          },
-        ];
+        ? [
+            {
+              label: t("ES_FSM_REGISTRY_SEARCH_DRIVER_NAME"),
+              name: "name",
+            },
+          ]
+        : [
+            {
+              label: t("ES_FSM_REGISTRY_SEARCH_VENDOR_NAME"),
+              name: "name",
+            },
+          ];
   const handleSort = useCallback((args) => {
     if (args?.length === 0) return;
     setSortParams(args);
@@ -214,7 +225,7 @@ const FSMRegistry = (props) => {
   const onTabChange = (tab) => {
     setTab(tab);
     if (selectedTabs !== tab) {
-      history.push(`${props?.parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=${tab}`);
+      navigate(`${props?.parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=${tab}`);
     }
   };
 

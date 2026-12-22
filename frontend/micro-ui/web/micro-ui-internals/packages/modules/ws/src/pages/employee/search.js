@@ -16,12 +16,20 @@ const Search = ({ path }) => {
   const [showToast, setShowToast] = useState(null);
 
   function onSubmit(_data) {
-    if(_data.applicationNumber==="" && _data.connectionNumber==="" && _data.mobileNumber==="" && !_data.applicationType && !_data.applicationStatus && !_data.fromDate && !_data.toDate ){
+    if (
+      _data.applicationNumber === "" &&
+      _data.connectionNumber === "" &&
+      _data.mobileNumber === "" &&
+      !_data.applicationType &&
+      !_data.applicationStatus &&
+      !_data.fromDate &&
+      !_data.toDate
+    ) {
       setShowToast({ warning: true, label: "ERR_PT_FILL_VALID_FIELDS" });
       setTimeout(() => {
         setShowToast(false);
       }, 3000);
-      return
+      return;
     }
     const index = applicationTypes.indexOf(_data.applicationType?.code);
     var fromDate = new Date(_data?.fromDate);
@@ -36,7 +44,7 @@ const Search = ({ path }) => {
     setPayload(
       Object.keys(data)
         .filter((k) => data[k])
-        .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {})
+        .reduce((acc, key) => ({ ...acc, [key]: typeof data[key] === "object" ? data[key].code : data[key] }), {}),
     );
   }
 
@@ -44,28 +52,27 @@ const Search = ({ path }) => {
     enabled: !!(payload && Object.keys(payload).length > 0),
   };
 
-  const result = Digit.Hooks.ws.useSearchWS({ tenantId, filters: payload, config, bussinessService: businessServ, t ,shortAddress:true });
+  const result = Digit.Hooks.ws.useSearchWS({ tenantId, filters: payload, config, bussinessService: businessServ, t, shortAddress: true });
 
   const isMobile = window.Digit.Utils.browser.isMobile();
 
   if (result?.isLoading && isMobile) {
-    return <Loader />
+    return <Loader />;
   }
 
   const getData = () => {
-    if (result?.data?.length == 0 ) {
-      return { display: "ES_COMMON_NO_DATA" }
+    if (result?.data?.length == 0) {
+      return { display: "ES_COMMON_NO_DATA" };
     } else if (result?.data?.length > 0) {
-      return result?.data
+      return result?.data;
     } else {
       return [];
     }
-  }
+  };
 
   const isResultsOk = () => {
     return result?.data?.length > 0 ? true : false;
-  }
-
+  };
 
   return (
     <Fragment>

@@ -11,12 +11,12 @@ const useInboxMobileCardsData = ({ parentRoute, table }) => {
 
   const GetStatusLinkCell = (value, tenantId, applicationType) => {
     const resolvedTenantId = tenantId || Digit.ULBService.getCurrentTenantId();
-    let service = value?.includes("WS")?"WATER":"SEWERAGE";
+    let service = value?.includes("WS") ? "WATER" : "SEWERAGE";
     let application = "application";
     if (applicationType?.toUpperCase()?.includes("DISCONNECT")) {
-      application = "disconnection"
+      application = "disconnection";
     } else if (applicationType?.toUpperCase()?.includes("MODIFY")) {
-      application = "modify"
+      application = "modify";
     }
     return (
       <div>
@@ -32,7 +32,7 @@ const useInboxMobileCardsData = ({ parentRoute, table }) => {
     [t("WS_COMMON_TABLE_COL_CONSUMER_NO_LABEL")]: connectionNo,
     [t("WS_COMMON_TABLE_COL_OWN_NAME_LABEL")]: owner,
     [t("WS_COMMON_TABLE_COL_APP_TYPE_LABEL")]: t(`WS_${applicationType?.toUpperCase()}`),
-    [t("WS_COMMON_TABLE_COL_SERVICE_LABEL")]: businessService?t(`WS_COMMON_INBOX_${businessService?.toUpperCase()}`):"NA",
+    [t("WS_COMMON_TABLE_COL_SERVICE_LABEL")]: businessService ? t(`WS_COMMON_INBOX_${businessService?.toUpperCase()}`) : "NA",
     [t("WS_COMMON_TABLE_COL_APPLICATION_STATUS")]: t(`CS_${status}`),
     [t("ES_INBOX_SLA_DAYS_REMAINING")]: GetStatusCell(sla),
   }));

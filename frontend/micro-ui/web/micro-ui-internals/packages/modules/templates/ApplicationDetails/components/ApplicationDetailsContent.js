@@ -62,7 +62,6 @@ function ApplicationDetailsContent({
 }) {
   const { t } = useTranslation();
   var base_url = window.location.origin;
-  // const history = useHistory();
   // const location = useLocation();
   const [showPopup, setShowPopup] = useState(false);
   const [unmaskedDocRows, setUnmaskedDocRows] = useState({});
@@ -334,7 +333,8 @@ function ApplicationDetailsContent({
   };
 
   const documentsDetailIndex = applicationDetails?.applicationDetails?.findIndex((detail) => detail?.additionalDetails?.documents);
-  const isDisconnectionExecuted = applicationData?.applicationStatus === "DISCONNECTION_EXECUTED" && applicationData?.applicationType?.includes("DISCONNECT");
+  const isDisconnectionExecuted =
+    applicationData?.applicationStatus === "DISCONNECTION_EXECUTED" && applicationData?.applicationType?.includes("DISCONNECT");
 
   const [docCheckedMap, setDocCheckedMap] = useState({});
 
@@ -355,19 +355,18 @@ function ApplicationDetailsContent({
     applicationData?.businessService?.toUpperCase()?.includes("MUTATION") ||
     workflowDetails?.data?.processInstances?.[0]?.state?.state?.includes("MUTATION") ||
     workflowDetails?.data?.processInstances?.[0]?.state?.applicationStatus?.includes("MUTATION") ||
-    workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION")
+    workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION"),
   );
 
   const isNewConn =
-    !isMutation && (
-      applicationData?.applicationType?.includes("NEW_") ||
+    !isMutation &&
+    (applicationData?.applicationType?.includes("NEW_") ||
       applicationData?.applicationType === "NEW_WATER_CONNECTION" ||
       businessService?.toUpperCase() === "NEWWS1" ||
       applicationData?.businessService?.toUpperCase() === "NEWWS1" ||
       applicationData?.applicationNo?.includes("WS_AP") ||
       applicationData?.applicationNo?.includes("SW_AP") ||
-      (typeof window !== "undefined" && window.location.href.includes("WS_AP"))
-    );
+      (typeof window !== "undefined" && window.location.href.includes("WS_AP")));
 
   const isDAState =
     currentWorkflowStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
@@ -408,25 +407,23 @@ function ApplicationDetailsContent({
     String(currentWorkflowStatus).toUpperCase().includes("EE_APPROVAL") ||
     String(workflowDetails?.data?.actionState?.state).toUpperCase().includes("EE_APPROVAL");
 
-  const isZROFirstTime =
-    isNewConn &&
-    isZROState &&
-    !hasDAVerified &&
-    !cameFromCitizenAction;
+  const isZROFirstTime = isNewConn && isZROState && !hasDAVerified && !cameFromCitizenAction;
 
   const canVerifyDocuments = isEmployeeSide && !isJEState && !isEEState && !isZROFirstTime;
 
   const isConnectionActivationState =
     currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
     workflowDetails?.data?.actionState?.state === "PENDING_FOR_CONNECTION_ACTIVATION" ||
-    String(currentWorkflowStatus || "").toUpperCase().includes("CONNECTION_ACTIVATION") ||
-    String(workflowDetails?.data?.actionState?.state || "").toUpperCase().includes("CONNECTION_ACTIVATION");
+    String(currentWorkflowStatus || "")
+      .toUpperCase()
+      .includes("CONNECTION_ACTIVATION") ||
+    String(workflowDetails?.data?.actionState?.state || "")
+      .toUpperCase()
+      .includes("CONNECTION_ACTIVATION");
 
   const isCheckboxDisabled = !isEmployeeSide || isZROState || isConnectionActivationState;
 
-  const defaultChecked =
-    currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
-    (!cameFromCitizenAction && isZROState && hasDAVerified);
+  const defaultChecked = currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" || (!cameFromCitizenAction && isZROState && hasDAVerified);
 
   const handleDocCheck = (fileStoreId, checked) => {
     if (!fileStoreId) return;
@@ -475,21 +472,18 @@ function ApplicationDetailsContent({
     return doc?.isVerified ?? doc?.originalDoc?.isVerified ?? defaultChecked;
   };
 
-  const allDocumentsVerified =
-    allRequiredDocs.length === 0 ||
-    allRequiredDocs.every((doc) => isDocChecked(doc) === true);
+  const allDocumentsVerified = allRequiredDocs.length === 0 || allRequiredDocs.every((doc) => isDocChecked(doc) === true);
 
-  const isDocVerifState =
-    isNewConn
-      ? isDAState || (isZROState && hasDAVerified) || (isZROState && cameFromCitizenAction)
-      : [
-          "PENDING_FOR_DOCUMENT_VERIFICATION",
-          "PENDING_APPROVAL_FOR_MUTATION",
-          "PENDING_FOR_ZRO_APPROVAL",
-          "PENDING_FOR_CITIZEN_ACTION",
-          "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
-          "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
-        ].includes(currentWorkflowStatus);
+  const isDocVerifState = isNewConn
+    ? isDAState || (isZROState && hasDAVerified) || (isZROState && cameFromCitizenAction)
+    : [
+        "PENDING_FOR_DOCUMENT_VERIFICATION",
+        "PENDING_APPROVAL_FOR_MUTATION",
+        "PENDING_FOR_ZRO_APPROVAL",
+        "PENDING_FOR_CITIZEN_ACTION",
+        "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+        "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
+      ].includes(currentWorkflowStatus);
 
   const finalVerified = isDocVerifState ? allDocumentsVerified : true;
 
@@ -608,7 +602,7 @@ function ApplicationDetailsContent({
                               t(element)
                             )}
                           </td>
-                        )
+                        ),
                       )}
                     </tr>
                   );
@@ -640,7 +634,21 @@ function ApplicationDetailsContent({
                                 title="Download Document"
                                 style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
                               >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="24"
+                                  height="24"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                  <polyline points="7 10 12 15 17 10"></polyline>
+                                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
                               </div>
                               {canVerifyDocuments && (
                                 <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#0B0C0C", margin: 0 }}>
@@ -740,7 +748,9 @@ function ApplicationDetailsContent({
                           text={
                             value?.isMaskedToggle && value?.unmaskedValue ? (
                               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" }}>
-                                <span style={{ whiteSpace: "nowrap" }}>{unmaskedDocRows[`${detail?.title}_${index}`] ? value.unmaskedValue : value.value}</span>
+                                <span style={{ whiteSpace: "nowrap" }}>
+                                  {unmaskedDocRows[`${detail?.title}_${index}`] ? value.unmaskedValue : value.value}
+                                </span>
                                 <span
                                   onClick={() =>
                                     setUnmaskedDocRows((prev) => ({
@@ -752,12 +762,30 @@ function ApplicationDetailsContent({
                                   style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F", flexShrink: 0 }}
                                 >
                                   {unmaskedDocRows[`${detail?.title}_${index}`] ? (
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <svg
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    >
                                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                       <circle cx="12" cy="12" r="3"></circle>
                                     </svg>
                                   ) : (
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <svg
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    >
                                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                       <line x1="1" y1="1" x2="23" y2="23"></line>
                                     </svg>
@@ -842,7 +870,9 @@ function ApplicationDetailsContent({
           {detail?.additionalDetails?.subOccupancyTableDetails && (
             <SubOccupancyTable edcrDetails={detail?.additionalDetails} applicationData={applicationDetails?.applicationData} />
           )}
-          {!isDisconnectionExecuted && detail?.additionalDetails?.documentsWithUrl && <DocumentsPreview documents={detail?.additionalDetails?.documentsWithUrl} />}
+          {!isDisconnectionExecuted && detail?.additionalDetails?.documentsWithUrl && (
+            <DocumentsPreview documents={detail?.additionalDetails?.documentsWithUrl} />
+          )}
           {!isDisconnectionExecuted && detail?.additionalDetails?.documents && index === documentsDetailIndex && (
             <PropertyDocuments
               documents={detail?.additionalDetails?.documents}
@@ -855,7 +885,8 @@ function ApplicationDetailsContent({
               parentHandlesVerification={true}
             />
           )}
-          {!isDisconnectionExecuted && detail?.additionalDetails?.documents &&
+          {!isDisconnectionExecuted &&
+            detail?.additionalDetails?.documents &&
             !applicationData?.applicationType?.includes("MUTATION") &&
             !businessService?.includes("MUTATION") &&
             !(
@@ -882,35 +913,34 @@ function ApplicationDetailsContent({
                   hasDAVerifiedInWorkflow(applicationData, workflowDetails) &&
                   !applicationData?.additionalDetails?.isDueVerificationRemoved &&
                   applicationData?.additionalDetails?.hasDueVerification !== false &&
-                  (
-                    (Array.isArray(applicationData?.dueVerification) && applicationData.dueVerification.length > 0) ||
-                    (Array.isArray(applicationData?.additionalDetails?.dueVerification) && applicationData.additionalDetails.dueVerification.length > 0)
-                  ))
+                  ((Array.isArray(applicationData?.dueVerification) && applicationData.dueVerification.length > 0) ||
+                    (Array.isArray(applicationData?.additionalDetails?.dueVerification) &&
+                      applicationData.additionalDetails.dueVerification.length > 0)))
               )
             ) &&
-            (
-              [
-                "PENDING_FOR_FIELD_INSPECTION",
-                "PENDING_APPROVAL_FOR_CONNECTION",
-                "PENDING_FOR_CONNECTION_ACTIVATION",
-                "PENDING_FOR_RECONNECTION",
-                "PENDING_FOR_DUE_VERIFICATION",
-                "PENDING_FOR_BILLING_CLERK_REVIEW",
-                "PENDING_FOR_ASO_APPROVAL",
-                "PENDING_FOR_ZRO_APPROVAL",
-                "PENDING_FOR_AE_APPROVAL",
-                "PENDING_FOR_FINAL_PAYMENT",
-                "CONNECTION_ACTIVATED",
-                "PENDING_FOR_CONNECTION_ACTIVATION",
-                "PENDING_FOR_CITIZEN_ACTION",
-                "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
-                "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
-                "PENDING_FOR_DA_VERIFICATION",
-                "PENDING_FOR_JE_VERIFICATION",
-              ].includes(applicationData?.applicationStatus) ||
+            ([
+              "PENDING_FOR_FIELD_INSPECTION",
+              "PENDING_APPROVAL_FOR_CONNECTION",
+              "PENDING_FOR_CONNECTION_ACTIVATION",
+              "PENDING_FOR_RECONNECTION",
+              "PENDING_FOR_DUE_VERIFICATION",
+              "PENDING_FOR_BILLING_CLERK_REVIEW",
+              "PENDING_FOR_ASO_APPROVAL",
+              "PENDING_FOR_ZRO_APPROVAL",
+              "PENDING_FOR_AE_APPROVAL",
+              "PENDING_FOR_FINAL_PAYMENT",
+              "CONNECTION_ACTIVATED",
+              "PENDING_FOR_CONNECTION_ACTIVATION",
+              "PENDING_FOR_CITIZEN_ACTION",
+              "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+              "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
+              "PENDING_FOR_DA_VERIFICATION",
+              "PENDING_FOR_JE_VERIFICATION",
+            ].includes(applicationData?.applicationStatus) ||
               (applicationData?.dueVerification && applicationData.dueVerification.length > 0) ||
-              (applicationData?.additionalDetails?.dueVerification && applicationData.additionalDetails.dueVerification.length > 0)
-            ) && <DueVerification applicationData={applicationData} workflowDetails={workflowDetails} />}
+              (applicationData?.additionalDetails?.dueVerification && applicationData.additionalDetails.dueVerification.length > 0)) && (
+              <DueVerification applicationData={applicationData} workflowDetails={workflowDetails} />
+            )}
           {detail?.additionalDetails?.taxHeadEstimatesCalculation && (
             <PropertyEstimates taxHeadEstimatesCalculation={detail?.additionalDetails?.taxHeadEstimatesCalculation} />
           )}
@@ -931,7 +961,7 @@ function ApplicationDetailsContent({
                   businessService?.includes("Reconnection") ||
                   applicationData?.applicationNo?.includes("RC")) &&
                   ["PENDING_FOR_PAYMENT", "PENDING_APPROVAL_FOR_RECONNECTION", "PENDING_FOR_RECONNECTION_EXECUTION", "CONNECTION_ACTIVATED"].includes(
-                    applicationData?.applicationStatus
+                    applicationData?.applicationStatus,
                   ))
               }
             />
@@ -943,7 +973,7 @@ function ApplicationDetailsContent({
                 businessService?.includes("Reconnection") ||
                 applicationData?.applicationNo?.includes("RC")) &&
               ["PENDING_FOR_PAYMENT", "PENDING_APPROVAL_FOR_RECONNECTION", "PENDING_FOR_RECONNECTION_EXECUTION", "CONNECTION_ACTIVATED"].includes(
-                applicationData?.applicationStatus
+                applicationData?.applicationStatus,
               )
             ) && <ViewBreakup wsAdditionalDetails={detail} workflowDetails={workflowDetails} />}
         </React.Fragment>
@@ -1000,7 +1030,7 @@ function ApplicationDetailsContent({
                                 label={t(
                                   `${timelineStatusPrefix}${
                                     checkpoint?.performedAction === "REOPEN" ? checkpoint?.performedAction : checkpoint?.[statusAttribute]
-                                  }${timelineStatusPostfix}`
+                                  }${timelineStatusPostfix}`,
                                 )}
                                 customChild={getTimelineCaptions(checkpoint, index, workflowDetails?.data?.timeline)}
                               />

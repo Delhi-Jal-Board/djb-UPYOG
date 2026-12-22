@@ -1,7 +1,7 @@
 import { Banner, Card, CardText, LinkButton, Loader, Row, StatusTable, SubmitBar } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 // import getPTAcknowledgementData from "../../../getPTAcknowledgementData";
 import { convertToPropertyLightWeight, convertToUpdatePropertyLightWeight } from "../utils";
 
@@ -25,13 +25,9 @@ const GetActionMessage = (props) => {
       ? t("CS_NEW_PROPERTY_APPLICATION_CREATED_SUCCESS")
       : t("CS_NEW_PROPERTY_APPLICATION_SUBMITTED_SUCCESS");
   } else if (props.isLoading) {
-    return isEdit
-      ? t("CS_PROPERTY_UPDATE_APPLICATION_PENDING")
-      : t("CS_PROPERTY_APPLICATION_PENDING");
+    return isEdit ? t("CS_PROPERTY_UPDATE_APPLICATION_PENDING") : t("CS_PROPERTY_APPLICATION_PENDING");
   } else if (!props.isSuccess) {
-    return isEdit
-      ? t("CS_PROPERTY_UPDATE_APPLICATION_FAILED")
-      : t("CS_PROPERTY_APPLICATION_FAILED");
+    return isEdit ? t("CS_PROPERTY_UPDATE_APPLICATION_FAILED") : t("CS_PROPERTY_APPLICATION_FAILED");
   }
 };
 
@@ -56,16 +52,16 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
   const location = useLocation();
   const stateId = Digit.ULBService.getStateId();
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const isEditOrUpdate = Boolean(
     isEdit ||
-      isUpdate ||
-      location?.state?.isEdit ||
-      location?.state?.isUpdate ||
-      window.location.href.includes("edit-property") ||
-      window.location.href.includes("edit-application") ||
-      window.location.href.includes("update-property")
+    isUpdate ||
+    location?.state?.isEdit ||
+    location?.state?.isUpdate ||
+    window.location.href.includes("edit-property") ||
+    window.location.href.includes("edit-application") ||
+    window.location.href.includes("update-property"),
   );
 
   let data = location?.state?.data;
@@ -93,12 +89,12 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
 
   const mutation = Digit.Hooks.pt.usePropertyAPI(
     data?.locationDet?.city ? data.locationDet?.city?.code : tenantId,
-    true // create
+    true, // create
   );
 
   const mutationForUpdate = Digit.Hooks.pt.usePropertyAPI(
     data?.locationDet?.city ? data.locationDet?.city?.code : tenantId,
-    false // update
+    false, // update
   );
 
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
@@ -125,7 +121,7 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
               const redirectUrlFromQuery = queryParams.get("redirectToUrl");
               const finalRedirectUrl = (redirectUrl && redirectUrl !== "undefined") ? redirectUrl : (redirectUrlFromQuery && redirectUrlFromQuery !== "undefined" ? redirectUrlFromQuery : null);
               if (finalRedirectUrl) {
-                history.push(`${finalRedirectUrl}?propertyId=${mutation?.data?.Properties[0]?.propertyId}&tenantId=${formdata.Property.tenantId}`, {
+                navigate(`${finalRedirectUrl}?propertyId=${mutation?.data?.Properties[0]?.propertyId}&tenantId=${formdata.Property.tenantId}`, {
                   ...location?.state?.prevState,
                 });
                 const scrollConst = finalRedirectUrl?.includes("employee/tl") ? 1600 : 300;
@@ -144,12 +140,17 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
 
     const queryParams = new URLSearchParams(location.search);
     const redirectUrlFromQuery = queryParams.get("redirectToUrl");
-    const finalRedirectUrl = (redirectUrl && redirectUrl !== "undefined") ? redirectUrl : (redirectUrlFromQuery && redirectUrlFromQuery !== "undefined" ? redirectUrlFromQuery : null);
+    const finalRedirectUrl =
+      redirectUrl && redirectUrl !== "undefined"
+        ? redirectUrl
+        : redirectUrlFromQuery && redirectUrlFromQuery !== "undefined"
+          ? redirectUrlFromQuery
+          : null;
 
     if (mutation.isSuccess) {
       /* setTimeout(() => {
         if (finalRedirectUrl) {
-          history.push(`${finalRedirectUrl}?propertyId=${mutation?.data?.Properties[0]?.propertyId}&tenantId=${tenant}`, {
+          navigate(`${finalRedirectUrl}?propertyId=${mutation?.data?.Properties[0]?.propertyId}&tenantId=${tenant}`, {
             ...location?.state?.prevState,
           });
           const scrollConst = finalRedirectUrl?.includes("employee/tl") ? 1600 : 300;
@@ -176,7 +177,7 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
         if (mutationForUpdate.isSuccess) {
           /* setTimeout(() => {
             if (redirectUrl) {
-              history.push(
+              navigate(
                 `${redirectUrl}?propertyId=${mutationForUpdate?.data?.Properties[0]?.propertyId}&tenantId=${mutationForUpdate?.data?.Properties[0]?.tenantId}`,
                 { ...location?.state?.prevState }
               );
@@ -190,45 +191,57 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
     }
   }, [mutation.isSuccess]);
 
-  const isMutationError = mutation.isError || mutation.data instanceof Error || mutation.data?.isAxiosError || mutation.data?.response?.status >= 400 || mutation.data?.Errors?.length > 0;
-  
-  const isMutationLoading = propertyFromState || isErrorState || !data ? false : (mutation.isLoading || mutation.isIdle);
-  const isMutationSuccess = propertyFromState ? true : (isErrorState || isMutationError ? false : mutation.isSuccess);
+  const isMutationError =
+    mutation.isError ||
+    mutation.data instanceof Error ||
+    mutation.data?.isAxiosError ||
+    mutation.data?.response?.status >= 400 ||
+    mutation.data?.Errors?.length > 0;
+
+  const isMutationLoading = propertyFromState || isErrorState || !data ? false : mutation.isLoading || mutation.isIdle;
+  const isMutationSuccess = propertyFromState ? true : isErrorState || isMutationError ? false : mutation.isSuccess;
   const responseData = propertyFromState ? { Properties: [propertyFromState] } : mutation.data;
 
   const onNext = () => {
     if (isMutationSuccess) {
       if (isEditOrUpdate) {
-        history.push(
-          window.location.href.includes("/employee/")
-            ? "/digit-ui/employee/ws/water/inbox"
-            : "/digit-ui/citizen/ws/my-applications"
-        );
+        navigate(window.location.href.includes("/employee/") ? "/digit-ui/employee/ws/water/inbox" : "/digit-ui/citizen/ws/my-applications");
         return;
       }
 
-      sessionStorage.setItem("Digit_OBPS_PT",JSON.stringify(responseData?.Properties?.[0]))
-      sessionStorage.setItem("Digit_FSM_PT",JSON.stringify(responseData?.Properties?.[0]))
-      
+      sessionStorage.setItem("Digit_OBPS_PT", JSON.stringify(responseData?.Properties?.[0]));
+      sessionStorage.setItem("Digit_FSM_PT", JSON.stringify(responseData?.Properties?.[0]));
+
       const queryParams = new URLSearchParams(location.search);
       const redirectUrlFromQuery = queryParams.get("redirectToUrl") || queryParams.get("redirectUrl");
       const fallbackUrl = window.location.href.includes("/employee/") ? "/digit-ui/employee/ws/info" : "/digit-ui/citizen/ws/info";
-      const finalRedirectUrl = (redirectUrl && redirectUrl !== "undefined") ? redirectUrl : (redirectUrlFromQuery && redirectUrlFromQuery !== "undefined" ? redirectUrlFromQuery : fallbackUrl);
-      
+
+      const finalRedirectUrl =
+        redirectUrl && redirectUrl !== "undefined"
+          ? redirectUrl
+          : redirectUrlFromQuery && redirectUrlFromQuery !== "undefined"
+            ? redirectUrlFromQuery
+            : fallbackUrl;
+
       if (finalRedirectUrl) {
         const isWsInfo = finalRedirectUrl.includes("ws/info");
         const separator = finalRedirectUrl.includes("?") ? "&" : "?";
+
         const targetUrl = isWsInfo
           ? `${finalRedirectUrl}${separator}hasProperty=YES&propertyId=${responseData?.Properties?.[0]?.propertyId || ""}`
           : `${finalRedirectUrl}${separator}propertyId=${responseData?.Properties?.[0]?.propertyId}&tenantId=${responseData?.Properties?.[0]?.tenantId}`;
-        history.push(targetUrl, {
-          property: responseData?.Properties?.[0],
-          propertyId: responseData?.Properties?.[0]?.propertyId,
-          hasProperty: "YES",
-          fromPropertyCreate: !isEditOrUpdate,
-          fromPropertyUpdate: !!isEditOrUpdate,
-          ...location?.state?.prevState,
+
+        navigate(targetUrl, {
+          state: {
+            property: responseData?.Properties?.[0],
+            propertyId: responseData?.Properties?.[0]?.propertyId,
+            hasProperty: "YES",
+            fromPropertyCreate: !isEditOrUpdate,
+            fromPropertyUpdate: !!isEditOrUpdate,
+            ...location?.state?.prevState,
+          },
         });
+
         return;
       }
 
@@ -236,13 +249,16 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
         onSelect("cpt", { details: responseData?.Properties?.[0] });
       } else {
         const fallbackTarget = `${fallbackUrl}?hasProperty=YES&propertyId=${responseData?.Properties?.[0]?.propertyId || ""}`;
-        history.push(fallbackTarget, {
-          property: responseData?.Properties?.[0],
-          propertyId: responseData?.Properties?.[0]?.propertyId,
-          hasProperty: "YES",
-          fromPropertyCreate: !isEditOrUpdate,
-          fromPropertyUpdate: !!isEditOrUpdate,
-          ...location?.state?.prevState,
+
+        navigate(fallbackTarget, {
+          state: {
+            property: responseData?.Properties?.[0],
+            propertyId: responseData?.Properties?.[0]?.propertyId,
+            hasProperty: "YES",
+            fromPropertyCreate: !isEditOrUpdate,
+            fromPropertyUpdate: !!isEditOrUpdate,
+            ...location?.state?.prevState,
+          },
         });
       }
     }
@@ -254,26 +270,32 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
     <div style={{ width: "100%" }}>
       <Card>
         <BannerPicker t={t} data={responseData} isSuccess={isMutationSuccess} isLoading={isMutationLoading} isEdit={isEditOrUpdate} />
-      {isMutationSuccess && (
-        <CardText>
-          {isEditOrUpdate
-            ? (() => {
-                const updateKey = window.location.href.includes("employee")
-                  ? "CS_UPDATE_PROPERTY_SUCCESS_EMP_RESPONSE"
-                  : "CS_UPDATE_PROPERTY_SUCCESS_CITIZEN_RESPONSE";
-                const translated = t(updateKey);
-                return translated && translated !== updateKey && !translated.toLowerCase().includes("creation")
-                  ? translated
-                  : t("The Notification regarding property update is sent to the owner's registered mobile number.");
-              })()
-            : window.location.href.includes("employee")
-            ? t("CS_CREATE_PROPERTY_SUCCESS_EMP_RESPONSE")
-            : t("CS_CREATE_PROPERTY_SUCCESS_CITIZEN_RESPONSE")}
-        </CardText>
-      )}
-      {!isMutationSuccess && <CardText>{isErrorState && errorMsg ? errorMsg : (mutation.data?.response?.data?.Errors?.[0]?.message || mutation.data?.message || t("CS_FILE_PROPERTY_FAILED_RESPONSE"))}</CardText>}
+        {isMutationSuccess && (
+          <CardText>
+            {isEditOrUpdate
+              ? (() => {
+                  const updateKey = window.location.href.includes("employee")
+                    ? "CS_UPDATE_PROPERTY_SUCCESS_EMP_RESPONSE"
+                    : "CS_UPDATE_PROPERTY_SUCCESS_CITIZEN_RESPONSE";
+                  const translated = t(updateKey);
+                  return translated && translated !== updateKey && !translated.toLowerCase().includes("creation")
+                    ? translated
+                    : t("The Notification regarding property update is sent to the owner's registered mobile number.");
+                })()
+              : window.location.href.includes("employee")
+                ? t("CS_CREATE_PROPERTY_SUCCESS_EMP_RESPONSE")
+                : t("CS_CREATE_PROPERTY_SUCCESS_CITIZEN_RESPONSE")}
+          </CardText>
+        )}
+        {!isMutationSuccess && (
+          <CardText>
+            {isErrorState && errorMsg
+              ? errorMsg
+              : mutation.data?.response?.data?.Errors?.[0]?.message || mutation.data?.message || t("CS_FILE_PROPERTY_FAILED_RESPONSE")}
+          </CardText>
+        )}
 
-      {/* <StatusTable>
+        {/* <StatusTable>
         {isMutationSuccess && (
           <Row
             rowContainerStyle={rowContainerStyle}
@@ -284,45 +306,44 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
           />
         )}
       </StatusTable> */}
-      {/* {mutation.isSuccess && !onSelect && <SubmitBar label={t("PT_DOWNLOAD_ACK_FORM")} onSubmit={null} />} */}
-      {(!isMutationSuccess && isErrorState) && (
-        <div style={{ marginTop: "24px", display: "flex", justifyContent: "flex-start", width: "100%" }}>
-          <SubmitBar
-            label={t("CORE_COMMON_GO_TO_HOME")}
-            style={{
-              width: "auto",
-              minWidth: "240px",
-              minHeight: "44px",
-              height: "auto",
-              padding: "10px 24px",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: "4px",
-              boxSizing: "border-box",
-              whiteSpace: "nowrap",
-              fontSize: "16px",
-              cursor: "pointer",
-            }}
-            onSubmit={() => {
-              history.push(window.location.href.includes("/employee/") ? "/digit-ui/employee" : "/digit-ui/citizen/commonpt/property/citizen-search");
-            }}
-          />
-        </div>
-      )}
-      {isMutationSuccess &&
-        (window.location.href.includes("/citizen/") || window.location.href.includes("/employee/")) && (
+        {/* {mutation.isSuccess && !onSelect && <SubmitBar label={t("PT_DOWNLOAD_ACK_FORM")} onSubmit={null} />} */}
+        {!isMutationSuccess && isErrorState && (
+          <div style={{ marginTop: "24px", display: "flex", justifyContent: "flex-start", width: "100%" }}>
+            <SubmitBar
+              label={t("CORE_COMMON_GO_TO_HOME")}
+              style={{
+                width: "auto",
+                minWidth: "240px",
+                minHeight: "44px",
+                height: "auto",
+                padding: "10px 24px",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: "4px",
+                boxSizing: "border-box",
+                whiteSpace: "nowrap",
+                fontSize: "16px",
+                cursor: "pointer",
+              }}
+              onSubmit={() => {
+                navigate(window.location.href.includes("/employee/") ? "/digit-ui/employee" : "/digit-ui/citizen/commonpt/property/citizen-search");
+              }}
+            />
+          </div>
+        )}
+        {isMutationSuccess && (window.location.href.includes("/citizen/") || window.location.href.includes("/employee/")) && (
           <div style={{ marginTop: "24px", display: "flex", justifyContent: "flex-start", width: "100%" }}>
             <SubmitBar
               label={
                 isEditOrUpdate
-                  ? (t("CS_COMMON_GO_TO_MY_APPLICATIONS") && t("CS_COMMON_GO_TO_MY_APPLICATIONS") !== "CS_COMMON_GO_TO_MY_APPLICATIONS"
-                      ? t("CS_COMMON_GO_TO_MY_APPLICATIONS")
-                      : (t("PT_GO_TO_MY_APPLICATIONS") && t("PT_GO_TO_MY_APPLICATIONS") !== "PT_GO_TO_MY_APPLICATIONS"
-                          ? t("PT_GO_TO_MY_APPLICATIONS")
-                          : (t("Go to My Applications") && t("Go to My Applications") !== "Go to My Applications"
-                              ? t("Go to My Applications")
-                              : "Go to My Applications")))
+                  ? t("CS_COMMON_GO_TO_MY_APPLICATIONS") && t("CS_COMMON_GO_TO_MY_APPLICATIONS") !== "CS_COMMON_GO_TO_MY_APPLICATIONS"
+                    ? t("CS_COMMON_GO_TO_MY_APPLICATIONS")
+                    : t("PT_GO_TO_MY_APPLICATIONS") && t("PT_GO_TO_MY_APPLICATIONS") !== "PT_GO_TO_MY_APPLICATIONS"
+                      ? t("PT_GO_TO_MY_APPLICATIONS")
+                      : t("Go to My Applications") && t("Go to My Applications") !== "Go to My Applications"
+                        ? t("Go to My Applications")
+                        : "Go to My Applications"
                   : t("CS_COMMON_PROCEED")
               }
               style={{
@@ -344,7 +365,7 @@ const PTAcknowledgement = ({ onSuccess, onSelect, formData, redirectUrl, userTyp
             />
           </div>
         )}
-    </Card>
+      </Card>
     </div>
   );
 };

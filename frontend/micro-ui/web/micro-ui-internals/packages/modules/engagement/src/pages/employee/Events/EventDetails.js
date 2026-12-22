@@ -1,17 +1,37 @@
-import React, { Fragment, useState, useEffect } from "react";
-import { useParams, useHistory } from "react-router-dom";
+import React, { Fragment, useState } from "react";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Header, Card, CloseSvg, Menu, ActionBar, SubmitBar, Modal, CardText } from "@djb25/digit-ui-react-components";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  Header,
+  Card,
+  CardSectionHeader,
+  PDFSvg,
+  Loader,
+  StatusTable,
+  Menu,
+  ActionBar,
+  SubmitBar,
+  Modal,
+  CardText,
+} from "@djb25/digit-ui-react-components";
 import ApplicationDetailsTemplate from "../../../../../templates/ApplicationDetails";
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
 };
 
+const Close = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF">
+    <path d="M0 0h24v24H0V0z" fill="none" />
+    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" />
+  </svg>
+);
+
 const CloseBtn = (props) => {
   return (
-    <div onClick={props.onClick}>
-      <CloseSvg />
+    <div className="icon-bg-secondary" onClick={props.onClick}>
+      <Close />
     </div>
   );
 };
@@ -19,26 +39,18 @@ const CloseBtn = (props) => {
 const EventDetails = () => {
   const { id } = useParams();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
+  const queryClient = useQueryClient();
+  const updateEventMutation = Digit.Hooks.events.useUpdateEvent();
   const [showModal, setShowModal] = useState(false);
   const [displayMenu, setDisplayMenu] = useState(false);
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { isLoading, data } = Digit.Hooks.events.useEventDetails(tenantId, { ids: id });
 
-  const [, setMutationHappened] = Digit.Hooks.useSessionStorage("EMPLOYEE_EVENT_MUTATION_HAPPENED", false);
-  const [, , clearError] = Digit.Hooks.useSessionStorage("EMPLOYEE_EVENT_ERROR_DATA", false);
-  const [, , clearSuccessData] = Digit.Hooks.useSessionStorage("EMPLOYEE_EVENT_MUTATION_SUCCESS_DATA", false);
-
-  useEffect(() => {
-    setMutationHappened(false);
-    clearSuccessData();
-    clearError();
-  }, []);
-
   function onActionSelect(action) {
     // setSelectedAction(action);
     if (action === "EDIT") {
-      history.push(`/digit-ui/employee/engagement/event/edit-event/${id}`);
+      navigate(`/upyog-ui/employee/engagement/event/edit-event/${id}`);
     }
     if (action === "DELETE") {
       setShowModal(true);
@@ -55,7 +67,15 @@ const EventDetails = () => {
         },
       ],
     };
-    history.push("/digit-ui/employee/engagement/event/response?delete=true", details);
+    updateEventMutation.mutate(details, {
+      onSuccess: (responseData) => {
+        queryClient.clear();
+        navigate("/upyog-ui/employee/engagement/event/response?delete=true", { state: { isSuccess: true, data: responseData } });
+      },
+      onError: (error) => {
+        navigate("/upyog-ui/employee/engagement/event/response?delete=true", { state: { isSuccess: false, error } });
+      },
+    });
   };
 
   return (
@@ -64,8 +84,8 @@ const EventDetails = () => {
       <ApplicationDetailsTemplate
         applicationData={data?.applicationData}
         applicationDetails={data}
-        isLoading={isLoading}
-        isDataLoading={isLoading}
+        isLoading={isLoading || updateEventMutation.isPending}
+        isDataLoading={isLoading || updateEventMutation.isPending}
         // workflowDetails={workflowDetails}
         // businessService={
         //   workflowDetails?.data?.applicationBusinessService
@@ -86,7 +106,7 @@ const EventDetails = () => {
           actionSaveLabel={t("ES_EVENT_DELETE")}
           actionSaveOnSubmit={handleDelete}
         >
-          <Card style={{ boxShadow: "none" }}>
+          <Card className="eng-mark-active-card">
             <CardText>{t(`ES_EVENT_DELETE_TEXT`)}</CardText>
           </Card>
         </Modal>

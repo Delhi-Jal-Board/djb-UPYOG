@@ -1,17 +1,5 @@
-import React, { useEffect, useState } from "react";
-import {
-  FormStep,
-  TextInput,
-  CardLabel,
-  RadioButtons,
-  LabelFieldPair,
-  Dropdown,
-  Menu,
-  MobileNumber,
-  CardLabelError,
-} from "@djb25/digit-ui-react-components";
-import { cardBodyStyle } from "../utils";
-import { useLocation, useRouteMatch } from "react-router-dom";
+import React, { useState } from "react";
+import { TextInput, CardLabel, LabelFieldPair, Dropdown, CardLabelError } from "@djb25/digit-ui-react-components";
 import { stringReplaceAll } from "../utils";
 import { Controller, useForm } from "react-hook-form";
 import _ from "lodash";
@@ -27,6 +15,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
         ? { code: `${formData?.usageCategoryMajor?.code}`, i18nKey: `PROPERTYTAX_BILLING_SLAB_OTHERS` }
         : formData?.usageCategoryMajor,
   });
+
   const [focusField, setFocusField] = React.useState("");
   let tenantId = Digit.ULBService.getCurrentTenantId();
 
@@ -42,21 +31,30 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
 
   const { data: Menu1 = [], isLoading: menuLoading } = Digit.Hooks.pt.usePropertyMDMS(tenantId, "PropertyTax", "UsageCategory") || {};
   console.log("UsageCategory Menu Data (transformed):", Menu1);
+
   let usagecat = Menu1?.PropertyTax?.UsageCategory || (Array.isArray(Menu1) ? Menu1 : []);
 
   function getPropertyTypeMenu(proptype) {
     let menu = [];
+
     if (Array.isArray(proptype) && proptype.length > 0) {
       for (let i = 0; i < proptype.length; i++) {
-        if (i != 1 && i != 4) menu.push({ i18nKey: "COMMON_PROPTYPE_" + stringReplaceAll(proptype[i].code, ".", "_"), code: proptype[i].code });
+        if (i != 1 && i != 4)
+          menu.push({
+            i18nKey: "COMMON_PROPTYPE_" + stringReplaceAll(proptype[i].code, ".", "_"),
+            code: proptype[i].code,
+          });
       }
     }
+
     menu.sort((a, b) => a.i18nKey.split("_").pop().localeCompare(b.i18nKey.split("_").pop()));
+
     return menu;
   }
 
   function usageCategoryMajorMenu(usagecat) {
     let menu = [];
+
     for (let i = 0; i < usagecat.length; i++) {
       if (
         Array.isArray(usagecat) &&
@@ -64,9 +62,13 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
         usagecat[i]?.code?.split?.(".")[0] == "NONRESIDENTIAL" &&
         usagecat[i]?.code?.split?.(".").length == 2
       ) {
-        menu.push({ i18nKey: "PROPERTYTAX_BILLING_SLAB_" + usagecat[i].code.split(".")[1], code: usagecat[i].code });
+        menu.push({
+          i18nKey: "PROPERTYTAX_BILLING_SLAB_" + usagecat[i].code.split(".")[1],
+          code: usagecat[i].code,
+        });
       }
     }
+
     return menu;
   }
 
@@ -80,6 +82,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
     setValue,
     getValues,
   } = useForm();
+
   const formValue = watch();
   const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
 
@@ -151,6 +154,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
           />
         </div>
       </LabelFieldPair>
+
       {touched?.BuildingType && errors?.BuildingType?.message && <CardLabelError style={errorStyle}>{errors?.BuildingType?.message}</CardLabelError>}
 
       <LabelFieldPair>
@@ -185,6 +189,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
           />
         </div>
       </LabelFieldPair>
+
       {touched?.floorarea && errors?.floorarea?.message && <CardLabelError style={errorStyle}>{errors?.floorarea?.message}</CardLabelError>}
 
       <LabelFieldPair>
@@ -222,6 +227,7 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
           />
         </div>
       </LabelFieldPair>
+
       {touched?.constructionArea && errors?.constructionArea?.message && (
         <CardLabelError style={isMobile ? { ...errorStyle, marginLeft: "0px" } : { ...errorStyle }}>
           {errors?.constructionArea?.message}
@@ -256,7 +262,10 @@ const PropertyAssemblyDetails = ({ t, config, onSelect, userType, formData, form
           />
         </div>
       </LabelFieldPair>
-      {touched?.usageCategoryMajor && errors?.usageCategoryMajor?.message && <CardLabelError style={errorStyle}>{errors?.usageCategoryMajor?.message}</CardLabelError>}
+
+      {touched?.usageCategoryMajor && errors?.usageCategoryMajor?.message && (
+        <CardLabelError style={errorStyle}>{errors?.usageCategoryMajor?.message}</CardLabelError>
+      )}
     </div>
   );
 };

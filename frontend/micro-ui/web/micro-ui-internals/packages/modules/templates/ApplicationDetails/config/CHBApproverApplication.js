@@ -33,7 +33,7 @@ export const configCHBApproverApplication = ({
     },
     form: [
       {
-        body: [  
+        body: [
           {
             label: t("ES_CHB_ACTION_COMMENTS") + " *",
             type: "textarea",

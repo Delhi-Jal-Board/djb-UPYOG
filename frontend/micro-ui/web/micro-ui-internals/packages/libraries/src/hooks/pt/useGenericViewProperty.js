@@ -1,4 +1,4 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { PTSearch } from "../../services/molecules/PT/Search";
 
 /**
@@ -26,10 +26,10 @@ const useGenericViewProperty = (t, tenantId, propertyIds, config = {}, userType)
     return { ...data };
   };
 
-  return useQuery(["VIEW_GENERIC_PROPERTY", propertyIds, tenantId], () => PTSearch.genericPropertyDetails(t, tenantId, propertyIds), {
+  return useQuery({ queryKey: ["VIEW_GENERIC_PROPERTY", propertyIds, tenantId], queryFn: () => PTSearch.genericPropertyDetails(t, tenantId, propertyIds),
     select: defaultSelect,
-    ...config,
-  });
+    ...config }
+  );
 };
 
 export default useGenericViewProperty;

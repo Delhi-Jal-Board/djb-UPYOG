@@ -1,36 +1,34 @@
 import React, { useState, useCallback } from "react";
 import { Card, Header, LabelFieldPair, CardLabel, TextInput, Dropdown, FormComposer, SubmitBar, ActionBar } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import { documentsFormConfig } from "../../../config/doc-update";
-import { useHistory } from "react-router-dom";
 
-
-const Documents = (props) => {
+const Documents = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const location = useLocation();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const [canSubmit, setSubmitValve] = useState(false);
 
-  const onFormValueChange = useCallback(
-    (setValue, updatedFormData, formState) => {
-      if (
-        updatedFormData?.documentName &&
-        updatedFormData?.docCategory &&
-        (updatedFormData?.document.filestoreId || updatedFormData?.document.documentLink) &&
-        updatedFormData?.ULB && Object.keys(updatedFormData?.ULB).length
-      ) {
-        setSubmitValve(true);
-      } else {
-        setSubmitValve(false);
-      }
-    },
-    [],
-  )
+  const onFormValueChange = useCallback((setValue, updatedFormData, formState) => {
+    if (
+      updatedFormData?.documentName &&
+      updatedFormData?.docCategory &&
+      (updatedFormData?.document.filestoreId || updatedFormData?.document.documentLink) &&
+      updatedFormData?.ULB &&
+      Object.keys(updatedFormData?.ULB).length
+    ) {
+      setSubmitValve(true);
+    } else {
+      setSubmitValve(false);
+    }
+  }, []);
 
   const update = (data) => {
-    const fileSize = data.document?.filestoreId?.fileSize ? data.document?.filestoreId?.fileSize : props.location.state?.DocumentEntity?.fileSize;
-    const fileType = data.document?.filestoreId?.fileType ? data.document?.filestoreId?.fileType : props.location.state?.DocumentEntity?.fileType;
+    const fileSize = data.document?.filestoreId?.fileSize ? data.document?.filestoreId?.fileSize : location.state?.DocumentEntity?.fileSize;
+    const fileType = data.document?.filestoreId?.fileType ? data.document?.filestoreId?.fileType : location.state?.DocumentEntity?.fileType;
     const DocumentEntity = {
-      ...props.location?.state?.DocumentEntity,
+      ...location?.state?.DocumentEntity,
       name: data.documentName,
       description: data?.description.length ? data.description : "",
       category: data.docCategory?.name,
@@ -38,13 +36,13 @@ const Documents = (props) => {
       fileSize,
       fileType,
       documentLink: data.document?.documentLink,
-      tenantId: data?.ULB?.code || props.location?.state?.DocumentEntity?.tenantId,
+      tenantId: data?.ULB?.code,
     };
 
     delete DocumentEntity.ULB;
     delete DocumentEntity.docCategory;
     delete DocumentEntity.documentName;
-    history.push("/digit-ui/employee/engagement/documents/update-response", { DocumentEntity });
+    navigate("/upyog-ui/employee/engagement/documents/update-response", { DocumentEntity });
   };
   return (
     <React.Fragment>
@@ -57,10 +55,9 @@ const Documents = (props) => {
         }}
         fieldStyle={{}}
         onFormValueChange={onFormValueChange}
-        defaultValues={props.location.state?.DocumentEntity}
+        defaultValues={location.state?.DocumentEntity}
         isDisabled={!canSubmit}
       />
-
     </React.Fragment>
   );
 };

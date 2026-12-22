@@ -16,6 +16,7 @@ const HRMS_SORT_FIELD_MAP = {
 
 const Inbox = ({ parentRoute, businessService = "HRMS", initialStates = {}, filterComponent, isInbox }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
+
   const { isLoading, data: res } = Digit.Hooks.hrms.useHRMSCount(tenantId);
 
   const { t } = useTranslation();
@@ -33,12 +34,13 @@ const Inbox = ({ parentRoute, businessService = "HRMS", initialStates = {}, filt
     ? { limit: 100, offset: pageOffset, sortBy: resolvedSortBy, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: resolvedSortBy, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
   const isupdate = Digit.SessionStorage.get("isupdate");
-  const { isLoading: hookLoading, isError, error, data, ...rest } = Digit.Hooks.hrms.useHRMSSearch(
-    searchParams,
-    tenantId,
-    paginationParams,
-    isupdate
-  );
+  const {
+    isLoading: hookLoading,
+    isError,
+    error,
+    data,
+    ...rest
+  } = Digit.Hooks.hrms.useHRMSSearch(searchParams, tenantId, paginationParams, isupdate);
 
   useEffect(() => {
     if (res) {
@@ -93,7 +95,7 @@ const Inbox = ({ parentRoute, businessService = "HRMS", initialStates = {}, filt
           sortBy: HRMS_SORT_FIELD_MAP[sortParams?.[0]?.id] || sortParams?.[0]?.id || "createdTime",
           sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC",
         },
-        searchParams
+        searchParams,
       );
 
       const batch = Array.isArray(response?.Employees) ? response.Employees : [];

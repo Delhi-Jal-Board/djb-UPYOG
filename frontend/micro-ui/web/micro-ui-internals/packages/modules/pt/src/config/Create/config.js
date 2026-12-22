@@ -42,7 +42,7 @@ export const newConfig =[
               },
               "key": "address",
               "nextStep": "street",
-              "isMandatory": true,
+             
               "type": "component"
           },
           {
@@ -80,6 +80,7 @@ export const newConfig =[
               "route": "proof",
               "component": "Proof",
               "withoutLabel": true,
+              "isMandatory": true,
               "texts": {
                   "headerCaption": "PT_PROPERTY_LOCATION_CAPTION",
                   "header": "PT_PROOF_OF_ADDRESS_HEADER",
@@ -184,7 +185,6 @@ export const newConfig =[
                 {
                     "type": "component",
                     "route": "electricity-number",
-                    "isMandatory": true,
                     "component": "Electricity",
                     "key": "electricity",
                     "withoutLabel": true,
@@ -194,16 +194,12 @@ export const newConfig =[
                         "cardText": "",
                         "submitBarLabel": "PT_COMMONS_NEXT"
                     },
-                    
                     "nextStep": "PropertyStructureDetails",
-                    
-                    "withoutLabel": true
                     
                 },
                 {
                     "type": "component",
                     "route": "PropertyStructureDetails",
-                    "isMandatory": true,
                     "component": "PropertyStructureDetails",
                     "key": "propertyStructureDetails",
                     "withoutLabel": true,
@@ -218,7 +214,7 @@ export const newConfig =[
                 {
                     "type": "component",
                     "route": "uid",
-                    "isMandatory": true,
+                    
                     "component": "UID",
                     "texts": {
                         "headerCaption": "",
@@ -236,7 +232,7 @@ export const newConfig =[
           },
           {
               "type": "component",
-              "isMandatory": true,
+             
               "component": "Area",
               "key": "landarea",
               "withoutLabel": true
@@ -260,7 +256,7 @@ export const newConfig =[
           {
               "type": "component",
               "route": "landarea",
-              "isMandatory": true,
+              
               "component": "PTLandArea",
               "texts": {
                   "headerCaption": "",
@@ -286,7 +282,7 @@ export const newConfig =[
               },
               "key": "units",
               "withoutLabel": true,
-              "nextStep": "map",
+              "nextStep": "pincode",
               "hideInEmployee": true
           },
           {
@@ -372,7 +368,7 @@ export const newConfig =[
           {
               "type": "component",
               "route": "units",
-              "isMandatory": true,
+              
               "component": "SelectPTUnits",
               "texts": {
                   "headerCaption": "",
@@ -380,7 +376,7 @@ export const newConfig =[
                   "cardText": "PT_FLAT_DETAILS_DESC",
                   "submitBarLabel": "PT_COMMON_NEXT"
               },
-              "nextStep": "map",
+              "nextStep": "pincode",
               "key": "units",
               "withoutLabel": true,
               "hideInEmployee": true
@@ -429,7 +425,7 @@ export const newConfig =[
               "key": "units",
               "withoutLabel": true,
               "nextStep": {
-                  "PT_COMMON_NO": "map",
+                  "PT_COMMON_NO": "pincode",
                   "PT_COMMON_YES": "un-occupied-area"
               },
               "hideInEmployee": true
@@ -447,7 +443,7 @@ export const newConfig =[
               },
               "key": "units",
               "withoutLabel": true,
-              "nextStep": "map",
+              "nextStep": "pincode",
               "hideInEmployee": true
           }
       ]

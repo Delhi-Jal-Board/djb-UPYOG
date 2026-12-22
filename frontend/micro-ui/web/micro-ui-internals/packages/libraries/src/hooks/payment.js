@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PaymentService } from "../services/elements/Payment";
 
 export const useFetchCitizenBillsForBuissnessService = ({ businessService, ...filters }, config = {}) => {
@@ -20,18 +20,18 @@ export const useFetchCitizenBillsForBuissnessService = ({ businessService, ...fi
       isError: false,
       data: null,
       status: 'skipped',
-      revalidate: () => queryClient.invalidateQueries(["citizenBillsForBuisnessService", businessService]),
+      revalidate: () => queryClient.invalidateQueries(["citizenBillsForBuisnessService", businessService])
     };
   }
 
-  const { isLoading, error, isError, data, status } = useQuery(
-    ["citizenBillsForBuisnessService", businessService, { ...params }],
-    () => Digit.PaymentService.fetchBill(window.location.href.includes("mcollect")?tenant:tenantId, { ...params }),
-    {
-      refetchOnMount: true,
-      retry: false,
-      ...config,
-    }
+  const { isLoading, error, isError, data, status } = useQuery({ queryKey:
+    ["citizenBillsForBuisnessService", businessService, { ...params }], queryFn:
+    () => Digit.PaymentService.fetchBill(window.location.href.includes("mcollect") ? tenant : tenantId, { ...params }),
+
+    refetchOnMount: true,
+    retry: false,
+    ...config }
+
   );
   return {
     isLoading,
@@ -39,7 +39,7 @@ export const useFetchCitizenBillsForBuissnessService = ({ businessService, ...fi
     isError,
     data,
     status,
-    revalidate: () => queryClient.invalidateQueries(["citizenBillsForBuisnessService", businessService]),
+    revalidate: () => queryClient.invalidateQueries(["citizenBillsForBuisnessService", businessService])
   };
 };
 
@@ -48,15 +48,15 @@ export const useFetchBillsForBuissnessService = ({ tenantId, businessService, ..
   let isPTAccessDone = sessionStorage.getItem("IsPTAccessDone");
   const params = { businessService, ...filters };
   const _tenantId = tenantId || Digit.UserService.getUser()?.info?.tenantId;
-  const { isLoading, error, isError, data, status } = useQuery(
-    ["billsForBuisnessService", businessService, { ...filters }, config, isPTAccessDone],
+  const { isLoading, error, isError, data, status } = useQuery({ queryKey:
+    ["billsForBuisnessService", businessService, { ...filters }, config, isPTAccessDone], queryFn:
     () => Digit.PaymentService.fetchBill(_tenantId, params),
-    {
-      retry: (count, err) => {
-        return false;
-      },
-      ...config,
-    }
+
+    retry: (count, err) => {
+      return false;
+    },
+    ...config }
+
   );
   return {
     isLoading,
@@ -64,7 +64,7 @@ export const useFetchBillsForBuissnessService = ({ tenantId, businessService, ..
     isError,
     data,
     status,
-    revalidate: () => queryClient.invalidateQueries(["billsForBuisnessService", businessService]),
+    revalidate: () => queryClient.invalidateQueries(["billsForBuisnessService", businessService])
   };
 };
 
@@ -80,20 +80,20 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
         fetchedBill.Bill[0].billDetails = fetchedBill?.Bill[0]?.billDetails?.map((ele) => ({
           ...ele,
           currentBillNo: fetchedBill?.Bill?.[0]?.billNumber,
-          currentExpiryDate: billdetail?.expiryDate,
+          currentExpiryDate: billdetail?.expiryDate
         }));
         if (fetchedBill && fetchedBill?.Bill?.[0]?.billDetails?.length > 1) {
-        fetchedBill?.Bill?.[0]?.billDetails?.map(async (billdet) => {
-          const searchBill = await Digit.PaymentService.searchBill(tenantId, {
-            consumerCode,
-            fromPeriod: billdet?.fromPeriod,
-            toPeriod: billdet?.toPeriod,
-            service: businessService,
-            retrieveOldest: true,
+          fetchedBill?.Bill?.[0]?.billDetails?.map(async (billdet) => {
+            const searchBill = await Digit.PaymentService.searchBill(tenantId, {
+              consumerCode,
+              fromPeriod: billdet?.fromPeriod,
+              toPeriod: billdet?.toPeriod,
+              service: businessService,
+              retrieveOldest: true
+            });
+            billdet.expiryDate = searchBill?.Bill?.[0]?.billDetails?.[0]?.expiryDate;
+            billdet.billNumber = searchBill?.Bill?.[0]?.billNumber;
           });
-          billdet.expiryDate = searchBill?.Bill?.[0]?.billDetails?.[0]?.expiryDate;
-          billdet.billNumber = searchBill?.Bill?.[0]?.billNumber;
-        });
         }
       }
       return fetchedBill;
@@ -103,15 +103,15 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
   };
 
   const retry = (failureCount, error) => {
-    if (error?.response?.data?.Errors?.[0]?.code === "EG_BS_BILL_NO_DEMANDS_FOUND") return false;
-    else return failureCount < 3;
+    if (error?.response?.data?.Errors?.[0]?.code === "EG_BS_BILL_NO_DEMANDS_FOUND") return false;else
+    return failureCount < 3;
   };
 
-  const queryData = useQuery(["paymentFetchDetails", tenantId, consumerCode, businessService], () => fetchBill(), { retry, ...config });
+  const queryData = useQuery({ queryKey: ["paymentFetchDetails", tenantId, consumerCode, businessService], queryFn: () => fetchBill(), retry, ...config });
 
   return {
     ...queryData,
-    revalidate: () => queryClient.invalidateQueries(["paymentFetchDetails", tenantId, consumerCode, businessService]),
+    revalidate: () => queryClient.invalidateQueries(["paymentFetchDetails", tenantId, consumerCode, businessService])
   };
 };
 
@@ -119,20 +119,20 @@ export const usePaymentUpdate = ({ egId, tenantId }, businessService, config) =>
   const getPaymentData = async (egId, tenantId) => {
     const transaction = await Digit.PaymentService.updateCitizenReciept(egId, tenantId);
     const payments = await Digit.PaymentService.getReciept(transaction.Transaction[0].tenantId, businessService, {
-      consumerCodes: transaction.Transaction[0].consumerCode,
+      consumerCodes: transaction.Transaction[0].consumerCode
     });
     return { payments, applicationNo: transaction.Transaction[0].consumerCode, txnStatus: transaction.Transaction[0].txnStatus };
   };
 
-  return useQuery(["paymentUpdate", egId], () => getPaymentData(egId, tenantId), config);
+  return useQuery({ queryKey: ["paymentUpdate", egId], queryFn: () => getPaymentData(egId, tenantId), ...config });
 };
 
 export const useGetPaymentRulesForBusinessServices = (tenantId) => {
-  return useQuery(["getPaymentRules", tenantId], () => Digit.MDMSService.getPaymentRules(tenantId));
+  return useQuery({ queryKey: ["getPaymentRules", tenantId], queryFn: () => Digit.MDMSService.getPaymentRules(tenantId) });
 };
 
 export const usePaymentSearch = (tenantId, filters, config = {}) => {
-  return useQuery(["PAYMENT_SERACH", tenantId], () => Digit.PaymentService.searchBill(tenantId, filters), {
+  return useQuery({ queryKey: ["PAYMENT_SERACH", tenantId], queryFn: () => Digit.PaymentService.searchBill(tenantId, filters),
     select: (data) => {
       return data?.Bill?.[0]?.billDetails?.[0]?.billAccountDetails.filter((e) => {
         switch (e.taxHeadCode) {
@@ -153,49 +153,49 @@ export const usePaymentSearch = (tenantId, filters, config = {}) => {
         }
       });
     },
-    ...config,
-  });
+    ...config }
+  );
 };
 
 export const useDemandSearch = ({ consumerCode, businessService, tenantId }, config = {}) => {
   if (!tenantId) tenantId = Digit.ULBService.getCurrentTenantId();
   const queryFn = () => Digit.PaymentService.demandSearch(tenantId, consumerCode, businessService);
-  const queryData = useQuery(["demand_search", { consumerCode, businessService, tenantId }], queryFn, { refetchOnMount: "always", ...config });
+  const queryData = useQuery({ queryKey: ["demand_search", { consumerCode, businessService, tenantId }], queryFn: queryFn, refetchOnMount: "always", ...config });
   return queryData;
 };
 
-export const useAssetQrCode = ({ tenantId, ...params }, config = {}) => {     
-  return useQuery(
-    ["assets_Reciept_Search", tenantId, params],
+export const useAssetQrCode = ({ tenantId, ...params }, config = {}) => {
+  return useQuery({ queryKey:
+    ["assets_Reciept_Search", tenantId, params], queryFn:
     () => Digit.PaymentService.useAssetQrCodeService(tenantId, params),
-    {
-      refetchOnMount: false,
-      ...config,
-    }
+
+    refetchOnMount: false,
+    ...config }
+
   );
 };
 
 export const useRecieptSearch = ({ tenantId, businessService, ...params }, config = {}) => {
-  return useQuery(
-    ["reciept_search", tenantId, businessService, params],
+  return useQuery({ queryKey:
+    ["reciept_search", tenantId, businessService, params], queryFn:
     () => Digit.PaymentService.recieptSearch(tenantId, businessService, params),
-    {
-      refetchOnMount: false,
-      ...config,
-    }
+
+    refetchOnMount: false,
+    ...config }
+
   );
 };
 export const useRecieptSearchNew = ({ tenantId, ...params }, config = {}) => {
-  return useQuery(
-    ["obps_Reciept_Search", tenantId, params],
+  return useQuery({ queryKey:
+    ["obps_Reciept_Search", tenantId, params], queryFn:
     () => Digit.PaymentService.recieptSearchNew(tenantId, params),
-    {
-      refetchOnMount: false,
-      ...config,
-    }
+
+    refetchOnMount: false,
+    ...config }
+
   );
 };
 
 export const useBulkPdfDetails = ({ filters }) => {
-  return useQuery(["BULK_PDF_DETAILS", filters], async () => await PaymentService.getBulkPdfRecordsDetails(filters));
+  return useQuery({ queryKey: ["BULK_PDF_DETAILS", filters], queryFn: async () => await PaymentService.getBulkPdfRecordsDetails(filters) });
 };

@@ -12,16 +12,15 @@ export const configNOCApproverApplication = ({
   setUploadedFile,
   assigneeLabel,
   businessService,
-  error
+  error,
 }) => {
-
   let isCommentRequired = false;
-  if(action?.action == "REVOCATE" || action?.action == "REJECT") {
+  if (action?.action == "REVOCATE" || action?.action == "REJECT") {
     isCommentRequired = true;
   }
 
   let isRejectOrRevocate = false;
-  if(action?.action == "APPROVE" || action?.action == "REJECT" || action.action == "AUTO_APPROVE" || action.action == "AUTO_REJECT") {
+  if (action?.action == "APPROVE" || action?.action == "REJECT" || action.action == "AUTO_APPROVE" || action.action == "AUTO_REJECT") {
     isRejectOrRevocate = true;
   }
 
@@ -37,16 +36,17 @@ export const configNOCApproverApplication = ({
           {
             label: action.isTerminateState || isRejectOrRevocate ? null : t(assigneeLabel || `WF_ROLE_${action.assigneeRoles?.[0]}`),
             type: "dropdown",
-            populators: action.isTerminateState || isRejectOrRevocate ? null : (
-              <Dropdown
-                option={approvers}
-                autoComplete="off"
-                optionKey="name"
-                id="fieldInspector"
-                select={setSelectedApprover}
-                selected={selectedApprover}
-              />
-            ),
+            populators:
+              action.isTerminateState || isRejectOrRevocate ? null : (
+                <Dropdown
+                  option={approvers}
+                  autoComplete="off"
+                  optionKey="name"
+                  id="fieldInspector"
+                  select={setSelectedApprover}
+                  selected={selectedApprover}
+                />
+              ),
           },
           {
             label: t("WF_COMMON_COMMENTS"),
@@ -67,7 +67,7 @@ export const configNOCApproverApplication = ({
                 }}
                 showHint={true}
                 message={uploadedFile ? `1 ${t(`ES_PT_ACTION_FILEUPLOADED`)}` : t(`CS_ACTION_NO_FILEUPLOADED`)}
-                accept= "image/*, .pdf, .png, .jpeg, .jpg"
+                accept="image/*, .pdf, .png, .jpeg, .jpg"
                 iserror={error}
               />
             ),

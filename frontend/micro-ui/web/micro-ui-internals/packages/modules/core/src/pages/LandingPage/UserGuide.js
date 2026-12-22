@@ -366,11 +366,7 @@ const UserGuide = (props) => {
                         <ul style={{ paddingLeft: "20px", color: "#475569", lineHeight: "1.8", fontSize: "14px" }}>
                           {card.items.map((item, idx) => (
                             <li key={idx}>
-                              {item.bold && (
-                                <strong style={{ color: "#0f172a", fontWeight: "700" }}>
-                                  {t(item.bold, { nsSeparator: false })}
-                                </strong>
-                              )}{" "}
+                              {item.bold && <strong style={{ color: "#0f172a", fontWeight: "700" }}>{t(item.bold, { nsSeparator: false })}</strong>}{" "}
                               {t(item.text, { nsSeparator: false })}
                             </li>
                           ))}
@@ -661,18 +657,27 @@ const UserGuide = (props) => {
                       📸
                     </div>
                     <div>
-                      <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#4c1d95", margin: 0 }}>
-                        {t("OCR Meter Reading Application Guide")}
-                      </h3>
+                      <h3 style={{ fontSize: "22px", fontWeight: "700", color: "#4c1d95", margin: 0 }}>{t("OCR Meter Reading Application Guide")}</h3>
                       <p style={{ fontSize: "14px", color: "#6b21a8", margin: 0, marginTop: "4px" }}>
-                        {t("Digitized water-meter reading workflow using mobile camera OCR, verification, offline local sync & supervisor billing approval.")}
+                        {t(
+                          "Digitized water-meter reading workflow using mobile camera OCR, verification, offline local sync & supervisor billing approval.",
+                        )}
                       </p>
                     </div>
                   </div>
 
                   {/* 8-Step Interactive Pipeline Stepper */}
                   <div style={{ marginBottom: "28px" }}>
-                    <h4 style={{ fontSize: "15px", fontWeight: "700", color: "#581c87", marginBottom: "16px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                    <h4
+                      style={{
+                        fontSize: "15px",
+                        fontWeight: "700",
+                        color: "#581c87",
+                        marginBottom: "16px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
                       {t("End-to-End Meter Reading & Billing Pipeline")}
                     </h4>
                     <div
@@ -731,7 +736,17 @@ const UserGuide = (props) => {
                         border: "1px solid #e9d5ff",
                       }}
                     >
-                      <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#6b21a8", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+                      <h4
+                        style={{
+                          fontSize: "16px",
+                          fontWeight: "700",
+                          color: "#6b21a8",
+                          marginBottom: "12px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
                         <span>{ocrRoleTasks.meterReader.icon}</span> {t(ocrRoleTasks.meterReader.title)}
                       </h4>
                       <ul style={{ paddingLeft: "18px", fontSize: "13px", color: "#475569", lineHeight: "1.7", margin: 0 }}>
@@ -749,7 +764,17 @@ const UserGuide = (props) => {
                         border: "1px solid #e9d5ff",
                       }}
                     >
-                      <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#6b21a8", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+                      <h4
+                        style={{
+                          fontSize: "16px",
+                          fontWeight: "700",
+                          color: "#6b21a8",
+                          marginBottom: "12px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
                         <span>{ocrRoleTasks.supervisor.icon}</span> {t(ocrRoleTasks.supervisor.title)}
                       </h4>
                       <ul style={{ paddingLeft: "18px", fontSize: "13px", color: "#475569", lineHeight: "1.7", margin: 0 }}>
@@ -797,14 +822,25 @@ const UserGuide = (props) => {
                         {t("Proof of Delivery (PoD) Application Guide")}
                       </h3>
                       <p style={{ fontSize: "14px", color: "#92400e", margin: 0, marginTop: "4px" }}>
-                        {t("Field-staff bill delivery recording via QR scan verification, bill photo capture, delivery status logging & DJB system submission.")}
+                        {t(
+                          "Field-staff bill delivery recording via QR scan verification, bill photo capture, delivery status logging & DJB system submission.",
+                        )}
                       </p>
                     </div>
                   </div>
 
                   {/* 5-Step Delivery Workflow */}
                   <div style={{ marginBottom: "28px" }}>
-                    <h4 style={{ fontSize: "15px", fontWeight: "700", color: "#b45309", marginBottom: "16px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                    <h4
+                      style={{
+                        fontSize: "15px",
+                        fontWeight: "700",
+                        color: "#b45309",
+                        marginBottom: "16px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
                       {t("5-Step Physical Bill Delivery Workflow")}
                     </h4>
                     <div
@@ -856,10 +892,32 @@ const UserGuide = (props) => {
                       border: "1px solid #fef3c7",
                     }}
                   >
-                    <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#78350f", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <h4
+                      style={{
+                        fontSize: "16px",
+                        fontWeight: "700",
+                        color: "#78350f",
+                        marginBottom: "12px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                      }}
+                    >
                       <span>🔗</span> {t("How PoD Connects with Meter Reading")}
                     </h4>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-around", flexWrap: "wrap", gap: "12px", textAlign: "center", background: "#fffbeb", padding: "16px", borderRadius: "10px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-around",
+                        flexWrap: "wrap",
+                        gap: "12px",
+                        textAlign: "center",
+                        background: "#fffbeb",
+                        padding: "16px",
+                        borderRadius: "10px",
+                      }}
+                    >
                       {podRelationshipSteps.map((step, idx) => (
                         <React.Fragment key={idx}>
                           <div>
@@ -889,7 +947,16 @@ const UserGuide = (props) => {
                     boxShadow: "0 10px 25px -5px rgba(2, 132, 199, 0.1)",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "16px", marginBottom: "20px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "16px",
+                      marginBottom: "20px",
+                    }}
+                  >
                     <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                       <div
                         style={{
@@ -911,7 +978,9 @@ const UserGuide = (props) => {
                           {t("Nirikshan Digital Field Inspection Application Guide")}
                         </h3>
                         <p style={{ fontSize: "14px", color: "#0284c7", margin: 0, marginTop: "4px" }}>
-                          {t("Field Inspector's digital inspection, photographic evidence capture, GPS location validation, continuous workflow & submission.")}
+                          {t(
+                            "Field Inspector's digital inspection, photographic evidence capture, GPS location validation, continuous workflow & submission.",
+                          )}
                         </p>
                       </div>
                     </div>
@@ -959,14 +1028,25 @@ const UserGuide = (props) => {
                         {t("The Golden Operating Rule")}
                       </h4>
                       <p style={{ margin: "2px 0 0 0", fontSize: "13px", opacity: 0.95, lineHeight: "1.5" }}>
-                        {t("Start with a FRESH LOGIN SESSION (Logout → Close App → Reopen → Fresh Login) and complete the inspection without unnecessary interruption or app switching to prevent stale session timeouts and authorization errors.")}
+                        {t(
+                          "Start with a FRESH LOGIN SESSION (Logout → Close App → Reopen → Fresh Login) and complete the inspection without unnecessary interruption or app switching to prevent stale session timeouts and authorization errors.",
+                        )}
                       </p>
                     </div>
                   </div>
 
                   {/* 10-Step Interactive Operating Pipeline Stepper */}
                   <div style={{ marginBottom: "28px" }}>
-                    <h4 style={{ fontSize: "15px", fontWeight: "700", color: "#0369a1", marginBottom: "16px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                    <h4
+                      style={{
+                        fontSize: "15px",
+                        fontWeight: "700",
+                        color: "#0369a1",
+                        marginBottom: "16px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
                       {t("10-Step Standard Operating Sequence")}
                     </h4>
                     <div
@@ -1011,7 +1091,16 @@ const UserGuide = (props) => {
 
                   {/* Ecosystem Comparison: Meter Reading vs PoD vs Nirikshan */}
                   <div style={{ marginBottom: "28px" }}>
-                    <h4 style={{ fontSize: "15px", fontWeight: "700", color: "#0369a1", marginBottom: "16px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                    <h4
+                      style={{
+                        fontSize: "15px",
+                        fontWeight: "700",
+                        color: "#0369a1",
+                        marginBottom: "16px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
                       {t("How Nirikshan Differs Across DJB Ecosystem Apps")}
                     </h4>
                     <div
@@ -1038,7 +1127,17 @@ const UserGuide = (props) => {
                           <div style={{ fontSize: "13px", color: "#334155", marginBottom: "8px" }}>
                             <strong>{t("Main Purpose:")}</strong> {t(app.purpose)}
                           </div>
-                          <div style={{ fontSize: "12px", backgroundColor: "#ffffff", padding: "8px 12px", borderRadius: "6px", border: `1px solid ${app.color}30`, fontWeight: "600", color: app.color }}>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              backgroundColor: "#ffffff",
+                              padding: "8px 12px",
+                              borderRadius: "6px",
+                              border: `1px solid ${app.color}30`,
+                              fontWeight: "600",
+                              color: app.color,
+                            }}
+                          >
                             {t("Activity Flow:")} {t(app.flow)}
                           </div>
                         </div>
@@ -1055,7 +1154,17 @@ const UserGuide = (props) => {
                       border: "1px solid #bae6fd",
                     }}
                   >
-                    <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#0369a1", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <h4
+                      style={{
+                        fontSize: "16px",
+                        fontWeight: "700",
+                        color: "#0369a1",
+                        marginBottom: "16px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                      }}
+                    >
                       <span>🛠️</span> {t("Nirikshan Troubleshooting & Session Resolution Guide")}
                     </h4>
                     <div
@@ -1214,14 +1323,14 @@ const UserGuide = (props) => {
                               {service.id === "ekyc"
                                 ? "🛡️ eKYC"
                                 : service.id === "ocr_meter"
-                                ? "📸 OCR Meter"
-                                : service.id === "pod_app"
-                                ? "📦 Proof of Delivery (PoD)"
-                                : service.id === "nirikshan"
-                                ? "🔍 Nirikshan"
-                                : service.id === "water_tanker"
-                                ? "🚰 Water Tanker"
-                                : "💧 Water & Sewerage"}
+                                  ? "📸 OCR Meter"
+                                  : service.id === "pod_app"
+                                    ? "📦 Proof of Delivery (PoD)"
+                                    : service.id === "nirikshan"
+                                      ? "🔍 Nirikshan"
+                                      : service.id === "water_tanker"
+                                        ? "🚰 Water Tanker"
+                                        : "💧 Water & Sewerage"}
                             </span>
                           </button>
                         ))}

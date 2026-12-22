@@ -1,14 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import * as Chartjs from "chart.js/auto";
+import Chart from "chart.js/auto";
 import { FaChartBar, MdDownloadIcon, Toast, DateRange } from "@djb25/digit-ui-react-components";
 import EkycFilterModal from "./EkycFilterModal";
-import { downloadEkycReport } from "../utils/ekycExcelData"
-
-const getChartConstructor = () => {
-  const C = Chartjs.Chart || Chartjs.default || Chartjs;
-  return C;
-};
+import { downloadEkycReport } from "../utils/ekycExcelData";
 
 const StatusCards = ({ countData, filterDate, setFilterDate }) => {
   const { t } = useTranslation();
@@ -54,8 +49,7 @@ const StatusCards = ({ countData, filterDate, setFilterDate }) => {
     if (chartRef1.current) {
       if (chartInstance1.current) chartInstance1.current.destroy();
       const ctx1 = chartRef1.current.getContext("2d");
-      const ChartConstructor = getChartConstructor();
-      chartInstance1.current = new ChartConstructor(ctx1, {
+      chartInstance1.current = new Chart(ctx1, {
         type: "doughnut",
         data: {
           labels: [t("EKYC_PENDING"), t("EKYC_COMPLETED"), t("EKYC_SUBMITTED"), t("EKYC_INPROCESS")],

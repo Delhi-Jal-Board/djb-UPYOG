@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ActionBar,
   CardLabel,
@@ -576,7 +576,12 @@ const FieldBlock = ({ label, required, error, children, hint, isFullWidth }) => 
     <div style={{ ...fieldWrapperStyle, ...(isFullWidth ? { gridColumn: "1 / -1" } : {}) }}>
       <CardLabel style={{ fontWeight: "600", marginBottom: "0px" }}>
         {label}
-        {required ? <span className="astericColor" style={{ color: "#d4351c" }}> *</span> : null}
+        {required ? (
+          <span className="astericColor" style={{ color: "#d4351c" }}>
+            {" "}
+            *
+          </span>
+        ) : null}
       </CardLabel>
       {children}
       {hint ? <CardText style={{ color: "#505A5F", fontSize: "14px", marginBottom: "0px", marginTop: "0px" }}>{hint}</CardText> : null}
@@ -739,7 +744,7 @@ const FileUploadField = ({ id, label, value, onUpload, onDelete, error, isUpload
 
 const NewApplication = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const { data: allCities, isLoading } = Digit.Hooks.useTenants();
 
@@ -903,10 +908,9 @@ const NewApplication = () => {
   const isGovernmentEmployee = watch("governmentEmployee.isGovernmentEmployee");
   const selectedPropertyType = watch("useDetails.propertyType");
   const selectedPropertyCategory = watch("useDetails.propertyCategory");
-  const isResidential =
-    String(selectedPropertyCategory?.code || selectedPropertyCategory?.name || selectedPropertyCategory || "")
-      .toUpperCase()
-      .includes("RESIDENTIAL");
+  const isResidential = String(selectedPropertyCategory?.code || selectedPropertyCategory?.name || selectedPropertyCategory || "")
+    .toUpperCase()
+    .includes("RESIDENTIAL");
   const isDwellingUnit = isResidential;
 
   useEffect(() => {
@@ -1006,7 +1010,7 @@ const NewApplication = () => {
   // --- API HOOKS ---
   const { data: propertyDetails, isLoading: isPropertyLoading } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId: tenantId },
-    { filters: { propertyIds: propertyId }, tenantId: tenantId, enabled: !!propertyId }
+    { filters: { propertyIds: propertyId }, tenantId: tenantId, enabled: !!propertyId },
   );
 
   const { mutate: waterMutation } = Digit.Hooks.ws.useWaterCreateAPI("WATER");
@@ -1017,9 +1021,9 @@ const NewApplication = () => {
   useEffect(() => {
     if (location.search !== initialPropertyQuery.current) {
       window.sessionStorage.removeItem(FORM_STORAGE_KEY);
-      history.replace("/digit-ui/employee/ws/info");
+      navigate("/digit-ui/employee/ws/info", { replace: true });
     }
-  }, [history, location.search]);
+  }, [navigate, location.search]);
 
   useEffect(() => {
     if (!isGovernmentOrganization) {
@@ -1206,9 +1210,10 @@ const NewApplication = () => {
       const plotTrans = t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") || t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA");
       setShowToast({
         key: "error",
-        message: plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
-          ? plotTrans
-          : "Plot area should always be more than or equal to built up area.",
+        message:
+          plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
+            ? plotTrans
+            : "Plot area should always be more than or equal to built up area.",
       });
       return;
     }
@@ -1221,9 +1226,10 @@ const NewApplication = () => {
       const heightTrans = t("WS_HEIGHT_OF_BUILDING_NORMAL_ERROR");
       setShowToast({
         key: "error",
-        message: heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
-          ? heightTrans
-          : "Height of the building must be 17.5 meters or less for Normal connection.",
+        message:
+          heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
+            ? heightTrans
+            : "Height of the building must be 17.5 meters or less for Normal connection.",
       });
       return;
     }
@@ -1287,9 +1293,7 @@ const NewApplication = () => {
                 onSuccess: async (waterUpdateData) => {
                   setAppDetails((prev) => ({ ...prev, waterConnection: waterUpdateData?.WaterConnection?.[0] }));
                   window.sessionStorage.removeItem(FORM_STORAGE_KEY);
-                  history.push(
-                    `/digit-ui/employee/ws/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}`
-                  );
+                  navigate(`/digit-ui/employee/ws/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}`);
 
                   /*
                   // Sewerage API commented out - only Water runs
@@ -1319,9 +1323,7 @@ const NewApplication = () => {
                         onSuccess: async (sewerageUpdateData) => {
                           setAppDetails((prev) => ({ ...prev, sewerageConnection: sewerageUpdateData?.SewerageConnections?.[0] }));
                           window.sessionStorage.removeItem(FORM_STORAGE_KEY);
-                          history.push(
-                            `/digit-ui/employee/ws/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}&applicationNumber1=${sewerageUpdateData?.SewerageConnections?.[0]?.applicationNo}`
-                          );
+                          navigate(`/digit-ui/employee/ws/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}&applicationNumber1=${sewerageUpdateData?.SewerageConnections?.[0]?.applicationNo}`);
                         },
                       });
                     },
@@ -1362,7 +1364,7 @@ const NewApplication = () => {
                 onSuccess: (data) => {
                   setAppDetails((prev) => ({ ...prev, waterConnection: data?.WaterConnection?.[0] }));
                   window.sessionStorage.removeItem(FORM_STORAGE_KEY);
-                  history.push(`/digit-ui/employee/ws/ws-response?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
+                  navigate(`/digit-ui/employee/ws/ws-response?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
                 },
               });
             },
@@ -1399,7 +1401,7 @@ const NewApplication = () => {
                 onSuccess: (data) => {
                   setAppDetails((prev) => ({ ...prev, sewerageConnection: data?.SewerageConnections?.[0] }));
                   window.sessionStorage.removeItem(FORM_STORAGE_KEY);
-                  history.push(`/digit-ui/employee/ws/ws-response?applicationNumber1=${data?.SewerageConnections?.[0]?.applicationNo}`);
+                  navigate(`/digit-ui/employee/ws/ws-response?applicationNumber1=${data?.SewerageConnections?.[0]?.applicationNo}`);
                 },
               });
             },
@@ -2210,8 +2212,6 @@ const NewApplication = () => {
                       />
                     </FieldBlock>
 
-                    
-
                     <FieldBlock
                       error={getFieldError("djbEmployee.officeNameAndAddress")}
                       isFullWidth
@@ -2501,9 +2501,7 @@ const NewApplication = () => {
                     control={control}
                     name="useDetails.WaterConnectionUsageType"
                     rules={{ required: "Usage Type is required." }}
-                    render={(props) => (
-                      <Dropdown option={USAGE_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
-                    )}
+                    render={(props) => <Dropdown option={USAGE_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />}
                   />
                 </FieldBlock>
 
@@ -2558,17 +2556,17 @@ const NewApplication = () => {
                 </FieldBlock>
 
                 {isDwellingUnit ? (
-                <FieldBlock error={getFieldError("useDetails.NumberofDwellingUnits")} label={t("WS_NUMBER_OF_DWELLING_UNITS")} required>
-                  <TextInput
-                    errorStyle={!!getFieldError("useDetails.NumberofDwellingUnits")}
-                    inputRef={register({
-                      pattern: { value: DECIMAL_PATTERN, message: "Enter a valid numeric value." },
-                      required: "Number of Dwelling Units is required.",
-                    })}
-                    name="useDetails.NumberofDwellingUnits"
-                  />
-                </FieldBlock>
-) : null}
+                  <FieldBlock error={getFieldError("useDetails.NumberofDwellingUnits")} label={t("WS_NUMBER_OF_DWELLING_UNITS")} required>
+                    <TextInput
+                      errorStyle={!!getFieldError("useDetails.NumberofDwellingUnits")}
+                      inputRef={register({
+                        pattern: { value: DECIMAL_PATTERN, message: "Enter a valid numeric value." },
+                        required: "Number of Dwelling Units is required.",
+                      })}
+                      name="useDetails.NumberofDwellingUnits"
+                    />
+                  </FieldBlock>
+                ) : null}
                 <FieldBlock error={getFieldError("useDetails.NumberofRooms")} label={t("WS_NUMBER_OF_ROOMS")} required>
                   <TextInput
                     errorStyle={!!getFieldError("useDetails.NumberofRooms")}
@@ -2739,7 +2737,11 @@ const NewApplication = () => {
                   />
                 </FieldBlock>
                 <FieldBlock error={getFieldError("documents.identityProofNumber")} label="Proof of Identity Document *" required>
-                  <TextInput name="documents.identityProofNumber" inputRef={register({ required: "Proof of Identity Document Number is required." })} placeholder="Identity No." />
+                  <TextInput
+                    name="documents.identityProofNumber"
+                    inputRef={register({ required: "Proof of Identity Document Number is required." })}
+                    placeholder="Identity No."
+                  />
                 </FieldBlock>
 
                 {/* Identity Upload Row */}
@@ -2783,7 +2785,11 @@ const NewApplication = () => {
                   />
                 </FieldBlock>
                 <FieldBlock error={getFieldError("documents.ownershipDocumentNumber")} label="Proof of Ownership Document *" required>
-                  <TextInput name="documents.ownershipDocumentNumber" inputRef={register({ required: "Proof of Ownership Document Number is required." })} placeholder="Ownership No." />
+                  <TextInput
+                    name="documents.ownershipDocumentNumber"
+                    inputRef={register({ required: "Proof of Ownership Document Number is required." })}
+                    placeholder="Ownership No."
+                  />
                 </FieldBlock>
 
                 {/* Ownership Upload Row */}
@@ -2821,7 +2827,17 @@ const NewApplication = () => {
                     control={control}
                     name="documents.otherDocument"
                     render={(props) => (
-                      <Dropdown option={selectedApplicantType?.code === "TENANT" ? OTHER_DOCUMENTS_OPTIONS : OTHER_DOCUMENTS_OPTIONS.filter(opt => opt.code !== "NOC_FROM_OWNER")} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                      <Dropdown
+                        option={
+                          selectedApplicantType?.code === "TENANT"
+                            ? OTHER_DOCUMENTS_OPTIONS
+                            : OTHER_DOCUMENTS_OPTIONS.filter((opt) => opt.code !== "NOC_FROM_OWNER")
+                        }
+                        optionKey="name"
+                        selected={props.value}
+                        select={props.onChange}
+                        t={t}
+                      />
                     )}
                   />
                 </FieldBlock>
@@ -3028,7 +3044,10 @@ const NewApplication = () => {
               >
                 <PreviewItem label="Rain Water Harvesting Certificate" value={formValues?.rainWaterHarvesting?.hasCertificate} />
                 {formValues?.rainWaterHarvesting?.hasCertificate ? (
-                  <PreviewItem label="Having Rain water harvesting Adequacy certificate?" value={formValues?.rainWaterHarvesting?.hasAdequacyCertificate} />
+                  <PreviewItem
+                    label="Having Rain water harvesting Adequacy certificate?"
+                    value={formValues?.rainWaterHarvesting?.hasAdequacyCertificate}
+                  />
                 ) : null}
               </SectionCard>
 
@@ -3080,11 +3099,18 @@ const NewApplication = () => {
                 <PreviewItem label="Plot Area (Sq. m.)" value={formValues?.useDetails?.plotArea} />
                 <PreviewItem label="Built-up Area (Sq. m.)" value={formValues?.useDetails?.builtUpArea} />
                 <PreviewItem label="Number of Floors" value={formValues?.useDetails?.noOfFloors} />
-                {String(formValues?.useDetails?.propertyCategory?.code || formValues?.useDetails?.propertyCategory?.name || formValues?.useDetails?.propertyCategory || "").toUpperCase().includes("RESIDENTIAL") ? (
+                {String(
+                  formValues?.useDetails?.propertyCategory?.code ||
+                    formValues?.useDetails?.propertyCategory?.name ||
+                    formValues?.useDetails?.propertyCategory ||
+                    "",
+                )
+                  .toUpperCase()
+                  .includes("RESIDENTIAL") ? (
                   <PreviewItem label="Number of Dwelling Units" value={formValues?.useDetails?.NumberofDwellingUnits} />
                 ) : null}
                 {formValues?.useDetails?.propertyType?.code === "HOSPITAL" ||
-                  formValues?.useDetails?.propertyType?.code === "HOSPITAL_NURSING_HOME" ? (
+                formValues?.useDetails?.propertyType?.code === "HOSPITAL_NURSING_HOME" ? (
                   <PreviewItem label="No. of Beds" value={formValues?.useDetails?.hospitalBeds} />
                 ) : null}
                 <PreviewItem label="Year of Construction" value={formValues?.useDetails?.SelectYearofConstruction} />
@@ -3146,12 +3172,20 @@ const NewApplication = () => {
         {!previewMode ? (
           <React.Fragment>
             <SubmitBar label="Reset" onSubmit={onReset} style={secondaryButtonStyle} />
-            <SubmitBar disabled={hasPendingUpload || !formValues?.declaration?.agree} label={hasPendingUpload ? "Uploading..." : "Preview"} onSubmit={handleSubmit(onPreview)} />
+            <SubmitBar
+              disabled={hasPendingUpload || !formValues?.declaration?.agree}
+              label={hasPendingUpload ? "Uploading..." : "Preview"}
+              onSubmit={handleSubmit(onPreview)}
+            />
           </React.Fragment>
         ) : (
           <React.Fragment>
             <SubmitBar label="Edit Details" onSubmit={onEdit} style={secondaryButtonStyle} />
-            <SubmitBar disabled={hasPendingUpload || !formValues?.declaration?.agree} label={hasPendingUpload ? "Uploading..." : "Submit"} onSubmit={handleSubmit(onSubmit)} />
+            <SubmitBar
+              disabled={hasPendingUpload || !formValues?.declaration?.agree}
+              label={hasPendingUpload ? "Uploading..." : "Submit"}
+              onSubmit={handleSubmit(onSubmit)}
+            />
           </React.Fragment>
         )}
       </ActionBar>

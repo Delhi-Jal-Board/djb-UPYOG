@@ -145,7 +145,15 @@ const WSSewerTreatmentPlant = ({ config, onSelect, userType, formData }) => {
         });
       }
     }
-  }, [configKey, formValue.hasCertificate, formValue.hasAdequacyCertificate, userType, formData?.[configKey]?.hasCertificate, formData?.[configKey]?.hasStp, formData?.[configKey]?.hasAdequacyCertificate]);
+  }, [
+    configKey,
+    formValue.hasCertificate,
+    formValue.hasAdequacyCertificate,
+    userType,
+    formData?.[configKey]?.hasCertificate,
+    formData?.[configKey]?.hasStp,
+    formData?.[configKey]?.hasAdequacyCertificate,
+  ]);
 
   const content = (
     <CollapsibleCardPage

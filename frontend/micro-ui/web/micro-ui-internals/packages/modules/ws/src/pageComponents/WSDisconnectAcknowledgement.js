@@ -1,17 +1,21 @@
 import React, { useEffect } from "react";
-import { Banner, Card, CardSectionHeader, CardText, LinkButton, SubmitBar, successSvg, Loader } from "@djb25/digit-ui-react-components";
+import { Banner, Card, CardSectionHeader, CardText, LinkButton, SubmitBar, SuccessSvg, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { pdfDocumentName, pdfDownloadLink } from "../utils";
 import getWSDisconectionAcknowledgementData from "../utils/getWSDisconnectionAcknowledgementData";
 
 const BannerPicker = (props) => {
-  return <Banner 
-  message={props.message} 
-  applicationNumber={props?.applicationNumber}
-  successful={props.isSuccess} style={{ padding: "10px" }}
-  headerStyles={{ fontSize: "32px" }}
-  infoOneStyles={{ paddingTop: "20px" }}/>;
+  return (
+    <Banner
+      message={props.message}
+      applicationNumber={props?.applicationNumber}
+      successful={props.isSuccess}
+      style={{ padding: "10px" }}
+      headerStyles={{ fontSize: "32px" }}
+      infoOneStyles={{ paddingTop: "20px" }}
+    />
+  );
 };
 
 const WSDisconnectAcknowledgement = () => {
@@ -33,11 +37,11 @@ const WSDisconnectAcknowledgement = () => {
     {
       enabled: appNo && tenantId ? true : false,
       retry: false,
-    }
+    },
   );
 
   const handleDownloadPdf = () => {
-    const disconnectionRes = disconnectionData?.DisconnectionResponse
+    const disconnectionRes = disconnectionData?.DisconnectionResponse;
     const PDFdata = getWSDisconectionAcknowledgementData(disconnectionRes, disconnectionData?.property, disconnectionRes?.tenantId, t);
     PDFdata.then((res) => Digit.Utils.pdf.generatev1(res));
   };
@@ -45,8 +49,8 @@ const WSDisconnectAcknowledgement = () => {
   const getPaymentUrl = () => {
     const formattedApplicationNo = appNo ? appNo.split("/").join("+") : "";
     const billName = paymentDetails?.Bill?.[0]?.payerName;
-    const ownerName = billName || disconnectionData?.property?.owners?.map(o => o.name).join(",") || "";
-    
+    const ownerName = billName || disconnectionData?.property?.owners?.map((o) => o.name).join(",") || "";
+
     return `/digit-ui/citizen/payment/my-bills/${businessService}/${formattedApplicationNo}?workflow=WNS&tenantId=${tenantId}&ConsumerName=${ownerName}&isDisoconnectFlow=true&consumerCode=${appNo}`;
   };
 
@@ -57,11 +61,14 @@ const WSDisconnectAcknowledgement = () => {
   return (
     <Card style={{ padding: "10px" }}>
       <CardSectionHeader>
-        <BannerPicker isSuccess={true} message={t("WS_APPLICATION_COMPLETED_SUCCESSFULLY_LABEL")} applicationNumber={disconnectionData?.DisconnectionResponse?.applicationNo}/> <successSvg />
+        <BannerPicker
+          isSuccess={true}
+          message={t("WS_APPLICATION_COMPLETED_SUCCESSFULLY_LABEL")}
+          applicationNumber={disconnectionData?.DisconnectionResponse?.applicationNo}
+        />{" "}
+        <SuccessSvg />
       </CardSectionHeader>
-      <CardText>
-        {t('WS_DISCONNECTION_APPLICATION_SUCC_MSG')}
-      </CardText>
+      <CardText>{t("WS_DISCONNECTION_APPLICATION_SUCC_MSG")}</CardText>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px", marginTop: "16px", marginBottom: "16px" }}>
         {/* <SubmitBar label={t("WS_DOWNLOAD_ACK_FORM")} onSubmit={handleDownloadPdf} /> */}
@@ -70,8 +77,7 @@ const WSDisconnectAcknowledgement = () => {
         </Link>
       </div>
       <Link to={`/digit-ui/citizen`}>
-
-        <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} onClick={() => Digit.SessionStorage.del("WS_DISCONNECTION")}/>
+        <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} onClick={() => Digit.SessionStorage.del("WS_DISCONNECTION")} />
       </Link>
     </Card>
   );

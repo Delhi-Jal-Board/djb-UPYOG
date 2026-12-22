@@ -1,16 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
-import {
-  TextInput,
-  Label,
-  SubmitBar,
-  LinkLabel,
-  ActionBar,
-  CloseSvg,
-  DatePicker,
-  CardLabelError,
-  Header,
-} from "@djb25/digit-ui-react-components";
+import { TextInput, Label, SubmitBar, LinkLabel, ActionBar, CloseSvg, DatePicker, CardLabelError, Header } from "@djb25/digit-ui-react-components";
 import DropdownStatus from "./DropdownStatus";
 import { useTranslation } from "react-i18next";
 
@@ -28,7 +18,6 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
   const FSTP = Digit.UserService.hasAccess("FSM_EMP_FSTPO") || false;
   const watchSearch = watch(["applicationNos", "mobileNumber", "fromDate", "toDate"]);
   const [isReady, setIsReady] = useState(false);
-
 
   const onSubmitInput = (data) => {
     if (!data.mobileNumber) {
@@ -98,7 +87,7 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
         return (
           <TextInput
             {...input}
-            inputRef={register}
+            inputRef={register(input.name, { validate: searchValidation }).ref}
             {...register(input.name, {
               validate: searchValidation,
             })}
@@ -143,7 +132,10 @@ const SearchApplication = ({ onSearch, type, onClose, isFstpOperator, searchFiel
                 </span>
               ))}
               {type === "desktop" && !mobileView && (
-                <div className="search-submit-wrapper" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" }}>
+                <div
+                  className="search-submit-wrapper"
+                  style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" }}
+                >
                   <SubmitBar className="submit-bar-search" label={t("ES_COMMON_SEARCH")} submit />
                   <div style={{ paddingTop: "8px", textAlign: "center" }}>{clearAll()}</div>
                 </div>

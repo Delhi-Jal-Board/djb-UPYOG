@@ -9,18 +9,21 @@ const SelectTrips = ({ t, config, onSelect, formData = {}, userType, styles, FSM
     formData?.address?.city?.code ||
     (rawTenantId?.includes(".")
       ? rawTenantId
-      : Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code ||
-        Digit.ULBService.getCitizenCurrentTenant(true) ||
-        "dl.djb");
+      : Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || Digit.ULBService.getCitizenCurrentTenant(true) || "dl.djb");
   const state = Digit.ULBService.getStateId();
   const { pathname: url } = useLocation();
   const editScreen = url.includes("/modify-application/");
   let { id: applicationNumber } = useParams();
   const userInfo = Digit.UserService.getUser();
-  const { isLoading: applicationLoading, isError, data: applicationData, error } = Digit.Hooks.fsm.useSearch(
+  const {
+    isLoading: applicationLoading,
+    isError,
+    data: applicationData,
+    error,
+  } = Digit.Hooks.fsm.useSearch(
     tenantId,
     { applicationNos: applicationNumber, uuid: userInfo?.uuid },
-    { staleTime: Infinity, enabled: Boolean(applicationNumber) }
+    { staleTime: Infinity, enabled: Boolean(applicationNumber) },
   );
 
   const [vehicle, setVehicle] = useState({ label: formData?.tripData?.vehicleCapacity });
@@ -28,7 +31,12 @@ const SelectTrips = ({ t, config, onSelect, formData = {}, userType, styles, FSM
 
   const { isLoading: isVehicleMenuLoading, data: vehicleData } = Digit.Hooks.fsm.useMDMS(state, "Vehicle", "VehicleType", { staleTime: Infinity });
 
-  const { data: dsoData, isLoading: isDsoLoading, isSuccess: isDsoSuccess, error: dsoError } = Digit.Hooks.fsm.useDsoSearch(tenantId, {
+  const {
+    data: dsoData,
+    isLoading: isDsoLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+  } = Digit.Hooks.fsm.useDsoSearch(tenantId, {
     limit: -1,
     status: "ACTIVE",
   });
@@ -110,11 +118,7 @@ const SelectTrips = ({ t, config, onSelect, formData = {}, userType, styles, FSM
 
       const trips = Number(formData?.tripData?.noOfTrips) || 1;
 
-      if (
-        formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT" &&
-        formData.tripData?.noOfTrips &&
-        formData.tripData?.amountPerTrip
-      ) {
+      if (formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT" && formData.tripData?.noOfTrips && formData.tripData?.amountPerTrip) {
         const calculatedAmt = Number(formData.tripData.amountPerTrip) * trips;
         if (formData?.[config.key]?.amount !== calculatedAmt) {
           onSelect(config.key, {
@@ -144,7 +148,11 @@ const SelectTrips = ({ t, config, onSelect, formData = {}, userType, styles, FSM
           setError(false);
         } else {
           // If no slab found, preserve manual amount if present
-          if (formData?.tripData?.amountPerTrip !== undefined && formData?.tripData?.amountPerTrip !== null && formData?.tripData?.amountPerTrip !== "") {
+          if (
+            formData?.tripData?.amountPerTrip !== undefined &&
+            formData?.tripData?.amountPerTrip !== null &&
+            formData?.tripData?.amountPerTrip !== ""
+          ) {
             setError(false);
           } else {
             setError(false);
@@ -159,7 +167,7 @@ const SelectTrips = ({ t, config, onSelect, formData = {}, userType, styles, FSM
     formData?.address?.city?.code,
     formData?.tripData?.vehicleType?.capacity,
     formData?.tripData?.noOfTrips,
-    formData?.address?.propertyLocation?.code
+    formData?.address?.propertyLocation?.code,
   ]);
 
   return isVehicleMenuLoading && isDsoLoading ? (
@@ -167,7 +175,10 @@ const SelectTrips = ({ t, config, onSelect, formData = {}, userType, styles, FSM
   ) : (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px 24px", width: "100%" }}>
       <LabelFieldPair>
-        <CardLabel className="card-label-smaller">{t("ES_NEW_APPLICATION_LOCATION_VEHICLE_REQUESTED")}<span className="check-page-link-button"> *</span></CardLabel>
+        <CardLabel className="card-label-smaller">
+          {t("ES_NEW_APPLICATION_LOCATION_VEHICLE_REQUESTED")}
+          <span className="check-page-link-button"> *</span>
+        </CardLabel>
         <Dropdown
           className="form-field"
           style={styles}

@@ -2,14 +2,14 @@ import React from "react";
 import { Header, ResponseComposer, Loader } from "@djb25/digit-ui-react-components";
 import PropTypes from "prop-types";
 import Axios from "axios";
-import { useHistory, Link, useLocation } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { stringReplaceAll } from "../../../utils/index";
 import WSInfoLabel from "../../../pageComponents/WSInfoLabel";
 
 const WNSMyBills = ({ template, header, actionButtonLabel }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const { tenantId: _tenantId } = Digit.Hooks.useQueryParams();
   const queryTenantId = _tenantId || location?.state?.tenantId;
@@ -25,7 +25,7 @@ const WNSMyBills = ({ template, header, actionButtonLabel }) => {
   }
 
   if (!tenantId && !location?.state?.fromSearchResults) {
-    history.replace(`/digit-ui/citizen/login`, { from: location.pathname });
+    navigate(`/digit-ui/citizen/login`, { replace: true, state: { from: location.pathname } });
   }
 
   let filters = {};
@@ -39,13 +39,13 @@ const WNSMyBills = ({ template, header, actionButtonLabel }) => {
     { tenantId, filters: { ...params }, BusinessService: "WS", t },
     {
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
   const Sewarageresult = Digit.Hooks.ws.useMyBillsSewarageSearch(
     { tenantId, filters: { ...params }, BusinessService: "SW", t },
     {
       privacy: Digit.Utils.getPrivacyObject(),
-    }
+    },
   );
 
   if (Waterresult?.isLoading || Sewarageresult?.isLoading || Waterresult == undefined || Sewarageresult == undefined) {
@@ -53,12 +53,12 @@ const WNSMyBills = ({ template, header, actionButtonLabel }) => {
   }
 
   const onSubmit = (data) => {
-    history.push(
+    navigate(
       `/digit-ui/citizen/payment/my-bills/${data?.ConsumerNumber.split("/")[0]}/${stringReplaceAll(
         data?.ConsumerNumber,
         "/",
-        "+"
-      )}?workflow=WNS&tenantId=${tenantId}&ConsumerName=${data?.ConsumerName}`
+        "+",
+      )}?workflow=WNS&tenantId=${tenantId}&ConsumerName=${data?.ConsumerName}`,
     );
   };
 

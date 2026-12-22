@@ -16,7 +16,7 @@ import {
   Modal,
   Toast,
 } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import _ from "lodash";
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +33,7 @@ const ConnectionDetails = () => {
   const { t } = useTranslation();
   const menuRef = useRef();
   const user = Digit.UserService.getUser();
-  const history = useHistory();
+  const navigate = useNavigate();
   const tenantId = Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || user?.info?.permanentCity || Digit.ULBService.getCurrentTenantId();
   const [showOptions, setShowOptions] = useState(false);
   const applicationNobyData = window.location.href.includes("SW_")
@@ -46,9 +46,11 @@ const ConnectionDetails = () => {
   const [activeAmendment, setActiveAmendment] = useState(null);
   const mobileView = Digit.Utils.browser.isMobile();
   const getAddress = (address) => {
-    return `${address?.doorNo ? `${address?.doorNo}, ` : ""}${address?.street ? `${address?.street}, ` : ""}${address?.landmark ? `${address?.landmark}, ` : ""
-      }${address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) : ""}${address?.city?.code || address?.city ? `, ${t(address?.city.code || address?.city)}` : ""
-      }${address?.pincode ? `, ${address.pincode}` : " "}`;
+    return `${address?.doorNo ? `${address?.doorNo}, ` : ""}${address?.street ? `${address?.street}, ` : ""}${
+      address?.landmark ? `${address?.landmark}, ` : ""
+    }${address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) : ""}${
+      address?.city?.code || address?.city ? `, ${t(address?.city.code || address?.city)}` : ""
+    }${address?.pincode ? `, ${address.pincode}` : " "}`;
   };
 
   let filter1 = { tenantId: tenantId, applicationNumber: applicationNobyData };
@@ -56,7 +58,7 @@ const ConnectionDetails = () => {
   var { isLoading, isError, error, data } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: filter1, BusinessService: applicationNobyData?.includes("SW") ? "SW" : "WS" },
     { filters: filter1, privacy: Digit.Utils.getPrivacyObject() },
-    true
+    true,
   );
   let filter2 = {
     tenantId: tenantId,
@@ -65,14 +67,15 @@ const ConnectionDetails = () => {
   var { isLoading: isconnectionLoading, data: connectionData } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: filter2, BusinessService: applicationNobyData?.includes("SW") ? "SW" : "WS" },
     { filters: filter2, privacy: Digit.Utils.getPrivacyObject(), enabled: filter2?.connectionNumber ? true : false },
-    true
+    true,
   );
   state =
     Object.keys(state)?.length > 0
       ? state
       : applicationNobyData?.includes("WS")
-        ? (connectionData?.WaterConnection?.find(c => c.applicationStatus === "CONNECTION_ACTIVATED") || connectionData?.WaterConnection?.[0])
-        : (connectionData?.SewerageConnections?.find(c => c.applicationStatus === "CONNECTION_ACTIVATED") || connectionData?.SewerageConnections?.[0]);
+        ? connectionData?.WaterConnection?.find((c) => c.applicationStatus === "CONNECTION_ACTIVATED") || connectionData?.WaterConnection?.[0]
+        : connectionData?.SewerageConnections?.find((c) => c.applicationStatus === "CONNECTION_ACTIVATED") ||
+          connectionData?.SewerageConnections?.[0];
   //this code hampering all Sewerage functionality thatswhy removed
   // if(data && data["SewerageConnections"]){
   //   isSewerageConnections = true;
@@ -88,9 +91,14 @@ const ConnectionDetails = () => {
 
   const propertyId = data?.WaterConnection?.[0]?.propertyId || data?.SewerageConnections?.[0]?.propertyId;
   const propertyTenantId = data?.WaterConnection?.[0]?.tenantId || data?.SewerageConnections?.[0]?.tenantId || tenantId;
-  const { isLoading: isPTLoading, isError: isPTError, error: PTerror, data: PTData } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: isPTLoading,
+    isError: isPTError,
+    error: PTerror,
+    data: PTData,
+  } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId: propertyTenantId },
-    { filters: { propertyIds: propertyId }, tenantId: propertyTenantId, enabled: !!propertyId, privacy: Digit.Utils.getPrivacyObject() }
+    { filters: { propertyIds: propertyId }, tenantId: propertyTenantId, enabled: !!propertyId, privacy: Digit.Utils.getPrivacyObject() },
   );
 
   const checkifPrivacyenabled =
@@ -111,7 +119,7 @@ const ConnectionDetails = () => {
   let isDisconnectionDone = false;
   if (noOfConnections?.length > 0) {
     const datalength = noOfConnections?.filter(
-      (data) => data?.applicationStatus == "DISCONNECTION_EXECUTED" && data?.applicationType.includes("DISCONNECT")
+      (data) => data?.applicationStatus == "DISCONNECTION_EXECUTED" && data?.applicationType.includes("DISCONNECT"),
     );
     if (datalength?.length) isDisconnectionDone = true;
   }
@@ -196,15 +204,23 @@ const ConnectionDetails = () => {
     return a.order - b.order;
   });
 
-  const isSW = (state?.applicationNo?.includes("SW") || applicationNobyData?.includes("SW") || state?.connectionNo?.includes("SW")) && !state?.applicationNo?.includes("WS") && !state?.connectionNo?.includes("WS");
-  const isWS = state?.applicationType?.includes("WATER") || state?.applicationNo?.includes("WS") || applicationNobyData?.includes("WS") || state?.connectionNo?.includes("WS") || state?.water === true;
+  const isSW =
+    (state?.applicationNo?.includes("SW") || applicationNobyData?.includes("SW") || state?.connectionNo?.includes("SW")) &&
+    !state?.applicationNo?.includes("WS") &&
+    !state?.connectionNo?.includes("WS");
+  const isWS =
+    state?.applicationType?.includes("WATER") ||
+    state?.applicationNo?.includes("WS") ||
+    applicationNobyData?.includes("WS") ||
+    state?.connectionNo?.includes("WS") ||
+    state?.water === true;
   const serviceType = isWS || !isSW ? "WATER" : "SEWERAGE";
   const fetchBillParams = { consumerCode: state?.connectionNo };
   const paymentDetails = Digit.Hooks.useFetchBillsForBuissnessService(
     { businessService: isSW ? "SW" : "WS", ...fetchBillParams, tenantId: tenantId },
     {
       retry: false,
-    }
+    },
   );
 
   const getDisconnectionButton = () => {
@@ -220,11 +236,11 @@ const ConnectionDetails = () => {
       if (paymentDetails?.data?.Bill?.length === 0) {
         let pathname = `/digit-ui/citizen/ws/disconnect-application`;
         Digit.SessionStorage.set("WS_DISCONNECTION", { ...state, serviceType: isSW ? "SEWERAGE" : "WATER" });
-        history.push(`${pathname}`);
+        navigate(`${pathname}`);
       } else if (paymentDetails?.data?.Bill?.[0]?.totalAmount < 0) {
         let pathname = `/digit-ui/citizen/ws/disconnect-application`;
         Digit.SessionStorage.set("WS_DISCONNECTION", { ...state, serviceType: isSW ? "SEWERAGE" : "WATER" });
-        history.push(`${pathname}`);
+        navigate(`${pathname}`);
       } else if (paymentDetails?.data?.Bill?.[0]?.totalAmount !== 0) {
         setshowModal(true);
       }
@@ -243,17 +259,17 @@ const ConnectionDetails = () => {
       if (paymentDetails?.data?.Bill?.length === 0) {
         let pathname = `/digit-ui/citizen/ws/restore-application/k-number`;
         Digit.SessionStorage.set("WS_DISCONNECTION", { ...state, serviceType: isSW ? "SEWERAGE" : "WATER" });
-        history.push(`${pathname}`);
+        navigate(`${pathname}`);
       } else if (paymentDetails?.data?.Bill?.[0]?.totalAmount < 0) {
         let pathname = `/digit-ui/citizen/ws/restore-application/k-number`;
         Digit.SessionStorage.set("WS_DISCONNECTION", { ...state, serviceType: isSW ? "SEWERAGE" : "WATER" });
-        history.push(`${pathname}`);
+        navigate(`${pathname}`);
       } else if (paymentDetails?.data?.Bill?.[0]?.totalAmount !== 0) {
         setshowModal(true);
       } else if (paymentDetails?.data?.Bill?.[0]?.totalAmount == 0) {
         let pathname = `/digit-ui/citizen/ws/restore-application/k-number`;
         Digit.SessionStorage.set("WS_DISCONNECTION", { ...state, serviceType: isSW ? "SEWERAGE" : "WATER" });
-        history.push(`${pathname}`);
+        navigate(`${pathname}`);
       }
     }
   };
@@ -292,17 +308,16 @@ const ConnectionDetails = () => {
       const res = await Digit.PaymentService.searchAmendment(finalTenantId, { consumerCode: connNo, businessService });
       const inWorkflow = res?.Amendments?.find((item) => item?.status === "INWORKFLOW");
       if (inWorkflow) {
-        history.push(`/digit-ui/citizen/ws/bill-amendment/application-details?applicationNumber=${inWorkflow.amendmentId}`);
+        navigate(`/digit-ui/citizen/ws/bill-amendment/application-details?applicationNumber=${inWorkflow.amendmentId}`);
         return;
       }
     } catch (e) {
       console.error("Error searching amendment", e);
     }
 
-    history.push(
-      `/digit-ui/citizen/ws/bill-amendment?connectionNumber=${connNo}&tenantId=${finalTenantId}&service=${finalServiceType}`,
-      JSON.stringify({ data: { ...state, applicationData: state } })
-    );
+    navigate(`/digit-ui/citizen/ws/bill-amendment?connectionNumber=${connNo}&tenantId=${finalTenantId}&service=${finalServiceType}`, {
+      state: JSON.stringify({ data: { ...state, applicationData: state } }),
+    });
   };
 
   function onActionSelect() {
@@ -363,9 +378,7 @@ const ConnectionDetails = () => {
             <div style={{ padding: "14px 16px", backgroundColor: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: "8px", marginBottom: "20px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
                 <div>
-                  <div style={{ fontWeight: "700", color: "#1E40AF", fontSize: "16px" }}>
-                    {t("WS_ACTIVE_BILL_AMENDMENT_LABEL")}
-                  </div>
+                  <div style={{ fontWeight: "700", color: "#1E40AF", fontSize: "16px" }}>{t("WS_ACTIVE_BILL_AMENDMENT_LABEL")}</div>
                   <div style={{ color: "#1E3A8A", fontSize: "14px", marginTop: "4px" }}>
                     {t("WS_APPLICATION_NO_LABEL")} <strong>{activeAmendment.amendmentId}</strong> | {t("WS_STATUS_LABEL")}{" "}
                     <span style={{ fontWeight: "600", color: "#B45309" }}>{t(`CS_${activeAmendment.status}`, activeAmendment.status)}</span>
@@ -557,7 +570,14 @@ const ConnectionDetails = () => {
             <Row className="border-none" label={t("WS_PLOT_AREA")} text={state?.additionalDetails?.plotArea || "NA"} />
             <Row className="border-none" label={t("WS_BUILT_UP_AREA")} text={state?.additionalDetails?.builtUpArea || "NA"} />
             <Row className="border-none" label={t("WS_NO_OF_FLOORS")} text={state?.additionalDetails?.noOfFloors || "NA"} />
-            {String(state?.additionalDetails?.propertyCategory?.code || state?.additionalDetails?.propertyCategory?.name || state?.additionalDetails?.propertyCategory || "").toUpperCase().includes("RESIDENTIAL") && (
+            {String(
+              state?.additionalDetails?.propertyCategory?.code ||
+                state?.additionalDetails?.propertyCategory?.name ||
+                state?.additionalDetails?.propertyCategory ||
+                "",
+            )
+              .toUpperCase()
+              .includes("RESIDENTIAL") && (
               <Row className="border-none" label={t("WS_NO_OF_DWELLING_UNITS")} text={state?.additionalDetails?.NumberofDwellingUnits || "NA"} />
             )}
             <Row className="border-none" label={t("WS_LOCALITY")} text={state?.additionalDetails?.locality || "NA"} />
@@ -566,7 +586,8 @@ const ConnectionDetails = () => {
               : []
             ).map((q, idx) => {
               const qText = typeof q === "object" ? q?.question || q?.questionText || q?.title || `Question ${idx + 1}` : `Question ${idx + 1}`;
-              const aText = typeof q === "object" ? (typeof q?.answer === "object" ? (q?.answer?.name || q?.answer?.value || q?.answer?.code) : q?.answer) : q;
+              const aText =
+                typeof q === "object" ? (typeof q?.answer === "object" ? q?.answer?.name || q?.answer?.value || q?.answer?.code : q?.answer) : q;
               const trimmedQ = String(qText || "").trim();
               const displayLabel = trimmedQ.toLowerCase().startsWith("question") ? trimmedQ : `${trimmedQ}`;
               return <Row key={`question_${idx}`} className="border-none" label={displayLabel} text={`${t(checkForNA(aText))}`} />;
@@ -796,15 +817,17 @@ const ConnectionDetails = () => {
                 {
                   <div>
                     <CardSectionHeader>
-                      {(doc?.documentType?.toUpperCase().includes("SEWER") || doc?.documentType?.toUpperCase().includes("STP"))
-                        ? (t("WS_SEWER_TREATMENT_PLANT_CERTIFICATE") && t("WS_SEWER_TREATMENT_PLANT_CERTIFICATE") !== "WS_SEWER_TREATMENT_PLANT_CERTIFICATE"
+                      {doc?.documentType?.toUpperCase().includes("SEWER") || doc?.documentType?.toUpperCase().includes("STP")
+                        ? t("WS_SEWER_TREATMENT_PLANT_CERTIFICATE") &&
+                          t("WS_SEWER_TREATMENT_PLANT_CERTIFICATE") !== "WS_SEWER_TREATMENT_PLANT_CERTIFICATE"
                           ? t("WS_SEWER_TREATMENT_PLANT_CERTIFICATE")
-                          : "Sewer Treatment Plant (STP) Certificate")
-                        : (doc?.documentType?.toUpperCase().includes("RAIN") || doc?.documentType?.toUpperCase().includes("HARVEST"))
-                        ? (t("WS_RAIN_WATER_HARVESTING_CERTIFICATE") && t("WS_RAIN_WATER_HARVESTING_CERTIFICATE") !== "WS_RAIN_WATER_HARVESTING_CERTIFICATE"
-                          ? t("WS_RAIN_WATER_HARVESTING_CERTIFICATE")
-                          : "Rain Water Harvesting Certificate")
-                        : t(doc?.documentType?.split(".").slice(0, 2).join("_"))}
+                          : "Sewer Treatment Plant (STP) Certificate"
+                        : doc?.documentType?.toUpperCase().includes("RAIN") || doc?.documentType?.toUpperCase().includes("HARVEST")
+                          ? t("WS_RAIN_WATER_HARVESTING_CERTIFICATE") &&
+                            t("WS_RAIN_WATER_HARVESTING_CERTIFICATE") !== "WS_RAIN_WATER_HARVESTING_CERTIFICATE"
+                            ? t("WS_RAIN_WATER_HARVESTING_CERTIFICATE")
+                            : "Rain Water Harvesting Certificate"
+                          : t(doc?.documentType?.split(".").slice(0, 2).join("_"))}
                     </CardSectionHeader>
                     <StatusTable>
                       {<WSDocument value={state?.documents} Code={doc?.documentType} index={index} />}
@@ -816,10 +839,10 @@ const ConnectionDetails = () => {
                 }
               </div>
             ))}
-          {(state?.status?.toLowerCase() === "inactive" ||
-            state?.applicationStatus?.toLowerCase() === "inactive" ||
-            state?.applicationStatus === "DISCONNECTION_EXECUTED" ||
-            isDisconnectionDone) ? (
+          {state?.status?.toLowerCase() === "inactive" ||
+          state?.applicationStatus?.toLowerCase() === "inactive" ||
+          state?.applicationStatus === "DISCONNECTION_EXECUTED" ||
+          isDisconnectionDone ? (
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "15px", width: "100%" }}>
               <SubmitBar label={t("WS_RECONNECTION_BUTTON")} onSubmit={onActionSelectRestoration} />
             </div>
@@ -840,9 +863,10 @@ const ConnectionDetails = () => {
               actionSingleLabel={t("COMMON_MAKE_PAYMENT")}
               hideSubmit={true}
               actionSingleSubmit={() => {
-                history.push(
-                  `/digit-ui/citizen/payment/collect/${isSW ? "SW" : "WS"}/${encodeURIComponent(state?.connectionNo)}/${tenantId}?consumerCode=${state?.connectionNo
-                  }&&tenantId=${tenantId}&&workflow=WNS`
+                navigate(
+                  `/digit-ui/citizen/payment/collect/${isSW ? "SW" : "WS"}/${encodeURIComponent(state?.connectionNo)}/${tenantId}?consumerCode=${
+                    state?.connectionNo
+                  }&&tenantId=${tenantId}&&workflow=WNS`,
                 );
                 setshowModal(false);
               }}
@@ -872,4 +896,3 @@ const ConnectionDetails = () => {
 };
 
 export default ConnectionDetails;
-

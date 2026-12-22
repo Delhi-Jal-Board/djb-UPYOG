@@ -35,7 +35,7 @@ const WSEditConnectionDetails = ({ config, onSelect, userType, formData, setErro
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const [connectionDetails, setConnectionDetails] = useState(
-    formData?.ConnectionDetails ? [formData?.ConnectionDetails?.[0]] : [createConnectionDetails()]
+    formData?.ConnectionDetails ? [formData?.ConnectionDetails?.[0]] : [createConnectionDetails()],
   );
   const [focusIndex, setFocusIndex] = useState({ index: -1, type: "" });
   const stateCode = Digit.ULBService.getStateId();

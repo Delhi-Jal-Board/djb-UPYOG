@@ -36,7 +36,7 @@ const SWCard = () => {
     searchForm: searchFormDefaultValues,
     tableForm: tableOrderFormDefaultValues,
   };
-  
+
   const { isLoading: isSWInboxLoading, data: swData } = Digit.Hooks.ws.useInbox({
     tenantId,
     filters: { ...formInitValue },

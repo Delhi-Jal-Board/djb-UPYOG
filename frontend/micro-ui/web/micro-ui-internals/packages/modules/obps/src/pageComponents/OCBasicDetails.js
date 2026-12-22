@@ -1,6 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { fromUnixTime, format } from 'date-fns';
-import { Card, CardHeader, Label, SearchIconSvg, Toast, StatusTable, TextInput, Row, CardCaption, SubmitBar, Loader } from "@djb25/digit-ui-react-components";
+import { fromUnixTime, format } from "date-fns";
+import {
+  Card,
+  CardHeader,
+  Label,
+  SearchIconSvg,
+  Toast,
+  StatusTable,
+  TextInput,
+  Row,
+  CardCaption,
+  SubmitBar,
+  Loader,
+} from "@djb25/digit-ui-react-components";
 import Timeline from "../components/Timeline";
 import { useTranslation } from "react-i18next";
 import { ocScrutinyDetailsData } from "../utils";
@@ -24,7 +36,6 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
     // setTimeout(closeToast, 5000);
   }, showToast);
 
-
   const getOCEDCRTotalDetails = async () => {
     setData(null);
     setBpaData(null);
@@ -44,7 +55,11 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
       if (otherData?.edcrDetails?.[0]?.tenantId != ocData?.tenantId) {
         setShowToast({ key: "true", message: "BPA_INVALID_PERMIT_CITY" });
         return;
-      } else if (otherData?.bpaApprovalResponse?.[0]?.edcrNumber === ocData?.edcrNumber && ((otherData?.bpaResponse?.[0]?.status != "REJECTED") && (otherData?.bpaResponse?.[0]?.status != "PERMIT REVOCATION") || (otherData?.bpaResponse?.[0]?.status != "INITIATED"))) {
+      } else if (
+        otherData?.bpaApprovalResponse?.[0]?.edcrNumber === ocData?.edcrNumber &&
+        ((otherData?.bpaResponse?.[0]?.status != "REJECTED" && otherData?.bpaResponse?.[0]?.status != "PERMIT REVOCATION") ||
+          otherData?.bpaResponse?.[0]?.status != "INITIATED")
+      ) {
         setShowToast({ key: "true", message: "APPLICATION_NUMBER_ALREADY_EXISTS" });
         return;
       } else {
@@ -59,18 +74,17 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
       setBpaData(details?.otherDetails);
       setShowToast(null);
     }
-  }
+  };
 
   const handleKeyPress = async (event) => {
-    if(!(scrutinyNumber?.edcrNumber?.startsWith("OC")))
-    setShowToast({ key: "true", message: t("BPA_INVALID_OCEDCR_NO"), labelName: "Please enter the valid OCeDCR Number." });
-    else{
-    if (event.key === "Enter") {
-      const handleData = await getOCEDCRTotalDetails();
+    if (!scrutinyNumber?.edcrNumber?.startsWith("OC"))
+      setShowToast({ key: "true", message: t("BPA_INVALID_OCEDCR_NO"), labelName: "Please enter the valid OCeDCR Number." });
+    else {
+      if (event.key === "Enter") {
+        const handleData = await getOCEDCRTotalDetails();
+      }
     }
-  }
-  }
-
+  };
 
   const closeToast = () => {
     setShowToast(null);
@@ -86,16 +100,16 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
   };
 
   const handleSearch = async (event) => {
-    if(!(scrutinyNumber?.edcrNumber?.startsWith("OC")))
-    setShowToast({ key: "true", message: t("BPA_INVALID_OCEDCR_NO"), labelName: "Please enter the valid OCeDCR Number." });
-    else{
-    const handleData = await getOCEDCRTotalDetails();
+    if (!scrutinyNumber?.edcrNumber?.startsWith("OC"))
+      setShowToast({ key: "true", message: t("BPA_INVALID_OCEDCR_NO"), labelName: "Please enter the valid OCeDCR Number." });
+    else {
+      const handleData = await getOCEDCRTotalDetails();
     }
-  }
+  };
 
   const getDetails = async () => {
     const handleData = await getOCEDCRTotalDetails();
-  }
+  };
 
   let disableVlaue = sessionStorage.getItem("isEDCRDisable");
   disableVlaue = JSON.parse(disableVlaue);
@@ -109,7 +123,7 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
         getDetails();
       }
     }
-  }, [])
+  }, []);
 
   const handleSubmit = (event) => {
     let isProccedToNextStep = false;
@@ -122,9 +136,16 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
       const edcrPlotNo = bpaEdcrDetails?.planDetail?.planInformation?.plotNo;
 
       const riskTypes = { LOW: 0, MEDIUM: 1, HIGH: 2 };
-      const ocEdcrRiskType = Digit.Utils.obps.calculateRiskType(mdmsData?.BPA?.RiskTypeComputation, ocBpaEdcrDetails?.planDetail?.plot?.area, data?.planDetail?.blocks);
-      const edcrRisktype = Digit.Utils.obps.calculateRiskType(mdmsData?.BPA?.RiskTypeComputation, bpaEdcrDetails?.planDetail?.plot?.area, data?.planDetail?.blocks);
-
+      const ocEdcrRiskType = Digit.Utils.obps.calculateRiskType(
+        mdmsData?.BPA?.RiskTypeComputation,
+        ocBpaEdcrDetails?.planDetail?.plot?.area,
+        data?.planDetail?.blocks,
+      );
+      const edcrRisktype = Digit.Utils.obps.calculateRiskType(
+        mdmsData?.BPA?.RiskTypeComputation,
+        bpaEdcrDetails?.planDetail?.plot?.area,
+        data?.planDetail?.blocks,
+      );
 
       if (ocEdcrKathaNo && edcrKathaNo && ocEdcrPlotNo && edcrPlotNo) {
         if (ocEdcrPlotNo == edcrPlotNo && ocEdcrKathaNo == edcrKathaNo) {
@@ -132,13 +153,25 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
         } else {
           if (ocEdcrKathaNo != edcrKathaNo && ocEdcrPlotNo == edcrPlotNo) {
             isProccedToNextStep = false;
-            setShowToast({ key: "true", message: "Khata number from permit order XXXX(permit order number) is not matching with the khata number from occupancy certificate. You cannot proceed with the application" });
+            setShowToast({
+              key: "true",
+              message:
+                "Khata number from permit order XXXX(permit order number) is not matching with the khata number from occupancy certificate. You cannot proceed with the application",
+            });
           } else if (ocEdcrPlotNo != edcrPlotNo && ocEdcrKathaNo == edcrKathaNo) {
             isProccedToNextStep = false;
-            setShowToast({ key: "true", message: "Plot number from permit order XXXX(permit order number) is not matching with the Plot number from occupancy certificate. You cannot proceed with the application" });
+            setShowToast({
+              key: "true",
+              message:
+                "Plot number from permit order XXXX(permit order number) is not matching with the Plot number from occupancy certificate. You cannot proceed with the application",
+            });
           } else if (ocEdcrPlotNo != edcrPlotNo && ocEdcrKathaNo != edcrKathaNo) {
             isProccedToNextStep = false;
-            setShowToast({ key: "true", message: "Khata No and plot No from permit order XXXX(permit order number) is not matching with the Khata No and plot No from occupancy certificate. You cannot proceed with the application" });
+            setShowToast({
+              key: "true",
+              message:
+                "Khata No and plot No from permit order XXXX(permit order number) is not matching with the Khata No and plot No from occupancy certificate. You cannot proceed with the application",
+            });
           }
           return false;
         }
@@ -146,36 +179,41 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
 
       if (riskTypes[edcrRisktype] < riskTypes[ocEdcrRiskType]) {
         isProccedToNextStep = false;
-        setShowToast({ key: "true", message: t("BPA_RISK_TYPE_VALIDATION_ERROR"), labelName: "The Risk type from permit order XXXX(permit order number) to occupancy certificate application is changed from Low to high .You cannot proceed with the application." });
-      }
-      else if (riskTypes[edcrRisktype] > riskTypes[ocEdcrRiskType]) {
-        isProccedToNextStep = JSON.parse(sessionStorage.getItem("checkForProcced"))
-        setShowToast({ warning: "true", message: t("BPA_RISK_TYPE_VALIDATION_WARNING"), labelName: "The Risk type in permit order XXXX is high where as the risk type in occupancy is Low , do you want to continue" });
-      }
-      else {
+        setShowToast({
+          key: "true",
+          message: t("BPA_RISK_TYPE_VALIDATION_ERROR"),
+          labelName:
+            "The Risk type from permit order XXXX(permit order number) to occupancy certificate application is changed from Low to high .You cannot proceed with the application.",
+        });
+      } else if (riskTypes[edcrRisktype] > riskTypes[ocEdcrRiskType]) {
+        isProccedToNextStep = JSON.parse(sessionStorage.getItem("checkForProcced"));
+        setShowToast({
+          warning: "true",
+          message: t("BPA_RISK_TYPE_VALIDATION_WARNING"),
+          labelName: "The Risk type in permit order XXXX is high where as the risk type in occupancy is Low , do you want to continue",
+        });
+      } else {
         isProccedToNextStep = true;
       }
     }
 
     if (isProccedToNextStep) {
-      onSelect(
-        config?.key,
-        {
-          scrutinyNumber, applicantName: data?.planDetail?.planInformation?.applicantName,
-          occupancyType: data?.planDetail?.planInformation?.occupancy,
-          applicationType: data?.appliactionType, serviceType: data?.applicationSubType,
-          applicationDate: data?.applicationDate,
-          riskType: Digit.Utils.obps.calculateRiskType(mdmsData?.BPA?.RiskTypeComputation,
-            data?.planDetail?.plot?.area, data?.planDetail?.blocks),
-          bpaData: bpaData,
-          edcrDetails: data
-        }
-      )
+      onSelect(config?.key, {
+        scrutinyNumber,
+        applicantName: data?.planDetail?.planInformation?.applicantName,
+        occupancyType: data?.planDetail?.planInformation?.occupancy,
+        applicationType: data?.appliactionType,
+        serviceType: data?.applicationSubType,
+        applicationDate: data?.applicationDate,
+        riskType: Digit.Utils.obps.calculateRiskType(mdmsData?.BPA?.RiskTypeComputation, data?.planDetail?.plot?.area, data?.planDetail?.blocks),
+        bpaData: bpaData,
+        edcrDetails: data,
+      });
     }
-  }
+  };
 
   if (isMdmsLoading) {
-    return <Loader />
+    return <Loader />;
   }
 
   return (
@@ -183,41 +221,64 @@ const OCBasicDetails = ({ formData, onSelect, config }) => {
       <Timeline currentStep={1} flow="OCBPA" />
       <div className={isMobile ? "obps-search" : ""} style={!isMobile ? { maxWidth: "960px", minWidth: "640px", marginRight: "auto" } : {}}>
         <Label>{t(`OBPS_SEARCH_EDCR_NUMBER`)}</Label>
-        <TextInput className="searchInput"
+        <TextInput
+          className="searchInput obps-basic-details-bottom-spacing"
           onKeyPress={handleKeyPress}
-          onChange={event => setScrutinyNumber({ edcrNumber: event.target.value })} value={scrutinyNumber?.edcrNumber} signature={true} signatureImg={!disableVlaue && <SearchIconSvg className="signature-img" onClick={!disableVlaue && scrutinyNumber?.edcrNumber ? () => handleSearch() : null} />}
+          onChange={(event) => setScrutinyNumber({ edcrNumber: event.target.value })}
+          value={scrutinyNumber?.edcrNumber}
+          signature={true}
+          signatureImg={
+            !disableVlaue && (
+              <SearchIconSvg className="signature-img" onClick={!disableVlaue && scrutinyNumber?.edcrNumber ? () => handleSearch() : null} />
+            )
+          }
           disable={isDisabled}
-          style={{ marginBottom: "10px" }}
         />
       </div>
       {isLoadingApplication ? <Loader /> : null}
-      {data && <Card>
-        <CardCaption>{t(`BPA_SCRUTINY_DETAILS`)}</CardCaption>
-        <CardHeader>{t(`BPA_BASIC_DETAILS_TITLE`)}</CardHeader>
-        <StatusTable>
-          <Row className="border-none" label={t(`BPA_BASIC_DETAILS_APP_DATE_LABEL`)} text={data?.applicationDate ? format(new Date(data?.applicationDate), 'dd/MM/yyyy') : data?.applicationDate} />
-          <Row className="border-none" label={t(`BPA_BASIC_DETAILS_APPLICATION_TYPE_LABEL`)} text={t(`WF_BPA_${data?.appliactionType}`)} />
-          <Row className="border-none" label={t(`BPA_BASIC_DETAILS_SERVICE_TYPE_LABEL`)} text={t(data?.applicationSubType)} />
-          <Row className="border-none" label={t(`BPA_BASIC_DETAILS_OCCUPANCY_LABEL`)} text={data?.planDetail?.planInformation?.occupancy} />
-          <Row className="border-none" label={t(`BPA_BASIC_DETAILS_RISK_TYPE_LABEL`)} text={t(`WF_BPA_${Digit.Utils.obps.calculateRiskType(mdmsData?.BPA?.RiskTypeComputation, data?.planDetail?.plot?.area, data?.planDetail?.blocks)}`)} />
-          <Row className="border-none" label={t(`BPA_BASIC_DETAILS_APPLICATION_NAME_LABEL`)} text={data?.planDetail?.planInformation?.applicantName} />
-        </StatusTable>
-        <SubmitBar label={t(`CS_COMMON_NEXT`)} onSubmit={handleSubmit} />
-      </Card>
-      }
-      {showToast && <Toast
-        error={showToast?.key ? true : false}
-        warning={showToast?.warning ? true : false}
-        label={t(showToast?.message)}
-        isDleteBtn={true}
-        onClose={closeToast}
-        onNo={noTocloseToast}
-        onYes={yesTocloseToast}
-        isWarningButtons={true}
-      />
-      }
+      {data && (
+        <Card>
+          <CardCaption>{t(`BPA_SCRUTINY_DETAILS`)}</CardCaption>
+          <CardHeader>{t(`BPA_BASIC_DETAILS_TITLE`)}</CardHeader>
+          <StatusTable>
+            <Row
+              className="border-none"
+              label={t(`BPA_BASIC_DETAILS_APP_DATE_LABEL`)}
+              text={data?.applicationDate ? format(new Date(data?.applicationDate), "dd/MM/yyyy") : data?.applicationDate}
+            />
+            <Row className="border-none" label={t(`BPA_BASIC_DETAILS_APPLICATION_TYPE_LABEL`)} text={t(`WF_BPA_${data?.appliactionType}`)} />
+            <Row className="border-none" label={t(`BPA_BASIC_DETAILS_SERVICE_TYPE_LABEL`)} text={t(data?.applicationSubType)} />
+            <Row className="border-none" label={t(`BPA_BASIC_DETAILS_OCCUPANCY_LABEL`)} text={data?.planDetail?.planInformation?.occupancy} />
+            <Row
+              className="border-none"
+              label={t(`BPA_BASIC_DETAILS_RISK_TYPE_LABEL`)}
+              text={t(
+                `WF_BPA_${Digit.Utils.obps.calculateRiskType(mdmsData?.BPA?.RiskTypeComputation, data?.planDetail?.plot?.area, data?.planDetail?.blocks)}`,
+              )}
+            />
+            <Row
+              className="border-none"
+              label={t(`BPA_BASIC_DETAILS_APPLICATION_NAME_LABEL`)}
+              text={data?.planDetail?.planInformation?.applicantName}
+            />
+          </StatusTable>
+          <SubmitBar label={t(`CS_COMMON_NEXT`)} onSubmit={handleSubmit} />
+        </Card>
+      )}
+      {showToast && (
+        <Toast
+          error={showToast?.key ? true : false}
+          warning={showToast?.warning ? true : false}
+          label={t(showToast?.message)}
+          isDleteBtn={true}
+          onClose={closeToast}
+          onNo={noTocloseToast}
+          onYes={yesTocloseToast}
+          isWarningButtons={true}
+        />
+      )}
     </div>
-  )
-}
+  );
+};
 
 export default OCBasicDetails;

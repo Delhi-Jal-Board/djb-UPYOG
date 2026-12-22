@@ -22,7 +22,6 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
     }
   };
 
-
   useEffect(() => {
     // Fetch GPS
     if (navigator.geolocation) {
@@ -32,15 +31,15 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
         },
         (error) => {
           setGpsLocation("<b>Location access denied</b>");
-        }
+        },
       );
     } else {
       setGpsLocation("<b>Geolocation not supported</b>");
     }
-    
+
     // Set timestamp
     const now = new Date();
-    setTimestamp(`<b>${now.toLocaleDateString('en-US')}, ${now.toLocaleTimeString('en-US')}</b>`);
+    setTimestamp(`<b>${now.toLocaleDateString("en-US")}, ${now.toLocaleTimeString("en-US")}</b>`);
   }, []);
 
   const handleSubmit = () => {
@@ -50,7 +49,7 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
     }
 
     const payload = { ...applicationData };
-    
+
     // Create documents array
     const docArray = [
       {
@@ -61,7 +60,7 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
         documentNumber: null,
         auditDetails: null,
         status: "ACTIVE",
-        isVerified: false
+        isVerified: false,
       },
       {
         documentType: "AFTER_PHOTOGRAPH",
@@ -71,8 +70,8 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
         documentNumber: null,
         auditDetails: null,
         status: "ACTIVE",
-        isVerified: false
-      }
+        isVerified: false,
+      },
     ];
 
     const currentDate = Date.now();
@@ -82,7 +81,7 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
     payload.disconnectionExecutionDate = currentDate;
     payload.action = actionToExecute;
     payload.wfDocuments = docArray;
-    
+
     // Append to existing documents array
     payload.documents = [...(payload.documents || []), ...docArray];
 
@@ -91,22 +90,23 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
       finalMeterReading: meterReading,
       disconnectionExecutionDate: currentDate,
       disconnectionGpsLocation: gpsLocation.replace(/<[^>]*>?/gm, ""), // strip HTML
-      disconnectionTimestamp: timestamp.replace(/<[^>]*>?/gm, "")
+      disconnectionTimestamp: timestamp.replace(/<[^>]*>?/gm, ""),
     };
 
     if (Array.isArray(payload.disConnectionDetails) && payload.disConnectionDetails.length > 0) {
       payload.disConnectionDetails[0].disconnectionExecutionDate = currentDate;
     }
-    
+
     payload.processInstance = {
       ...payload.processInstance,
       action: actionToExecute,
       comment: `Meter Reading: ${meterReading} m3`,
-      documents: docArray
+      documents: docArray,
     };
-    
+
     // Ensure we trigger disconnectRequest
-    const isWater = payload?.serviceType?.toUpperCase() === "WATER" || payload?.service?.toUpperCase() === "WATER" || payload?.applicationType?.includes("WATER");
+    const isWater =
+      payload?.serviceType?.toUpperCase() === "WATER" || payload?.service?.toUpperCase() === "WATER" || payload?.applicationType?.includes("WATER");
     if (isWater) {
       submitAction({ WaterConnection: payload, disconnectRequest: true });
     } else {
@@ -140,14 +140,21 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "24px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
           <div style={{ color: "#d4351c", marginTop: "4px" }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
             </svg>
           </div>
           <div>
-            <h2 style={{ fontSize: "16px", fontWeight: "700", color: "#3b1c1c", margin: 0, textTransform: "uppercase" }}>
-             ENTER METER DETAILS
-            </h2>
+            <h2 style={{ fontSize: "16px", fontWeight: "700", color: "#3b1c1c", margin: 0, textTransform: "uppercase" }}>ENTER METER DETAILS</h2>
             {/* <p style={{ fontSize: "14px", color: "#6e5e5e", margin: "4px 0 0 0" }}>
               Simulate the physical field actions of Delhi Jal Board fitter {applicationData?.additionalDetails?.ownerName || "Amit Kumar"}.
             </p> */}
@@ -181,7 +188,10 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
           />
           {beforeImage && (
             <div style={{ marginTop: "12px" }}>
-              <span style={{ color: "#f47738", cursor: "pointer", fontSize: "14px", fontWeight: "600", textDecoration: "underline" }} onClick={() => handleView(beforeImage)}>
+              <span
+                style={{ color: "#f47738", cursor: "pointer", fontSize: "14px", fontWeight: "600", textDecoration: "underline" }}
+                onClick={() => handleView(beforeImage)}
+              >
                 View Document
               </span>
             </div>
@@ -190,7 +200,9 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
 
         {/* Meter Reading */}
         <div style={{ flex: 1, backgroundColor: "#ffffff", padding: "20px", borderRadius: "8px", border: "1px solid #eaebec" }}>
-          <h3 style={{ fontSize: "12px", fontWeight: "700", color: "#8a96a3", margin: "0 0 8px 0", textTransform: "uppercase" }}>FINAL METER INDEX READING</h3>
+          <h3 style={{ fontSize: "12px", fontWeight: "700", color: "#8a96a3", margin: "0 0 8px 0", textTransform: "uppercase" }}>
+            FINAL METER INDEX READING
+          </h3>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
             <TextInput
               style={{ margin: 0, flex: 1, fontSize: "18px", fontWeight: "600" }}
@@ -224,7 +236,10 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
           />
           {afterImage && (
             <div style={{ marginTop: "12px" }}>
-              <span style={{ color: "#f47738", cursor: "pointer", fontSize: "14px", fontWeight: "600", textDecoration: "underline" }} onClick={() => handleView(afterImage)}>
+              <span
+                style={{ color: "#f47738", cursor: "pointer", fontSize: "14px", fontWeight: "600", textDecoration: "underline" }}
+                onClick={() => handleView(afterImage)}
+              >
                 View Document
               </span>
             </div>
@@ -233,7 +248,21 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
       </div>
 
       {/* Meter Reading Warning */}
-      <div style={{ marginBottom: "24px", padding: "12px 16px", backgroundColor: "#fffaf0", color: "#572b00", border: "1px solid #f5c542", borderRadius: "8px", fontSize: "13px", display: "flex", alignItems: "flex-start", gap: "10px", lineHeight: "1.5" }}>
+      <div
+        style={{
+          marginBottom: "24px",
+          padding: "12px 16px",
+          backgroundColor: "#fffaf0",
+          color: "#572b00",
+          border: "1px solid #f5c542",
+          borderRadius: "8px",
+          fontSize: "13px",
+          display: "flex",
+          alignItems: "flex-start",
+          gap: "10px",
+          lineHeight: "1.5",
+        }}
+      >
         <div style={{ marginTop: "2px" }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d48806" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
@@ -242,21 +271,39 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
           </svg>
         </div>
         <div>
-          <strong>Important Note:</strong> If any mismatch or discrepancy is found in the final meter reading, the final decision and subsequent actions will be taken strictly at the DJB level.
+          <strong>Important Note:</strong> If any mismatch or discrepancy is found in the final meter reading, the final decision and subsequent
+          actions will be taken strictly at the DJB level.
         </div>
       </div>
 
       {/* GPS & Timestamp */}
-      <div style={{ backgroundColor: "#ffffff", padding: "16px", borderRadius: "8px", border: "1px solid #eaebec", display: "flex", justifyContent: "space-between", marginBottom: "24px", fontFamily: "monospace", fontSize: "14px", color: "#6a7b8c" }}>
-        <div>GPS Location: <span dangerouslySetInnerHTML={{ __html: gpsLocation }} /></div>
-        <div>Timestamp: <span dangerouslySetInnerHTML={{ __html: timestamp }} /></div>
+      <div
+        style={{
+          backgroundColor: "#ffffff",
+          padding: "16px",
+          borderRadius: "8px",
+          border: "1px solid #eaebec",
+          display: "flex",
+          justifyContent: "space-between",
+          marginBottom: "24px",
+          fontFamily: "monospace",
+          fontSize: "14px",
+          color: "#6a7b8c",
+        }}
+      >
+        <div>
+          GPS Location: <span dangerouslySetInnerHTML={{ __html: gpsLocation }} />
+        </div>
+        <div>
+          Timestamp: <span dangerouslySetInnerHTML={{ __html: timestamp }} />
+        </div>
       </div>
 
       {/* Submit Button */}
       <ActionBar>
         <SubmitBar label={t("CS_COMMON_SUBMIT")} onSubmit={handleSubmit} />
       </ActionBar>
-      
+
       {error && <Toast error={true} label={error} onClose={() => setError(null)} />}
     </div>
   );

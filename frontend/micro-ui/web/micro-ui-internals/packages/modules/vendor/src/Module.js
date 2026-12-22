@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useRouteMatch } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import EmployeeApp from "./pages/employee";
 import VENDORCard from "./components/VENDORCard";
 import VendorDocuments from "./pageComponents/VendorDocuments";
@@ -55,9 +55,14 @@ const addComponentsToRegistry = () => {
 };
 
 export const VENDORModule = ({ stateCode, userType, tenants }) => {
-  const { path, url } = useRouteMatch();
+  const location = useLocation();
+
+  const path = location.pathname.replace(/\/$/, "");
+  const url = path;
+
   const language = Digit.StoreData.getCurrentLanguage();
   const tenantId = Digit.ULBService.getCurrentTenantId();
+
   // Dont remove this it is requiored for Localization
 
   useEffect(() => {
@@ -67,6 +72,7 @@ export const VENDORModule = ({ stateCode, userType, tenants }) => {
       tenantId: "dl",
     });
   }, [language, tenantId]);
+
   addComponentsToRegistry();
 
   Digit.SessionStorage.set("VENDOR_TENANTS", tenants);
@@ -80,7 +86,10 @@ export const VENDORModule = ({ stateCode, userType, tenants }) => {
       });
   }, []);
 
-  if (userType === "employee") return <EmployeeApp path={path} url={url} userType={userType} />;
+  if (userType === "employee") {
+    return <EmployeeApp path={path} url={url} userType={userType} />;
+  }
+
   return <CitizenVendorApp path={path} url={url} userType={userType} />;
 };
 

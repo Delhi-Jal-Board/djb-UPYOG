@@ -34,7 +34,7 @@ const ApplicationDetails = () => {
   const isFixedPoint = location.pathname.includes("/fixed-point/");
   const isWaterTanker = bookingNo?.startsWith("WT"); // Water Tanker
   const isTreePruning = bookingNo?.startsWith("TP"); // Tree Pruning
-  const businessService = isFixedPoint ? "watertanker-fixedpoint" : (isWaterTanker ? "watertanker" : isTreePruning ? "treePruning" : "mobileToilet");
+  const businessService = isFixedPoint ? "watertanker-fixedpoint" : isWaterTanker ? "watertanker" : isTreePruning ? "treePruning" : "mobileToilet";
   const user = Digit.UserService.getUser().info;
 
   // Store the booking number in session storage with key based on service type
@@ -42,14 +42,25 @@ const ApplicationDetails = () => {
   sessionStorage.setItem(storageKey, bookingNo);
 
   // Fetch application details based on service type
-  const { isLoading, isError, data: applicationDetails, error } = isWaterTanker
+  const {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = isWaterTanker
     ? Digit.Hooks.wt.useWTApplicationDetail(t, tenantId, bookingNo)
     : isTreePruning
       ? Digit.Hooks.wt.useTPApplicationDetail(t, tenantId, bookingNo)
       : Digit.Hooks.wt.useMTApplicationDetail(t, tenantId, bookingNo);
 
   // Fetch application action hooks based on service type
-  const { isLoading: updatingApplication, isError: updateApplicationError, data: updateResponse, error: updateError, mutate } = isWaterTanker
+  const {
+    isLoading: updatingApplication,
+    isError: updateApplicationError,
+    data: updateResponse,
+    error: updateError,
+    mutate,
+  } = isWaterTanker
     ? Digit.Hooks.wt.useWTApplicationAction(tenantId)
     : isTreePruning
       ? Digit.Hooks.wt.useTPApplicationAction(tenantId)
@@ -70,12 +81,9 @@ const ApplicationDetails = () => {
     if (applicationDetails) {
       let details = _.cloneDeep(applicationDetails);
 
-      const bookingStatus =
-        details?.applicationData?.applicationData?.bookingStatus;
+      const bookingStatus = details?.applicationData?.applicationData?.bookingStatus;
 
-      const isDelivered =
-        bookingStatus === "DELIVERED" ||
-        bookingStatus === "TANKER_DELIVERED";
+      const isDelivered = bookingStatus === "DELIVERED" || bookingStatus === "TANKER_DELIVERED";
 
       if (details?.applicationDetails?.length > 0 && !isDelivered && isFixedPoint) {
         details.applicationDetails[0].Component = () => (
@@ -96,9 +104,7 @@ const ApplicationDetails = () => {
             }}
           >
             <EditIcon style={{ fill: "#f47738", width: "16px", height: "16px" }} />
-            <span style={{ fontWeight: "600", fontSize: "14px" }}>
-              {t("WT_EDIT_FIELDS")}
-            </span>
+            <span style={{ fontWeight: "600", fontSize: "14px" }}>{t("WT_EDIT_FIELDS")}</span>
           </div>
         );
         if (details?.applicationData?.applicationDetails?.length > 0) {
@@ -120,13 +126,13 @@ const ApplicationDetails = () => {
             { title: "WT_START_LATITUDE", value: tripReport?.startLatitude?.toString() || t("CS_NA") },
             { title: "WT_START_LONGITUDE", value: tripReport?.startLongitude?.toString() || t("CS_NA") },
             { title: "WT_END_LATITUDE", value: tripReport?.endLatitude?.toString() || t("CS_NA") },
-            { title: "WT_END_LONGITUDE", value: tripReport?.endLongitude?.toString() || t("CS_NA") }
+            { title: "WT_END_LONGITUDE", value: tripReport?.endLongitude?.toString() || t("CS_NA") },
           ],
-          belowComponent: () => <TripImages startFileStoreId={tripReport?.startFileStoreId} endFileStoreId={tripReport?.endFileStoreId} />
+          belowComponent: () => <TripImages startFileStoreId={tripReport?.startFileStoreId} endFileStoreId={tripReport?.endFileStoreId} />,
         };
-        
+
         if (details?.applicationDetails) {
-          const vehicleIndex = details.applicationDetails.findIndex(sec => sec.title === "WT_VEHICLE_DETAILS");
+          const vehicleIndex = details.applicationDetails.findIndex((sec) => sec.title === "WT_VEHICLE_DETAILS");
           if (vehicleIndex !== -1) {
             details.applicationDetails.splice(vehicleIndex + 1, 0, newSection);
           } else {
@@ -135,7 +141,7 @@ const ApplicationDetails = () => {
         }
 
         if (details?.applicationData?.applicationDetails) {
-          const vehicleIndex = details.applicationData.applicationDetails.findIndex(sec => sec.title === "WT_VEHICLE_DETAILS");
+          const vehicleIndex = details.applicationData.applicationDetails.findIndex((sec) => sec.title === "WT_VEHICLE_DETAILS");
           if (vehicleIndex !== -1) {
             details.applicationData.applicationDetails.splice(vehicleIndex + 1, 0, newSection);
           } else {
@@ -177,7 +183,10 @@ const ApplicationDetails = () => {
       )}
 
       {/* Left Column: Workflow Timeline */}
-      <div className={`workflow-timeline-wrapper no-scrollbar ${hideTimeline ? "hide-workflow" : ""}`} style={{ flex: "1 1 300px", maxWidth: hideTimeline ? "fit-content" : "400px", transition: "max-width 0.3s" }}>
+      <div
+        className={`workflow-timeline-wrapper no-scrollbar ${hideTimeline ? "hide-workflow" : ""}`}
+        style={{ flex: "1 1 300px", maxWidth: hideTimeline ? "fit-content" : "400px", transition: "max-width 0.3s" }}
+      >
         <WorkflowTimeline workflowDetails={workflowDetails} />
       </div>
 

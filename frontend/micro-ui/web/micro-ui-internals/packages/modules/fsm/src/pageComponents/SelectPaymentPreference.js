@@ -50,20 +50,22 @@ const SelectPaymentPreference = ({ config, formData, t, onSelect, userType }) =>
 
   useEffect(() => {
     (async () => {
-      if (formData?.propertyType && formData?.subtype && formData?.address && formData?.selectTripNo?.vehicleCapacity.capacity &&
-        formData?.address?.propertyLocation?.code === "WITHIN_ULB_LIMITS") {
+      if (
+        formData?.propertyType &&
+        formData?.subtype &&
+        formData?.address &&
+        formData?.selectTripNo?.vehicleCapacity.capacity &&
+        formData?.address?.propertyLocation?.code === "WITHIN_ULB_LIMITS"
+      ) {
         const billSlab = await fetchBillingSlabDetails(tenantId, formData);
         Digit.SessionStorage.set("amount_per_trip", billSlab?.price);
 
         if (billSlab?.price) {
           let totaltripAmount = billSlab.price * formData?.selectTripNo?.tripNo?.code;
           const cleanTenant = normalizeTenantId(tenantId || formData?.address?.city?.code);
-          const { advanceAmount: advanceBalanceAmount } =
-            await Digit.FSMService.advanceBalanceCalculate(
-              cleanTenant,
-              {
-                totalTripAmount: totaltripAmount,
-              });
+          const { advanceAmount: advanceBalanceAmount } = await Digit.FSMService.advanceBalanceCalculate(cleanTenant, {
+            totalTripAmount: totaltripAmount,
+          });
           setMinAmount(advanceBalanceAmount);
           setTotalAmount(totaltripAmount);
           Digit.SessionStorage.set("total_amount", totaltripAmount);
@@ -105,7 +107,7 @@ const SelectPaymentPreference = ({ config, formData, t, onSelect, userType }) =>
   if (advanceAmount === null) {
     return <Loader />;
   }
-console.log("advance",advanceAmount,totalAmount,MinAmount)
+  console.log("advance", advanceAmount, totalAmount, MinAmount);
   return (
     <React.Fragment>
       <Timeline currentStep={3} flow="APPLY" />
@@ -116,16 +118,8 @@ console.log("advance",advanceAmount,totalAmount,MinAmount)
         isDisabled={currentValue > max ? true : false || currentValue < min ? true : false}
         t={t}
       >
-        <KeyNote
-          keyValue={t("ADV_TOTAL_AMOUNT") + " (₹)"}
-          note={
-            formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT"
-              ? "N/A"
-              : max
-          }
-        />
-        {formData?.address?.propertyLocation?.code ===
-          "FROM_GRAM_PANCHAYAT" && (
+        <KeyNote keyValue={t("ADV_TOTAL_AMOUNT") + " (₹)"} note={formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT" ? "N/A" : max} />
+        {formData?.address?.propertyLocation?.code === "FROM_GRAM_PANCHAYAT" && (
           <CardLabelError
             style={{
               width: "100%",

@@ -16,10 +16,10 @@ import { useTranslation } from "react-i18next";
     - UI components from the `@djb25/digit-ui-react-components` library for displaying headers, checkpoints, and loaders.
 */
 const WFApplicationTimeline = (props) => {
-  const { application, tenantId: propTenantId } = props; 
+  const { application, tenantId: propTenantId } = props;
   const { t } = useTranslation();
   const businessService = "pgr-ai-services";
-  
+
   const tenantId = propTenantId || application?.tenantId;
   const applicationId = application?.serviceRequestId || props.id;
 
@@ -31,8 +31,8 @@ const WFApplicationTimeline = (props) => {
     processInstanceSearchCriteria: {
       tenantId,
       businessIds: [applicationId],
-      businessService
-    }
+      businessService,
+    },
   });
 
   const OpenImage = (thumbnailsToShow) => {
@@ -45,17 +45,13 @@ const WFApplicationTimeline = (props) => {
     if (!checkpoint) return null;
 
     const baseCaption = {
-      date: checkpoint?.auditDetails?.lastModifiedTime || 
-            checkpoint?.auditDetails?.createdTime || 
-            application?.auditDetails?.lastModifiedTime,
-      name: checkpoint?.assignes?.[0]?.name || 
-            checkpoint?.assigner?.name || 
-            application?.citizen?.name,
+      date: checkpoint?.auditDetails?.lastModifiedTime || checkpoint?.auditDetails?.createdTime || application?.auditDetails?.lastModifiedTime,
+      name: checkpoint?.assignes?.[0]?.name || checkpoint?.assigner?.name || application?.citizen?.name,
       mobileNumber: checkpoint?.assignes?.[0]?.mobileNumber,
-      comment: checkpoint?.comment || checkpoint?.wfComment || '',
+      comment: checkpoint?.comment || checkpoint?.wfComment || "",
       wfComment: checkpoint?.wfComment,
       thumbnailsToShow: checkpoint?.thumbnailsToShow,
-      source: application?.source || "web"
+      source: application?.source || "web",
     };
 
     return <WFCaption data={baseCaption} OpenImage={OpenImage} />;
@@ -64,37 +60,31 @@ const WFApplicationTimeline = (props) => {
   if (isLoading) return <Loader />;
   if (isError) return <div className="error">{t("CS_COMMON_TIMELINE_FETCH_ERROR")}</div>;
 
-  const timelineData = data?.timeline?.length > 0 
-    ? data.timeline 
-    : application?.workflow 
-      ? [{
-          state: application.workflow.action,
-          auditDetails: application.auditDetails,
-          assigner: { name: application.citizen?.name }
-        }]
-      : [];
+  const timelineData =
+    data?.timeline?.length > 0
+      ? data.timeline
+      : application?.workflow
+        ? [
+            {
+              state: application.workflow.action,
+              auditDetails: application.auditDetails,
+              assigner: { name: application.citizen?.name },
+            },
+          ]
+        : [];
 
   return (
     <Fragment>
-      <CardSectionHeader style={{ marginBottom: "16px", marginTop: "32px" }}>
-        <CardSubHeader style={{ fontSize: "24px" }}>{t("PGR_AI_GRIEVANCE_TIMELINE")}</CardSubHeader>
+      <CardSectionHeader className="pgrai-wfapplication-timeline-header">
+        <CardSubHeader className="pgrai-wfapplication-timeline-header-2">{t("PGR_AI_GRIEVANCE_TIMELINE")}</CardSubHeader>
       </CardSectionHeader>
 
       {timelineData.length === 1 ? (
-        <CheckPoint
-          isCompleted={true}
-          label={timelineData[0]?.state || "NA"}
-          customChild={getTimelineCaptions(timelineData[0])}
-        />
+        <CheckPoint isCompleted={true} label={timelineData[0]?.state || "NA"} customChild={getTimelineCaptions(timelineData[0])} />
       ) : (
         <ConnectingCheckPoints>
           {timelineData.map((checkpoint, index) => (
-            <CheckPoint
-              key={index}
-              isCompleted={index === 0}
-              label={checkpoint?.state || "NA"}
-              customChild={getTimelineCaptions(checkpoint)}
-            />
+            <CheckPoint key={index} isCompleted={index === 0} label={checkpoint?.state || "NA"} customChild={getTimelineCaptions(checkpoint)} />
           ))}
         </ConnectingCheckPoints>
       )}

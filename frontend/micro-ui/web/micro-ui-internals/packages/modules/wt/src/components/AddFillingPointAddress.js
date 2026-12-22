@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { SubmitBar, Toast, Loader } from "@djb25/digit-ui-react-components";
 import { fillingPointPayload } from "../utils";
-import { useLocation, useHistory } from "react-router-dom";
-import { useQueryClient } from "react-query";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import AddFillingPointMetaData from "./AddFillingPointMetaData";
 import AddFixFillAddress from "./AddFixFillAddress";
 import VerticalTimeline from "./VerticalTimeline";
@@ -11,7 +11,7 @@ import VerticalTimeline from "./VerticalTimeline";
 const AddFillingPointAddress = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const queryParams = new URLSearchParams(location.search);
   const editId = queryParams.get("id");
@@ -24,7 +24,7 @@ const AddFillingPointAddress = () => {
   // ✅ Fetch data if editing
   const { isLoading: isEditLoading, data: editData } = Digit.Hooks.wt.useFillPointSearch(
     { tenantId, filters: { id: editId } },
-    { enabled: !!editId }
+    { enabled: !!editId },
   );
 
   const handleSelect = (key, data) => {
@@ -87,17 +87,18 @@ const AddFillingPointAddress = () => {
     mutation(payload, {
       onSuccess: () => {
         setShowToast({ label: editId ? t("WT_FILLING_POINT_UPDATED_SUCCESS") : t("WT_FILLING_POINT_CREATED_SUCCESS") });
-        queryClient.invalidateQueries("wtFillPointSearchList");
+        queryClient.invalidateQueries({ queryKey: ["wtFillPointSearchList"] });
         setTimeout(() => {
           setShowToast(null);
-          history.push(`/digit-ui/employee/wt/search-filling-fix-point?tab=FILLING_POINT`);
+          navigate(`/digit-ui/employee/wt/search-filling-fix-point?tab=FILLING_POINT`);
         }, 3000);
       },
       onError: (error) => {
-        const errorMessage = error?.response?.data?.error?.message || 
-                           error?.response?.data?.Errors?.[0]?.message || 
-                           error?.response?.data?.responseInfo?.resMsgId || 
-                           (editId ? t("WT_FILLING_POINT_UPDATED_ERROR") : t("WT_FILLING_POINT_CREATED_ERROR"));
+        const errorMessage =
+          error?.response?.data?.error?.message ||
+          error?.response?.data?.Errors?.[0]?.message ||
+          error?.response?.data?.responseInfo?.resMsgId ||
+          (editId ? t("WT_FILLING_POINT_UPDATED_ERROR") : t("WT_FILLING_POINT_CREATED_ERROR"));
         setShowToast({
           label: errorMessage,
           isError: true,
@@ -127,7 +128,10 @@ const AddFillingPointAddress = () => {
 
   return (
     <div className="employee-form-section-wrapper">
-      <VerticalTimeline config={[{ timeLine: [{ actions: editId ? "Update Filling Point" : "Add Filling Point", currentStep: 1 }] }]} showFinalStep={false} />
+      <VerticalTimeline
+        config={[{ timeLine: [{ actions: editId ? "Update Filling Point" : "Add Filling Point", currentStep: 1 }] }]}
+        showFinalStep={false}
+      />
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
         <AddFillingPointMetaData

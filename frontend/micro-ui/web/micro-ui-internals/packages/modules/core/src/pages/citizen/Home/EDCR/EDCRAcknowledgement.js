@@ -1,6 +1,6 @@
 import { Banner, Card, CardText, LinkButton, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
-import { Link, useHistory } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { APPLICATION_PATH } from "./utils";
 
@@ -10,7 +10,7 @@ import { APPLICATION_PATH } from "./utils";
 */
 const EDCRAcknowledgement = (props) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [showToast, setShowToast] = useState(false);
 
   useEffect(() => {
@@ -36,8 +36,8 @@ const EDCRAcknowledgement = (props) => {
           style={{ width: "100%", padding: "10px" }}
         />
         <div style={{ padding: "10px", paddingBottom: "10px" }}>
-        <Link to={`${APPLICATION_PATH}/citizen`}>
-        <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+          <Link to={`${APPLICATION_PATH}/citizen`}>
+            <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
           </Link>
         </div>
         {showToast ? <Toast error={"error"} label={t(props?.data?.data)} onClose={() => setShowToast(null)} isDleteBtn={true} /> : null}
@@ -77,12 +77,11 @@ const EDCRAcknowledgement = (props) => {
   };
 
   const routeToBPAScreen = async () => {
-    history.push(
+    navigate(
       `${APPLICATION_PATH}/citizen/obps/bpa/${edcrData?.appliactionType?.toLowerCase()}/${edcrData?.applicationSubType?.toLowerCase()}/docs-required`,
-      { edcrNumber: edcrData?.edcrNumber }
+      { edcrNumber: edcrData?.edcrNumber },
     );
-};
-
+  };
 
   return (
     <div>
@@ -108,10 +107,10 @@ const EDCRAcknowledgement = (props) => {
           </div>
           <div style={{ padding: "0px 10px" }}>
             <Link
-             to={{
-              pathname: `${APPLICATION_PATH}/citizen/obps/${bpaLinks?.linkData?.flow?.toLowerCase()}/${edcrData?.appliactionType?.toLowerCase()}/${edcrData?.applicationSubType?.toLowerCase()}/docs-required`,
-              state: bpaLinks,
-            }}            
+              to={{
+                pathname: `${APPLICATION_PATH}/citizen/obps/${bpaLinks?.linkData?.flow?.toLowerCase()}/${edcrData?.appliactionType?.toLowerCase()}/${edcrData?.applicationSubType?.toLowerCase()}/docs-required`,
+                state: bpaLinks,
+              }}
               replace
             >
               <SubmitBar label={t("BPA_APPLY_FOR_BPA_LABEL")} onSubmit={() => sessionStorage.setItem("clickOnBPAApplyAfterEDCR", true)} />
@@ -131,7 +130,7 @@ const EDCRAcknowledgement = (props) => {
               </CardText>
             </Link>
             <div style={{ marginTop: "12px", paddingBottom: "10px" }}>
-            <Link to={`${APPLICATION_PATH}/citizen`}>
+              <Link to={`${APPLICATION_PATH}/citizen`}>
                 <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} />
               </Link>
             </div>
@@ -159,8 +158,8 @@ const EDCRAcknowledgement = (props) => {
             {t("EDCR_DOWNLOAD_SCRUTINY_REPORT_LABEL")}
           </div>
           <div style={{ padding: "10px", paddingBottom: "10px" }}>
-          <Link to={`${APPLICATION_PATH}/citizen`}>
-          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+            <Link to={`${APPLICATION_PATH}/citizen`}>
+              <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
             </Link>
           </div>
         </Card>

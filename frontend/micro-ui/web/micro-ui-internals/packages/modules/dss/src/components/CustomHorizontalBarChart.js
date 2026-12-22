@@ -1,12 +1,11 @@
 import { Loader } from "@djb25/digit-ui-react-components";
 import React, { Fragment, useContext, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import FilterContext from "./FilterContext";
 import NoData from "./NoData";
 
-const barColors = ["#048BD0", "#FBC02D", "#8E29BF", "#EA8A3B", "#0BABDE", "#6E8459", "#D83A2F", "#0CF7E4", "#F80BF4", "#22F80B"];
+const barColors = ["#048BD0", "#FBC02D", "#8E29BF", "#EA8A3B", "#0BABDE", "#6E8459", "#D4351C", "#0CF7E4", "#F80BF4", "#22F80B"];
 
 const renderPlot = (plot, key, denomination) => {
   const plotValue = key ? plot?.[key] : plot?.value || 0;
@@ -44,7 +43,7 @@ const CustomHorizontalBarChart = ({
 }) => {
   const { id } = data;
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const { value } = useContext(FilterContext);
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { isLoading, data: response } = Digit.Hooks.dss.useGetChart({
@@ -73,7 +72,7 @@ const CustomHorizontalBarChart = ({
   };
 
   const goToDrillDownCharts = () => {
-    history.push(`/digit-ui/employee/dss/drilldown?chart=${response?.responseData?.drillDownChartId}&ulb=${value?.filters?.tenantId}&title=${title}`);
+    navigate(`/upyog-ui/employee/dss/drilldown?chart=${response?.responseData?.drillDownChartId}&ulb=${value?.filters?.tenantId}&title=${title}`);
   };
 
   const tooltipFormatter = (value, name) => {
@@ -92,7 +91,7 @@ const CustomHorizontalBarChart = ({
 
   const chartData = useMemo(() => constructChartData(response?.responseData?.data, value?.denomination), [response, value?.denomination]);
 
-  const renderLegend = (value) => <span style={{ fontSize: "14px", color: "#505A5F" }}>{value}</span>;
+  const renderLegend = (value) => <span className="dss-custom-area-chart-text-style">{value}</span>;
 
   const tickFormatter = (value) => {
     if (typeof value === "string") {

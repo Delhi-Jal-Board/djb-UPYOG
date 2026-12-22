@@ -1,4 +1,4 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 /**
  * Custom hook to fetch document data from MDMS based on tenantId, moduleCode, and type.
@@ -6,22 +6,22 @@ import { useQuery } from "react-query";
  * types of documents based on the provided type.
  */
 const useADSDocumentsMDMS = (tenantId, moduleCode, type, config = {}) => {
-  
+
   const useADSDocumentsRequiredScreen = () => {
-    return useQuery("ADS_DOCUMENT_REQ_SCREEN", () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), config);
+    return useQuery({ queryKey: "ADS_DOCUMENT_REQ_SCREEN", queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
   };
-  
-  
+
+
 
   const _default = () => {
-    return useQuery([tenantId, moduleCode, type], () => Digit.Hooks.useSelectedMDMS().getMultipleTypes(tenantId, moduleCode, type), config);
+    return useQuery({ queryKey: [tenantId, moduleCode, type], queryFn: () => Digit.Hooks.useSelectedMDMS().getMultipleTypes(tenantId, moduleCode, type), ...config });
   };
 
   switch (type) {
-    
+
     case "Documents":
       return useADSDocumentsRequiredScreen();
-    
+
     default:
       return _default();
   }

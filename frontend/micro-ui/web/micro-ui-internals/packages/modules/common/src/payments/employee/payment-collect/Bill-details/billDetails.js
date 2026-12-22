@@ -115,7 +115,7 @@ export const BillDetailsFormConfig = (props, t) => ({
       ],
     },
   ],
-  "WSReconnection": [
+  WSReconnection: [
     {
       head: t("COMMON_PAY_SCREEN_HEADER"),
       body: [
@@ -131,7 +131,7 @@ export const BillDetailsFormConfig = (props, t) => ({
       ],
     },
   ],
-  "SWReconnection": [
+  SWReconnection: [
     {
       head: t("COMMON_PAY_SCREEN_HEADER"),
       body: [
@@ -191,38 +191,17 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
   const { isLoading: isDataLoading, data: applicationData } = Digit.Hooks.fsm.useSearch(
     tenantId,
     { applicationNos: consumerCode },
-    { staleTime: Infinity, enabled: businessService?.toUpperCase()?.includes("FSM") ? true : false }
+    { staleTime: Infinity, enabled: businessService?.toUpperCase()?.includes("FSM") ? true : false },
   );
   const [bill, setBill] = useState();
   const [showDetails, setShowDetails] = useState(true);
-  const isWSMutation =
-    businessService === "WS.MUTATION" ||
-    businessService === "SW.MUTATION" ||
-    bill?.businessService === "WS.MUTATION" ||
-    bill?.businessService === "SW.MUTATION";
-  const mutationServiceType =
-    businessService?.startsWith("SW") || consumerCode?.startsWith("SW") ? "SEWERAGE" : "WATER";
-  const { data: mutationSearchData } = Digit.Hooks.ws.useOldValue(
-    {
-      tenantId,
-      filters: { applicationNumber: consumerCode },
-      businessService: mutationServiceType,
-    },
-    {
-      enabled: Boolean(isWSMutation && consumerCode),
-      staleTime: 60000,
-    }
-  );
-  const mutationAppObj =
-    mutationSearchData?.WaterConnection?.[0] || mutationSearchData?.SewerageConnections?.[0];
-  const mutationKNumber = bill?.additionalDetails?.connectionNo || mutationAppObj?.connectionNo;
-  const { isLoading: isFSMLoading, isError, error, data: application, error: errorApplication } = Digit.Hooks.fsm.useApplicationDetail(
-    t,
-    tenantId,
-    consumerCode,
-    { enabled: checkFSM ? true : false },
-    "EMPLOYEE"
-  );
+  const {
+    isLoading: isFSMLoading,
+    isError,
+    error,
+    data: application,
+    error: errorApplication,
+  } = Digit.Hooks.fsm.useApplicationDetail(t, tenantId, consumerCode, { enabled: checkFSM ? true : false }, "EMPLOYEE");
   const yearWiseBills = bill?.billDetails?.sort((a, b) => b.fromPeriod - a.fromPeriod);
   const billDetails = yearWiseBills?.[0] || [];
   // const currentYear = new Date().getFullYear();
@@ -235,7 +214,7 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
     } else {
       return bill?.totalAmount ? bill?.totalAmount - applicationData?.advanceAmount : 0;
     }
-  }
+  };
   const getAmountPerTrip = () => (application?.additionalDetails?.tripAmount ? application?.additionalDetails?.tripAmount : 0);
 
   const arrears =
@@ -349,20 +328,20 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
 
   const config = BillDetailsKeyNoteConfig()[ModuleWorkflow ? ModuleWorkflow : businessService];
   const getAdvanceAmountPaid = applicationData?.applicationStatus === "DSO_INPROGRESS";
-
+  console.log(bill, "bill");
   const renderArrearDetailsForWNS = () => {
     return (
       <table className="table-fixed-column-common-pay">
         <thead>
           <tr>
             <th style={thStyle}>{t("CS_BILL_NO")}</th>
-            <th style={{ ...thStyle }}>{t("CS_PAYMENT_BILLING_PERIOD")}</th>
-            <th style={{ ...thStyle }}>{t("CS_BILL_DUEDATE")}</th>
+            <th style={thStyle}>{t("CS_PAYMENT_BILLING_PERIOD")}</th>
+            <th style={thStyle}>{t("CS_BILL_DUEDATE")}</th>
             {yearWiseBills
               ?.filter((e, ind) => ind > 0)?.[0]
               ?.billAccountDetails?.sort((a, b) => a.order - b.order)
               ?.map((head, index) => (
-                <th style={{ ...thStyle }} key={index}>
+                <th style={thStyle} key={index}>
                   {t(head.taxHeadCode)}
                 </th>
               ))}
@@ -396,34 +375,9 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
   return (
     <React.Fragment>
       <StatusTable>
-        {!checkFSM && isWSMutation && bill && (
-          <Fragment>
-            <Row label={t("SRN No.")} text={bill?.consumerCode || consumerCode} />
-            <Row label={t("Consumer No. (K No.)")} text={mutationKNumber || t("CS_NA")} />
-          </Fragment>
-        )}
         {!checkFSM &&
           bill &&
           config.details.map((obj, index) => {
-            const isNewConnection =
-              businessService?.includes("ONE_TIME_FEE") ||
-              bill?.businessService?.includes("ONE_TIME_FEE");
-            const isMutation =
-              businessService?.includes("MUTATION") ||
-              bill?.businessService?.includes("MUTATION");
-            const isDisconnection =
-              businessService?.includes("DISCONNECTION") ||
-              bill?.businessService?.includes("DISCONNECTION");
-            const hideBillingPeriod = isNewConnection || isMutation || isDisconnection;
-
-            if (hideBillingPeriod && obj.keyValue === "CS_PAYMENT_BILLING_PERIOD") {
-              return null;
-            }
-
-            if (isWSMutation && obj.keyPath?.[0] === "consumerCode") {
-              return null;
-            }
-
             const value = obj.keyPath.reduce((acc, key) => {
               if (typeof key === "function") acc = key(acc);
               else acc = acc[key];
@@ -459,7 +413,8 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
               />
             ))}
 
-          {(applicationData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT" || applicationData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT_CITIZEN") ? (
+          {applicationData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT" ||
+          applicationData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT_CITIZEN" ? (
             <Row
               label={t("FSM_DUE_AMOUNT_TO_BE_PAID")}
               textStyle={{ fontWeight: "bold", textAlign: "left" }}
@@ -468,9 +423,9 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
           ) : null}
         </StatusTable>
       ) : (
-        <StatusTable style={{ paddingTop: "46px" }}>
+        <StatusTable className="cmn-bill-details-table-cell">
           <Row label={t("ES_PAYMENT_TAXHEADS")} textStyle={{ fontWeight: "bold" }} text={t("ES_PAYMENT_AMOUNT")} />
-          <hr style={{ width: "40%" }} className="underline" />
+          <hr className="underline cmn-bill-details-wrapper-2" />
           {billDetails?.billAccountDetails
             ?.sort((a, b) => a.order - b.order)
             .map((amountDetails, index) => (
@@ -492,7 +447,7 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
             />
           ) : null}
 
-          <hr style={{ width: "40%" }} className="underline" />
+          <hr className="underline cmn-bill-details-wrapper-2" />
           <Row
             label={t("CS_PAYMENT_TOTAL_AMOUNT")}
             textStyle={{ fontWeight: "bold", textAlign: "right", maxWidth: "100px" }}
@@ -503,14 +458,14 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
             <Fragment>
               {businessService === "WS" || "SW" ? (
                 <div className="row last">
-                  <div style={{ maxWidth: "100px" }} onClick={() => setShowDetails(true)} className="filter-button value">
+                  <div onClick={() => setShowDetails(true)} className="filter-button value cmn-bill-details-wrapper-3">
                     {t("ES_COMMON_VIEW_DETAILS")}
                   </div>
                 </div>
               ) : (
                 <div className="row last">
                   <h2></h2>
-                  <div style={{ textAlign: "right", maxWidth: "100px" }} onClick={() => setShowDetails(true)} className="filter-button value">
+                  <div onClick={() => setShowDetails(true)} className="filter-button value cmn-bill-details-wrapper-4">
                     {t("ES_COMMON_VIEW_DETAILS")}
                   </div>
                 </div>
@@ -521,9 +476,9 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
       )}
       {showDetails && yearWiseBills?.length > 1 && !ModuleWorkflow && businessService !== "TL" && (
         <React.Fragment>
-          <div style={{ maxWidth: "95%", display: "inline-block", textAlign: "right" }}>
-            <div style={{ display: "flex", padding: "10px", paddingLeft: "unset", maxWidth: "95%" }}>
-              <div style={{ backgroundColor: "#EEEEEE", overflowX: "auto" }}>
+          <div className="cmn-bill-details-wrapper-5">
+            <div className="cmn-bill-details-flex-container">
+              <div className="cmn-bill-details-wrapper-6">
                 {businessService === "WS" || "SW" ? (
                   renderArrearDetailsForWNS()
                 ) : (
@@ -531,13 +486,13 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
                     <thead>
                       <tr>
                         <th style={thStyle}>{t("FINANCIAL_YEAR")}</th>
-                        <th style={{ ...thStyle }}>{t("CS_BILL_NO")}</th>
-                        <th style={{ ...thStyle }}>{t("CS_BILL_DUEDATE")}</th>
+                        <th style={thStyle}>{t("CS_BILL_NO")}</th>
+                        <th style={thStyle}>{t("CS_BILL_DUEDATE")}</th>
                         {yearWiseBills
                           ?.filter((e, ind) => ind > 0)?.[0]
                           ?.billAccountDetails?.sort((a, b) => a.order - b.order)
                           ?.map((head, index) => (
-                            <th style={{ ...thStyle }} key={index}>
+                            <th style={thStyle} key={index}>
                               {t(head.taxHeadCode)}
                             </th>
                           ))}
@@ -569,11 +524,11 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
               </div>
             </div>
             {businessService === "WS" || "SW" ? (
-              <div style={{ float: "left" }} onClick={() => setShowDetails(false)} className="filter-button">
+              <div onClick={() => setShowDetails(false)} className="filter-button cmn-bill-details-wrapper-7">
                 {t("ES_COMMON_HIDE_DETAILS")}
               </div>
             ) : (
-              <div style={{ float: "right" }} onClick={() => setShowDetails(false)} className="filter-button">
+              <div onClick={() => setShowDetails(false)} className="filter-button cmn-bill-details-wrapper-8">
                 {t("ES_COMMON_HIDE_DETAILS")}
               </div>
             )}
@@ -581,32 +536,28 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
         </React.Fragment>
       )}
       {!checkFSM && paymentRules?.partPaymentAllowed && (
-        <div style={{ marginTop: "50px" }} className="bill-payment-amount">
+        <div className="bill-payment-amount cmn-bill-details-top-spacing">
           <CardSectionHeader>{t("CS_COMMON_PAYMENT_AMOUNT")}</CardSectionHeader>
           <RadioButtons
-            style={{ display: "flex" }}
+            className="cmn-index-flex-container"
             innerStyles={{ padding: "5px" }}
             selectedOption={paymentType}
             onSelect={setPaymentType}
             options={paymentRules.partPaymentAllowed ? [t("CS_PAYMENT_FULL_AMOUNT"), t("CS_PAYMENT_CUSTOM_AMOUNT")] : [t("CS_PAYMENT_FULL_AMOUNT")]}
           />
-          <div style={{ position: "relative" }}>
-            <span
-              className="payment-amount-front"
-              style={{ border: `1px solid ${paymentType === t("CS_PAYMENT_FULL_AMOUNT") ? "#9a9a9a" : "black"}` }}
-            >
+          <div className="cmn-bill-details-wrapper">
+            <span className={`payment-amount-front ${paymentType === t("CS_PAYMENT_FULL_AMOUNT") ? "bill-details-border-gray" : "border-black"}`}>
               ₹
             </span>
             {paymentType !== t("CS_PAYMENT_FULL_AMOUNT") ? (
               <TextInput
-                style={{ width: "30%" }}
-                className="text-indent-xl"
+                className="text-indent-xl cmn-bill-details-wrapper-9"
                 onChange={(e) => onChangeAmount(e.target.value)}
                 value={amount}
                 disable={businessService === "WS" || "SW" ? false : getTotal() === 0}
               />
             ) : (
-              <TextInput style={{ width: "30%" }} className="text-indent-xl" value={getTotal()} disable={true} />
+              <TextInput className="text-indent-xl cmn-bill-details-wrapper-9" value={getTotal()} disable={true} />
             )}
             {formError === "CS_CANT_PAY_BELOW_MIN_AMOUNT" ? (
               <span className="card-label-error">

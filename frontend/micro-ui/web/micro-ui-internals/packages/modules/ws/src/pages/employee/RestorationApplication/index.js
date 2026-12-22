@@ -1,40 +1,36 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch, Switch, Route } from "react-router-dom";
-import { Redirect } from "react-router-dom/cjs/react-router-dom.min";
+import { Routes, Route, Navigate, useLocation, generatePath } from "react-router-dom";
 
 const RestorationApplication = () => {
   const { t } = useTranslation();
-  const match = useRouteMatch();
+  const location = useLocation();
+
   const config = [
     { route: "k-number", component: "WSDisconnectionKNumber", key: "WSDisconnectionKNumber" },
     { route: "consumer-details", component: "WSDisconnectionConsumerDetails", key: "WSDisconnectionConsumerDetails" },
     { route: "new-restoration", component: "WSRestorationForm", key: "WSRestorationForm" },
   ];
-  config.indexRoute = "k-number";
-  const Component = Digit.ComponentRegistryService.getComponent("WSRestorationForm");
-const getPath = (path, params) => {
-  params && Object.keys(params).map(key => {
-    path = path.replace(`:${key}`, params[key]);
-  })
-  return path;
-}
+
+  const ComponentFallback = Digit.ComponentRegistryService.getComponent("WSRestorationForm");
+
   return (
-    <Switch>
-      {config.map((routeObj, index) => {
+    <Routes>
+      {config.map((routeObj) => {
         const { component, texts, inputs, key, isSkipEnabled } = routeObj;
         const Component = Digit.ComponentRegistryService.getComponent(component);
+
         return (
-          <Route path={`${getPath(match.path, match.params)}/${routeObj.route}`} key={index}>
-            <Component config={{ texts, inputs, key, isSkipEnabled }} t={t} userType={"employee"} flow={"reconnection"} />
-          </Route>
+          <Route
+            key={routeObj.key}
+            path={routeObj.route}
+            element={<Component config={{ texts, inputs, key, isSkipEnabled }} t={t} userType="employee" flow="reconnection" />}
+          />
         );
       })}
-    
-      <Route>
-        <Redirect to={`${getPath(match.path, match.params)}/${config.indexRoute}`} />
-      </Route>
-    </Switch>
+
+      <Route path="*" element={<Navigate to="k-number" replace />} />
+    </Routes>
   );
 };
 

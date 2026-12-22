@@ -132,7 +132,7 @@ const WSInbox = ({ parentRoute }) => {
     tenantId,
     "revenue",
     {},
-    t
+    t,
   );
 
   const { isLoading: isInboxLoading, data: { table, statuses, totalCount } = {} } = Digit.Hooks.ws.useInbox({
@@ -188,7 +188,7 @@ const WSInbox = ({ parentRoute }) => {
 
   const SearchFormFields = useCallback(
     ({ registerRef, searchFormState }) => <SearchFormFieldsComponents {...{ registerRef, searchFormState }} className="search" />,
-    []
+    [],
   );
 
   const FilterFormFields = useCallback(
@@ -208,7 +208,7 @@ const WSInbox = ({ parentRoute }) => {
         }}
       />
     ),
-    [statuses, isInboxLoading, localitiesForEmployeesCurrentTenant, loadingLocalitiesForEmployeesCurrentTenant]
+    [statuses, isInboxLoading, localitiesForEmployeesCurrentTenant, loadingLocalitiesForEmployeesCurrentTenant],
   );
 
   const onSearchFormSubmit = (data) => {

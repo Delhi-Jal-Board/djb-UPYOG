@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { CheckBox } from "@djb25/digit-ui-react-components";
 
-const StatusCount = ({ status, searchParams, onAssignmentChange, businessServices,clearCheck,setclearCheck }) => {
+const StatusCount = ({ status, searchParams, onAssignmentChange, businessServices, clearCheck, setclearCheck }) => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   // const { data } = Digit.Hooks.useInboxGeneral(
@@ -26,9 +26,8 @@ const StatusCount = ({ status, searchParams, onAssignmentChange, businessService
       onChange={(e) => onAssignmentChange(e, status)}
       checked={(() => {
         //IIFE
-        if(!clearCheck)
-        return searchParams?.applicationStatus.some((e) => e.code === status.code);
-        else{
+        if (!clearCheck) return searchParams?.applicationStatus.some((e) => e.code === status.code);
+        else {
           setclearCheck(false);
           return false;
         }

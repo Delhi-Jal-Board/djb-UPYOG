@@ -8,7 +8,7 @@ const IsAnyPartOfThisFloorUnOccupied = ({ t, config, onSelect, userType, formDat
   let IsAnyPartOfThisFloorUnOccupied, setSelfOccupied;
   if (!isNaN(index)) {
     [IsAnyPartOfThisFloorUnOccupied, setSelfOccupied] = useState(
-      formData.units && formData.units[index] && formData.units[index].IsAnyPartOfThisFloorUnOccupied
+      formData.units && formData.units[index] && formData.units[index].IsAnyPartOfThisFloorUnOccupied,
     );
   } else {
     [IsAnyPartOfThisFloorUnOccupied, setSelfOccupied] = useState(formData?.IsAnyPartOfThisFloorUnOccupied);

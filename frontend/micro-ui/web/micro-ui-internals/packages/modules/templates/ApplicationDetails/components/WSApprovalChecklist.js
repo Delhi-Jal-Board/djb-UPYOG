@@ -81,13 +81,7 @@ export const hasJEVerifiedInWorkflow = (applicationData, workflowDetails) => {
 
   const checkItem = (item) => {
     const action = (item?.action || item?.performedAction || "").trim().toUpperCase();
-    const state = (
-      item?.state?.state ||
-      item?.state?.applicationStatus ||
-      item?.state ||
-      item?.status ||
-      ""
-    ).trim().toUpperCase();
+    const state = (item?.state?.state || item?.state?.applicationStatus || item?.state || item?.status || "").trim().toUpperCase();
 
     if (action === "FORWARD_TO_EE") return true;
     if (state === "PENDING_FOR_JE_VERIFICATION" && action && action !== "") return true;
@@ -127,22 +121,13 @@ export const hasDAVerifiedInWorkflow = (applicationData, workflowDetails) => {
     if (!st || typeof st !== "string") return false;
     const upper = st.trim().toUpperCase();
     return (
-      upper.includes("DEALING_ASSIST") ||
-      upper.includes("DEALING_ASSISTENCE") ||
-      upper.includes("DEALING_ASSISTANT") ||
-      upper.includes("DA_VERIF")
+      upper.includes("DEALING_ASSIST") || upper.includes("DEALING_ASSISTENCE") || upper.includes("DEALING_ASSISTANT") || upper.includes("DA_VERIF")
     );
   };
 
   const checkItem = (item) => {
     const action = (item?.action || item?.performedAction || "").trim().toUpperCase();
-    const state = (
-      item?.state?.state ||
-      item?.state?.applicationStatus ||
-      item?.state ||
-      item?.status ||
-      ""
-    ).trim().toUpperCase();
+    const state = (item?.state?.state || item?.state?.applicationStatus || item?.state || item?.status || "").trim().toUpperCase();
 
     if (isDAStateName(state)) {
       return true;
@@ -212,13 +197,7 @@ export const checkCameFromCitizenAction = (applicationData, workflowDetails) => 
 
   return allInstances.some((item) => {
     const action = (item?.action || item?.performedAction || "").trim().toUpperCase();
-    const state = (
-      item?.state?.state ||
-      item?.state?.applicationStatus ||
-      item?.state ||
-      item?.status ||
-      ""
-    ).trim().toUpperCase();
+    const state = (item?.state?.state || item?.state?.applicationStatus || item?.state || item?.status || "").trim().toUpperCase();
 
     return (
       action.includes("CITIZEN") ||
@@ -290,8 +269,7 @@ export const isWSApprovalChecklistReadOnlyState = (applicationData, workflowDeta
 };
 
 export const isWSApprovalChecklistState = (applicationData, workflowDetails) =>
-  isWSApprovalChecklistEditableState(applicationData, workflowDetails) ||
-  isWSApprovalChecklistReadOnlyState(applicationData, workflowDetails);
+  isWSApprovalChecklistEditableState(applicationData, workflowDetails) || isWSApprovalChecklistReadOnlyState(applicationData, workflowDetails);
 
 export const getRainWaterHarvestingDefault = (applicationData, workflowDetails) => {
   const processInstances = [
@@ -306,7 +284,7 @@ export const getRainWaterHarvestingDefault = (applicationData, workflowDetails) 
       pi?.additionalDetails?.sewerageFacility !== undefined ||
       pi?.additionalDetails?.infrastructureChargesApplicable !== undefined ||
       pi?.additionalDetails?.rainWaterHarvesting !== undefined ||
-      pi?.additionalDetails?.bulkConnectionVerification !== undefined
+      pi?.additionalDetails?.bulkConnectionVerification !== undefined,
   );
   const addDetails = {
     ...(piWithChecklist?.additionalDetails || {}),
@@ -349,7 +327,7 @@ export const getWSApprovalChecklistFields = (applicationData) => {
       applicationData?.additionalDetails?.plotSize ||
       applicationData?.property?.landArea ||
       applicationData?.property?.plotArea ||
-      0
+      0,
   );
 
   return [
@@ -460,10 +438,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
   // - PENDING_FOR_JE_VERIFICATION: Questions are editable for JE
   // - When 'No — Not Completely Satisfied' is selected: Questions are selectable condition-based
   // - Otherwise: Questions are READ-ONLY
-  const isQuestionsReadOnly =
-    isReadOnly ||
-    !isNewConn ||
-    (normState !== "PENDING_FOR_JE_VERIFICATION" && values?.isFullySatisfied !== false);
+  const isQuestionsReadOnly = isReadOnly || !isNewConn || (normState !== "PENDING_FOR_JE_VERIFICATION" && values?.isFullySatisfied !== false);
 
   const isDAOrZROState =
     normState === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
@@ -475,10 +450,9 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
   // - In New Connection: show everywhere EXCEPT at PENDING_FOR_JE_VERIFICATION
   //   and EXCEPT at First EE Approval (before JE has verified)
   // - In other modules: when approval checklist data exists
-  const showSatisfaction =
-    isNewConn
-      ? (normState !== "PENDING_FOR_JE_VERIFICATION" && !(normState === "PENDING_FOR_EE_APPROVAL" && !jeVerified))
-      : hasWSApprovalChecklistData(applicationData, workflowDetails);
+  const showSatisfaction = isNewConn
+    ? normState !== "PENDING_FOR_JE_VERIFICATION" && !(normState === "PENDING_FOR_EE_APPROVAL" && !jeVerified)
+    : hasWSApprovalChecklistData(applicationData, workflowDetails);
 
   // Satisfaction Declaration is editable:
   // - At second PENDING_FOR_EE_APPROVAL (after JE verification)
@@ -487,16 +461,10 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
     isReadOnly ||
     !isNewConn ||
     normState === "PENDING_FOR_ZRO_APPROVAL" ||
-    !(
-      (normState === "PENDING_FOR_EE_APPROVAL" && jeVerified) ||
-      cameFromCitizenAction
-    );
+    !((normState === "PENDING_FOR_EE_APPROVAL" && jeVerified) || cameFromCitizenAction);
 
   // Show note above Approval Checklist during first time PENDING_FOR_EE_APPROVAL
-  const showFirstTimeEENote =
-    isNewConn &&
-    normState === "PENDING_FOR_EE_APPROVAL" &&
-    !jeVerified;
+  const showFirstTimeEENote = isNewConn && normState === "PENDING_FOR_EE_APPROVAL" && !jeVerified;
 
   const piWithChecklist = workflowDetails?.data?.processInstances?.find(
     (pi) =>
@@ -504,7 +472,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
       pi?.additionalDetails?.sewerageFacility !== undefined ||
       pi?.additionalDetails?.infrastructureChargesApplicable !== undefined ||
       pi?.additionalDetails?.rainWaterHarvesting !== undefined ||
-      pi?.additionalDetails?.bulkConnectionVerification !== undefined
+      pi?.additionalDetails?.bulkConnectionVerification !== undefined,
   );
   const addDetails = {
     ...(piWithChecklist?.additionalDetails || {}),
@@ -522,23 +490,23 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
   ];
 
   const piWithSatisfaction = workflowDetails?.data?.processInstances?.find(
-    (pi) => pi?.additionalDetails?.CompletelySatisfied !== undefined || pi?.additionalDetails?.isFullySatisfied !== undefined
+    (pi) => pi?.additionalDetails?.CompletelySatisfied !== undefined || pi?.additionalDetails?.isFullySatisfied !== undefined,
   );
 
   const rawSatisfied =
     values?.isFullySatisfied !== undefined
       ? values.isFullySatisfied
       : addDetails.CompletelySatisfied !== undefined
-      ? addDetails.CompletelySatisfied
-      : addDetails.isFullySatisfied !== undefined
-      ? addDetails.isFullySatisfied
-      : piWithSatisfaction?.additionalDetails?.CompletelySatisfied !== undefined
-      ? piWithSatisfaction?.additionalDetails?.CompletelySatisfied
-      : piWithSatisfaction?.additionalDetails?.isFullySatisfied !== undefined
-      ? piWithSatisfaction?.additionalDetails?.isFullySatisfied
-      : isDAOrZROState && jeVerified && !cameFromCitizenAction
-      ? true
-      : undefined;
+        ? addDetails.CompletelySatisfied
+        : addDetails.isFullySatisfied !== undefined
+          ? addDetails.isFullySatisfied
+          : piWithSatisfaction?.additionalDetails?.CompletelySatisfied !== undefined
+            ? piWithSatisfaction?.additionalDetails?.CompletelySatisfied
+            : piWithSatisfaction?.additionalDetails?.isFullySatisfied !== undefined
+              ? piWithSatisfaction?.additionalDetails?.isFullySatisfied
+              : isDAOrZROState && jeVerified && !cameFromCitizenAction
+                ? true
+                : undefined;
   const satisfiedBool = parseBool(rawSatisfied);
   const isSatisfiedNoSelected = satisfiedBool === false;
   const satisfactionRemarkValue =
@@ -571,8 +539,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
         >
           <InfoBannerIcon fill="#005A9C" style={{ minWidth: "20px", width: "20px", height: "20px" }} />
           <span>
-            <strong style={{ color: "#005A9C" }}>{t("CS_COMMON_NOTE", "Note")}:</strong>{" "}
-            {t("WS_FORWARD_TO_JE_TO_CHECK_DETAILS")}
+            <strong style={{ color: "#005A9C" }}>{t("CS_COMMON_NOTE", "Note")}:</strong> {t("WS_FORWARD_TO_JE_TO_CHECK_DETAILS")}
           </span>
         </div>
       )}
@@ -596,9 +563,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
             const fieldBool = parseBool(rawFieldValue);
             const isNoSelected = fieldBool === false;
             const remarkValue =
-              values?.[`${field.name}Remarks`] !== undefined
-                ? values[`${field.name}Remarks`]
-                : addDetails[`${field.name}Remarks`] || "";
+              values?.[`${field.name}Remarks`] !== undefined ? values[`${field.name}Remarks`] : addDetails[`${field.name}Remarks`] || "";
 
             return (
               <div
@@ -631,11 +596,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
                   }}
                   options={yesNoOptions}
                   optionsKey="label"
-                  selectedOption={
-                    fieldBool !== undefined
-                      ? yesNoOptions.find((opt) => opt.code === fieldBool) || null
-                      : null
-                  }
+                  selectedOption={fieldBool !== undefined ? yesNoOptions.find((opt) => opt.code === fieldBool) || null : null}
                   disabled={isQuestionsReadOnly}
                   onSelect={(option) => {
                     if (isQuestionsReadOnly) return;
@@ -673,10 +634,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
                           name={`${field.name}Remarks`}
                           value={remarkValue}
                           disabled={false}
-                          onChange={(event) =>
-                            onChange &&
-                            onChange({ ...values, [`${field.name}Remarks`]: event.target.value })
-                          }
+                          onChange={(event) => onChange && onChange({ ...values, [`${field.name}Remarks`]: event.target.value })}
                           placeholder={t("Enter mandatory remarks for selecting No")}
                           style={{
                             width: "100%",
@@ -713,7 +671,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
         >
           <div style={{ marginBottom: "16px", fontSize: "16px", color: "#0B0C0C", fontWeight: "500", lineHeight: "1.4" }}>
             {t(
-              "I am fully satisfied with the information and documents provided and confirm that they have been duly verified to the best of my knowledge and satisfaction."
+              "I am fully satisfied with the information and documents provided and confirm that they have been duly verified to the best of my knowledge and satisfaction.",
             )}
             {!isSatisfactionReadOnly && <span style={{ color: "#D4351C", marginLeft: "4px" }}>*</span>}
           </div>
@@ -732,11 +690,7 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
             }}
             options={satisfactionOptions}
             optionsKey="label"
-            selectedOption={
-              satisfiedBool !== undefined
-                ? satisfactionOptions.find((opt) => opt.code === satisfiedBool) || null
-                : null
-            }
+            selectedOption={satisfiedBool !== undefined ? satisfactionOptions.find((opt) => opt.code === satisfiedBool) || null : null}
             disabled={isSatisfactionReadOnly}
             onSelect={(option) => {
               if (isSatisfactionReadOnly) return;

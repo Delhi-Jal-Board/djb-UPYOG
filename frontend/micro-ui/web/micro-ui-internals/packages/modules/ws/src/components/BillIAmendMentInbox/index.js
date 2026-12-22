@@ -109,17 +109,17 @@ const Inbox = ({ parentRoute }) => {
     tenantId,
     "revenue",
     {},
-    t
+    t,
   );
   const { isLoading: isInboxLoading, data: { table, statuses, totalCount } = {} } = Digit.Hooks.useBillAmendmentInbox({
     tenantId,
     filters: { ...formState },
-    config: { cacheTime: 0 },
+    config: { gcTime: 0 },
   });
 
   const { data: statusData, isLoading } = Digit.Hooks.useApplicationStatusGeneral(
     { businessServices: ["WS.AMENDMENT", "SW.AMENDMENT"], tenantId },
-    { enabled: statuses?.length > 0 }
+    { enabled: statuses?.length > 0 },
   );
 
   statuses?.map((status) => {
@@ -153,7 +153,7 @@ const Inbox = ({ parentRoute }) => {
 
   const SearchFormFields = useCallback(
     ({ registerRef, searchFormState }) => <SearchFormFieldsComponents {...{ registerRef, searchFormState }} className="search" />,
-    []
+    [],
   );
 
   const FilterFormFields = useCallback(
@@ -172,7 +172,7 @@ const Inbox = ({ parentRoute }) => {
         }}
       />
     ),
-    [statuses, isInboxLoading, localitiesForEmployeesCurrentTenant, loadingLocalitiesForEmployeesCurrentTenant, statusData]
+    [statuses, isInboxLoading, localitiesForEmployeesCurrentTenant, loadingLocalitiesForEmployeesCurrentTenant, statusData],
   );
 
   const onSearchFormSubmit = (data) => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { FormComposer, Header, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 
@@ -7,7 +7,7 @@ const isConventionalSpecticTank = (tankDimension) => tankDimension === "lbd";
 
 const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitationMenu }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [canSubmit, setSubmitValve] = useState(false);
   const stateId = Digit.ULBService.getStateId();
   const { data: commonFields, isLoading } = Digit.Hooks.fsm.useMDMS(stateId, "FSM", "CommonFieldsConfig");
@@ -39,8 +39,8 @@ const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitat
           : undefined,
       vehicleType: { capacity: applicationData?.vehicleCapacity },
       vehicleCapacity: applicationData?.vehicleCapacity,
-      distancefromroad:applicationData?.additionalDetails?.distancefromroad,
-      roadWidth:applicationData?.additionalDetails?.roadWidth
+      distancefromroad: applicationData?.additionalDetails?.distancefromroad,
+      roadWidth: applicationData?.additionalDetails?.roadWidth,
     },
     propertyType: applicationData.propertyUsage.split(".")[0],
     propertyID: applicationData?.additionalDetails?.propertyID,
@@ -162,8 +162,8 @@ const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitat
       amount === 0
         ? null
         : data?.advancepaymentPreference?.advanceAmount
-        ? data?.advancepaymentPreference?.advanceAmount
-        : applicationData.advanceAmount;
+          ? data?.advancepaymentPreference?.advanceAmount
+          : applicationData.advanceAmount;
     const totalAmount = amount * noOfTrips;
     const gramPanchayat = data?.address?.gramPanchayat || data?.address?.additionalDetails?.gramPanchayat;
     const village = data?.address?.village || data?.address?.additionalDetails?.village;
@@ -171,7 +171,6 @@ const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitat
     const newGp = data?.address?.newGp || data?.address?.additionalDetails?.newGramPanchayat;
     const newVillage = data?.address?.newVillage || data?.address?.additionalDetails?.village;
     const newLocality = data?.address?.newLocality || data?.address?.additionalDetails?.newLocality;
-
 
     const formData = {
       ...applicationData,
@@ -221,7 +220,6 @@ const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitat
           village: village?.code
             ? {
                 code: village?.code ? village?.code : "",
-                code: village?.code ? village?.code : "",
               }
             : newVillage,
           newGramPanchayat: newGp,
@@ -238,7 +236,7 @@ const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitat
     Digit.SessionStorage.set("city_property", null);
     Digit.SessionStorage.set("selected_localities", null);
     Digit.SessionStorage.set("locality_property", null);
-    history.replace("/digit-ui/employee/fsm/response", {
+    navigate("/digit-ui/employee/fsm/response", {
       applicationData: formData,
       key: "update",
       action: applicationData?.applicationStatus === "CREATED" ? "SUBMIT" : "SCHEDULE",
@@ -250,328 +248,327 @@ const EditForm = ({ tenantId, applicationData, channelMenu, vehicleMenu, sanitat
   }
 
   const configs = [...preFields, ...commonFields];
-  console.log(configs,"configs");
+  console.log(configs, "configs");
   let conf = [
-   
     {
-      "head": "ES_NEW_APPLICATION_PROPERTY_DETAILS",
-      "body": [
+      head: "ES_NEW_APPLICATION_PROPERTY_DETAILS",
+      body: [
         {
-          "label": "ES_NEW_APPLICATION_PROPERTY_ID",
-          "isMandatory": true,
-          "component": "CPTPropertySearchNSummary",
-          "withoutLabel": true,
-          "key": "cpt",
-          "type": "component",
-          "colSpan": "span 2",
-          "hideInCitizen": true
+          label: "ES_NEW_APPLICATION_PROPERTY_ID",
+          isMandatory: true,
+          component: "CPTPropertySearchNSummary",
+          withoutLabel: true,
+          key: "cpt",
+          type: "component",
+          colSpan: "span 2",
+          hideInCitizen: true,
         },
         {
-          "label": "ES_NEW_APPLICATION_PROPERTY_TYPE",
-          "isMandatory": true,
-          "type": "component",
-          "route": "property-type",
-          "key": "propertyType",
-          "colSpan": "span 1",
-          "component": "SelectPropertyType",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_FILE_APPLICATION_PROPERTY_LABEL",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
+          label: "ES_NEW_APPLICATION_PROPERTY_TYPE",
+          isMandatory: true,
+          type: "component",
+          route: "property-type",
+          key: "propertyType",
+          colSpan: "span 1",
+          component: "SelectPropertyType",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PROPERTY_LABEL",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "nextStep": "property-subtype"
+          nextStep: "property-subtype",
         },
         {
-          "label": "ES_NEW_APPLICATION_PROPERTY_SUB-TYPE",
-          "isMandatory": true,
-          "type": "component",
-          "route": "property-subtype",
-          "key": "subtype",
-          "colSpan": "span 1",
-          "component": "SelectPropertySubtype",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_LABEL",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
+          label: "ES_NEW_APPLICATION_PROPERTY_SUB-TYPE",
+          isMandatory: true,
+          type: "component",
+          route: "property-subtype",
+          key: "subtype",
+          colSpan: "span 1",
+          component: "SelectPropertySubtype",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_LABEL",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "nextStep": "map"
-        }
-      ]
+          nextStep: "map",
+        },
+      ],
     },
     {
-      "head": "ES_TITLE_APPLICANT_DETAILS",
-      "body": [
+      head: "ES_TITLE_APPLICANT_DETAILS",
+      body: [
         {
-          "label": "ES_NEW_APPLICATION_APPLICATION_CHANNEL",
-          "isMandatory": true,
-          "type": "component",
-          "key": "channel",
-          "colSpan": "span 1",
-          "component": "SelectChannel",
-          "nextStep": "applicantName"
+          label: "ES_NEW_APPLICATION_APPLICATION_CHANNEL",
+          isMandatory: true,
+          type: "component",
+          key: "channel",
+          colSpan: "span 1",
+          component: "SelectChannel",
+          nextStep: "applicantName",
         },
         {
-          "type": "component",
-          "key": "applicationData",
-          "withoutLabel": true,
-          "colSpan": "span 2",
-          "component": "SelectName"
-        }
-      ]
+          type: "component",
+          key: "applicationData",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "SelectName",
+        },
+      ],
     },
     {
-      "head": "ES_NEW_APPLICATION_LOCATION_DETAILS",
-      "body": [
+      head: "ES_NEW_APPLICATION_LOCATION_DETAILS",
+      body: [
         {
-          "route": "address",
-          "component": "FSMSelectAddress",
-          "withoutLabel": true,
-          "texts": {
-              "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-              "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-              "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
-              "submitBarLabel": "CS_COMMON_NEXT"
+          route: "address",
+          component: "FSMSelectAddress",
+          withoutLabel: true,
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "key": "address",
-          "colSpan": "span 2",
-          "nextStep": "locality-gramPanchayat",
-          "isMandatory": true,
-          "type": "component"
-      },
-      {
-          "route": "locality-gramPanchayat",
-          "component": "SelectLocalityOrGramPanchayat",
-          "withoutLabel": true,
-          "texts": {
-              "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-              "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-              "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
-              "submitBarLabel": "CS_COMMON_NEXT"
-          },
-          "key": "address",
-          "nextStep": "select-trip-number",
-          "isMandatory": true,
-          "type": "component"
-      },
-      {
-          "route": "pincode",
-          "component": "FSMSelectPincode",
-          "texts": {
-              "headerCaption": "",
-              "header": "CS_FILE_APPLICATION_PINCODE_LABEL",
-              "cardText": "CS_FILE_APPLICATION_PINCODE_TEXT",
-              "submitBarLabel": "CS_COMMON_NEXT",
-              "skipText": "CORE_COMMON_SKIP_CONTINUE"
-          },
-          "withoutLabel": true,
-          "key": "address",
-          "colSpan": "span 1",
-          "nextStep": "check-slum",
-          "type": "component"
-      },
-        {
-          "type": "component",
-          "route": "check-slum",
-          "isMandatory": true,
-          "component": "CheckSlum",
-          "texts": {
-            "header": "ES_NEW_APPLICATION_SLUM_CHECK",
-            "submitBarLabel": "CS_COMMON_NEXT"
-          },
-          "key": "address",
-          "withoutLabel": true,
-          "nextStep": "slum-details",
-          "hideInEmployee": true
+          key: "address",
+          colSpan: "span 2",
+          nextStep: "locality-gramPanchayat",
+          isMandatory: true,
+          type: "component",
         },
         {
-          "type": "component",
-          "route": "street",
-          "component": "FSMSelectStreet",
-          "key": "address",
-          "colSpan": "span 2",
-          "withoutLabel": true,
-          "texts": {
-            "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-            "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_STREET_DOOR_NO_LABEL",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          route: "locality-gramPanchayat",
+          component: "SelectLocalityOrGramPanchayat",
+          withoutLabel: true,
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "nextStep": "landmark"
+          key: "address",
+          nextStep: "select-trip-number",
+          isMandatory: true,
+          type: "component",
         },
         {
-          "type": "component",
-          "route": "slum-details",
-          "isMandatory": true,
-          "component": "SelectSlumName",
-          "texts": {
-            "header": "CS_NEW_APPLICATION_SLUM_NAME",
-            "cardText": "CS_NEW_APPLICATION_SLUM_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
+          route: "pincode",
+          component: "FSMSelectPincode",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PINCODE_LABEL",
+            cardText: "CS_FILE_APPLICATION_PINCODE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "withoutLabel": true,
-          "colSpan": "span 2",
-          "key": "address",
-          "nextStep": "street"
+          withoutLabel: true,
+          key: "address",
+          colSpan: "span 1",
+          nextStep: "check-slum",
+          type: "component",
         },
         {
-          "type": "component",
-          "route": "landmark",
-          "component": "FSMSelectLandmark",
-          "withoutLabel": true,
-          "colSpan": "span 1",
-          "texts": {
-            "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-            "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TITLE",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          type: "component",
+          route: "check-slum",
+          isMandatory: true,
+          component: "CheckSlum",
+          texts: {
+            header: "ES_NEW_APPLICATION_SLUM_CHECK",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "key": "address",
-          "nextStep": "pit-type"
-        }
-      ]
+          key: "address",
+          withoutLabel: true,
+          nextStep: "slum-details",
+          hideInEmployee: true,
+        },
+        {
+          type: "component",
+          route: "street",
+          component: "FSMSelectStreet",
+          key: "address",
+          colSpan: "span 2",
+          withoutLabel: true,
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_STREET_DOOR_NO_LABEL",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
+          },
+          nextStep: "landmark",
+        },
+        {
+          type: "component",
+          route: "slum-details",
+          isMandatory: true,
+          component: "SelectSlumName",
+          texts: {
+            header: "CS_NEW_APPLICATION_SLUM_NAME",
+            cardText: "CS_NEW_APPLICATION_SLUM_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+          },
+          withoutLabel: true,
+          colSpan: "span 2",
+          key: "address",
+          nextStep: "street",
+        },
+        {
+          type: "component",
+          route: "landmark",
+          component: "FSMSelectLandmark",
+          withoutLabel: true,
+          colSpan: "span 1",
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TITLE",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
+          },
+          key: "address",
+          nextStep: "pit-type",
+        },
+      ],
     },
     {
-      "head": "CS_CHECK_PIT_SEPTIC_TANK_DETAILS",
-      "body": [
+      head: "CS_CHECK_PIT_SEPTIC_TANK_DETAILS",
+      body: [
         {
-          "label": "ES_NEW_APPLICATION_ROAD_WIDTH",
-          "isMandatory": true,
-          "type": "component",
-          "route": "road-details",
-          "key": "roadWidth",
-          "hideInEmployee": true,
-          "component": "SelectRoadDetails",
-          "texts": {
-            "header": "CS_FILE_PROPERTY_ROAD_WIDTH",
-            "cardText": "CS_FILE_PROPERTY_ROAD_WIDTH_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          label: "ES_NEW_APPLICATION_ROAD_WIDTH",
+          isMandatory: true,
+          type: "component",
+          route: "road-details",
+          key: "roadWidth",
+          hideInEmployee: true,
+          component: "SelectRoadDetails",
+          texts: {
+            header: "CS_FILE_PROPERTY_ROAD_WIDTH",
+            cardText: "CS_FILE_PROPERTY_ROAD_WIDTH_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "nextStep": "tank-size"
+          nextStep: "tank-size",
         },
         {
-          "label": "ES_NEW_APPLICATION_PIT_TYPE",
-          "isMandatory": true,
-          "type": "component",
-          "route": "pit-type",
-          "key": "pitType",
-          "colSpan": "span 2",
-          "component": "SelectPitType",
-          "texts": {
-            "header": "CS_FILE_PROPERTY_PIT_TYPE",
-            "cardText": "CS_FILE_PROPERTY_PIT_TYPE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
+          label: "ES_NEW_APPLICATION_PIT_TYPE",
+          isMandatory: true,
+          type: "component",
+          route: "pit-type",
+          key: "pitType",
+          colSpan: "span 2",
+          component: "SelectPitType",
+          texts: {
+            header: "CS_FILE_PROPERTY_PIT_TYPE",
+            cardText: "CS_FILE_PROPERTY_PIT_TYPE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "nextStep": "road-details"
+          nextStep: "road-details",
         },
         {
-          "route": "tank-size",
-          "component": "SelectTankSize",
-          "isMandatory": false,
-          "colSpan": "span 2",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TITLE",
-            "cardText": "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          route: "tank-size",
+          component: "SelectTankSize",
+          isMandatory: false,
+          colSpan: "span 2",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TITLE",
+            cardText: "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "type": "component",
-          "key": "pitDetail",
-          "nextStep": "select-payment-preference",
-          "label": "ES_NEW_APPLICATION_PIT_DIMENSION"
+          type: "component",
+          key: "pitDetail",
+          nextStep: "select-payment-preference",
+          label: "ES_NEW_APPLICATION_PIT_DIMENSION",
         },
         {
-          "type": "component",
-          "key": "tripData",
-          "withoutLabel": true,
-          "colSpan": "span 2",
-          "component": "SelectTrips"
-        }
-      ]
+          type: "component",
+          key: "tripData",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "SelectTrips",
+        },
+      ],
     },
     {
-      "head": "CS_FILE_ADDITIONAL_DETAILS",
-      "hideInEmployee": true,
-      "body": [
+      head: "CS_FILE_ADDITIONAL_DETAILS",
+      hideInEmployee: true,
+      body: [
         {
-          "label": "a",
-          "isMandatory": true,
-          "type": "component",
-          "route": "select-trip-number",
-          "key": "selectTripNo",
-          "component": "SelectTripNo",
-          "hideInEmployee": true,
-          "texts": {
-            "headerCaption": "",
-            "header": "ES_FSM_SERVICE_REQUEST",
-            "cardText": "ES_FSM_SERVICE_REQUEST_TEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipLabel": "CS_COMMON_SERVICE_SKIP_INFO"
+          label: "a",
+          isMandatory: true,
+          type: "component",
+          route: "select-trip-number",
+          key: "selectTripNo",
+          component: "SelectTripNo",
+          hideInEmployee: true,
+          texts: {
+            headerCaption: "",
+            header: "ES_FSM_SERVICE_REQUEST",
+            cardText: "ES_FSM_SERVICE_REQUEST_TEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipLabel: "CS_COMMON_SERVICE_SKIP_INFO",
           },
-          "nextStep": "property-id"
+          nextStep: "property-id",
         },
         {
-          "label": "a",
-          "isMandatory": false,
-          "type": "component",
-          "route": "select-gender",
-          "hideInEmployee": true,
-          "key": "selectGender",
-          "component": "SelectGender",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_COMMON_CHOOSE_GENDER",
-            "cardText": "CS_COMMON_SELECT_GENDER",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          label: "a",
+          isMandatory: false,
+          type: "component",
+          route: "select-gender",
+          hideInEmployee: true,
+          key: "selectGender",
+          component: "SelectGender",
+          texts: {
+            headerCaption: "",
+            header: "CS_COMMON_CHOOSE_GENDER",
+            cardText: "CS_COMMON_SELECT_GENDER",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "nextStep": "select-payment-preference"
+          nextStep: "select-payment-preference",
         },
         {
-          "label": "a",
-          "isMandatory": false,
-          "type": "component",
-          "route": "select-payment-preference",
-          "key": "selectPaymentPreference",
-          "hideInEmployee": true,
-          "component": "SelectPaymentPreference",
-          "texts": {
-            "headerCaption": "",
-            "header": "ES_FSM_PAYMENT_PREFERENCE_LABEL",
-            "cardText": "ES_FSM_PAYMENT_PREFERENCE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          label: "a",
+          isMandatory: false,
+          type: "component",
+          route: "select-payment-preference",
+          key: "selectPaymentPreference",
+          hideInEmployee: true,
+          component: "SelectPaymentPreference",
+          texts: {
+            headerCaption: "",
+            header: "ES_FSM_PAYMENT_PREFERENCE_LABEL",
+            cardText: "ES_FSM_PAYMENT_PREFERENCE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "nextStep": null
-        }
-      ]
+          nextStep: null,
+        },
+      ],
     },
     {
-      "head": "ES_TITLE_PAYMENT_DETAILS",
-      "body": [
+      head: "ES_TITLE_PAYMENT_DETAILS",
+      body: [
         {
-          "type": "component",
-          "key": "tripData",
-          "withoutLabel": true,
-          "colSpan": "span 2",
-          "component": "SelectTripData"
+          type: "component",
+          key: "tripData",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "SelectTripData",
         },
         {
-          "type": "component",
-          "key": "advancepaymentPreference",
-          "withoutLabel": true,
-          "colSpan": "span 2",
-          "component": "AdvanceCollection"
-        }
-      ]
-    }
-  ]
+          type: "component",
+          key: "advancepaymentPreference",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "AdvanceCollection",
+        },
+      ],
+    },
+  ];
   return (
     <FormComposer
       heading={t("ES_TITLE_MODIFY_DESULDGING_APPLICATION")}

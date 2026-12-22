@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { SubmitBar, Toast, Loader, CardLabel, TextInput, MobileNumber, CollapsibleCardPage } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory } from "react-router-dom";
-import { useQueryClient } from "react-query";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import AddFixFillAddress from "./AddFixFillAddress";
 import { fixedPointPayload } from "../utils";
 import VerticalTimeline from "./VerticalTimeline";
@@ -10,7 +10,7 @@ import VerticalTimeline from "./VerticalTimeline";
 const AddFixPointAddress = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const queryParams = new URLSearchParams(location.search);
   const editId = queryParams.get("id");
@@ -36,7 +36,7 @@ const AddFixPointAddress = () => {
             item?.applicantDetail?.applicantId === editId ||
             item?.id === editId ||
             item?.bookingId === editId ||
-            item?.applicantDetail?.fixedPointId === editId
+            item?.applicantDetail?.fixedPointId === editId,
         ) || editData.waterTankerBookingDetail[0];
 
       if (data) {
@@ -89,17 +89,18 @@ const AddFixPointAddress = () => {
     mutation(payload, {
       onSuccess: () => {
         setShowToast({ label: editId ? t("WT_FILLING_POINT_UPDATED_SUCCESS") : t("WT_FILLING_POINT_CREATED_SUCCESS") });
-        queryClient.invalidateQueries("wtFixedPointSearchList");
+        queryClient.invalidateQueries({ queryKey: ["wtFixedPointSearchList"] });
         setTimeout(() => {
           setShowToast(null);
-          history.push("/digit-ui/employee/wt/search-filling-fix-point?tab=FIXED_POINT");
+          navigate("/digit-ui/employee/wt/search-filling-fix-point?tab=FIXED_POINT");
         }, 3000);
       },
       onError: (error) => {
-        const errorMessage = error?.response?.data?.error?.message || 
-                           error?.response?.data?.Errors?.[0]?.message || 
-                           error?.response?.data?.responseInfo?.resMsgId || 
-                           (editId ? t("WT_FILLING_POINT_UPDATED_ERROR") : t("WT_FILLING_POINT_CREATED_ERROR"));
+        const errorMessage =
+          error?.response?.data?.error?.message ||
+          error?.response?.data?.Errors?.[0]?.message ||
+          error?.response?.data?.responseInfo?.resMsgId ||
+          (editId ? t("WT_FILLING_POINT_UPDATED_ERROR") : t("WT_FILLING_POINT_CREATED_ERROR"));
         setShowToast({
           label: errorMessage,
           isError: true,
@@ -125,7 +126,10 @@ const AddFixPointAddress = () => {
 
   return (
     <div className="employee-form-section-wrapper">
-      <VerticalTimeline config={[{ timeLine: [{ actions: editId ? "Update Fixed Point" : "Add Fixed Point", currentStep: 1 }] }]} showFinalStep={false} />
+      <VerticalTimeline
+        config={[{ timeLine: [{ actions: editId ? "Update Fixed Point" : "Add Fixed Point", currentStep: 1 }] }]}
+        showFinalStep={false}
+      />
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
         <CollapsibleCardPage title={t("Fixed Point Details")} defaultOpen={true}>
@@ -156,9 +160,7 @@ const AddFixPointAddress = () => {
               />
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <CardLabel>
-                {`${t("COMMON_EMAIL_ID")}`}
-              </CardLabel>
+              <CardLabel>{`${t("COMMON_EMAIL_ID")}`}</CardLabel>
               <TextInput
                 t={t}
                 type={"email"}

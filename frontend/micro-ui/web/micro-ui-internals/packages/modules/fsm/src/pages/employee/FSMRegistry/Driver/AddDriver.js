@@ -1,24 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, Toast } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import DriverConfig from "../../configs/DriverConfig";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 const AddDriver = ({ parentUrl, parentRoute, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
+
   const [showToast, setShowToast] = useState(null);
-  const history = useHistory();
+  const [canSubmit, setSubmitValve] = useState(false);
+
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("FSM_MUTATION_HAPPENED", false);
   const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("FSM_ERROR_DATA", false);
   const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("FSM_MUTATION_SUCCESS_DATA", false);
 
-  const { isLoading: isLoading, isError: vendorCreateError, data: updateResponse, error: updateError, mutate } = Digit.Hooks.fsm.useDriverCreate(
-    tenantId
-  );
+  const {
+    isLoading: isLoading,
+    isError: vendorCreateError,
+    data: updateResponse,
+    error: updateError,
+    mutate,
+  } = Digit.Hooks.fsm.useDriverCreate(tenantId);
 
   useEffect(() => {
     setMutationHappened(false);
@@ -29,8 +36,6 @@ const AddDriver = ({ parentUrl, parentRoute, heading }) => {
   const { t } = useTranslation();
 
   const Config = DriverConfig(t);
-
-  const [canSubmit, setSubmitValve] = useState(false);
 
   const defaultValues = {
     tripData: {
@@ -65,6 +70,7 @@ const AddDriver = ({ parentUrl, parentRoute, heading }) => {
     const mobileNumber = data?.mobileNumber || data?.phone;
     const dob = data?.dob ? new Date(`${data.dob}`).getTime() : new Date(`1/1/1970`).getTime();
     const additionalDetails = data?.additionalDetails;
+
     const formData = {
       driver: {
         tenantId: tenantId,
@@ -95,10 +101,14 @@ const AddDriver = ({ parentUrl, parentRoute, heading }) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "ADD_DRIVER" });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
+
+        queryClient.invalidateQueries({
+          queryKey: ["FSM_DRIVER_SEARCH"],
+        });
+
         setTimeout(() => {
           closeToast();
-          history.push(`${parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=DRIVER`);
+          navigate(`${parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=DRIVER`);
         }, 5000);
       },
     });
@@ -123,6 +133,7 @@ const AddDriver = ({ parentUrl, parentRoute, heading }) => {
         noBreakLine={true}
         formClassName="vehicle-details-card"
       />
+
       {showToast && (
         <Toast
           error={showToast.key === "error" ? true : false}

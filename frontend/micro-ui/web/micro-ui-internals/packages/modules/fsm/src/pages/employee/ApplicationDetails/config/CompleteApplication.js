@@ -2,9 +2,7 @@ import React from "react";
 import { DatePicker } from "@djb25/digit-ui-react-components";
 import { RadioButtons } from "@djb25/digit-ui-react-components";
 
-
 export const configCompleteApplication = ({ t, vehicle, vehicleCapacity, noOfTrips, applicationCreatedTime = 0, action, module }) => ({
-
   label: {
     submit: `CS_COMMON_${action}`,
     cancel: "CS_COMMON_CLOSE",
@@ -54,75 +52,74 @@ export const configCompleteApplication = ({ t, vehicle, vehicleCapacity, noOfTri
             error: `${t("ES_FSM_ACTION_INVALID_WASTE_VOLUME")} ${vehicleCapacity} ${t("CS_COMMON_LITRES")}`,
           },
         },
-        {   
+        {
           head: "",
           body: [
-        
-        {
-          type: "component",
-          route: "search-property",
-          isMandatory: true,
-          component: "CPTSearchProperty", 
-          key: "cptsearchproperty",
-          withoutLabel: true,
-          nextStep: 'search-results',
-          hideInEmployee: true,
+            {
+              type: "component",
+              route: "search-property",
+              isMandatory: true,
+              component: "CPTSearchProperty",
+              key: "cptsearchproperty",
+              withoutLabel: true,
+              nextStep: "search-results",
+              hideInEmployee: true,
+            },
+            {
+              type: "component",
+              route: "search-results",
+              isMandatory: true,
+              component: "CPTSearchResults",
+              key: "cptsearchresults",
+              withoutLabel: true,
+              nextStep: "property-type",
+              hideInEmployee: true,
+            },
+            {
+              type: "component",
+              route: "create-property",
+              isMandatory: true,
+              component: "CPTCreateProperty",
+              key: "cptcreateproperty",
+              withoutLabel: true,
+              isSkipEnabled: true,
+              nextStep: "acknowledge-create-property",
+              hideInEmployee: true,
+            },
+            {
+              type: "component",
+              route: "acknowledge-create-property",
+              isMandatory: true,
+              component: "CPTAcknowledgement",
+              key: "cptacknowledgement",
+              withoutLabel: true,
+              nextStep: "property-type",
+              hideInEmployee: true,
+            },
+            {
+              type: "component",
+              route: "property-details",
+              isMandatory: true,
+              component: "CPTPropertyDetails",
+              key: "propertydetails",
+              withoutLabel: true,
+              nextStep: "property-type",
+              hideInEmployee: true,
+            },
+          ],
         },
         {
-          type: "component",
-          route: "search-results",
-          isMandatory: true,
-          component: "CPTSearchResults", 
-          key: "cptsearchresults",
-          withoutLabel: true,
-          nextStep: 'property-type',
-          hideInEmployee: true,
+          head: "FSM_NEW_APPLICATION_PROPERTY",
+          body: [
+            {
+              component: "CPTPropertySearchNSummary",
+              withoutLabel: true,
+              key: "cpt",
+              type: "component",
+              hideInCitizen: true,
+            },
+          ],
         },
-        {
-          type: "component",
-          route: "create-property", 
-          isMandatory: true,
-          component: "CPTCreateProperty", 
-          key: "cptcreateproperty",
-          withoutLabel: true,
-          isSkipEnabled : true,
-          nextStep: 'acknowledge-create-property',
-          hideInEmployee: true,
-        },
-        {
-          type: "component",
-          route: "acknowledge-create-property", 
-          isMandatory: true,
-          component: "CPTAcknowledgement", 
-          key: "cptacknowledgement",
-          withoutLabel: true,
-          nextStep: 'property-type',
-          hideInEmployee: true,
-        },
-        {
-          type: "component",
-          route: "property-details",
-          isMandatory: true,
-          component: "CPTPropertyDetails", 
-          key: "propertydetails",
-          withoutLabel: true,
-          nextStep: 'property-type',
-          hideInEmployee: true,
-        },
-      ],
-  },
-  {
-    head: "FSM_NEW_APPLICATION_PROPERTY",
-    body: [
-      {
-        component: "CPTPropertySearchNSummary",
-        withoutLabel: true,
-        key: "cpt",
-        type: "component",
-        hideInCitizen: true
-      }
-    ]
-  },      
         {
           label: t("ES_FSM_ACTION_ROAD_WIDTH"),
           type: "number",
@@ -218,7 +215,7 @@ export const configCompleteApplication = ({ t, vehicle, vehicleCapacity, noOfTri
             validation: {
               required: true,
             },
-            defaultValue: noOfTrips
+            defaultValue: noOfTrips,
             // defaultValue: customizationConfig && Object.keys(customizationConfig).length > 0 ? customizationConfig?.noOfTrips?.default : 1,
           },
           disable: true,

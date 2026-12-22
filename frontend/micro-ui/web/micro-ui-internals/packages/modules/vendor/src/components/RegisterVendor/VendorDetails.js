@@ -19,8 +19,8 @@ import {
   CloseSvg,
 } from "@djb25/digit-ui-react-components";
 
-import { useQueryClient } from "react-query";
-import { useHistory, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
 import ConfirmationBox from "../Confirmation";
 
 // Helper function to convert camelCase to Title Case for UI labels
@@ -34,7 +34,7 @@ const VendorDetails = () => {
   // const rawTenantId = Digit.ULBService.getCurrentTenantId();
   // const tenantId = rawTenantId?.includes(".") ? rawTenantId : `${rawTenantId}.djb`;
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const vendorId = new URLSearchParams(location.search).get("vendorId");
   const { id: dsoId } = useParams();
@@ -50,7 +50,7 @@ const VendorDetails = () => {
 
   const { data: vendorAdditionalData, isLoading: isVendorAdditionalLoading } = Digit.Hooks.vendor.useEmpvendorCommonSearch(
     { tenantId, filters: { vendorId: dsoId } },
-    { enabled: !!dsoId }
+    { enabled: !!dsoId },
   );
 
   let parsedAdditionalDetails = dsoData?.[0]?.dsoDetails?.additionalDetails;
@@ -109,12 +109,12 @@ const VendorDetails = () => {
       case "ADD_DRIVER":
         return setShowModal(true);
       case "EDIT":
-        return history.push(`/digit-ui/${userType}/vendor/registry/modify-vendor/${dsoId || vendorId}`);
+        return navigate(`/digit-ui/${userType}/vendor/registry/modify-vendor/${dsoId || vendorId}`);
       case "HOME":
         if (userType === "citizen") {
-          return history.push(`/digit-ui/citizen/vendor`);
+          return navigate(`/digit-ui/citizen/vendor`);
         }
-        return history.push(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=VENDOR`);
+        return navigate(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=VENDOR`);
       default:
         break;
     }
@@ -184,13 +184,13 @@ const VendorDetails = () => {
         setShowToast({ key: "error", action: error });
       },
       onSuccess: () => {
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         refetchDso();
         refetchVehicle();
         refetchDriver();
 
         if (selectedAction === "DELETE") {
-          history.push({
+          navigate({
             pathname: `/digit-ui/${userType}/vendor/search-vendor`,
             state: {
               showSuccessToast: true,
@@ -208,10 +208,10 @@ const VendorDetails = () => {
 
   const onEdit = (details, type, id) => {
     if (type === "ES_FSM_REGISTRY_DETAILS_TYPE_DRIVER") {
-      history.push(`/digit-ui/${userType}/vendor/registry/modify-driver/${id}`);
+      navigate(`/digit-ui/${userType}/vendor/registry/modify-driver/${id}`);
     } else {
       let registrationNumber = details?.values?.find((ele) => ele.title === "ES_FSM_REGISTRY_VEHICLE_NUMBER")?.value;
-      history.push(`/digit-ui/${userType}/vendor/registry/modify-vehicle/${registrationNumber}`);
+      navigate(`/digit-ui/${userType}/vendor/registry/modify-vehicle/${registrationNumber}`);
     }
   };
 
@@ -264,7 +264,7 @@ const VendorDetails = () => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: type === "ES_FSM_REGISTRY_DETAILS_TYPE_DRIVER" ? "DELETE_DRIVER" : "DELETE_VEHICLE" });
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         refetchDso();
         refetchVehicle();
         refetchDriver();
@@ -338,7 +338,7 @@ const VendorDetails = () => {
         accessor: "owner.gender",
       },
     ],
-    [supervisorData]
+    [supervisorData],
   );
 
   const surveyorColumns = React.useMemo(
@@ -372,7 +372,7 @@ const VendorDetails = () => {
         accessor: "status",
       },
     ],
-    [surveyorData]
+    [surveyorData],
   );
 
   if (isLoading) {
@@ -455,9 +455,7 @@ const VendorDetails = () => {
                                 <div
                                   className="add-details-link hover-button"
                                   onClick={() =>
-                                    history.push(
-                                      `/digit-ui/${userType}/vendor/registry/additionaldetails/modify-details?vendorId=${dsoId || vendorId}`
-                                    )
+                                    navigate(`/digit-ui/${userType}/vendor/registry/additionaldetails/modify-details?vendorId=${dsoId || vendorId}`)
                                   }
                                 >
                                   {t("Edit Details")}
@@ -467,9 +465,7 @@ const VendorDetails = () => {
                               userType !== "CITIZEN" && (
                                 <div
                                   onClick={() =>
-                                    history.push(
-                                      `/digit-ui/${userType}/vendor/registry/additionaldetails/modify-details?vendorId=${dsoId || vendorId}`
-                                    )
+                                    navigate(`/digit-ui/${userType}/vendor/registry/additionaldetails/modify-details?vendorId=${dsoId || vendorId}`)
                                   }
                                   className="add-details-link hover-button"
                                 >
@@ -554,7 +550,7 @@ const VendorDetails = () => {
                   {!userRoles.includes("EMPLOYEE") && isEkycVendor && (
                     <div
                       className="add-details-link hover-button"
-                      onClick={() => history.push(`/digit-ui/${userType}/vendor/registry/new-supervisor?vendorId=${dsoId || vendorId}`)}
+                      onClick={() => navigate(`/digit-ui/${userType}/vendor/registry/new-supervisor?vendorId=${dsoId || vendorId}`)}
                     >
                       {t(`ES_VENDOR_ADD_SUPERVISOR`)}
                     </div>
@@ -575,7 +571,7 @@ const VendorDetails = () => {
                   {/* {isEkycVendor && (
                     <div
                       className="add-details-link hover-button"
-                      onClick={() => history.push(`/digit-ui/${userType}/vendor/registry/new-surveyor?vendorId=${dsoId || vendorId}`)}
+                      onClick={() => navigate(`/digit-ui/${userType}/vendor/registry/new-surveyor?vendorId=${dsoId || vendorId}`)}
                     >
                       {t(`ES_VENDOR_ADD_SURVEYOR`)}
                     </div>
@@ -593,8 +589,8 @@ const VendorDetails = () => {
                     selectedAction === "DELETE"
                       ? "ES_FSM_REGISTRY_DELETE_POPUP_HEADER"
                       : selectedAction === "ADD_VEHICLE"
-                      ? "ES_FSM_REGISTRY_ADD_VEHICLE_POPUP_HEADER"
-                      : "ES_FSM_REGISTRY_ADD_DRIVER_POPUP_HEADER"
+                        ? "ES_FSM_REGISTRY_ADD_VEHICLE_POPUP_HEADER"
+                        : "ES_FSM_REGISTRY_ADD_DRIVER_POPUP_HEADER",
                   )}
                 </h1>
               }

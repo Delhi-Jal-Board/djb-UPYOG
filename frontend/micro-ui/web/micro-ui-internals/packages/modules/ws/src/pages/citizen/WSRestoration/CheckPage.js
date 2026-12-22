@@ -1,18 +1,29 @@
 import {
-  Card, CardHeader, CardSubHeader, CardText, Toast,
-  CitizenInfoLabel, LinkButton, Row, StatusTable, SubmitBar, EditIcon, Header, CardSectionHeader, Loader
+  Card,
+  CardHeader,
+  CardSubHeader,
+  CardText,
+  Toast,
+  CitizenInfoLabel,
+  LinkButton,
+  Row,
+  StatusTable,
+  SubmitBar,
+  EditIcon,
+  Header,
+  CardSectionHeader,
+  Loader,
 } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import DisconnectTimeline from "../../../components/DisconnectTimeline";
 import WSDocument from "../../../pageComponents/WSDocument";
 import { convertDateToEpoch, convertEpochToDate, createPayloadOfWSDisconnection, updatePayloadOfWSRestoration } from "../../../utils";
 
 const CheckPage = () => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
   const value = Digit.SessionStorage.get("WS_DISCONNECTION");
   const [documents, setDocuments] = useState(value.WSDisconnectionForm.documents || []);
   let routeLink = `/digit-ui/citizen/ws/restoration-application`;
@@ -40,7 +51,6 @@ const CheckPage = () => {
     mutate: waterUpdateMutation,
   } = Digit.Hooks.ws.useWSApplicationActions("WATER");
 
-
   const {
     isLoading: creatingSewerageApplicationLoading,
     isError: createSewerageApplicationError,
@@ -57,7 +67,9 @@ const CheckPage = () => {
     mutate: sewerageUpdateMutation,
   } = Digit.Hooks.ws.useWSApplicationActions("SEWERAGE");
 
-  const closeToastOfError = () => { setShowToast(null); };
+  const closeToastOfError = () => {
+    setShowToast(null);
+  };
 
   const onSubmit = async (data) => {
     const appData = value?.applicationData || value || {};
@@ -80,7 +92,7 @@ const CheckPage = () => {
       payload.WaterConnection.disconnectionReason = "";
       payload.WaterConnection.isDisconnectionTemporary = true;
       payload["reconnectRequest"] = true;
-      payload.disconnectRequest = false
+      payload.disconnectRequest = false;
       if (waterMutation) {
         setIsEnableLoader(true);
         await waterMutation(payload, {
@@ -92,7 +104,7 @@ const CheckPage = () => {
           onSuccess: async (data, variables) => {
             let response = await updatePayloadOfWSRestoration(data?.WaterConnection?.[0], "WATER");
             let waterConnectionUpdate = { WaterConnection: response };
-            waterConnectionUpdate = { ...waterConnectionUpdate, disconnectRequest: false, reconnectRequest: true }
+            waterConnectionUpdate = { ...waterConnectionUpdate, disconnectRequest: false, reconnectRequest: true };
             await new Promise((resolve) => setTimeout(resolve, 5000));
             await waterUpdateMutation(waterConnectionUpdate, {
               onError: (error, variables) => {
@@ -102,20 +114,19 @@ const CheckPage = () => {
               },
               onSuccess: (data, variables) => {
                 Digit.SessionStorage.set("WS_DISCONNECTION", { ...value, DisconnectionResponse: data?.WaterConnection?.[0] });
-                history.push(`/digit-ui/citizen/ws/restoration-acknowledge`);
+                navigate(`/digit-ui/citizen/ws/restoration-acknowledge`);
               },
-            })
+            });
           },
         });
       }
-    }
-    else if (payload?.SewerageConnection?.sewerage) {
+    } else if (payload?.SewerageConnection?.sewerage) {
       payload.SewerageConnection.isdisconnection = false;
       payload.SewerageConnection["reconnectionReason"] = payload.SewerageConnection.disconnectionReason;
       payload.SewerageConnection.disconnectionReason = "";
       payload.SewerageConnection.isDisconnectionTemporary = true;
       payload["reconnectRequest"] = true;
-      payload.disconnectRequest = false
+      payload.disconnectRequest = false;
       if (sewerageMutation) {
         setIsEnableLoader(true);
         await sewerageMutation(payload, {
@@ -137,9 +148,9 @@ const CheckPage = () => {
               },
               onSuccess: (data, variables) => {
                 Digit.SessionStorage.set("WS_DISCONNECTION", { ...value, DisconnectionResponse: data?.SewerageConnections?.[0] });
-                history.push(`/digit-ui/citizen/ws/restoration-acknowledge`);
+                navigate(`/digit-ui/citizen/ws/restoration-acknowledge`);
               },
-            })
+            });
           },
         });
       }
@@ -147,7 +158,7 @@ const CheckPage = () => {
   };
 
   if (isEnableLoader) {
-    return <Loader />
+    return <Loader />;
   }
 
   return (
@@ -167,19 +178,22 @@ const CheckPage = () => {
             </div>
             <StatusTable>
               <Row className="border-none" label={t("WS_RESTORATION_CONSUMER_NUMBER")} text={value.connectionNo} />
-              <Row className="border-none" label={t("WS_RESTORATION_PROPOSED_DATE")} text={convertEpochToDate(convertDateToEpoch(value.WSDisconnectionForm.date))} />
+              <Row
+                className="border-none"
+                label={t("WS_RESTORATION_PROPOSED_DATE")}
+                text={convertEpochToDate(convertDateToEpoch(value.WSDisconnectionForm.date))}
+              />
               <Row className="border-none" label={t("WS_RESTORATION_REASON")} text={value.WSDisconnectionForm.reason.value} />
             </StatusTable>
           </Card>
 
           <Card style={{ paddingRight: "16px" }}>
-
             <SubmitBar label={t("CS_COMMON_SUBMIT")} onSubmit={() => onSubmit(value?.WSDisconnectionForm)} />
           </Card>
           {error && <Toast error={error?.key === "error" ? true : false} label={t(error?.message)} onClose={() => setError(null)} />}
         </div>
       </div>
     </React.Fragment>
-  )
-}
+  );
+};
 export default CheckPage;

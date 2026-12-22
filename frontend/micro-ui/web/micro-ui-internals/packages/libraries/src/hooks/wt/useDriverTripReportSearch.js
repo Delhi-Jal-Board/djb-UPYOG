@@ -1,17 +1,16 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const useDriverTripReportSearch = ({ tenantId, filters, auth }, config = {}) => {
   const client = useQueryClient();
 
   const args = tenantId ? { tenantId, filters, auth } : { filters, auth };
 
-  const { isLoading, error, data, isSuccess, refetch } = useQuery(
-    ["driverTripReportSearch", tenantId, filters, auth, config],
-    () => Digit.WTService.driverTripReportSearch(args),
-    {
-      ...config,
-    }
-  );
+  const queryKey = ["driverTripReportSearch", tenantId, filters, auth];
+  const { isLoading, error, data, isSuccess, refetch } = useQuery({
+    queryKey,
+    queryFn: () => Digit.WTService.driverTripReportSearch(args),
+    ...config,
+  });
 
   return {
     isLoading,
@@ -19,7 +18,7 @@ const useDriverTripReportSearch = ({ tenantId, filters, auth }, config = {}) => 
     data,
     isSuccess,
     refetch,
-    revalidate: () => client.invalidateQueries(["driverTripReportSearch", tenantId, filters, auth]),
+    revalidate: () => client.invalidateQueries({ queryKey }),
   };
 };
 

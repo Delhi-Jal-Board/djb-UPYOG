@@ -1,17 +1,21 @@
 import React, { useEffect } from "react";
-import { Banner, Card, CardSectionHeader, CardText, LinkButton, SubmitBar, successSvg } from "@djb25/digit-ui-react-components";
+import { Banner, Card, CardSectionHeader, CardText, LinkButton, SubmitBar, SuccessSvg } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { pdfDocumentName, pdfDownloadLink } from "../utils";
 import getWSRestorationAcknowledgementData from "../utils/getWSRestorationAcknowledgementData";
 
 const BannerPicker = (props) => {
-  return <Banner 
-  message={props.message} 
-  applicationNumber={props?.applicationNumber}
-  successful={props.isSuccess} style={{ padding: "10px" }}
-  headerStyles={{ fontSize: "32px" }}
-  infoOneStyles={{ paddingTop: "20px" }}/>;
+  return (
+    <Banner
+      message={props.message}
+      applicationNumber={props?.applicationNumber}
+      successful={props.isSuccess}
+      style={{ padding: "10px" }}
+      headerStyles={{ fontSize: "32px" }}
+      infoOneStyles={{ paddingTop: "20px" }}
+    />
+  );
 };
 
 const WSDisconnectAcknowledgement = () => {
@@ -20,7 +24,7 @@ const WSDisconnectAcknowledgement = () => {
   const disconnectionData = Digit.SessionStorage.get("WS_DISCONNECTION");
 
   const handleDownloadPdf = () => {
-    const disconnectionRes = disconnectionData?.DisconnectionResponse
+    const disconnectionRes = disconnectionData?.DisconnectionResponse;
     const PDFdata = getWSRestorationAcknowledgementData(disconnectionRes, disconnectionData?.property, disconnectionRes?.tenantId, t);
     PDFdata.then((res) => Digit.Utils.pdf.generatev1(res));
   };
@@ -28,14 +32,17 @@ const WSDisconnectAcknowledgement = () => {
   return (
     <Card style={{ padding: "10px" }}>
       <CardSectionHeader>
-        <BannerPicker isSuccess={true} message={t("WS_APPLICATION_COMPLETED_SUCCESSFULLY_LABEL")} applicationNumber={disconnectionData?.DisconnectionResponse?.applicationNo}/> <successSvg />
+        <BannerPicker
+          isSuccess={true}
+          message={t("WS_APPLICATION_COMPLETED_SUCCESSFULLY_LABEL")}
+          applicationNumber={disconnectionData?.DisconnectionResponse?.applicationNo}
+        />{" "}
+        <SuccessSvg />
       </CardSectionHeader>
-      <CardText>
-        {t('WS_RESTORATION_APPLICATION_SUCC_MSG')}
-      </CardText>
+      <CardText>{t("WS_RESTORATION_APPLICATION_SUCC_MSG")}</CardText>
       {<SubmitBar label={t("WS_DOWNLOAD_ACK_FORM")} onSubmit={handleDownloadPdf} />}
       <Link to={`/digit-ui/citizen`}>
-        <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} onClick={() => Digit.SessionStorage.del("WS_DISCONNECTION")}/>
+        <LinkButton label={t("CORE_COMMON_GO_TO_HOME")} onClick={() => Digit.SessionStorage.del("WS_DISCONNECTION")} />
       </Link>
     </Card>
   );

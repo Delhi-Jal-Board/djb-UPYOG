@@ -14,7 +14,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import DropdownStatus from "./inbox/DropdownStatus";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const SearchApplication = ({ onSearch, type, onClose, onTabChange, isFstpOperator, searchFields, searchParams, isInboxPage, selectedTab }) => {
   const storedSearchParams = isInboxPage ? Digit.SessionStorage.get("fsm/inbox/searchParams") : Digit.SessionStorage.get("fsm/search/searchParams");
@@ -22,7 +22,7 @@ const SearchApplication = ({ onSearch, type, onClose, onTabChange, isFstpOperato
   //const { data: applicationStatuses, isFetched: areApplicationStatus } = Digit.Hooks.fsm.useApplicationStatus();
 
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const { register, handleSubmit, reset, watch, control } = useForm({
     defaultValues: storedSearchParams || searchParams,
   });
@@ -73,11 +73,11 @@ const SearchApplication = ({ onSearch, type, onClose, onTabChange, isFstpOperato
   function onActionSelect(action) {
     switch (action) {
       case "VENDOR":
-        return history.push("/digit-ui/employee/fsm/registry/new-vendor");
+        return navigate("/digit-ui/employee/fsm/registry/new-vendor");
       case "VEHICLE":
-        return history.push("/digit-ui/employee/fsm/registry/new-vehicle");
+        return navigate("/digit-ui/employee/fsm/registry/new-vehicle");
       case "DRIVER":
-        return history.push("/digit-ui/employee/fsm/registry/new-driver");
+        return navigate("/digit-ui/employee/fsm/registry/new-driver");
       default:
         break;
     }
@@ -114,7 +114,7 @@ const SearchApplication = ({ onSearch, type, onClose, onTabChange, isFstpOperato
         return (
           <TextInput
             {...input}
-            inputRef={register}
+            inputRef={register(input.name, { validate: searchValidation }).ref}
             {...register(input.name, {
               validate: searchValidation,
             })}

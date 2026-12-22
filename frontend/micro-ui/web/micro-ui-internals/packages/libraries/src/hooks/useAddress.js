@@ -1,35 +1,35 @@
-import { useQuery, useMutation, useQueryClient } from "react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AddressService } from "../services/address";
 
 const useAddress = (details, tenantId, config = {}) => {
   const queryClient = useQueryClient();
 
   // 🔹 GET Address
-  const { isLoading, error, data } = useQuery(["address", details], () => AddressService.getAddress(details, tenantId), {
+  const { isLoading, error, data } = useQuery({ queryKey: ["address", details], queryFn: () => AddressService.getAddress(details, tenantId),
     enabled: !!details, // prevents unnecessary API calls
-    ...config,
-  });
+    ...config }
+  );
 
   // 🔹 CREATE Address
-  const createAddress = useMutation((payload) => AddressService.create(payload, tenantId), {
+  const createAddress = useMutation({ mutationFn: (payload) => AddressService.create(payload, tenantId),
     onSuccess: () => {
       queryClient.invalidateQueries(["address"]);
-    },
-  });
+    } }
+  );
 
   // 🔹 UPDATE Address
-  const updateAddress = useMutation((payload) => AddressService.update(payload, tenantId), {
+  const updateAddress = useMutation({ mutationFn: (payload) => AddressService.update(payload, tenantId),
     onSuccess: () => {
       queryClient.invalidateQueries(["address"]);
-    },
-  });
+    } }
+  );
 
   return {
     isLoading,
     error,
     data,
     createAddress,
-    updateAddress,
+    updateAddress
   };
 };
 

@@ -30,7 +30,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
   const { isLoading: financialYearsLoading, data: financialYearsData } = Digit.Hooks.pt.useMDMS(
     tenantId,
@@ -42,7 +42,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         tenantId: Digit.ULBService.getStateId(),
         moduleDetails: [{ moduleName: "egf-master", masterDetails: [{ name: "FinancialYear", filter: "[?(@.module == 'TL')]" }] }],
       },
-    }
+    },
   );
 
   const [config, setConfig] = useState({});
@@ -127,7 +127,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
           uploadedFile,
           setUploadedFile,
           businessService,
-        })
+        }),
       );
     }
   }, [action, approvers, financialYears, selectedFinancialYear, uploadedFile]);

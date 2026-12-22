@@ -20,14 +20,12 @@ const ModifyApplicationDetails = () => {
   const stateCode = Digit.ULBService.getStateId();
   const menuRef = useRef();
 
-  let { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useWSModifyDetailsPage(
-    t,
-    tenantId,
-    applicationNumber,
-    serviceType,
-    userInfo,
-    { privacy: Digit.Utils.getPrivacyObject() }
-  );
+  let {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useWSModifyDetailsPage(t, tenantId, applicationNumber, serviceType, userInfo, { privacy: Digit.Utils.getPrivacyObject() });
   const { isServicesMasterLoading, data: servicesMasterData } = Digit.Hooks.ws.useMDMS(stateCode, "ws-services-masters", [
     "WSEditApplicationByConfigUser",
   ]);
@@ -176,8 +174,9 @@ const ModifyApplicationDetails = () => {
   workflowDetails?.data?.nextActions?.forEach((action) => {
     if (action?.action === "PAY") {
       action.redirectionUrll = {
-        pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${applicationDetails?.tenantId
-          }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
+        pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${
+          applicationDetails?.tenantId
+        }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
         state: applicationDetails?.tenantId,
       };
     }
@@ -186,8 +185,9 @@ const ModifyApplicationDetails = () => {
   workflowDetails?.data?.actionState?.nextActions?.forEach((action) => {
     if (action?.action === "PAY") {
       action.redirectionUrll = {
-        pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${applicationDetails?.tenantId
-          }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
+        pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${
+          applicationDetails?.tenantId
+        }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
         state: applicationDetails?.tenantId,
       };
     }

@@ -1,12 +1,14 @@
-import { FormComposer, Header } from "@djb25/digit-ui-react-components";
-import React, { Fragment, useEffect } from "react";
+import { FormComposer, Header, Loader } from "@djb25/digit-ui-react-components";
+import React, { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { config } from "../../../../config/NewEventConfig";
 
 const NewEvents = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
+  const queryClient = useQueryClient();
+  const mutation = Digit.Hooks.events.useCreateEvent();
 
   const onSubmit = (data) => {
     const { fromDate, toDate, fromTime, toTime, address, organizer, fees, geoLocation = {} } = data;
@@ -14,7 +16,6 @@ const NewEvents = () => {
       events: [
         {
           source: "WEBAPP",
-          status: "ACTIVE",
           eventType: "EVENTSONGROUND",
           tenantId: data?.tenantId?.code,
           description: data?.description,
@@ -28,35 +29,32 @@ const NewEvents = () => {
             address,
             organizer,
             fees,
-            ...geoLocation
-          }
-        }
-      ]
-    }
-    history.push("/digit-ui/employee/engagement/event/response", details)
+            ...geoLocation,
+          },
+        },
+      ],
+    };
+    mutation.mutate(details, {
+      onSuccess: (responseData) => {
+        queryClient.clear();
+        navigate("/upyog-ui/employee/engagement/event/response", { state: { isSuccess: true, data: responseData } });
+      },
+      onError: (error) => {
+        navigate("/upyog-ui/employee/engagement/event/response", { state: { isSuccess: false, error } });
+      },
+    });
+  };
+
+  if (mutation.isPending) {
+    return <Loader />;
   }
-
-  const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("EMPLOYEE_EVENT_MUTATION_HAPPENED", false);
-  const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("EMPLOYEE_EVENT_ERROR_DATA", false);
-  const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("EMPLOYEE_EVENT_MUTATION_SUCCESS_DATA", false);
-
-  useEffect(() => {
-    setMutationHappened(false);
-    clearSuccessData();
-    clearError();
-  }, []);
 
   return (
     <Fragment>
       <Header>{t("ES_TITLE_NEW_EVENTS")}</Header>
-      <FormComposer
-        config={config}
-        onSubmit={onSubmit}
-        label={t("EVENTS_CREATE_EVENT")}
-      >
-      </FormComposer>
+      <FormComposer config={config} onSubmit={onSubmit} label={t("EVENTS_CREATE_EVENT")}></FormComposer>
     </Fragment>
-  )
-}
+  );
+};
 
 export default NewEvents;

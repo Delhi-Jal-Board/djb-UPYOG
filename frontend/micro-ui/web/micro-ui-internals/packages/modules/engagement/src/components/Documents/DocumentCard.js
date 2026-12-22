@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react";
 import {
   Card,
   CardCaption,
@@ -9,16 +9,14 @@ import {
   ViewsIcon,
   ExternalLinkIcon,
   GenericFileIcon,
-  PDFSvg
+  PDFSvg,
 } from "@djb25/digit-ui-react-components";
-import { format } from 'date-fns';
-import { getFileSize } from '../../utils';
-import { downloadDocument, openDocumentLink, openUploadedDocument } from '../../utils';
-
+import { format } from "date-fns";
+import { getFileSize } from "../../utils";
+import { downloadDocument, openDocumentLink, openUploadedDocument } from "../../utils";
 
 const DocumentCard = ({ documentTitle, documentSize = 2.3, lastModifiedData, description, filestoreId, documentLink, t }) => {
   let isMobile = window.Digit.Utils.browser.isMobile();
-
 
   return (
     <div className="notice_and_circular_main">
@@ -34,48 +32,44 @@ const DocumentCard = ({ documentTitle, documentSize = 2.3, lastModifiedData, des
           <CardCaption>{`${t(`CE_DCOUMENT_UPLOADED_ON`)} ${lastModifiedData ? format(new Date(lastModifiedData), "do MMMM yyyy") : "-"}`}</CardCaption>
         </div>
         <div className="notice_and_circular_text">
-          <CardText>
-            {description?.length ? description : "NA"}
-          </CardText>
+          <CardText>{description?.length ? description : "NA"}</CardText>
         </div>
         <div className="view_download_main">
-          {filestoreId && filestoreId.length ? <LinkButton
-
-            label={
-              <div className="views" onClick={() => openUploadedDocument(filestoreId ? filestoreId : null, documentTitle)}>
-                <ViewsIcon />
-                <p>{t(`CE_DOCUMENT_VIEW_LINK`)}</p>
-              </div>
-            }
-          /> : null
-          }
-          {documentLink && documentLink.length ?
-            (<LinkButton
-
+          {filestoreId && filestoreId.length ? (
+            <LinkButton
+              label={
+                <div className="views" onClick={() => openUploadedDocument(filestoreId ? filestoreId : null, documentTitle)}>
+                  <ViewsIcon />
+                  <p>{t(`CE_DOCUMENT_VIEW_LINK`)}</p>
+                </div>
+              }
+            />
+          ) : null}
+          {documentLink && documentLink.length ? (
+            <LinkButton
               label={
                 <div className="views" onClick={() => openDocumentLink(documentLink, documentTitle)}>
                   <ExternalLinkIcon />
                   <p>{t(`CE_DOCUMENT_OPEN_LINK`)}</p>
                 </div>
               }
-            />) : null
-          }
-          {filestoreId && filestoreId.length ?
+            />
+          ) : null}
+          {filestoreId && filestoreId.length ? (
             <LinkButton
               label={
-                <div className="views download_views_padding" >
+                <div className="views download_views_padding">
                   <DownloadImgIcon />
                   <p>{t(`CE_DOCUMENT_DOWNLOAD_LINK`)}</p>
                 </div>
               }
               onClick={() => downloadDocument(filestoreId ? filestoreId : null, documentTitle)}
-            /> : null
-          }
+            />
+          ) : null}
         </div>
       </div>
-
     </div>
-  )
-}
+  );
+};
 
 export default DocumentCard;

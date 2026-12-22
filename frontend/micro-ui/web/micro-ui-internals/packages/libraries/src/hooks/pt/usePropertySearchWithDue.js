@@ -1,13 +1,13 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const usePropertySearchWithDue = ({ tenantId, filters, auth = true, configs }) => {
   const client = useQueryClient();
 
   const getOwnerNames = (propertyData) => {
-    const getActiveOwners = propertyData?.owners?.filter(owner => owner?.active);
-    const getOwnersList = getActiveOwners?.map(activeOwner => activeOwner?.name)?.join(",");
+    const getActiveOwners = propertyData?.owners?.filter((owner) => owner?.active);
+    const getOwnersList = getActiveOwners?.map((activeOwner) => activeOwner?.name)?.join(",");
     return getOwnersList;
-  }
+  };
 
   const defaultSelect = (data) => {
     let consumerCodes = [];
@@ -35,28 +35,28 @@ const usePropertySearchWithDue = ({ tenantId, filters, auth = true, configs }) =
     return data;
   };
 
-  const { isLoading, error, data } = useQuery(
-    ["propertySearchList", tenantId, filters, auth],
+  const { isLoading, error, data } = useQuery({ queryKey:
+    ["propertySearchList", tenantId, filters, auth], queryFn:
     () => configs.enabled && Digit.PTService.search({ tenantId, filters, auth: auth }),
-    {...configs,
-      select: defaultSelect,
-    }
+    ...configs,
+    select: defaultSelect }
+
   );
   let consumerCodes = data?.ConsumerCodes?.join(",") || "";
-  const { isLoading: billLoading, data: billData, isSuccess } = useQuery(
-    ["propertySearchBillList", tenantId, filters, data, auth, consumerCodes],
+  const { isLoading: billLoading, data: billData, isSuccess } = useQuery({ queryKey:
+    ["propertySearchBillList", tenantId, filters, data, auth, consumerCodes], queryFn:
     () => configs.enabled && data && Digit.PTService.fetchPaymentDetails({ tenantId, consumerCodes, auth: auth }),
-    {...configs,
-      select: (billResp) => {
-        data["Bill"] =
-          billResp?.Bill?.reduce((curr, acc) => {
-            curr[acc?.consumerCode] = acc?.totalAmount;
-            data["FormattedData"][acc?.consumerCode]["due"] = acc?.totalAmount;
-            return curr;
-          }, {}) || {};
-        return billResp;
-      },
-    }
+    ...configs,
+    select: (billResp) => {
+      data["Bill"] =
+      billResp?.Bill?.reduce((curr, acc) => {
+        curr[acc?.consumerCode] = acc?.totalAmount;
+        data["FormattedData"][acc?.consumerCode]["due"] = acc?.totalAmount;
+        return curr;
+      }, {}) || {};
+      return billResp;
+    } }
+
   );
   return {
     isLoading: isLoading || billLoading,
@@ -67,7 +67,7 @@ const usePropertySearchWithDue = ({ tenantId, filters, auth = true, configs }) =
     revalidate: () => {
       client.invalidateQueries(["propertySearchBillList", tenantId, filters, auth]);
       client.invalidateQueries(["propertySearchList", tenantId, filters, auth]);
-    },
+    }
   };
 };
 

@@ -1,10 +1,9 @@
-
 # digit-ui-module-common
 
 ## Install
 
 ```bash
-npm install --save @upyog/digit-ui-module-common
+npm install --save @djb25/digit-ui-module-common
 ```
 
 ## Limitation
@@ -22,7 +21,7 @@ frontend/micro-ui/web/package.json
 ```
 
 ```json
-"@upyog/digit-ui-module-common":"^1.5.0",
+"@djb25/digit-ui-module-common":"^1.5.0",
 ```
 
 then navigate to App.js
@@ -31,11 +30,10 @@ then navigate to App.js
  frontend/micro-ui/web/src/App.js
 ```
 
-
 ```jsx
 /** add this import **/
 
-import { initcommonComponents } from "@upyog/digit-ui-module-common";
+import { initcommonComponents } from "@djb25/digit-ui-module-common";
 
 /** inside enabledModules add this new module key **/
 
@@ -48,21 +46,16 @@ const initDigitUI = () => {
 };
 ```
 
-
-
-
 ### Changelog
 
 ```bash
 1.7.1 UPYOG Base version
 ```
 
-
 ## Maintainer
 
 - [Shivank-NIUA](https://github.com/ShivankShuklaa)
 
+### Published from UPYOG Frontend
 
-### Published from UPYOG Frontend 
 UPYOG Frontend Repo (https://github.com/upyog/UPYOG/tree/develop)
-

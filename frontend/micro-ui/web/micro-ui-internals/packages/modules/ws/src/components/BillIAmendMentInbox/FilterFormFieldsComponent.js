@@ -80,7 +80,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props?.value]
+              [props?.value],
             );
             return loadingLocalitiesForEmployeesCurrentTenant ? (
               <Loader />
@@ -96,7 +96,7 @@ const FilterFormFieldsComponent = ({
                   selected={props?.value}
                   defaultLabel={t("ES_BPA_ALL_SELECTED")}
                   defaultUnit={t("BPA_SELECTED_TEXT")}
-                  ServerStyle={{overflowX:"hidden", width:"100%"}}
+                  ServerStyle={{ overflowX: "hidden", width: "100%" }}
                 />
                 <div className="tag-container">{renderRemovableTokens}</div>
               </>
@@ -130,7 +130,7 @@ const FilterFormFieldsComponent = ({
                     />
                   );
                 }),
-              [props.value, statuses]
+              [props.value, statuses],
             );
             return (
               <>

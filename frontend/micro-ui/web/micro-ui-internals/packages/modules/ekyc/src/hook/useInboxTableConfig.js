@@ -1,5 +1,5 @@
 import React from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 const useInboxTableConfig = ({
@@ -22,10 +22,10 @@ const useInboxTableConfig = ({
       .replace(/_/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase());
   };
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const handleReview = (kno) => {
-    history.push(`/digit-ui/${userType}/ekyc/review/${kno}`);
+    navigate(`/digit-ui/${userType}/ekyc/review/${kno}`);
   };
 
   const limit = formState?.tableForm?.limit || 10;

@@ -1,28 +1,26 @@
-import { CardLabel, CardLabelDesc, Dropdown, FormStep, UploadFile } from "@djb25/digit-ui-react-components";
+import { CardLabel, CardLabelDesc, Dropdown, UploadFile, FormStep } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { stringReplaceAll } from "../utils";
 import Timeline from "../components/TLTimeline";
-import UploadFileDigiLocker from "../utils/UploadFile"
+import UploadFileDigiLocker from "../utils/UploadFile";
 
-const Proof = ({ t, config, onSelect, userType, formData }) => {
+const Proof = ({ t, config, onSelect, userType, formData, isMandatory }) => {
   //let index = window.location.href.charAt(window.location.href.length - 1);
-  const [digiLockerUpload,setDigilockerUpload] = useState(false)
+  const [digiLockerUpload, setDigilockerUpload] = useState(false);
   const { pathname: url } = useLocation();
   const isMutation = url.includes("property-mutation");
-
   let index = window.location.href.split("/").pop();
   const [uploadedFile, setUploadedFile] = useState(
-    !isMutation ? formData?.address?.documents?.ProofOfAddress?.fileStoreId || null : formData?.[config.key]?.fileStoreId
+    !isMutation ? formData?.address?.documents?.ProofOfAddress?.fileStoreId || null : formData?.[config.key]?.fileStoreId,
   );
   const [file, setFile] = useState(formData?.address?.documents?.ProofOfAddress);
   const [error, setError] = useState(null);
   const cityDetails = Digit.ULBService.getCurrentUlb();
   const isUpdateProperty = formData?.isUpdateProperty || false;
   const isEditProperty = formData?.isEditProperty || false;
-
   const [dropdownValue, setDropdownValue] = useState(
-    !isMutation ? formData?.address?.documents?.ProofOfAddress?.documentType || null : formData?.[config.key]?.documentType
+    !isMutation ? formData?.address?.documents?.ProofOfAddress?.documentType || null : formData?.[config.key]?.documentType,
   );
   let dropdownData = [];
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -36,12 +34,10 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
       data.i18nKey = stringReplaceAll(data.code, ".", "_");
     });
   }
-
   function setTypeOfDropdownValue(dropdownValue) {
-    dropdownValue?.digiLockerFetch == true ?  setDigilockerUpload(true) : setDigilockerUpload(false),setUploadedFile(null)
+    (dropdownValue?.digiLockerFetch == true ? setDigilockerUpload(true) : setDigilockerUpload(false), setUploadedFile(null));
     setDropdownValue(dropdownValue);
   }
-
   const handleSubmit = () => {
     let fileStoreId = uploadedFile;
     let fileDetails = file;
@@ -55,21 +51,25 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
       address.documents["ProofOfAddress"] = fileDetails;
     }
     if (!isMutation) onSelect(config.key, address, "", index);
-    else onSelect(config.key, { documentType: dropdownValue, fileStoreId }, "", index);
+    else
+      onSelect(
+        config.key,
+        {
+          documentType: dropdownValue,
+          fileStoreId,
+        },
+        "",
+        index,
+      );
   };
   const onSkip = () => onSelect();
-
-  function selectfile(e,newFile) {
-    if(newFile)
-    {
-      setFile(newFile)
-    }
-    else {
+  function selectfile(e, newFile) {
+    if (newFile) {
+      setFile(newFile);
+    } else {
       setFile(e.target.files[0]);
     }
-    
   }
-
   useEffect(() => {
     (async () => {
       setError(null);
@@ -94,7 +94,6 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
   ) : (
     <Timeline currentStep={1} />
   );
-
   return (
     <React.Fragment>
       {window.location.href.includes("/citizen") ? checkMutatePT : null}
@@ -103,11 +102,15 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
         onSelect={handleSubmit}
         onSkip={onSkip}
         t={t}
+        isMandatory={isMandatory}
         isDisabled={isUpdateProperty || isEditProperty ? false : !uploadedFile || !dropdownValue || error}
       >
         <CardLabelDesc>{t(`PT_UPLOAD_RESTRICTIONS_TYPES`)}</CardLabelDesc>
         <CardLabelDesc>{t(`PT_UPLOAD_RESTRICTIONS_SIZE`)}</CardLabelDesc>
-        <CardLabel>{`${t("PT_CATEGORY_DOCUMENT_TYPE")}`}</CardLabel>
+        <CardLabel>
+          {`${t("PT_CATEGORY_DOCUMENT_TYPE")}`}
+          <span className="check-page-link-button"> *</span>
+        </CardLabel>
         <Dropdown
           t={t}
           isMandatory={false}
@@ -117,35 +120,36 @@ const Proof = ({ t, config, onSelect, userType, formData }) => {
           select={setTypeOfDropdownValue}
           placeholder={t(`PT_MUTATION_SELECT_DOC_LABEL`)}
         />
-        {digiLockerUpload ?
-        <UploadFileDigiLocker
-          id={"pt-doc"}
-          extraStyleName={"propertyCreate"}
-          accept=".jpg,.png,.pdf"
-          onUpload={selectfile}
-          onDelete={() => {
-            setUploadedFile(null);
-          }}
-          message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
-          error={error}
-          documentType={dropdownValue?.code}
-        /> :<UploadFile
-        id={"pt-doc"}
-        extraStyleName={"propertyCreate"}
-        accept=".jpg,.png,.pdf"
-        onUpload={selectfile}
-        onDelete={() => {
-          setUploadedFile(null);
-        }}
-        message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
-        error={error}
-      /> }
+        {digiLockerUpload ? (
+          <UploadFileDigiLocker
+            id={"pt-doc"}
+            extraStyleName={"propertyCreate"}
+            accept=".jpg,.png,.pdf"
+            onUpload={selectfile}
+            onDelete={() => {
+              setUploadedFile(null);
+            }}
+            message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
+            error={error}
+          />
+        ) : (
+          <UploadFile
+            id={"pt-doc"}
+            extraStyleName={"propertyCreate"}
+            accept=".jpg,.png,.pdf"
+            onUpload={selectfile}
+            onDelete={() => {
+              setUploadedFile(null);
+            }}
+            message={uploadedFile ? `1 ${t(`PT_ACTION_FILEUPLOADED`)}` : t(`PT_ACTION_NO_FILEUPLOADED`)}
+            error={error}
+          />
+        )}
 
-        {error ? <div style={{ height: "20px", width: "100%", fontSize: "20px", color: "red", marginTop: "5px" }}>{error}</div> : ""}
-        <div style={{ disabled: "true", height: "20px", width: "100%" }}></div>
+        {error ? <div className="pt-proof-full-width-title-md">{error}</div> : ""}
+        <div className="pt-proof-full-width"></div>
       </FormStep>
     </React.Fragment>
   );
 };
-
 export default Proof;

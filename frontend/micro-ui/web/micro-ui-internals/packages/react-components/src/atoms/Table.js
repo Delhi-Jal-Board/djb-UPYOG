@@ -461,7 +461,7 @@ const Table = ({
           {/* ── Head ────────────────────────────────────────────────────── */}
           <thead>
             {headerGroups.map((headerGroup) => (
-              <tr {...headerGroup.getHeaderGroupProps()} className="tr">
+              <tr key={headerGroup.getHeaderGroupProps().key} {...(({ key, ...rest }) => rest)(headerGroup.getHeaderGroupProps())} className="tr">
                 {showAutoSerialNo && <th className="th-s-no">{typeof showAutoSerialNo === "string" ? t(showAutoSerialNo) : t("TB_SNO")}</th>}
 
                 {headerGroup.headers.map((column) => {
@@ -475,8 +475,9 @@ const Table = ({
                     textAlign,
                   };
 
+                  const { key, ...headerCellProps } = headerProps;
                   return (
-                    <th {...headerProps} title={column.canSort ? "Click to sort" : ""} className="th" style={mergedStyle}>
+                    <th key={key} {...headerCellProps} title={column.canSort ? "Click to sort" : ""} className="th" style={mergedStyle}>
                       <div className="col-head-wrapper" style={{ justifyContent: getFlexJustifyFromAlign(textAlign) }}>
                         <span className={`col-head ${isSorted ? "accentDark" : "textSecondary"}`}>{column.render("Header")}</span>
                         {column.canSort && (
@@ -512,8 +513,9 @@ const Table = ({
             ) : (
               page.map((row, i) => {
                 prepareRow(row);
+                const { key, ...rowProps } = row.getRowProps();
                 return (
-                  <tr {...row.getRowProps()}>
+                    <tr key={key} {...rowProps}>
                     {showAutoSerialNo && (
                       <td>
                         <span>{pageIndex * pageSize + i + 1}</span>
@@ -533,13 +535,15 @@ const Table = ({
                       ) : (
                         cell.render("Cell")
                       );
+                      const cellElementProps = cell.getCellProps([cellProps]);
+                      const { key, ...cellElementRest } = cellElementProps;
                       return (
-                        <td {...cell.getCellProps([cellProps])} style={{ ...cellStyleFromProps, textAlign }}>
+                        <td key={key} {...cellElementRest} style={{ ...cellStyleFromProps, textAlign }}>
                           {renderedCell}
                         </td>
                       );
                     })}
-                  </tr>
+                    </tr>
                 );
               })
             )}

@@ -13,12 +13,11 @@ const WSAdditionalDetails = () => {
     ? window.location.href.substring(window.location.href.indexOf("SW_"))
     : window.location.href.substring(window.location.href.indexOf("WS_"));
 
- 
-    let filter1 = { tenantId: tenantId, applicationNumber: applicationNobyData };
-    const { isLoading, isError, error, data } = Digit.Hooks.ws.useMyApplicationSearch(
-      { filters: filter1, BusinessService: applicationNobyData?.includes("SW") ? "SW" : "WS" },
-      { filters: filter1 }
-    );
+  let filter1 = { tenantId: tenantId, applicationNumber: applicationNobyData };
+  const { isLoading, isError, error, data } = Digit.Hooks.ws.useMyApplicationSearch(
+    { filters: filter1, BusinessService: applicationNobyData?.includes("SW") ? "SW" : "WS" },
+    { filters: filter1 },
+  );
 
   if (isLoading) {
     return <Loader />;
@@ -37,36 +36,38 @@ const WSAdditionalDetails = () => {
               text={data?.WaterConnection?.[0]?.connectionType || data?.SewerageConnections?.[0]?.connectionType || t("NA")}
               textStyle={{ whiteSpace: "pre" }}
             />
-            {data?.WaterConnection && data?.WaterConnection?.length > 0 && <div>
-              <Row
-              className="border-none"
-              label={t("WS_SERV_DETAIL_NO_OF_TAPS")}
-              text={data?.WaterConnection?.[0]?.noOfTaps || data?.SewerageConnections?.[0]?.noOfTaps || t("CS_NA")}
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            <Row
-              className="border-none"
-              label={t("WS_PIPE_SIZE_IN_INCHES_LABEL")}
-              text={data?.WaterConnection?.[0]?.pipeSize || data?.SewerageConnections?.[0]?.pipeSize || t("CS_NA")}
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            <Row
-              className="border-none"
-              label={t("WS_SERV_DETAIL_WATER_SOURCE")}
-              text={
-                t(`WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.WaterConnection?.[0]?.waterSource?.split(".")?.[0], ".", "_")}`) ||
-                t(`WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.SewerageConnections?.[0]?.waterSource, ".", "_")}`) ||
-                t("CS_NA")
-              }
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            <Row
-              className="border-none"
-              label={t("WS_SERV_DETAIL_WATER_SUB_SOURCE")}
-              text={t(data?.WaterConnection?.[0]?.waterSource?.split(".")?.[1]) || t("CS_NA")}
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            </div>}
+            {data?.WaterConnection && data?.WaterConnection?.length > 0 && (
+              <div>
+                <Row
+                  className="border-none"
+                  label={t("WS_SERV_DETAIL_NO_OF_TAPS")}
+                  text={data?.WaterConnection?.[0]?.noOfTaps || data?.SewerageConnections?.[0]?.noOfTaps || t("CS_NA")}
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+                <Row
+                  className="border-none"
+                  label={t("WS_PIPE_SIZE_IN_INCHES_LABEL")}
+                  text={data?.WaterConnection?.[0]?.pipeSize || data?.SewerageConnections?.[0]?.pipeSize || t("CS_NA")}
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+                <Row
+                  className="border-none"
+                  label={t("WS_SERV_DETAIL_WATER_SOURCE")}
+                  text={
+                    t(`WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.WaterConnection?.[0]?.waterSource?.split(".")?.[0], ".", "_")}`) ||
+                    t(`WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.SewerageConnections?.[0]?.waterSource, ".", "_")}`) ||
+                    t("CS_NA")
+                  }
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+                <Row
+                  className="border-none"
+                  label={t("WS_SERV_DETAIL_WATER_SUB_SOURCE")}
+                  text={t(data?.WaterConnection?.[0]?.waterSource?.split(".")?.[1]) || t("CS_NA")}
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+              </div>
+            )}
           </StatusTable>
           {data?.SewerageConnections && data?.SewerageConnections?.length > 0 && (
             <StatusTable>
@@ -99,12 +100,15 @@ const WSAdditionalDetails = () => {
                 }
                 textStyle={{ whiteSpace: "pre" }}
               />
-              {(data?.WaterConnection?.[0]?.additionalDetails?.detailsProvidedBy === "ULB" || data?.SewerageConnections?.[0]?.additionalDetails?.detailsProvidedBy === "ULB") && (
+              {(data?.WaterConnection?.[0]?.additionalDetails?.detailsProvidedBy === "ULB" ||
+                data?.SewerageConnections?.[0]?.additionalDetails?.detailsProvidedBy === "ULB") && (
                 <div>
                   <Row
                     className="border-none"
                     label={t("WS_PLUMBER_LIC_NO")}
-                    text={data?.WaterConnection?.[0]?.plumberInfo?.[0]?.licenseNo || data?.SewerageConnections?.[0]?.plumberInfo?.licenseNo || t("NA")}
+                    text={
+                      data?.WaterConnection?.[0]?.plumberInfo?.[0]?.licenseNo || data?.SewerageConnections?.[0]?.plumberInfo?.licenseNo || t("NA")
+                    }
                     textStyle={{ whiteSpace: "pre" }}
                   />
                   <Row
@@ -116,17 +120,25 @@ const WSAdditionalDetails = () => {
                   <Row
                     className="border-none"
                     label={t("WS_PLUMBER_MOB_NO")}
-                    text={data?.WaterConnection?.[0]?.plumberInfo?.[0]?.mobileNumber || data?.SewerageConnections?.[0]?.plumberInfo?.mobileNumber || "NA"}
+                    text={
+                      data?.WaterConnection?.[0]?.plumberInfo?.[0]?.mobileNumber || data?.SewerageConnections?.[0]?.plumberInfo?.mobileNumber || "NA"
+                    }
                     textStyle={{ whiteSpace: "pre" }}
-                    privacy={{ uuid: applicationNobyData, fieldName: ["plumberInfoMobileNumber"], model: "WnSConnectionPlumber",showValue: false,
-                    loadData: {
-                      serviceName: applicationNobyData?.includes("WS") ? "/ws-services/wc/_search" : "/sw-services/swc/_search",
-                      requestBody: {},
-                      requestParam: { tenantId, applicationNumber : applicationNobyData },
-                      jsonPath: applicationNobyData?.includes("WS")? "WaterConnection[0].plumberInfo[0].mobileNumber" : "SewerageConnections[0].plumberInfo[0].mobileNumber",
-                      isArray: false,
-                    }, }
-                  }
+                    privacy={{
+                      uuid: applicationNobyData,
+                      fieldName: ["plumberInfoMobileNumber"],
+                      model: "WnSConnectionPlumber",
+                      showValue: false,
+                      loadData: {
+                        serviceName: applicationNobyData?.includes("WS") ? "/ws-services/wc/_search" : "/sw-services/swc/_search",
+                        requestBody: {},
+                        requestParam: { tenantId, applicationNumber: applicationNobyData },
+                        jsonPath: applicationNobyData?.includes("WS")
+                          ? "WaterConnection[0].plumberInfo[0].mobileNumber"
+                          : "SewerageConnections[0].plumberInfo[0].mobileNumber",
+                        isArray: false,
+                      },
+                    }}
                   />
                 </div>
               )}
@@ -139,12 +151,14 @@ const WSAdditionalDetails = () => {
             <Row
               className="border-none"
               label={t("WS_ADDN_DETAIL_ROAD_TYPE")}
-              text={ data?.WaterConnection?.[0]?.roadCuttingInfo?.[0]?.roadType || data?.SewerageConnections?.[0]?.roadCuttingInfo?.[0]?.roadType ?
-                t(
-                  `WS_ROADTYPE_${
-                    data?.WaterConnection?.[0]?.roadCuttingInfo?.[0]?.roadType || data?.SewerageConnections?.[0]?.roadCuttingInfo?.[0]?.roadType
-                  }`
-                ) : t("CS_NA")
+              text={
+                data?.WaterConnection?.[0]?.roadCuttingInfo?.[0]?.roadType || data?.SewerageConnections?.[0]?.roadCuttingInfo?.[0]?.roadType
+                  ? t(
+                      `WS_ROADTYPE_${
+                        data?.WaterConnection?.[0]?.roadCuttingInfo?.[0]?.roadType || data?.SewerageConnections?.[0]?.roadCuttingInfo?.[0]?.roadType
+                      }`,
+                    )
+                  : t("CS_NA")
               }
               textStyle={{ whiteSpace: "pre" }}
             />
@@ -169,42 +183,44 @@ const WSAdditionalDetails = () => {
               text={
                 data?.WaterConnection?.[0]?.connectionExecutionDate || data?.SewerageConnections?.[0]?.connectionExecutionDate
                   ? Digit.DateUtils.ConvertEpochToDate(
-                      data?.WaterConnection?.[0]?.connectionExecutionDate || data?.SewerageConnections?.[0]?.connectionExecutionDate
+                      data?.WaterConnection?.[0]?.connectionExecutionDate || data?.SewerageConnections?.[0]?.connectionExecutionDate,
                     )
                   : t("NA")
               }
               textStyle={{ whiteSpace: "pre" }}
             />
-            {data?.WaterConnection && data?.WaterConnection?.length > 0 && <div>
-            <Row
-              className="border-none"
-              label={t("WS_SERV_DETAIL_METER_ID")}
-              text={data?.WaterConnection?.[0]?.meterId || data?.SewerageConnections?.[0]?.meterId || t("NA")}
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            <Row
-              className="border-none"
-              label={t("WS_ADDN_DETAIL_METER_INSTALL_DATE")}
-              text={
-                data?.WaterConnection?.[0]?.meterInstallationDate || data?.SewerageConnections?.[0]?.meterInstallationDate
-                  ? Digit.DateUtils.ConvertEpochToDate(
-                      data?.WaterConnection?.[0]?.meterInstallationDate || data?.SewerageConnections?.[0]?.meterInstallationDate
-                    )
-                  : t("NA")
-              }
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            <Row
-              className="border-none"
-              label={t("WS_ADDN_DETAILS_INITIAL_METER_READING")}
-              text={
-                data?.WaterConnection?.[0]?.additionalDetails?.initialMeterReading ||
-                data?.SewerageConnections?.[0]?.additionalDetails?.initialMeterReading ||
-                "NA"
-              }
-              textStyle={{ whiteSpace: "pre" }}
-            />
-            </div>}
+            {data?.WaterConnection && data?.WaterConnection?.length > 0 && (
+              <div>
+                <Row
+                  className="border-none"
+                  label={t("WS_SERV_DETAIL_METER_ID")}
+                  text={data?.WaterConnection?.[0]?.meterId || data?.SewerageConnections?.[0]?.meterId || t("NA")}
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+                <Row
+                  className="border-none"
+                  label={t("WS_ADDN_DETAIL_METER_INSTALL_DATE")}
+                  text={
+                    data?.WaterConnection?.[0]?.meterInstallationDate || data?.SewerageConnections?.[0]?.meterInstallationDate
+                      ? Digit.DateUtils.ConvertEpochToDate(
+                          data?.WaterConnection?.[0]?.meterInstallationDate || data?.SewerageConnections?.[0]?.meterInstallationDate,
+                        )
+                      : t("NA")
+                  }
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+                <Row
+                  className="border-none"
+                  label={t("WS_ADDN_DETAILS_INITIAL_METER_READING")}
+                  text={
+                    data?.WaterConnection?.[0]?.additionalDetails?.initialMeterReading ||
+                    data?.SewerageConnections?.[0]?.additionalDetails?.initialMeterReading ||
+                    "NA"
+                  }
+                  textStyle={{ whiteSpace: "pre" }}
+                />
+              </div>
+            )}
           </StatusTable>
         </Card>
       </div>

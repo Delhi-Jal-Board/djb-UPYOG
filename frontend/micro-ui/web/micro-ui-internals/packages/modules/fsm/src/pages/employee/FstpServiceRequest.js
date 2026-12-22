@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CardHeader, Header, Loader } from "@djb25/digit-ui-react-components";
 import DesktopInbox from "../../components/DesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
-import { Link, useHistory, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 const config = {
   select: (response) => {
@@ -20,7 +20,7 @@ const config = {
 };
 
 const FstpServiceRequest = () => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const location = useLocation();
   const vehicleNumber = location.pathname.split("/").at(-1);
@@ -49,21 +49,24 @@ const FstpServiceRequest = () => {
     sortOrder: sortParams[0]?.desc === false ? "ASC" : "DESC",
   };
 
-  const { isLoading, data: { totalCount, vehicleLog } = {}, isSuccess } = Digit.Hooks.fsm.useVehicleSearch({
+  const {
+    isLoading,
+    data: { totalCount, vehicleLog } = {},
+    isSuccess,
+  } = Digit.Hooks.fsm.useVehicleSearch({
     tenantId,
     filters,
     config,
     options: { searchWithDSO: true },
   });
 
-  const { isLoading: isSearchLoading, isIdle, data: { data: { table: tripDetails } = {} } = {} } = Digit.Hooks.fsm.useSearchAll(
-    tenantId,
-    searchParamsApplication,
-    null,
-    {
-      enabled: !!isVehicleSearchCompleted,
-    }
-  );
+  const {
+    isLoading: isSearchLoading,
+    isIdle,
+    data: { data: { table: tripDetails } = {} } = {},
+  } = Digit.Hooks.fsm.useSearchAll(tenantId, searchParamsApplication, null, {
+    enabled: !!isVehicleSearchCompleted,
+  });
 
   useEffect(() => {
     // if (isSuccess || isIdle || isSearchLoading || isLoading || isVehiclesLoading) {
@@ -110,7 +113,7 @@ const FstpServiceRequest = () => {
     // filtering application based on locality from UI side
     let tempTripDetails = tripDetails;
     let filterTripDetails = tempTripDetails.filter((i) =>
-      i?.address?.locality?.name.includes(filterParam?.locality?.[0]?.name ? filterParam?.locality?.[0].name : "")
+      i?.address?.locality?.name.includes(filterParam?.locality?.[0]?.name ? filterParam?.locality?.[0].name : ""),
     );
     setTripDetail(filterTripDetails);
     setFilterParam(filterParam);
@@ -129,7 +132,7 @@ const FstpServiceRequest = () => {
   }, []);
 
   // if (isSuccess && totalCount === 0 && !isLoading) {
-  //     history.push('/digit-ui/employee/fsm/fstp/new-vehicle-entry/')
+  //     navigate('/digit-ui/employee/fsm/fstp/new-vehicle-entry/')
   // }
 
   if (isLoading && !isSuccess && isSearchLoading && isVehiclesLoading && !isIdle && !isVehicleSearchCompleted) {
@@ -137,7 +140,7 @@ const FstpServiceRequest = () => {
   }
 
   if (vehicleLog?.length === 0 && tripDetails?.length === 0 && isSuccess && !isSearchLoading && tripDetail?.length === 0 && !isVehiclesLoading) {
-    history.push(`/digit-ui/employee/fsm/fstp/new-vehicle-entry/${vehicleNumber}`);
+    navigate(`/digit-ui/employee/fsm/fstp/new-vehicle-entry/${vehicleNumber}`);
   }
 
   let citizenInfo = [];

@@ -1,7 +1,7 @@
 import React from "react";
 import { AppContainer, PrivateRoute, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation, useRouteMatch, Redirect } from "react-router-dom";
+import { useLocation, useMatch, Navigate, Routes } from "react-router-dom";
 import Review from "../../components/Review";
 import AssignEkyc from "../../components/AssignEkyc";
 import SurveyorDetailsCard from "../../components/SurveyorDetailsCard";
@@ -16,7 +16,7 @@ import DataReport from "../../components/DataReport";
 const CitizenApp = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const { path } = useRouteMatch();
+  const { path } = useMatch();
   const roles = Digit.SessionStorage.get("User")?.info?.roles?.map((ele) => ele.code) || [];
 
   sessionStorage.removeItem("revalidateddone");
@@ -73,8 +73,8 @@ const CitizenApp = () => {
           breadcrumbs={getDynamicBreadcrumbs()}
         />
 
-        <Switch>
-          <PrivateRoute path={path} exact component={() => <Redirect to="/digit-ui/citizen/ekyc-home" />} />
+        <Routes>
+          <PrivateRoute path={path} exact component={() => <Navigate to="/digit-ui/citizen/ekyc-home" />} />
 
           <PrivateRoute
             path={`${path}/inbox`}
@@ -213,7 +213,7 @@ const CitizenApp = () => {
               </LayoutWrapper>
             )}
           />
-        </Switch>
+        </Routes>
       </div>
     </AppContainer>
   );

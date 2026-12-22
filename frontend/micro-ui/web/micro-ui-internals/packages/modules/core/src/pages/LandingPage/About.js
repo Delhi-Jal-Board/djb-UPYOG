@@ -81,7 +81,7 @@ const About = (props) => {
                       </td>
                     ) : (
                       <td key={c}>{t(cell)}</td>
-                    )
+                    ),
                   )}
                 </tr>
               ))}
@@ -127,30 +127,40 @@ const About = (props) => {
   const navIcons = {
     about: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
       </svg>
     ),
     org: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="7" width="5" height="5" /><rect x="17" y="7" width="5" height="5" /><rect x="9" y="2" width="6" height="5" />
-        <line x1="12" y1="7" x2="12" y2="4" /><line x1="4.5" y1="7" x2="4.5" y2="17" /><line x1="19.5" y1="7" x2="19.5" y2="17" />
+        <rect x="2" y="7" width="5" height="5" />
+        <rect x="17" y="7" width="5" height="5" />
+        <rect x="9" y="2" width="6" height="5" />
+        <line x1="12" y1="7" x2="12" y2="4" />
+        <line x1="4.5" y1="7" x2="4.5" y2="17" />
+        <line x1="19.5" y1="7" x2="19.5" y2="17" />
         <line x1="4.5" y1="17" x2="19.5" y2="17" />
       </svg>
     ),
     citizen: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
       </svg>
     ),
     who: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     ),
     web: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" />
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
       </svg>
     ),
@@ -173,13 +183,25 @@ const About = (props) => {
         {/* ── Main body ── */}
         <div className="about-page-container">
           <div className="about-layout-grid">
-
             {/* ────────── LEFT: Side Nav ────────── */}
             <aside className="about-side-nav">
               <div className="about-side-nav-header">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
-                  <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <line x1="3" y1="6" x2="3.01" y2="6" />
+                  <line x1="3" y1="12" x2="3.01" y2="12" />
+                  <line x1="3" y1="18" x2="3.01" y2="18" />
                 </svg>
                 {t("Navigation")}
               </div>
@@ -193,7 +215,17 @@ const About = (props) => {
                     <span className="about-nav-icon">{navIcons[item.key]}</span>
                     <span className="about-nav-label">{t(item.label)}</span>
                     {activeMenu === item.key && (
-                      <svg className="about-nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        className="about-nav-chevron"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <polyline points="9 18 15 12 9 6" />
                       </svg>
                     )}
@@ -204,7 +236,6 @@ const About = (props) => {
 
             {/* ────────── RIGHT: Content Card ────────── */}
             <div className="about-content-card">
-
               {/* ── ABOUT section: tabbed content ── */}
               {activeMenu === "about" && (
                 <React.Fragment>
@@ -229,9 +260,7 @@ const About = (props) => {
               {activeMenu === "org" && (
                 <section className="djb-org-fullwidth">
                   <div className="about-content-card-header">
-                    <span className="about-content-card-header-icon">
-                      {navIcons["org"]}
-                    </span>
+                    <span className="about-content-card-header-icon">{navIcons["org"]}</span>
                     <h3 className="djb-section-title" style={{ margin: 0, borderBottom: "none", paddingBottom: 0 }}>
                       {t("Organizational Structure of {{orgName}}", { orgName })}
                     </h3>
@@ -268,7 +297,7 @@ const About = (props) => {
                           onSubmit={() =>
                             window.open(
                               "https://delhijalboard.delhi.gov.in/sites/default/files/Jalboard/pdf_files/citizen_s_charter_2022.pdf",
-                              "_blank"
+                              "_blank",
                             )
                           }
                           style={{ height: "40px", padding: "0 20px" }}
@@ -304,15 +333,24 @@ const About = (props) => {
               {activeMenu !== "about" && activeMenu !== "org" && activeMenu !== "citizen" && activeMenu !== "who" && (
                 <section className="djb-section">
                   <div className="about-coming-soon">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                    <svg
+                      width="48"
+                      height="48"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#94a3b8"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
                     </svg>
                     <h3>{t("Content Coming Soon")}</h3>
                     <p>{t("This section is being updated. Please check back soon.")}</p>
                   </div>
                 </section>
               )}
-
             </div>
           </div>
         </div>

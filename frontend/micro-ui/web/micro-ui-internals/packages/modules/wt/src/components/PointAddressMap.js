@@ -1,5 +1,5 @@
 import React, { useMemo, useEffect, useState, useRef } from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -38,7 +38,7 @@ const enlargedFixedPointIcon = new L.Icon({
   iconSize: [35, 57],
   iconAnchor: [17.5, 57],
   popupAnchor: [1, -45],
-  shadowSize: [50, 50]
+  shadowSize: [50, 50],
 });
 
 // Helper to check valid coordinate numbers
@@ -46,16 +46,7 @@ const isValidCoordinate = (lat, lng) => {
   if (lat === null || lat === undefined || lng === null || lng === undefined) return false;
   const nLat = parseFloat(lat);
   const nLng = parseFloat(lng);
-  return (
-    !isNaN(nLat) &&
-    !isNaN(nLng) &&
-    isFinite(nLat) &&
-    isFinite(nLng) &&
-    nLat >= -90 &&
-    nLat <= 90 &&
-    nLng >= -180 &&
-    nLng <= 180
-  );
+  return !isNaN(nLat) && !isNaN(nLng) && isFinite(nLat) && isFinite(nLng) && nLat >= -90 && nLat <= 90 && nLng >= -180 && nLng <= 180;
 };
 
 // Error Boundary for Map component
@@ -73,7 +64,9 @@ class MapErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: "40px", textAlign: "center", background: "#f8f9fa", borderRadius: "12px", border: "1px solid #ddd", margin: "20px 0" }}>
+        <div
+          style={{ padding: "40px", textAlign: "center", background: "#f8f9fa", borderRadius: "12px", border: "1px solid #ddd", margin: "20px 0" }}
+        >
           <h3 style={{ color: "#1D4E7F", marginBottom: "8px" }}>Map View Currently Unavailable</h3>
           <p style={{ color: "#666", fontSize: "14px" }}>Unable to load map points at this moment. Please verify point coordinates.</p>
         </div>
@@ -101,7 +94,7 @@ const ChangeView = ({ bounds, center, zoom }) => {
 };
 
 const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [selectedFillingPoint, setSelectedFillingPoint] = useState(null);
   const [selectedFixedPoint, setSelectedFixedPoint] = useState(null);
   const [hoveredFixedPointId, setHoveredFixedPointId] = useState(null);
@@ -117,12 +110,12 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
   const { isLoading: isRelatedLoading, data: relatedFixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI(
     {
       tenantId: Digit.ULBService.getCurrentTenantId(),
-      filters: { 
+      filters: {
         fillingPointId: getFpId(selectedFillingPoint),
-        limit: 1000 
+        limit: 1000,
       },
     },
-    { enabled: !!selectedFillingPoint }
+    { enabled: !!selectedFillingPoint },
   );
 
   const relatedFixedPoints = useMemo(() => {
@@ -194,9 +187,9 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
   };
 
   const fixedPointOptions = useMemo(() => {
-    return relatedFixedPoints.map(fx => ({
+    return relatedFixedPoints.map((fx) => ({
       ...fx,
-      displayName: fx?.applicantDetail?.name || fx?.name || "NA"
+      displayName: fx?.applicantDetail?.name || fx?.name || "NA",
     }));
   }, [relatedFixedPoints]);
 
@@ -210,38 +203,38 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
   if (isLoading || isRelatedLoading) return <Loader />;
 
   return (
-    <div style={{ 
-      display: "flex", 
-      flexDirection: window.innerWidth < 768 ? "column" : "row",
-      height: "700px", 
-      width: "100%", 
-      borderRadius: "12px", 
-      overflow: "hidden", 
-      border: "1px solid #ddd", 
-      marginTop: "20px", 
-      boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-      background: "#fff"
-    }}>
-      {/* Sidebar */}
-      <div style={{ 
-        width: window.innerWidth < 768 ? "100%" : "320px", 
-        padding: "24px", 
-        borderRight: "1px solid #eee",
+    <div
+      style={{
         display: "flex",
-        flexDirection: "column",
-        gap: "20px",
-        background: "#f9f9f9",
-        zIndex: 10,
-        overflowY: "auto"
-      }}>
-        <h3 style={{ margin: "0 0 8px 0", color: "#1D4E7F", fontSize: "20px", fontWeight: "600" }}>
-          {t("WT_MAP_FILTERS")}
-        </h3>
-        
+        flexDirection: window.innerWidth < 768 ? "column" : "row",
+        height: "700px",
+        width: "100%",
+        borderRadius: "12px",
+        overflow: "hidden",
+        border: "1px solid #ddd",
+        marginTop: "20px",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+        background: "#fff",
+      }}
+    >
+      {/* Sidebar */}
+      <div
+        style={{
+          width: window.innerWidth < 768 ? "100%" : "320px",
+          padding: "24px",
+          borderRight: "1px solid #eee",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+          background: "#f9f9f9",
+          zIndex: 10,
+          overflowY: "auto",
+        }}
+      >
+        <h3 style={{ margin: "0 0 8px 0", color: "#1D4E7F", fontSize: "20px", fontWeight: "600" }}>{t("WT_MAP_FILTERS")}</h3>
+
         <div className="filter-item">
-          <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: "500", color: "#666" }}>
-            {t("WT_FILLING_POINT")}
-          </label>
+          <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: "500", color: "#666" }}>{t("WT_FILLING_POINT")}</label>
           <Dropdown
             option={fillingPoints}
             optionKey="fillingPointName"
@@ -257,24 +250,27 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
             <label style={{ display: "block", marginBottom: "12px", fontSize: "14px", fontWeight: "600", color: "#1D4E7F" }}>
               {t("WT_MAPPED_FIXED_POINTS")} ({relatedFixedPoints.length})
             </label>
-            <div style={{ 
-              maxHeight: "350px", 
-              overflowY: "auto", 
-              paddingRight: "8px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "8px"
-            }}>
+            <div
+              style={{
+                maxHeight: "350px",
+                overflowY: "auto",
+                paddingRight: "8px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+              }}
+            >
               {relatedFixedPoints.length > 0 ? (
                 relatedFixedPoints.map((fx, idx) => {
                   const currentFxId = fx?.applicantDetail?.fixedPointId || fx?.id || fx?.applicantDetail?.applicantId || idx;
-                  const selectedFxId = selectedFixedPoint?.applicantDetail?.fixedPointId || selectedFixedPoint?.id || selectedFixedPoint?.applicantDetail?.applicantId;
+                  const selectedFxId =
+                    selectedFixedPoint?.applicantDetail?.fixedPointId || selectedFixedPoint?.id || selectedFixedPoint?.applicantDetail?.applicantId;
                   const isSelected = selectedFixedPoint && currentFxId === selectedFxId;
-                  
+
                   const hoverOrMarkerId = fx.id || fx.applicantDetail?.applicantId || idx;
 
                   return (
-                    <div 
+                    <div
                       key={idx}
                       onClick={() => handleFixedPointSelect(fx)}
                       onMouseEnter={() => {
@@ -298,41 +294,70 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
                         display: "flex",
                         alignItems: "flex-start",
                         gap: "10px",
-                        boxShadow: isSelected ? "0 2px 8px rgba(29, 78, 127, 0.15)" : (hoveredFixedPointId === hoverOrMarkerId ? "0 4px 12px rgba(0,0,0,0.1)" : "none"),
-                        transform: hoveredFixedPointId === hoverOrMarkerId ? "translateX(4px)" : "none"
+                        boxShadow: isSelected
+                          ? "0 2px 8px rgba(29, 78, 127, 0.15)"
+                          : hoveredFixedPointId === hoverOrMarkerId
+                            ? "0 4px 12px rgba(0,0,0,0.1)"
+                            : "none",
+                        transform: hoveredFixedPointId === hoverOrMarkerId ? "translateX(4px)" : "none",
                       }}
                     >
-                      <div style={{ 
-                        width: "10px", 
-                        height: "10px", 
-                        borderRadius: "50%", 
-                        background: "#417505",
-                        boxShadow: "0 0 4px rgba(65, 117, 5, 0.4)",
-                        marginTop: "5px",
-                        flexShrink: 0
-                      }}></div>
+                      <div
+                        style={{
+                          width: "10px",
+                          height: "10px",
+                          borderRadius: "50%",
+                          background: "#417505",
+                          boxShadow: "0 0 4px rgba(65, 117, 5, 0.4)",
+                          marginTop: "5px",
+                          flexShrink: 0,
+                        }}
+                      ></div>
                       <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                           <div style={{ display: "flex", flexDirection: "column" }}>
                             <span style={{ fontWeight: "700" }}>{fx?.applicantDetail?.fixedPointId || "NA"}</span>
-                            <span style={{ fontSize: "11px", color: "#888", fontWeight: "400" }}>{fx?.applicantDetail?.name || fx?.name || "NA"}</span>
+                            <span style={{ fontSize: "11px", color: "#888", fontWeight: "400" }}>
+                              {fx?.applicantDetail?.name || fx?.name || "NA"}
+                            </span>
                           </div>
-                          <div style={{ color: "#1D4E7F", fontSize: "10px", paddingTop: "4px" }}>
-                            {isSelected ? "▲" : "▼"}
-                          </div>
+                          <div style={{ color: "#1D4E7F", fontSize: "10px", paddingTop: "4px" }}>{isSelected ? "▲" : "▼"}</div>
                         </div>
                         {isSelected && (
-                          <div style={{ marginTop: "8px", paddingTop: "8px", borderTop: "1px solid #eee", fontSize: "12px", color: "#555", display: "flex", flexDirection: "column", gap: "4px" }}>
-                            <div><strong>{t("WT_MOBILE_NUMBER")}:</strong> {fx?.applicantDetail?.mobileNumber || "NA"}</div>
-                            <div><strong>{t("WT_LOCALITY")}:</strong> {fx?.address?.locality || "NA"}</div>
-                            <div><strong>Email:</strong> {fx?.applicantDetail?.emailId || "NA"}</div>
-                            <div><strong>Alt Mobile:</strong> {fx?.applicantDetail?.alternateNumber || "NA"}</div>
-                            <div><strong>Address:</strong> {[fx?.address?.houseNo, fx?.address?.streetName, fx?.address?.city, fx?.address?.pincode].filter(Boolean).join(", ") || "NA"}</div>
+                          <div
+                            style={{
+                              marginTop: "8px",
+                              paddingTop: "8px",
+                              borderTop: "1px solid #eee",
+                              fontSize: "12px",
+                              color: "#555",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "4px",
+                            }}
+                          >
+                            <div>
+                              <strong>{t("WT_MOBILE_NUMBER")}:</strong> {fx?.applicantDetail?.mobileNumber || "NA"}
+                            </div>
+                            <div>
+                              <strong>{t("WT_LOCALITY")}:</strong> {fx?.address?.locality || "NA"}
+                            </div>
+                            <div>
+                              <strong>Email:</strong> {fx?.applicantDetail?.emailId || "NA"}
+                            </div>
+                            <div>
+                              <strong>Alt Mobile:</strong> {fx?.applicantDetail?.alternateNumber || "NA"}
+                            </div>
+                            <div>
+                              <strong>Address:</strong>{" "}
+                              {[fx?.address?.houseNo, fx?.address?.streetName, fx?.address?.city, fx?.address?.pincode].filter(Boolean).join(", ") ||
+                                "NA"}
+                            </div>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 const idToEdit = fx?.id || fx?.applicantDetail?.applicantId;
-                                history.push(`/digit-ui/employee/wt/add-fix-point-address?id=${idToEdit}`);
+                                navigate(`/digit-ui/employee/wt/add-fix-point-address?id=${idToEdit}`);
                               }}
                               style={{
                                 marginTop: "8px",
@@ -345,10 +370,10 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
                                 fontSize: "12px",
                                 fontWeight: "bold",
                                 alignSelf: "flex-start",
-                                transition: "background 0.2s"
+                                transition: "background 0.2s",
                               }}
-                              onMouseEnter={(e) => e.target.style.background = "#D6662E"}
-                              onMouseLeave={(e) => e.target.style.background = "#F47738"}
+                              onMouseEnter={(e) => (e.target.style.background = "#D6662E")}
+                              onMouseLeave={(e) => (e.target.style.background = "#F47738")}
                             >
                               Edit Fixed Point
                             </button>
@@ -359,7 +384,9 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
                   );
                 })
               ) : (
-                <div style={{ textAlign: "center", padding: "20px", color: "#999", fontSize: "13px", border: "1px dashed #ccc", borderRadius: "8px" }}>
+                <div
+                  style={{ textAlign: "center", padding: "20px", color: "#999", fontSize: "13px", border: "1px dashed #ccc", borderRadius: "8px" }}
+                >
                   {t("WT_NO_MAPPED_POINTS")}
                 </div>
               )}
@@ -367,9 +394,9 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
           </div>
         )}
 
-        <button 
+        <button
           onClick={handleClear}
-          style={{ 
+          style={{
             marginTop: "auto",
             padding: "12px",
             background: "#fff",
@@ -378,10 +405,16 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
             borderRadius: "6px",
             cursor: "pointer",
             fontWeight: "600",
-            transition: "all 0.2s"
+            transition: "all 0.2s",
           }}
-          onMouseOver={(e) => { e.target.style.background = "#1D4E7F"; e.target.style.color = "#fff"; }}
-          onMouseOut={(e) => { e.target.style.background = "#fff"; e.target.style.color = "#1D4E7F"; }}
+          onMouseOver={(e) => {
+            e.target.style.background = "#1D4E7F";
+            e.target.style.color = "#fff";
+          }}
+          onMouseOut={(e) => {
+            e.target.style.background = "#fff";
+            e.target.style.color = "#1D4E7F";
+          }}
         >
           {t("ES_COMMON_CLEAR_ALL")}
         </button>
@@ -407,39 +440,34 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
 
       {/* Map */}
       <div style={{ flex: 1, position: "relative" }}>
-        <MapContainer 
-          center={defaultCenter} 
-          zoom={11} 
-          style={{ height: "100%", width: "100%" }}
-          scrollWheelZoom={true}
-        >
+        <MapContainer center={defaultCenter} zoom={11} style={{ height: "100%", width: "100%" }} scrollWheelZoom={true}>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <ChangeView bounds={bounds} center={mapCenter} zoom={mapZoom} />
-          
+
           {/* Filling Point Markers */}
           {displayFillingPoints.map((fp, index) => (
             <React.Fragment key={`fp-group-${fp.id || index}`}>
               <Circle
                 center={[parseFloat(fp.address.latitude), parseFloat(fp.address.longitude)]}
                 radius={5000} // 5KM in meters
-                pathOptions={{ 
-                  color: "#0d2745ff", 
-                  fillColor: "#041a34ff", 
+                pathOptions={{
+                  color: "#0d2745ff",
+                  fillColor: "#041a34ff",
                   fillOpacity: 0.1,
                   weight: 1,
-                  dashArray: "5, 5" 
+                  dashArray: "5, 5",
                 }}
               />
-              <Marker 
-                key={`fp-${fp.id || index}`} 
+              <Marker
+                key={`fp-${fp.id || index}`}
                 position={[parseFloat(fp.address.latitude), parseFloat(fp.address.longitude)]}
                 icon={fillingPointIcon}
                 eventHandlers={{
                   mouseover: (e) => e.target.openPopup(),
-                  mouseout: (e) => e.target.closePopup()
+                  mouseout: (e) => e.target.closePopup(),
                 }}
               >
                 <Popup>
@@ -448,14 +476,30 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
                       {fp.fillingPointName} (Filling Point)
                     </h4>
                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_FILLING_POINT_CODE")}:</strong> {fp.fillingPointId}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_LOCALITY")}:</strong> {fp.address?.locality || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_AE_NAME")}:</strong> {fp?.aeName || "NA"} ({fp?.aeMobile || "NA"})</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_JE_NAME")}:</strong> {fp?.jeName || "NA"} ({fp?.jeMobile || "NA"})</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_EE_NAME")}:</strong> {fp?.eeName || "NA"} ({fp?.eeMobile || "NA"})</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Latitude:</strong> {fp.address?.latitude || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Longitude:</strong> {fp.address?.longitude || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px", color: "#1F5FA8" }}><strong>Coverage:</strong> 5 KM Radius</p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_FILLING_POINT_CODE")}:</strong> {fp.fillingPointId}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_LOCALITY")}:</strong> {fp.address?.locality || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_AE_NAME")}:</strong> {fp?.aeName || "NA"} ({fp?.aeMobile || "NA"})
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_JE_NAME")}:</strong> {fp?.jeName || "NA"} ({fp?.jeMobile || "NA"})
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_EE_NAME")}:</strong> {fp?.eeName || "NA"} ({fp?.eeMobile || "NA"})
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Latitude:</strong> {fp.address?.latitude || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Longitude:</strong> {fp.address?.longitude || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px", color: "#1F5FA8" }}>
+                        <strong>Coverage:</strong> 5 KM Radius
+                      </p>
                     </div>
                   </div>
                 </Popup>
@@ -467,25 +511,26 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
           {displayFixedPoints.map((fx, index) => {
             const fxId = fx.id || fx.applicantDetail?.applicantId || index;
             const isHovered = hoveredFixedPointId === fxId;
-            
+
             const currentFxId = fx?.applicantDetail?.fixedPointId || fx?.id || fx?.applicantDetail?.applicantId || index;
-            const selectedFxId = selectedFixedPoint?.applicantDetail?.fixedPointId || selectedFixedPoint?.id || selectedFixedPoint?.applicantDetail?.applicantId;
+            const selectedFxId =
+              selectedFixedPoint?.applicantDetail?.fixedPointId || selectedFixedPoint?.id || selectedFixedPoint?.applicantDetail?.applicantId;
             const isSelected = selectedFixedPoint && currentFxId === selectedFxId;
 
             return (
-              <Marker 
-                key={`fx-${fxId}`} 
+              <Marker
+                key={`fx-${fxId}`}
                 position={[parseFloat(fx.address.latitude), parseFloat(fx.address.longitude)]}
                 icon={isHovered || isSelected ? enlargedFixedPointIcon : fixedPointIcon}
                 zIndexOffset={isHovered || isSelected ? 1000 : 0}
-                ref={(r) => markerRefs.current[fxId] = r}
+                ref={(r) => (markerRefs.current[fxId] = r)}
                 eventHandlers={{
                   mouseover: () => {
                     setHoveredFixedPointId(fxId);
                   },
                   mouseout: () => {
                     setHoveredFixedPointId(null);
-                  }
+                  },
                 }}
               >
                 <Popup>
@@ -494,14 +539,31 @@ const PointAddressMap = ({ fillingPoints = [], fixedPoints = [], isLoading, t })
                       {fx?.applicantDetail?.name || fx?.name || "NA"} (Fixed Point)
                     </h4>
                     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_FIXED_POINT_CODE")}:</strong> {fx?.applicantDetail?.fixedPointId || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_MOBILE_NUMBER")}:</strong> {fx?.applicantDetail?.mobileNumber || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>{t("WT_LOCALITY")}:</strong> {fx?.address?.locality || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Email:</strong> {fx?.applicantDetail?.emailId || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Alt Mobile:</strong> {fx?.applicantDetail?.alternateNumber || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Address:</strong> {[fx?.address?.houseNo, fx?.address?.streetName, fx?.address?.city, fx?.address?.pincode].filter(Boolean).join(", ") || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Latitude:</strong> {fx?.address?.latitude || "NA"}</p>
-                      <p style={{ margin: 0, fontSize: "12px" }}><strong>Longitude:</strong> {fx?.address?.longitude || "NA"}</p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_FIXED_POINT_CODE")}:</strong> {fx?.applicantDetail?.fixedPointId || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_MOBILE_NUMBER")}:</strong> {fx?.applicantDetail?.mobileNumber || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>{t("WT_LOCALITY")}:</strong> {fx?.address?.locality || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Email:</strong> {fx?.applicantDetail?.emailId || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Alt Mobile:</strong> {fx?.applicantDetail?.alternateNumber || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Address:</strong>{" "}
+                        {[fx?.address?.houseNo, fx?.address?.streetName, fx?.address?.city, fx?.address?.pincode].filter(Boolean).join(", ") || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Latitude:</strong> {fx?.address?.latitude || "NA"}
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px" }}>
+                        <strong>Longitude:</strong> {fx?.address?.longitude || "NA"}
+                      </p>
                     </div>
                   </div>
                 </Popup>

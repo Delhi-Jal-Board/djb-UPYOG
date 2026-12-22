@@ -81,21 +81,20 @@ const SelectStreet = ({ t, config, onSelect, userType, formData, formState, setE
   };
 
   useEffect(() => {
-    if(window.location.href.includes("employee/tl/") && formData?.cpt?.details)
-    {
+    if (window.location.href.includes("employee/tl/") && formData?.cpt?.details) {
       setValue("doorNo", formData?.cpt?.details?.address?.doorNo);
       setValue("street", formData?.cpt?.details?.address?.street);
     }
-  },[formData])
-  
+  }, [formData]);
+
   useEffect(() => {
     trigger();
   }, []);
 
-  useEffect(()=>{
-    if(formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo)
-    if(formData?.address?.street) setStreet(formData?.address?.street)
-  },[formData?.address])
+  useEffect(() => {
+    if (formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo);
+    if (formData?.address?.street) setStreet(formData?.address?.street);
+  }, [formData?.address]);
 
   useEffect(() => {
     if (formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo);
@@ -135,7 +134,7 @@ const SelectStreet = ({ t, config, onSelect, userType, formData, formState, setE
               ? formData?.address?.[input.name]
                 ? formData?.address?.[input.name]
                 : ""
-              : formData?.cpt?.details?.address?.[input.name]
+              : formData?.cpt?.details?.address?.[input.name],
           );
         }
       });

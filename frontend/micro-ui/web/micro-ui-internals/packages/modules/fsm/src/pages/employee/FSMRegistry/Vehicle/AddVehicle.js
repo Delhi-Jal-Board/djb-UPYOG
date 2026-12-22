@@ -1,24 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, Toast, InfoIcon } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import VehicleConfig from "../../configs/VehicleConfig";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 const AddVehicle = ({ parentUrl, parentRoute, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
+
   const [showToast, setShowToast] = useState(null);
-  const history = useHistory();
+  const [canSubmit, setSubmitValve] = useState(false);
+
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("FSM_MUTATION_HAPPENED", false);
   const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("FSM_ERROR_DATA", false);
   const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("FSM_MUTATION_SUCCESS_DATA", false);
 
-  const { isLoading: isLoading, isError: vendorCreateError, data: updateResponse, error: updateError, mutate } = Digit.Hooks.fsm.useVehicleCreate(
-    tenantId
-  );
+  const {
+    isLoading: isLoading,
+    isError: vendorCreateError,
+    data: updateResponse,
+    error: updateError,
+    mutate,
+  } = Digit.Hooks.fsm.useVehicleCreate(tenantId);
 
   useEffect(() => {
     setMutationHappened(false);
@@ -42,8 +49,6 @@ const AddVehicle = ({ parentUrl, parentRoute, heading }) => {
       );
     }
   });
-
-  const [canSubmit, setSubmitValve] = useState(false);
 
   const defaultValues = {
     tripData: {
@@ -112,9 +117,6 @@ const AddVehicle = ({ parentUrl, parentRoute, heading }) => {
           emailId: emailId || "abc@egov.com",
           correspondenceAddress: "",
           mobileNumber: phone,
-          gender: gender,
-          dob: dob,
-          emailId: emailId || "abc@egov.com",
         },
         additionalDetails: {
           description: additionalDetails,
@@ -130,10 +132,14 @@ const AddVehicle = ({ parentUrl, parentRoute, heading }) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "ADD_VEHICLE" });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+
+        queryClient.invalidateQueries({
+          queryKey: ["FSM_VEICLES_SEARCH"],
+        });
+
         setTimeout(() => {
           closeToast();
-          history.push(`${parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=VEHICLE`);
+          navigate(`${parentRoute || "/digit-ui/employee/fsm"}/registry?selectedTabs=VEHICLE`);
         }, 5000);
       },
     });
@@ -158,6 +164,7 @@ const AddVehicle = ({ parentUrl, parentRoute, heading }) => {
         noBreakLine={true}
         formClassName="vehicle-details-card"
       />
+
       {showToast && (
         <Toast
           error={showToast.key === "error" ? true : false}

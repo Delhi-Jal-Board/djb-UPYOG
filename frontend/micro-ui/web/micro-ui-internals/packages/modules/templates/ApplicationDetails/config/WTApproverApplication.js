@@ -1,4 +1,4 @@
-import {UploadFile,Dropdown } from "@djb25/digit-ui-react-components";
+import { UploadFile, Dropdown } from "@djb25/digit-ui-react-components";
 import React from "react";
 
 /*
@@ -14,18 +14,18 @@ import React from "react";
     depending on whether the action requires a file upload.
 */
 export const configWTApproverApplication = ({
-   t,
-   action, 
-   selectFile, 
-   uploadedFile,
-    setUploadedFile,
-    selectedVendor, 
-    setSelectedVendor, 
-    vendorDescription, 
-    vehicleDescription,
-    selectVehicle,
-    setSelectVehicle 
-  }) => {
+  t,
+  action,
+  selectFile,
+  uploadedFile,
+  setUploadedFile,
+  selectedVendor,
+  setSelectedVendor,
+  vendorDescription,
+  vehicleDescription,
+  selectVehicle,
+  setSelectVehicle,
+}) => {
   return {
     label: {
       heading: `RS_${action?.action}`,
@@ -46,37 +46,38 @@ export const configWTApproverApplication = ({
             },
           },
 
-          action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN" && action?.action !== "ASSIGN_VEHICLE_DRIVER" ? (
-          {
-            label: t("RS_ASSIGN"),
-            type: "dropdown",
-            populators:( 
-            <Dropdown 
-            option={vendorDescription} // Pass the array of objects
-            t={t}
-            optionKey="i18nKey"
-            select={setSelectedVendor} 
-            selected={selectedVendor}
-            />
-          ),
-          }
-        ) : "null",
+          action?.state === "PENDING_FOR_VEHICLE_DRIVER_ASSIGN" && action?.action !== "ASSIGN_VEHICLE_DRIVER"
+            ? {
+                label: t("RS_ASSIGN"),
+                type: "dropdown",
+                populators: (
+                  <Dropdown
+                    option={vendorDescription} // Pass the array of objects
+                    t={t}
+                    optionKey="i18nKey"
+                    select={setSelectedVendor}
+                    selected={selectedVendor}
+                  />
+                ),
+              }
+            : "null",
 
-          (action?.state === "DELIVERY_PENDING" || action?.action === "ASSIGN_VEHICLE_DRIVER") ? (
-          {
-            label: t("RS_REGISTRATION_NUMBER"),
-            type: "dropdown",
-            populators:( 
-            <Dropdown 
-            option={vehicleDescription} // Pass the array of objects
-            t={t}
-            optionKey="i18nKey"
-            select={setSelectVehicle} 
-            selected={selectVehicle}
-            />
-          ),
-          }  ) : "null",
-          
+          action?.state === "DELIVERY_PENDING" || action?.action === "ASSIGN_VEHICLE_DRIVER"
+            ? {
+                label: t("RS_REGISTRATION_NUMBER"),
+                type: "dropdown",
+                populators: (
+                  <Dropdown
+                    option={vehicleDescription} // Pass the array of objects
+                    t={t}
+                    optionKey="i18nKey"
+                    select={setSelectVehicle}
+                    selected={selectVehicle}
+                  />
+                ),
+              }
+            : "null",
+
           {
             label: `${t("ES_RS_ATTACH_FILE")}${action.docUploadRequired ? " *" : ""}`,
             populators: (

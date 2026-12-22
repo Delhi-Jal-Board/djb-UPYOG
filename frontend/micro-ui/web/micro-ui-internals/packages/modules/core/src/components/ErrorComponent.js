@@ -48,7 +48,7 @@ const ErrorComponent = (props) => {
     if (kc.authenticated && kc.token && kc.isTokenExpired()) {
       kc.updateToken(30).catch(() =>
         kc.logout({
-          // redirectUri: window.location.origin + "/digit-ui",
+          redirectUri: window.location.origin + "/digit-ui/home",
           idTokenHint: kc.idToken,
         })
       );
@@ -57,7 +57,7 @@ const ErrorComponent = (props) => {
     // If tokens missing → logout
     if (kc.authenticated && (!kc.token || !kc.refreshToken)) {
       kc.logout({
-        // redirectUri: window.location.origin + "/digit-ui",
+        redirectUri: window.location.origin + "/digit-ui/home",
         idTokenHint: kc.idToken,
       });
     }

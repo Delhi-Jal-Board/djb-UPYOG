@@ -92,13 +92,16 @@ export const convertDateToEpoch = (dateString) => {
 };
 
 export const convertStringToFloat = (amountString) => {
+  if (amountString === null || amountString === undefined || amountString === "") {
+    return null;
+  }
   // Remove commas if present and convert to float
-  const cleanedString = amountString.replace(/,/g, '');
-  
+  const cleanedString = String(amountString).replace(/,/g, "");
+
   // Convert to float and return
   const floatValue = parseFloat(cleanedString);
-  
-  // Return the float value, or NaN if conversion fails
+
+  // Return the float value, or null if conversion fails
   return isNaN(floatValue) ? null : floatValue;
 };
 
@@ -129,6 +132,7 @@ export const Assetdata = (data) => {
       acc[key] = assetDetails[key]; // Add remaining keys to the accumulator
       return acc;
     }, {});
+    filteredAdditionalDetails.assetCategoryGlcode = data?.asset?.assetsubtype?.glcode;
   const formdata = {
     Asset: {
       accountId: "",
@@ -143,7 +147,7 @@ export const Assetdata = (data) => {
       department: data?.asset?.Department?.code,
       // assetType: data?.asset?.assetsOfType?.code,
       assetUsage: data?.asset?.assetsUsage?.code,
-      assetIsAssigned: data?.asset?.assetAssignable?.code,
+      assetAssignable: data?.asset?.assetAssignable?.code,
       financialYear: data?.asset?.financialYear?.code,
       sourceOfFinance: data?.asset?.sourceOfFinance?.code,
       applicationNo: "",
@@ -222,5 +226,16 @@ export const getWorkflow = (data = {}) => {
     businessService: `asset-create`,
     moduleName: "asset-services",
   };
+};
+
+
+
+export const toDateString = (val) => {
+  if (!val) return "";
+  if (val instanceof Date) return val.toISOString().split("T")[0];
+  if (typeof val === "string") return val;
+  // DatePicker sometimes returns a timestamp number
+  if (typeof val === "number") return new Date(val).toISOString().split("T")[0];
+  return "";
 };
 

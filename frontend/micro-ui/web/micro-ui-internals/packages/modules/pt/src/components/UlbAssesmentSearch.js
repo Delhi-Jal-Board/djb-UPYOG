@@ -27,16 +27,20 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
   const { register, control, handleSubmit, setValue, getValues, reset, formState } = useForm({
     defaultValues: {
       offset: 0,
-      limit: !isMobile && 10,
+      limit: !isMobile ? 10 : 0,
       sortBy: "commencementDate",
       sortOrder: "DESC",
     },
   });
+
+  // Destructure errors to subscribe to formState Proxy for React Hook Form v7 compatibility
+  const { errors } = formState;
+
   useEffect(() => {
-    register("offset", 0);
-    register("limit", 10);
-    register("sortBy", "commencementDate");
-    register("sortOrder", "DESC");
+    register("offset");
+    register("limit");
+    register("sortBy");
+    register("sortOrder");
   }, [register]);
 
   useEffect(() => {
@@ -47,7 +51,7 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
   //need to get from workflow
   const tenantType = [
     {
-      code: Digit.ULBService.getCurrentTenantId(),
+      code: "pg.citya",
       i18nKey: "City A",
     },
     {
@@ -84,7 +88,7 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
           return (
             <div>
               <span className="link">
-                <Link to={`/digit-ui/employee/pt/applicationsearch/application-details/${row.original["propertyId"]}`}>
+                <Link to={`/upyog-ui/employee/pt/applicationsearch/application-details/${row.original["propertyId"]}`}>
                   {row.original["acknowldgementNumber"]}
                 </Link>
               </span>
@@ -113,20 +117,17 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
         accessor: (row) => GetCell(getaddress(row.address) || ""),
       },
     ],
-    []
+    [],
   );
-
   const onSort = useCallback((args) => {
     if (args.length === 0) return;
     setValue("sortBy", args.id);
     setValue("sortOrder", args.desc ? "DESC" : "ASC");
   }, []);
-
   function onPageSizeChange(e) {
     setValue("limit", Number(e.target.value));
     handleSubmit(onSubmit)();
   }
-
   function nextPage() {
     setValue("offset", getValues("offset") + getValues("limit"));
     handleSubmit(onSubmit)();
@@ -136,12 +137,24 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
     handleSubmit(onSubmit)();
   }
   let validation = {};
-
   return (
     <React.Fragment>
       {isMobile ? (
         <MobileSearchApplication
-          {...{ Controller, register, control, t, reset, previousPage, handleSubmit, tenantId, data, onSubmit, formState, setShowToast }}
+          {...{
+            Controller,
+            register,
+            control,
+            t,
+            reset,
+            previousPage,
+            handleSubmit,
+            tenantId,
+            data,
+            onSubmit,
+            formState,
+            setShowToast,
+          }}
         />
       ) : (
         <div>
@@ -152,11 +165,11 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
               <Controller
                 control={control}
                 name="creationReason"
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
-                    selected={props.value}
-                    select={props.onChange}
-                    onBlur={props.onBlur}
+                    selected={field.value}
+                    select={field.onChange}
+                    onBlur={field.onBlur}
                     option={tenantType}
                     optionKey="i18nKey"
                     t={t}
@@ -170,11 +183,11 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
               <Controller
                 control={control}
                 name="status"
-                render={(props) => (
+                render={({ field }) => (
                   <Dropdown
-                    selected={props.value}
-                    select={props.onChange}
-                    onBlur={props.onBlur}
+                    selected={field.value}
+                    select={field.onChange}
+                    onBlur={field.onBlur}
                     option={financialYearDropdown}
                     optionKey="i18nKey"
                     t={t}
@@ -186,7 +199,6 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
             <SearchField className="submit">
               <SubmitBar label={t("ES_COMMON_SEARCH")} submit />
               <p
-                style={{ marginTop: "10px" }}
                 onClick={() => {
                   reset({
                     acknowledgementIds: "",
@@ -204,17 +216,18 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
                   setShowToast(null);
                   previousPage();
                 }}
+                className="pt-ulb-assesment-search-card-mt-sm"
               >
                 {t(`ES_COMMON_CLEAR_ALL`)}
               </p>
             </SearchField>
           </SearchForm>
           {!isLoading && data?.display ? (
-            <Card style={{ marginTop: 20 }}>
+            <Card className="pt-ulb-assesment-search-card-mt-md">
               {t(data.display)
                 .split("\\n")
                 .map((text, index) => (
-                  <p key={index} style={{ textAlign: "center" }}>
+                  <p key={index} className="pt-ulb-assesment-search-card-center-text">
                     {text}
                   </p>
                 ))}
@@ -235,10 +248,10 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
                 };
               }}
               onPageSizeChange={onPageSizeChange}
-              currentPage={getValues("offset") / getValues("limit")}
+              currentPage={Math.floor((Number(getValues("offset")) || 0) / (Number(getValues("limit")) || 10))}
               onNextPage={nextPage}
               onPrevPage={previousPage}
-              pageSizeLimit={getValues("limit")}
+              pageSizeLimit={Number(getValues("limit")) || 10}
               onSort={onSort}
               disableSort={false}
               sortParams={[{ id: getValues("sortBy"), desc: getValues("sortOrder") === "DESC" ? true : false }]}
@@ -251,5 +264,4 @@ const UlbAssesmentSearch = ({ tenantId, isLoading, t, onSubmit, data, count, set
     </React.Fragment>
   );
 };
-
 export default UlbAssesmentSearch;

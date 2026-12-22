@@ -6,11 +6,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
   const tenantId = Digit.ULBService.getStateId() || Digit.ULBService.getCurrentTenantId();
 
   // Call MDMS to fetch MeterMake master from ws-services-calculation module
-  const { data: mdmsMeterMakeData } = Digit.Hooks.ws.useMDMS(
-    tenantId,
-    "ws-services-calculation",
-    ["MeterMake"]
-  );
+  const { data: mdmsMeterMakeData } = Digit.Hooks.ws.useMDMS(tenantId, "ws-services-calculation", ["MeterMake"]);
 
   const meterMakeOptions = useMemo(() => {
     const rawList = mdmsMeterMakeData?.["ws-services-calculation"]?.MeterMake;
@@ -28,10 +24,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
   }, [mdmsMeterMakeData]);
 
   const initialData = Array.isArray(formData?.activationDetails) ? formData?.activationDetails?.[0] : formData?.activationDetails || {};
-  const appData =
-    formData?.formDetails?.applicationData ||
-    formData?.connectionDetails?.[0]?.formDetails?.applicationData ||
-    {};
+  const appData = formData?.formDetails?.applicationData || formData?.connectionDetails?.[0]?.formDetails?.applicationData || {};
 
   const findMeterMake = (val, options = meterMakeOptions) => {
     if (!val) return null;
@@ -56,17 +49,17 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
     meterMake: findMeterMake(initialData?.meterMake || appData?.additionalDetails?.meterMake),
     meterNo: initialData?.meterNo || initialData?.meterId || appData?.meterId || "",
     meterId: initialData?.meterNo || initialData?.meterId || appData?.meterId || "",
-    meterSize: findMeterSize(initialData?.meterSize || appData?.additionalDetails?.meterSize) || "15 mm",
-    ferruleSize: findFerruleSize(initialData?.ferruleSize || appData?.additionalDetails?.ferruleSize) || "8 mm",
+    meterSize: findMeterSize(initialData?.meterSize || appData?.additionalDetails?.meterSize),
+    ferruleSize: findFerruleSize(initialData?.ferruleSize || appData?.additionalDetails?.ferruleSize),
     meterInstallationDate: initialData?.meterInstallationDate || appData?.meterInstallationDate || "",
     meterInitialReading:
       initialData?.meterInitialReading !== undefined && initialData?.meterInitialReading !== null && initialData?.meterInitialReading !== "null"
         ? initialData.meterInitialReading
         : appData?.additionalDetails?.initialMeterReading !== undefined &&
-          appData?.additionalDetails?.initialMeterReading !== null &&
-          appData?.additionalDetails?.initialMeterReading !== "null"
-        ? appData.additionalDetails.initialMeterReading
-        : "0",
+            appData?.additionalDetails?.initialMeterReading !== null &&
+            appData?.additionalDetails?.initialMeterReading !== "null"
+          ? appData.additionalDetails.initialMeterReading
+          : "0",
     connectionExecutionDate: initialData?.connectionExecutionDate || appData?.connectionExecutionDate || "",
   });
 
@@ -76,10 +69,10 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
       setActivationDetails((prev) => {
         const nextState = {
           meterMake: actData.meterMake !== undefined ? findMeterMake(actData.meterMake) : prev.meterMake,
-          meterNo: actData.meterNo !== undefined ? actData.meterNo : (actData.meterId !== undefined ? actData.meterId : prev.meterNo),
-          meterId: actData.meterNo !== undefined ? actData.meterNo : (actData.meterId !== undefined ? actData.meterId : prev.meterId),
-          meterSize: actData.meterSize !== undefined ? findMeterSize(actData.meterSize) || prev.meterSize || "15 mm" : prev.meterSize || "15 mm",
-          ferruleSize: actData.ferruleSize !== undefined ? findFerruleSize(actData.ferruleSize) || prev.ferruleSize || "8 mm" : prev.ferruleSize || "8 mm",
+          meterNo: actData.meterNo !== undefined ? actData.meterNo : actData.meterId !== undefined ? actData.meterId : prev.meterNo,
+          meterId: actData.meterNo !== undefined ? actData.meterNo : actData.meterId !== undefined ? actData.meterId : prev.meterId,
+          meterSize: actData.meterSize !== undefined ? findMeterSize(actData.meterSize) : prev.meterSize,
+          ferruleSize: actData.ferruleSize !== undefined ? findFerruleSize(actData.ferruleSize) : prev.ferruleSize,
           meterInstallationDate: actData.meterInstallationDate !== undefined ? actData.meterInstallationDate : prev.meterInstallationDate,
           meterInitialReading:
             actData.meterInitialReading !== undefined &&
@@ -118,12 +111,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
     <React.Fragment>
       {/* 1. Meter make/brand name Drop down */}
       <LabelFieldPair>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={t("WS_METER_MAKE_LABEL")}
-          isMandatory={true}
-          infoText={t("WS_METER_MAKE_INFO_MSG")}
-        />
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_METER_MAKE_LABEL")} isMandatory={true} infoText={t("WS_METER_MAKE_INFO_MSG")} />
         <div className="field">
           <Dropdown
             className="form-field"
@@ -142,12 +130,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
 
       {/* 2. Meter No (instead Meter Id) */}
       <LabelFieldPair>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={t("WS_METER_NO_LABEL")}
-          isMandatory={true}
-          infoText={t("WS_METER_NO_INFO_MSG")}
-        />
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_METER_NO_LABEL")} isMandatory={true} infoText={t("WS_METER_NO_INFO_MSG")} />
         <div className="field">
           <TextInput
             t={t}
@@ -165,18 +148,17 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
 
       {/* 3. Meter Size Text Field */}
       <LabelFieldPair>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={t("WS_METER_SIZE_LABEL")}
-          isMandatory={true}
-          infoText={t("WS_METER_SIZE_INFO_MSG")}
-        />
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_METER_SIZE_LABEL")} isMandatory={true} infoText={t("WS_METER_SIZE_INFO_MSG")} />
         <div className="field">
           <TextInput
             t={t}
             type="text"
             name="meterSize"
-            value={typeof activationDetails.meterSize === "object" ? (activationDetails.meterSize?.name || activationDetails.meterSize?.value || "") : (activationDetails.meterSize || "")}
+            value={
+              typeof activationDetails.meterSize === "object"
+                ? activationDetails.meterSize?.name || activationDetails.meterSize?.value || ""
+                : activationDetails.meterSize || ""
+            }
             placeholder={t("WS_METER_SIZE_PLACEHOLDER")}
             onChange={(ev) => {
               const val = ev.target.value;
@@ -188,18 +170,17 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
 
       {/* 4. Ferrule Size Text Field */}
       <LabelFieldPair>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={t("WS_FERRULE_SIZE_LABEL")}
-          isMandatory={true}
-          infoText={t("WS_FERRULE_SIZE_INFO_MSG")}
-        />
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_FERRULE_SIZE_LABEL")} isMandatory={true} infoText={t("WS_FERRULE_SIZE_INFO_MSG")} />
         <div className="field">
           <TextInput
             t={t}
             type="text"
             name="ferruleSize"
-            value={typeof activationDetails.ferruleSize === "object" ? (activationDetails.ferruleSize?.name || activationDetails.ferruleSize?.value || "") : (activationDetails.ferruleSize || "")}
+            value={
+              typeof activationDetails.ferruleSize === "object"
+                ? activationDetails.ferruleSize?.name || activationDetails.ferruleSize?.value || ""
+                : activationDetails.ferruleSize || ""
+            }
             placeholder={t("WS_FERRULE_SIZE_PLACEHOLDER")}
             onChange={(ev) => {
               const val = ev.target.value;
@@ -220,11 +201,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
         <div className="field">
           <DatePicker
             date={activationDetails.meterInstallationDate}
-            min={new Date().toISOString().split("T")[0]}
             placeholder={t("WS_METER_INSTALLATION_DATE_PLACEHOLDER")}
             onChange={(date) => {
-              const todayStr = new Date().toISOString().split("T")[0];
-              if (date && date < todayStr) return;
               setActivationDetails({ ...activationDetails, meterInstallationDate: date });
             }}
           />
@@ -260,13 +238,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
       </LabelFieldPair>
 
       {/* 7. Connection Date */}
-      {/* <LabelFieldPair>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={t("WS_CONN_EXEC_DATE")}
-          isMandatory={true}
-          infoText={t("WS_CONN_EXEC_DATE_INFO_MSG")}
-        />
+      <LabelFieldPair>
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_CONN_EXEC_DATE")} isMandatory={true} infoText={t("WS_CONN_EXEC_DATE_INFO_MSG")} />
         <div className="field">
           <DatePicker
             date={activationDetails.connectionExecutionDate}
@@ -276,7 +249,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             }}
           />
         </div>
-      </LabelFieldPair> */}
+      </LabelFieldPair>
     </React.Fragment>
   );
 };

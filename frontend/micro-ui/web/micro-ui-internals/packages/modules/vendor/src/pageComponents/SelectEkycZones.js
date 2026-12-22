@@ -11,7 +11,11 @@ const SelectEkycZones = ({ config, onSelect, t, formData, isMultiSelect = true, 
   // Prevent converting initial values multiple times
   const initialized = useRef(false);
 
-  const isVendorPage = window.location.pathname.includes("/new-vendor") || window.location.pathname.includes("/modify-vendor") || window.location.href.includes("/new-vendor") || window.location.href.includes("/modify-vendor");
+  const isVendorPage =
+    window.location.pathname.includes("/new-vendor") ||
+    window.location.pathname.includes("/modify-vendor") ||
+    window.location.href.includes("/new-vendor") ||
+    window.location.href.includes("/modify-vendor");
 
   const loggedInUser = Digit.SessionStorage.get("User")?.info;
   const roles = loggedInUser?.roles?.map((r) => r.code) || [];
@@ -21,25 +25,29 @@ const SelectEkycZones = ({ config, onSelect, t, formData, isMultiSelect = true, 
   const { data: vendorSearchResponse, isLoading: isVendorSearchLoading } = Digit.Hooks.fsm.useDsoSearch(
     tenantId,
     { status: "ACTIVE" },
-    { enabled: isEkycVendor && !isVendorPage }
+    { enabled: isEkycVendor && !isVendorPage },
   );
 
   const { data: supervisorSearchResponse, isLoading: isSupervisorSearchLoading } = Digit.Hooks.fsm.useSupervisorSearch(
     tenantId,
     { status: "ACTIVE" },
-    { enabled: isEkycSupervisor }
+    { enabled: isEkycSupervisor },
   );
 
   const matchedVendor = React.useMemo(() => {
     if (!vendorSearchResponse) return null;
     const userUuid = loggedInUser?.uuid;
     const userMobile = loggedInUser?.mobileNumber;
-    return vendorSearchResponse.find((v) => {
-      const actualVendor = v.dsoDetails || v;
-      const ownerUuid = actualVendor.owner?.uuid || actualVendor.owner?.id;
-      const ownerMobile = actualVendor.owner?.mobileNumber || actualVendor.mobileNumber;
-      return (userUuid && ownerUuid === userUuid) || (userMobile && ownerMobile === userMobile);
-    })?.dsoDetails || vendorSearchResponse[0]?.dsoDetails || vendorSearchResponse[0];
+    return (
+      vendorSearchResponse.find((v) => {
+        const actualVendor = v.dsoDetails || v;
+        const ownerUuid = actualVendor.owner?.uuid || actualVendor.owner?.id;
+        const ownerMobile = actualVendor.owner?.mobileNumber || actualVendor.mobileNumber;
+        return (userUuid && ownerUuid === userUuid) || (userMobile && ownerMobile === userMobile);
+      })?.dsoDetails ||
+      vendorSearchResponse[0]?.dsoDetails ||
+      vendorSearchResponse[0]
+    );
   }, [vendorSearchResponse, loggedInUser]);
 
   const matchedSupervisor = React.useMemo(() => {
@@ -49,7 +57,7 @@ const SelectEkycZones = ({ config, onSelect, t, formData, isMultiSelect = true, 
         s.id?.toLowerCase() === loggedInUser?.uuid?.toLowerCase() ||
         s.owner?.uuid?.toLowerCase() === loggedInUser?.uuid?.toLowerCase() ||
         s.owner?.mobileNumber === loggedInUser?.mobileNumber ||
-        s.mobileNo === loggedInUser?.mobileNumber
+        s.mobileNo === loggedInUser?.mobileNumber,
     );
   }, [supervisorSearchResponse, loggedInUser]);
 
@@ -230,11 +238,13 @@ const SelectEkycZones = ({ config, onSelect, t, formData, isMultiSelect = true, 
 
       {isMultiSelect && selectedZones.length > 0 && (
         <div className="selected-zones">
-          {selectedZones.filter(zone => zone && zone.code).map((zone) => (
-            <span key={zone.code} className="selected-zone-chip">
-              {t(zone.code)}
-            </span>
-          ))}
+          {selectedZones
+            .filter((zone) => zone && zone.code)
+            .map((zone) => (
+              <span key={zone.code} className="selected-zone-chip">
+                {t(zone.code)}
+              </span>
+            ))}
         </div>
       )}
     </LabelFieldPair>

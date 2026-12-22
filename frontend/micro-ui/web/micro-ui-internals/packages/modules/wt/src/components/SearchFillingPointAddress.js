@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Card, Menu, AddIcon, TextInput, Dropdown, Label, SubmitBar, Toast, ToggleSwitch } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory, Link, useLocation } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import LocalityModal from "./LocalityModal";
 import ApplicationTable from "./inbox/ApplicationTable";
 import PointAddressMap from "./PointAddressMap";
@@ -9,7 +9,7 @@ import { sanitizeForCsv } from "../utils";
 
 const SearchFillingPointAddress = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const initialTab = queryParams.get("tab") || "FILLING_POINT";
@@ -38,20 +38,28 @@ const SearchFillingPointAddress = () => {
   };
 
   // ✅ Hooks for Search
-  const { isLoading: isFixedLoading, data: fixedPointData, refetch: refetchFixed } = Digit.Hooks.wt.useFixedPointSearchAPI(
+  const {
+    isLoading: isFixedLoading,
+    data: fixedPointData,
+    refetch: refetchFixed,
+  } = Digit.Hooks.wt.useFixedPointSearchAPI(
     {
       tenantId,
       filters: { ...searchParams, offset: pageOffset, limit: pageSize },
     },
-    { enabled: selectedTab === "FIXED_POINT" }
+    { enabled: selectedTab === "FIXED_POINT" },
   );
 
-  const { isLoading: isFillingLoading, data: fillingPointData, refetch: refetchFilling } = Digit.Hooks.wt.useFillPointSearch(
+  const {
+    isLoading: isFillingLoading,
+    data: fillingPointData,
+    refetch: refetchFilling,
+  } = Digit.Hooks.wt.useFillPointSearch(
     {
       tenantId,
       filters: { ...searchParams, offset: pageOffset, limit: pageSize },
     },
-    { enabled: selectedTab === "FILLING_POINT" }
+    { enabled: selectedTab === "FILLING_POINT" },
   );
 
   // ✅ Hook to fetch all filling points for mapping dropdown
@@ -60,7 +68,7 @@ const SearchFillingPointAddress = () => {
       tenantId,
       filters: { limit: 1000 },
     },
-    { enabled: true }
+    { enabled: true },
   );
 
   const allFillingPoints = allFillingPointsData?.fillingPoints || [];
@@ -71,7 +79,7 @@ const SearchFillingPointAddress = () => {
       tenantId,
       filters: { limit: 1000 },
     },
-    { enabled: true }
+    { enabled: true },
   );
 
   const allFixedPoints = allFixedPointsData?.waterTankerBookingDetail || [];
@@ -150,7 +158,7 @@ const SearchFillingPointAddress = () => {
     // Re-trigger search with empty filters for the new tab
     setSearchParams({});
     try {
-      history.push({
+      navigate({
         pathname: location.pathname,
         search: `?tab=${tab}`,
       });
@@ -172,9 +180,9 @@ const SearchFillingPointAddress = () => {
 
   const onActionSelect = (option) => {
     if (option === "FILLING_POINT") {
-      history.push(`/digit-ui/employee/wt/add-filling-point-address`);
+      navigate(`/digit-ui/employee/wt/add-filling-point-address`);
     } else if (option === "FIXED_POINT") {
-      history.push(`/digit-ui/employee/wt/add-fix-point-address`);
+      navigate(`/digit-ui/employee/wt/add-fix-point-address`);
     }
     setShowAddMenu(false);
   };
@@ -299,7 +307,7 @@ const SearchFillingPointAddress = () => {
         setToast({
           label: t(
             nextStatus ? "WT_FILLING_POINT_ENABLED_SUCCESS" : "WT_FILLING_POINT_DISABLED_SUCCESS",
-            nextStatus ? "Filling point enabled successfully" : "Filling point disabled successfully"
+            nextStatus ? "Filling point enabled successfully" : "Filling point disabled successfully",
           ),
         });
         setTimeout(closeToast, 5000);
@@ -382,9 +390,7 @@ const SearchFillingPointAddress = () => {
             const name = row?.original?.applicantDetail?.name || row?.original?.name || "NA";
             return (
               <span className="link">
-                <Link to={`/digit-ui/employee/wt/add-fix-point-address?id=${applicantId}`}>
-                  {name}
-                </Link>
+                <Link to={`/digit-ui/employee/wt/add-fix-point-address?id=${applicantId}`}>{name}</Link>
               </span>
             );
           },
@@ -432,7 +438,7 @@ const SearchFillingPointAddress = () => {
                   : row?.original?.fillingPoint) ||
                 row?.original?.fillingPointDetail?.id ||
                 row?.original?.fillingPointDetail?.bookingId ||
-                ""
+                "",
             );
 
             const selectedOption = allFillingPoints?.find((fp) => {
@@ -494,8 +500,8 @@ const SearchFillingPointAddress = () => {
               row.original?.fillingPointLocalityCodes?.length > 0
                 ? row.original.fillingPointLocalityCodes
                 : row.original?.address?.locality
-                ? [row.original.address.locality]
-                : [];
+                  ? [row.original.address.locality]
+                  : [];
             const translated = codes.length > 0 ? codes.map((code) => getLocalityTranslation(code, tenantId, t)).join(", ") : "NA";
             return (
               <div style={{ display: "flex", alignItems: "center", gap: "8px", maxWidth: "200px", textWrap: "wrap" }}>
@@ -604,8 +610,8 @@ const SearchFillingPointAddress = () => {
 
   const totalCount = Number(
     selectedTab === "FIXED_POINT"
-      ? fixedPointData?.Count ?? fixedPointData?.count ?? fixedPointData?.totalCount ?? 0
-      : fillingPointData?.Count ?? fillingPointData?.count ?? fillingPointData?.totalCount ?? 0
+      ? (fixedPointData?.Count ?? fixedPointData?.count ?? fixedPointData?.totalCount ?? 0)
+      : (fillingPointData?.Count ?? fillingPointData?.count ?? fillingPointData?.totalCount ?? 0),
   );
 
   const applyFixedPointMappedFilter = React.useCallback(
@@ -627,7 +633,7 @@ const SearchFillingPointAddress = () => {
         return true;
       });
     },
-    [appliedFixedPointStatus, selectedTab]
+    [appliedFixedPointStatus, selectedTab],
   );
 
   const getCSVExportData = React.useCallback(async () => {
@@ -702,7 +708,7 @@ const SearchFillingPointAddress = () => {
                 (row?.fillingPoint && typeof row.fillingPoint === "object" ? row.fillingPoint?.id : row?.fillingPoint) ||
                 row?.fillingPointDetail?.id ||
                 row?.fillingPointDetail?.bookingId ||
-                ""
+                "",
             );
 
             const found = allFillingPoints?.find((fp) => {
@@ -718,7 +724,8 @@ const SearchFillingPointAddress = () => {
               row?.fillingPtName ||
               row?.filling_pt_name;
 
-            const finalValue = name && name !== "undefined" && name !== "null" ? name : rowFpId && rowFpId !== "undefined" && rowFpId !== "null" ? rowFpId : "NA";
+            const finalValue =
+              name && name !== "undefined" && name !== "null" ? name : rowFpId && rowFpId !== "undefined" && rowFpId !== "null" ? rowFpId : "NA";
             return sanitizeForCsv(finalValue);
           },
         },

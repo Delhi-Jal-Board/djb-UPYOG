@@ -23,7 +23,7 @@ const BillDetails = () => {
     { receiptNumbers: decodeURIComponent(receiptId), businessServices: businessService },
     tenantId,
     {},
-    isupdate
+    isupdate,
   );
 
   const cancelReceipt = () => {
@@ -57,7 +57,7 @@ const BillDetails = () => {
 
   return (
     <React.Fragment>
-      <div style={{ width: "30%", fontFamily: "calibri", color: "#FF0000" }}>
+      <div className="bills-bill-details-required-asterisk">
         <Header>{t("CR_RECEIPT_SUMMARY")}</Header>
       </div>
       {!isLoading && data?.Payments?.length > 0 ? (
@@ -82,7 +82,7 @@ const BillDetails = () => {
                 text={
                   getFinancialYears(
                     PaymentReceipt?.paymentDetails[0]?.bill?.billDetails[0]?.fromPeriod,
-                    PaymentReceipt?.paymentDetails[0]?.bill?.billDetails[0]?.toPeriod
+                    PaymentReceipt?.paymentDetails[0]?.bill?.billDetails[0]?.toPeriod,
                   ) || "NA"
                 }
               />

@@ -18,27 +18,25 @@ import {
   CardLabelError,
   InfoBannerIcon,
   Toast,
-  Table
+  Table,
 } from "@djb25/digit-ui-react-components";
 import React, { Fragment, useEffect, useMemo, useReducer, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useHistory, useLocation } from "react-router-dom";
-
-
+import { useNavigate, useLocation } from "react-router-dom";
 
 const ApplicationBillAmendment = () => {
-  const [showToast, setShowToast] = useState(null)
+  const [showToast, setShowToast] = useState(null);
   //connectionNumber=WS/107/2021-22/227166&tenantId=pb.amritsar&service=WATER&connectionType=Metered
   const { t } = useTranslation();
   const { connectionNumber, tenantId: queryTenantId, service, connectionType, isEdit } = Digit.Hooks.useQueryParams();
   const tenantId = queryTenantId || Digit.ULBService.getCurrentTenantId() || "dl.djb";
   const stateId = Digit.ULBService.getStateId();
   let { state } = useLocation();
-  state = state ? (typeof (state) === "string" ? JSON.parse(state) : state) : {};
-  const [error, setUploadError] = useState("")
-  const [ischeckedReduce, setischeckedReduce] = useState(false)
-  const [ischeckedAddition, setischeckedAddition] = useState(false)
+  state = state ? (typeof state === "string" ? JSON.parse(state) : state) : {};
+  const [error, setUploadError] = useState("");
+  const [ischeckedReduce, setischeckedReduce] = useState(false);
+  const [ischeckedAddition, setischeckedAddition] = useState(false);
   let isMobile = window.Digit.Utils.browser.isMobile();
   let isEmployee = window.location.href.includes("/employee");
 
@@ -62,7 +60,7 @@ const ApplicationBillAmendment = () => {
     {
       enabled: !isEdit && !state?.data?.action && !!connectionNumber && !isApplicationNo,
       staleTime: 60000,
-    }
+    },
   );
 
   const connList = connSearchData?.WaterConnection || connSearchData?.SewerageConnections || [];
@@ -80,7 +78,9 @@ const ApplicationBillAmendment = () => {
       (connStatus !== "ACTIVE" && connAppStatus !== "CONNECTION_ACTIVATED" && connAppStatus !== "ACTIVE"));
 
   const billSearchFilters = { tenantId, consumerCode: connectionNumber, service: servicev1 };
-  const { data: preBillSearchData, isLoading: isBillSearchLoading } = Digit.Hooks.usePaymentSearch(tenantId, billSearchFilters, { enabled: !!connectionNumber && !isApplicationNo && !isConnInactive });
+  const { data: preBillSearchData, isLoading: isBillSearchLoading } = Digit.Hooks.usePaymentSearch(tenantId, billSearchFilters, {
+    enabled: !!connectionNumber && !isApplicationNo && !isConnInactive,
+  });
 
   const editFormData = state?.data?.applicationDetails?.amendment?.additionalDetails?.editForm;
   useEffect(() => {
@@ -95,9 +95,11 @@ const ApplicationBillAmendment = () => {
   const availableBillAmendmentTaxHeads = data?.BillingService?.TaxHeadMaster?.filter((w) => w.IsBillamend);
 
   let billSearchData = preBillSearchData?.filter((e) =>
-    availableBillAmendmentTaxHeads?.find((taxHeadMaster) => taxHeadMaster.code === e.taxHeadCode)
+    availableBillAmendmentTaxHeads?.find((taxHeadMaster) => taxHeadMaster.code === e.taxHeadCode),
   );
-  const rebateAndPenaltyTaxHeads = data?.BillingService?.TaxHeadMaster?.filter(e => e.code.includes("ADHOC") && e.IsBillamend && e.service === servicev1)
+  const rebateAndPenaltyTaxHeads = data?.BillingService?.TaxHeadMaster?.filter(
+    (e) => e.code.includes("ADHOC") && e.IsBillamend && e.service === servicev1,
+  );
 
   const {
     register,
@@ -116,10 +118,10 @@ const ApplicationBillAmendment = () => {
     defaultValues: {
       WS_REDUCED_AMOUNT: { VALUE: false },
       WS_ADDITIONAL_AMOUNT: { VALUE: false },
-      ...state?.data?.applicationDetails?.amendment?.additionalDetails?.editForm
+      ...state?.data?.applicationDetails?.amendment?.additionalDetails?.editForm,
     },
   });
-  const applicationDetailsFromState = state?.data?.applicationDetails
+  const applicationDetailsFromState = state?.data?.applicationDetails;
   const {
     isLoading: updatingApplication,
     isError: updateApplicationError,
@@ -129,14 +131,14 @@ const ApplicationBillAmendment = () => {
     mutate,
   } = Digit.Hooks.ws.useApplicationActionsBillAmendUpdate();
 
-  const [goToAppDetailsPage, setGoToAppDetailsPage] = useState(false)
+  const [goToAppDetailsPage, setGoToAppDetailsPage] = useState(false);
   const fromDateVal = watch("effectivefrom");
   const amendmentReason = watch("amendmentReason");
   const WS_REDUCED_AMOUNT = watch("WS_REDUCED_AMOUNT");
   const WS_ADDITIONAL_AMOUNT = watch("WS_ADDITIONAL_AMOUNT");
-  const history = useHistory();
+  const navigate = useNavigate();
   const uploadFile = async (data, fname, props) => {
-    setUploadError("")
+    setUploadError("");
     try {
       if (data?.target?.files?.[0]?.size < 5242880 && /(.*?)(jpg|jpeg|png|pdf)$/i.test(data?.target?.files?.[0]?.type)) {
         dispatch({ type: "addLoader", payload: { id: fname } });
@@ -150,16 +152,12 @@ const ApplicationBillAmendment = () => {
         } else {
           alert(t("CS_FILE_UPLOAD_ERROR"));
         }
-      }
-      else {
+      } else {
         if (data?.target?.files?.[0]?.size > 5242880) {
-          setUploadError({ message: "FILE_SIZE_EXCEEDED", documentType: fname })
-        }
-        else
-          setUploadError({ message: "FILE_TYPE_MISMATCHED", documentType: fname })
+          setUploadError({ message: "FILE_SIZE_EXCEEDED", documentType: fname });
+        } else setUploadError({ message: "FILE_TYPE_MISMATCHED", documentType: fname });
       }
-    }
-    catch (err) {
+    } catch (err) {
     } finally {
       dispatch({ type: "removeLoader", payload: { id: fname } });
     }
@@ -209,54 +207,65 @@ const ApplicationBillAmendment = () => {
   };
 
   const getDemandDetailsComparingUpdates = (d) => {
-    const action = (d?.[`${servicev1}_REDUCED_AMOUNT`]?.VALUE !== undefined && d?.[`${servicev1}_REDUCED_AMOUNT`]?.VALUE) || ((d?.[`${servicev1}_ADDITIONAL_AMOUNT`]?.VALUE !== undefined) && !(d?.[`${servicev1}_ADDITIONAL_AMOUNT`]?.VALUE)) ? "rebate" : "penalty";
+    const action =
+      (d?.[`${servicev1}_REDUCED_AMOUNT`]?.VALUE !== undefined && d?.[`${servicev1}_REDUCED_AMOUNT`]?.VALUE) ||
+      (d?.[`${servicev1}_ADDITIONAL_AMOUNT`]?.VALUE !== undefined && !d?.[`${servicev1}_ADDITIONAL_AMOUNT`]?.VALUE)
+        ? "rebate"
+        : "penalty";
     let actionPerformed = JSON.parse(JSON.stringify(d?.WS_REDUCED_AMOUNT?.VALUE ? d?.WS_REDUCED_AMOUNT : d?.WS_ADDITIONAL_AMOUNT));
     delete actionPerformed?.VALUE;
     const actionPerformedInArray = Object.entries(actionPerformed);
     if (d?.[`${servicev1}_REBATE`]) {
-      actionPerformedInArray.push([`${servicev1}_TIME_ADHOC_REBATE`, d?.[`${servicev1}_REBATE`]])
+      actionPerformedInArray.push([`${servicev1}_TIME_ADHOC_REBATE`, d?.[`${servicev1}_REBATE`]]);
     } else if (d?.[`${servicev1}_PENALTY`]) {
-      actionPerformedInArray.push([`${servicev1}_TIME_ADHOC_PENALTY`, d?.[`${servicev1}_PENALTY`]])
+      actionPerformedInArray.push([`${servicev1}_TIME_ADHOC_PENALTY`, d?.[`${servicev1}_PENALTY`]]);
     }
-    return actionPerformedInArray.filter((ob) => ob?.[1] !== "")?.map((e) => {
-      const preUpdateDataAmount = billSearchData.find((a) => a.taxHeadCode === e[0])?.amount;
-      return {
-        taxHeadMasterCode: e[0],
-        //taxAmount: e[1] - preUpdateDataAmount,
-        taxAmount: e[1] ? (action !== "penalty" ? -parseInt(e[1]) : parseInt(e[1])) : 0
-      };
-    });
-
+    return actionPerformedInArray
+      .filter((ob) => ob?.[1] !== "")
+      ?.map((e) => {
+        const preUpdateDataAmount = billSearchData.find((a) => a.taxHeadCode === e[0])?.amount;
+        return {
+          taxHeadMasterCode: e[0],
+          //taxAmount: e[1] - preUpdateDataAmount,
+          taxAmount: e[1] ? (action !== "penalty" ? -parseInt(e[1]) : parseInt(e[1])) : 0,
+        };
+      });
   };
 
   const getTotalDetailsOfUpdatedData = (d) => {
     const action = d?.[`${servicev1}_REDUCED_AMOUNT`]?.VALUE ? "REBATE" : "PENALTY";
-    const originalDemand = {}
-    billSearchData.map(el => {
-      originalDemand[el.taxHeadCode] = el.amount
-    })
+    const originalDemand = {};
+    billSearchData.map((el) => {
+      originalDemand[el.taxHeadCode] = el.amount;
+    });
 
     let actionPerformed = JSON.parse(JSON.stringify(d?.WS_REDUCED_AMOUNT?.VALUE ? d?.WS_REDUCED_AMOUNT : d?.WS_ADDITIONAL_AMOUNT));
     delete actionPerformed?.VALUE;
     actionPerformed[`${servicev1}_${action}`] = d?.[`${servicev1}_${action}`] ? d?.[`${servicev1}_${action}`] : 0;
 
-    return { ...actionPerformed, actionPerformed, TOTAL: Object.values(actionPerformed).reduce((a, b) => parseInt(a) + parseInt(b), 0), originalDemand, action };
+    return {
+      ...actionPerformed,
+      actionPerformed,
+      TOTAL: Object.values(actionPerformed).reduce((a, b) => parseInt(a) + parseInt(b), 0),
+      originalDemand,
+      action,
+    };
   };
 
   const closeToast = () => {
-    setShowToast(null)
-  }
+    setShowToast(null);
+  };
 
-  let amendmentIdToRedirect
+  let amendmentIdToRedirect;
 
   useEffect(() => {
     if (goToAppDetailsPage) {
       const appId = state?.data?.applicationDetails?.amendment?.amendmentId;
       const timer = setTimeout(() => {
         if (isEmployee) {
-          history.push(`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${appId}`);
+          navigate(`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${appId}`);
         } else {
-          history.push(`/digit-ui/citizen/ws/bill-amendment/application-details?applicationNumber=${appId}`);
+          navigate(`/digit-ui/citizen/ws/bill-amendment/application-details?applicationNumber=${appId}`);
         }
       }, 1500);
       return () => clearTimeout(timer);
@@ -286,7 +295,7 @@ const ApplicationBillAmendment = () => {
         demandDetails: getDemandDetailsComparingUpdates(d),
         additionalDetails: {
           searchBillDetails: getTotalDetailsOfUpdatedData(d),
-          editForm: d
+          editForm: d,
         },
       },
     };
@@ -304,74 +313,74 @@ const ApplicationBillAmendment = () => {
     if (state?.data?.action === "RE-SUBMIT-APPLICATION") {
       const selectedAction =
         state?.data?.applicationDetails?.processInstancesDetails?.[0]?.nextActions?.find((a) =>
-          ["RE-SUBMIT", "RESUBMIT", "RE_SUBMIT", "SUBMIT"].includes(a?.action)
+          ["RE-SUBMIT", "RESUBMIT", "RE_SUBMIT", "SUBMIT"].includes(a?.action),
         )?.action || "RE-SUBMIT";
 
       const workflow = {
         businessId: state?.data?.applicationDetails?.amendment?.amendmentId,
         action: selectedAction,
         tenantId: tenantId,
-        businessService:
-          state?.data?.applicationDetails?.processInstancesDetails?.[0]?.businessService?.includes(".AMENDMENT")
-            ? state?.data?.applicationDetails?.processInstancesDetails?.[0]?.businessService
-            : state?.data?.applicationDetails?.amendment?.businessService?.includes(".AMENDMENT")
+        businessService: state?.data?.applicationDetails?.processInstancesDetails?.[0]?.businessService?.includes(".AMENDMENT")
+          ? state?.data?.applicationDetails?.processInstancesDetails?.[0]?.businessService
+          : state?.data?.applicationDetails?.amendment?.businessService?.includes(".AMENDMENT")
             ? state?.data?.applicationDetails?.amendment?.businessService
             : servicev1 === "SW" || state?.data?.applicationDetails?.amendment?.businessService === "SW"
-            ? "SW.AMENDMENT"
-            : "WS.AMENDMENT",
+              ? "SW.AMENDMENT"
+              : "WS.AMENDMENT",
         moduleName: servicev1 === "SW" ? "SW" : "WS",
       };
-      const AmendmentUpdate = { ...state?.data?.applicationDetails?.applicationData?.billAmendmentDetails, workflow, ...data?.Amendment }
-      mutate({ AmendmentUpdate }, {
-        onError: (error, variables) => {
-          //setIsEnableLoader(false);
-          setShowToast({ key: "error", error, label: t("CS_WATER_UPDATE_APPLICATION_FAILED") });
-          setTimeout(closeToast, 5000);
-        },
-        onSuccess: (data, variables) => {
-          //setIsEnableLoader(false);
-          if (data?.Amendments?.length > 0) {
-            if (variables?.AmendmentUpdate?.workflow?.action.includes("RE-SUBMIT")) {
-              setShowToast({ key: "success", label: t("ES_MODIFYWSCONNECTION_RE_SUBMIT_UPDATE_SUCCESS") })
+      const AmendmentUpdate = { ...state?.data?.applicationDetails?.applicationData?.billAmendmentDetails, workflow, ...data?.Amendment };
+      mutate(
+        { AmendmentUpdate },
+        {
+          onError: (error, variables) => {
+            //setIsEnableLoader(false);
+            setShowToast({ key: "error", error, label: t("CS_WATER_UPDATE_APPLICATION_FAILED") });
+            setTimeout(closeToast, 5000);
+          },
+          onSuccess: (data, variables) => {
+            //setIsEnableLoader(false);
+            if (data?.Amendments?.length > 0) {
+              if (variables?.AmendmentUpdate?.workflow?.action.includes("RE-SUBMIT")) {
+                setShowToast({ key: "success", label: t("ES_MODIFYWSCONNECTION_RE_SUBMIT_UPDATE_SUCCESS") });
+              }
+              //now goto application details page
+
+              setGoToAppDetailsPage(true);
+
+              // history?.push(`/digit-ui/employee/ws/application-details-bill-amendment?applicationNumber=${data?.Amendments[0].amendmentId}`)
+              return;
             }
-            //now goto application details page
-
-            setGoToAppDetailsPage(true)
-
-            // history?.push(`/digit-ui/employee/ws/application-details-bill-amendment?applicationNumber=${data?.Amendments[0].amendmentId}`)
-            return
-          }
+          },
         },
-      })
-      return
+      );
+      return;
     }
 
-    history.push(isEmployee ? "/digit-ui/employee/ws/response" : "/digit-ui/citizen/ws/response", data);
+    navigate(isEmployee ? "/digit-ui/employee/ws/response" : "/digit-ui/citizen/ws/response", { state: data });
   };
 
-
   const isValidToDate = (enteredValue) => {
-    const enteredTs = new Date(enteredValue).getTime()
-    const fromDate = fromDateVal ? new Date(fromDateVal).getTime() : new Date().getTime()
-    // return ( toDate > enteredTs && enteredTs >= currentTs ) ? true : false 
-    return (enteredTs > fromDate) ? true : "Invalid format"
-
+    const enteredTs = new Date(enteredValue).getTime();
+    const fromDate = fromDateVal ? new Date(fromDateVal).getTime() : new Date().getTime();
+    // return ( toDate > enteredTs && enteredTs >= currentTs ) ? true : false
+    return enteredTs > fromDate ? true : "Invalid format";
   };
 
   function getReasonDocNoHeader() {
-    if (amendmentReason?.code === "COURT_CASE_SETTLEMENT")
-      return "WS_COURT_ORDER_NO";
+    if (amendmentReason?.code === "COURT_CASE_SETTLEMENT") return "WS_COURT_ORDER_NO";
     else if (amendmentReason?.code === "ARREAR_WRITE_OFF" || amendmentReason?.code === "ONE_TIME_SETTLEMENT")
       return "WS_GOVERNMENT_NOTIFICATION_NUMBER";
-    else
-      return "WS_DOCUMENT_NO";
+    else return "WS_DOCUMENT_NO";
   }
 
   let adhocAmount = 0;
-  billSearchData?.filter((ob) => ob?.taxHeadCode?.includes("ADHOC"))?.map((ob) => {
-    adhocAmount = adhocAmount + ob?.amount;
-  });
-  billSearchData = billSearchData?.filter((ob) => !(ob?.taxHeadCode?.includes("ADHOC")));
+  billSearchData
+    ?.filter((ob) => ob?.taxHeadCode?.includes("ADHOC"))
+    ?.map((ob) => {
+      adhocAmount = adhocAmount + ob?.amount;
+    });
+  billSearchData = billSearchData?.filter((ob) => !ob?.taxHeadCode?.includes("ADHOC"));
 
   const onFormError = (formErrors) => {
     console.warn("Bill Amendment form errors:", formErrors);
@@ -385,13 +394,13 @@ const ApplicationBillAmendment = () => {
           {isApplicationNo
             ? t("WS_BILL_AMENDMENT_NOT_FOR_APPLICATION")
             : isConnInactive
-            ? t("WS_BILL_AMENDMENT_CONN_NOT_ACTIVE")
-            : t("WS_SELECT_CONNECTION_FOR_BILL_AMENDMENT_MSG")}
+              ? t("WS_BILL_AMENDMENT_CONN_NOT_ACTIVE")
+              : t("WS_SELECT_CONNECTION_FOR_BILL_AMENDMENT_MSG")}
         </CardText>
         <ActionBar>
           <SubmitBar
             label={t("WS_VIEW_MY_CONNECTIONS")}
-            onSubmit={() => history.push(isEmployee ? "/digit-ui/employee/ws/water/search-connection" : "/digit-ui/citizen/ws/my-connections")}
+            onSubmit={() => navigate(isEmployee ? "/digit-ui/employee/ws/water/search-connection" : "/digit-ui/citizen/ws/my-connections")}
           />
         </ActionBar>
       </Card>
@@ -400,7 +409,9 @@ const ApplicationBillAmendment = () => {
 
   return (
     <form onSubmit={handleSubmit(onFormSubmit, onFormError)}>
-      <div style={{ marginLeft: "20px" }}><Header>{state?.data?.action ? t("WS_APP_FOR_WATER_AND_SEWERAGE_EDIT_LABEL") : t("WS_BILL_AMENDMENT_BUTTON")}</Header></div>
+      <div style={{ marginLeft: "20px" }}>
+        <Header>{state?.data?.action ? t("WS_APP_FOR_WATER_AND_SEWERAGE_EDIT_LABEL") : t("WS_BILL_AMENDMENT_BUTTON")}</Header>
+      </div>
       <Card>
         <LabelFieldPair style={{ marginBottom: "20px" }}>
           <CardLabel style={{ fontWeight: "500" }}>{t(`WS_ACKNO_CONNECTION_NO_LABEL`)}</CardLabel>
@@ -463,7 +474,9 @@ const ApplicationBillAmendment = () => {
                           );
                         }}
                       />
-                      {errors?.WS_REDUCED_AMOUNT?.VALUE && !ischeckedAddition && !ischeckedReduce ? <CardLabelError style={{ marginLeft: "35px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError> : null}
+                      {errors?.WS_REDUCED_AMOUNT?.VALUE && !ischeckedAddition && !ischeckedReduce ? (
+                        <CardLabelError style={{ marginLeft: "35px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError>
+                      ) : null}
                     </>
                   </th>
                   <th>
@@ -513,7 +526,9 @@ const ApplicationBillAmendment = () => {
                           );
                         }}
                       />
-                      {errors?.WS_ADDITIONAL_AMOUNT?.VALUE && !ischeckedReduce && !ischeckedAddition ? <CardLabelError style={{ marginLeft: "35px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError> : null}
+                      {errors?.WS_ADDITIONAL_AMOUNT?.VALUE && !ischeckedReduce && !ischeckedAddition ? (
+                        <CardLabelError style={{ marginLeft: "35px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError>
+                      ) : null}
                     </>
                   </th>
                 </tr>
@@ -535,13 +550,17 @@ const ApplicationBillAmendment = () => {
                               },
                               pattern: {
                                 value: /^[+]?[1-9]\d*$/,
-                                message: t("CS_INVALID_INPUT")
-                              }
+                                message: t("CS_INVALID_INPUT"),
+                              },
                             })}
                           />
                         </>
                       </td>
-                      {errors?.WS_REDUCED_AMOUNT?.[node.taxHeadCode] && <CardLabelError style={{ marginBottom: "-20px", marginTop: "-30px", marginLeft: "150px" }}>{errors?.WS_REDUCED_AMOUNT?.[node.taxHeadCode]?.message}</CardLabelError>}
+                      {errors?.WS_REDUCED_AMOUNT?.[node.taxHeadCode] && (
+                        <CardLabelError style={{ marginBottom: "-20px", marginTop: "-30px", marginLeft: "150px" }}>
+                          {errors?.WS_REDUCED_AMOUNT?.[node.taxHeadCode]?.message}
+                        </CardLabelError>
+                      )}
                     </div>
                     <td style={{ paddingRight: "60px" }}>
                       <>
@@ -553,51 +572,51 @@ const ApplicationBillAmendment = () => {
                           inputRef={register({
                             pattern: {
                               value: /^[+]?[1-9]\d*$/,
-                              message: t("CS_INVALID_INPUT")
-                            }
+                              message: t("CS_INVALID_INPUT"),
+                            },
                           })}
                         />
                       </>
-                      {errors?.WS_ADDITIONAL_AMOUNT?.[node.taxHeadCode] && <CardLabelError style={{ marginTop: "-19px" }}>{errors?.WS_ADDITIONAL_AMOUNT?.[node.taxHeadCode]?.message}</CardLabelError>}
-
+                      {errors?.WS_ADDITIONAL_AMOUNT?.[node.taxHeadCode] && (
+                        <CardLabelError style={{ marginTop: "-19px" }}>{errors?.WS_ADDITIONAL_AMOUNT?.[node.taxHeadCode]?.message}</CardLabelError>
+                      )}
                     </td>
                   </tr>
                 ))}
-                {<tr>
-                  <td style={{ paddingRight: "60px", fontWeight: "700" }}>{t("WS_REBATE_PENALTY")}
-                    <div className="tooltip" style={{ marginLeft: "10px", marginBottom: "-4px" }}>
-                      <InfoBannerIcon fill="#0b0c0c" style />
-                      <span className="tooltiptext" style={{
-                        whiteSpace: "nowrap",
-                        fontSize: "medium"
-                      }}>
-                        {`1. ${t(`WS_ADHOC_REBATE_TOOLTIP`)}`}
-                        <br /><br />
-                        {`2. ${t(`WS_ADHOC_PENALTY_TOOLTIP`)}`}
-                      </span>
-                    </div>
-                  </td>
-                  <td style={{ textAlign: "end" }}>₹ {adhocAmount || 0}</td>
+                {
+                  <tr>
+                    <td style={{ paddingRight: "60px", fontWeight: "700" }}>
+                      {t("WS_REBATE_PENALTY")}
+                      <div className="tooltip" style={{ marginLeft: "10px", marginBottom: "-4px" }}>
+                        <InfoBannerIcon fill="#0b0c0c" style />
+                        <span
+                          className="tooltiptext"
+                          style={{
+                            whiteSpace: "nowrap",
+                            fontSize: "medium",
+                          }}
+                        >
+                          {`1. ${t(`WS_ADHOC_REBATE_TOOLTIP`)}`}
+                          <br />
+                          <br />
+                          {`2. ${t(`WS_ADHOC_PENALTY_TOOLTIP`)}`}
+                        </span>
+                      </div>
+                    </td>
+                    <td style={{ textAlign: "end" }}>₹ {adhocAmount || 0}</td>
 
-                  <td style={{ paddingRight: "60px", paddingLeft: "150px" }}>
-                    <>
-                      <TextInput
-                        disabled={!ischeckedReduce}
-                        name={`${servicev1}_REBATE`}
-                        inputRef={register()}
-                      />
-                    </>
-                  </td>
-                  <td style={{ paddingRight: "60px" }}>
-                    <>
-                      <TextInput
-                        disabled={!ischeckedAddition}
-                        name={`${servicev1}_PENALTY`}
-                        inputRef={register()}
-                      />
-                    </>
-                  </td>
-                </tr>}
+                    <td style={{ paddingRight: "60px", paddingLeft: "150px" }}>
+                      <>
+                        <TextInput disabled={!ischeckedReduce} name={`${servicev1}_REBATE`} inputRef={register()} />
+                      </>
+                    </td>
+                    <td style={{ paddingRight: "60px" }}>
+                      <>
+                        <TextInput disabled={!ischeckedAddition} name={`${servicev1}_PENALTY`} inputRef={register()} />
+                      </>
+                    </td>
+                  </tr>
+                }
               </tbody>
             </div>
           </table>
@@ -630,38 +649,77 @@ const ApplicationBillAmendment = () => {
                 }}
               />
             </LabelFieldPair>
-            {errors?.amendmentReason ? <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError> : null}
+            {errors?.amendmentReason ? (
+              <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
+                {t("WS_REQUIRED_FIELD")}
+              </CardLabelError>
+            ) : null}
             <LabelFieldPair>
               <CardLabel style={{ fontWeight: "500" }}>{`${t(getReasonDocNoHeader())} *`}</CardLabel>
               <div className="reasonDocumentNumber">
-                <TextInput style={isMobile && isEmployee ? {} : { width: "640px" }} name="reasonDocumentNumber" inputRef={register({ required: true })} />
+                <TextInput
+                  style={isMobile && isEmployee ? {} : { width: "640px" }}
+                  name="reasonDocumentNumber"
+                  inputRef={register({ required: true })}
+                />
               </div>
             </LabelFieldPair>
-            {errors?.reasonDocumentNumber ? <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError> : null}
+            {errors?.reasonDocumentNumber ? (
+              <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
+                {t("WS_REQUIRED_FIELD")}
+              </CardLabelError>
+            ) : null}
             <LabelFieldPair>
               <CardLabel style={{ fontWeight: "500" }}>{`${t("WS_BILL_AMEND_EFFECTIVE_FROM")} *`}</CardLabel>
               <Controller
-                render={(props) => <DatePicker style={isMobile && isEmployee ? {} : { width: "640px" }} date={props.value} disabled={false} onChange={props.onChange} />}
+                render={(props) => (
+                  <DatePicker
+                    style={isMobile && isEmployee ? {} : { width: "640px" }}
+                    date={props.value}
+                    disabled={false}
+                    onChange={props.onChange}
+                  />
+                )}
                 name="effectiveFrom"
                 rules={{ required: true }}
                 control={control}
               />
             </LabelFieldPair>
-            {errors?.effectiveFrom ? <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError> : null}
-            {amendmentReason?.code !== "COURT_CASE_SETTLEMENT" && <div>
-              <LabelFieldPair>
-                <CardLabel style={{ fontWeight: "500" }}>{`${t("WS_BILL_AMEND_EFFECTIVE_TILL")} *`}</CardLabel>
-                <Controller
-                  render={(props) => <DatePicker style={isMobile && isEmployee ? {} : { width: "640px" }} date={props.value} disabled={false} onChange={props.onChange} />}
-                  name="effectiveTill"
-                  rules={{ required: true, validate: { isValidToDate } }}
-                  control={control}
-                />
-
-              </LabelFieldPair>
-              {errors?.effectiveTill?.type === "required" && <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>{t("WS_REQUIRED_FIELD")}</CardLabelError>}
-              {errors?.effectiveTill?.message === "Invalid format" && <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>{t("ERR_DEFAULT_INPUT_FIELD_MSG")}</CardLabelError>}
-            </div>}
+            {errors?.effectiveFrom ? (
+              <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
+                {t("WS_REQUIRED_FIELD")}
+              </CardLabelError>
+            ) : null}
+            {amendmentReason?.code !== "COURT_CASE_SETTLEMENT" && (
+              <div>
+                <LabelFieldPair>
+                  <CardLabel style={{ fontWeight: "500" }}>{`${t("WS_BILL_AMEND_EFFECTIVE_TILL")} *`}</CardLabel>
+                  <Controller
+                    render={(props) => (
+                      <DatePicker
+                        style={isMobile && isEmployee ? {} : { width: "640px" }}
+                        date={props.value}
+                        disabled={false}
+                        onChange={props.onChange}
+                      />
+                    )}
+                    name="effectiveTill"
+                    rules={{ required: true, validate: { isValidToDate } }}
+                    control={control}
+                  />
+                </LabelFieldPair>
+                {errors?.effectiveTill?.type === "required" && (
+                  <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
+                    {t("WS_REQUIRED_FIELD")}
+                  </CardLabelError>
+                )}
+                {errors?.effectiveTill?.message === "Invalid format" && (
+                  <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
+                    {t("ERR_DEFAULT_INPUT_FIELD_MSG")}
+                  </CardLabelError>
+                )}
+              </div>
+            )}
           </>
         )}
         {!!amendmentReason ? <CardSectionHeader style={{ marginBottom: "16px" }}>{t("WS_DOCUMENT_REQUIRED")}</CardSectionHeader> : null}
@@ -694,7 +752,11 @@ const ApplicationBillAmendment = () => {
                 />
               </div>
             </LabelFieldPair>
-            {errors?.["DOCUMENTS"]?.[e?.documentType] || (error && error?.documentType === e.documentType) ? <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px" }}>{error && error?.documentType === e.documentType ? t(error?.message) : t("WS_NO_FILE_SELECTED")}</CardLabelError> : null}
+            {errors?.["DOCUMENTS"]?.[e?.documentType] || (error && error?.documentType === e.documentType) ? (
+              <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px" }}>
+                {error && error?.documentType === e.documentType ? t(error?.message) : t("WS_NO_FILE_SELECTED")}
+              </CardLabelError>
+            ) : null}
           </div>
         ))}
       </Card>

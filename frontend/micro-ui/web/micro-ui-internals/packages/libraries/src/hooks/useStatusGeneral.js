@@ -1,4 +1,4 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const useApplicationStatusGeneral = ({ businessServices = [], tenantId }, config) => {
   tenantId = tenantId || Digit.ULBService.getCurrentTenantId();
@@ -7,10 +7,10 @@ const useApplicationStatusGeneral = ({ businessServices = [], tenantId }, config
   const userRoles = userInfo.info.roles.map((roleData) => roleData.code);
 
   const fetch = async () =>
-    await Digit.WorkflowService.init(tenantId, businessServices.join()).then((res) => {
-      const { BusinessServices: data } = res;
-      return data;
-    });
+  await Digit.WorkflowService.init(tenantId, businessServices.join()).then((res) => {
+    const { BusinessServices: data } = res;
+    return data;
+  });
 
   const select = (data) => {
     let states = [];
@@ -27,14 +27,14 @@ const useApplicationStatusGeneral = ({ businessServices = [], tenantId }, config
     const roleStateMapArray = states?.map(addRoleToState).filter((e) => !!e.state);
 
     const userRoleStates = roleStateMapArray.filter(({ roles }) => roles?.some((role) => userRoles.includes(role)));
-    const otherRoleStates = roleStateMapArray
-      .filter(({ roles }) => !roles?.some((role) => userRoles.includes(role)))
-      .map((e) => ({ ...e, nonActionableRole: true }));
+    const otherRoleStates = roleStateMapArray.
+    filter(({ roles }) => !roles?.some((role) => userRoles.includes(role))).
+    map((e) => ({ ...e, nonActionableRole: true }));
 
     return { userRoleStates, otherRoleStates };
   };
 
-  const queryData = useQuery(["workflow_states", tenantId, ...businessServices], () => fetch(), { select, ...config });
+  const queryData = useQuery({ queryKey: ["workflow_states", tenantId, ...businessServices], queryFn: () => fetch(), select, ...config });
 
   return queryData;
 };

@@ -1,21 +1,21 @@
-import { useHistory } from "react-router-dom";
-import { useQuery, useQueryClient, useMutation } from "react-query";
+import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 
 // search connection
 export const useSearchConnection = ({ tenantId, details }, config = {}) => {
   const client = useQueryClient();
 
-  const { isLoading, error, data } = useQuery(
-    ["ekycSearchConnection", tenantId, details?.kno, details?.name, details?.fetchType],
-    () => Digit.EkycService.search_connection(details, tenantId),
-    config
+  const { isLoading, error, data } = useQuery({ queryKey:
+    ["ekycSearchConnection", tenantId, details?.kno, details?.name, details?.fetchType], queryFn:
+    () => Digit.EkycService.search_connection(details, tenantId), ...
+    config }
   );
 
   return {
     isLoading,
     error,
     data,
-    revalidate: () => client.invalidateQueries(["ekycSearchConnection", tenantId, details?.kno, details?.name, details?.fetchType]),
+    revalidate: () => client.invalidateQueries(["ekycSearchConnection", tenantId, details?.kno, details?.name, details?.fetchType])
   };
 };
 
@@ -42,51 +42,55 @@ export const useGetFloorCount = (tenantId, config = {}) => {
 export const useEkycSurveyorDashboard = (data, params, config = {}) => {
   const { tenantId, offset, limit, status, surveyorId, ekycStatus, mrkey, address, consumerName, kno } = params;
 
-  return useQuery(
-    ["useEkycSurveyorDashboard", tenantId, offset, limit, status, surveyorId, ekycStatus, mrkey, address, consumerName, kno],
+  return useQuery({ queryKey:
+    ["useEkycSurveyorDashboard", tenantId, offset, limit, status, surveyorId, ekycStatus, mrkey, address, consumerName, kno], queryFn:
     () =>
-      Digit.EkycService.dashboard(data, {
-        tenantId,
-        offset,
-        limit,
-        status,
-        surveyorId,
-        ekycStatus,
-        mrkey,
-        address,
-        consumerName,
-        kno,
-      }),
-    {
-      staleTime: 15000, // Cache for 15 seconds by default
-      ...config,
-    }
+    Digit.EkycService.dashboard(data, {
+      tenantId,
+      offset,
+      limit,
+      status,
+      surveyorId,
+      ekycStatus,
+      mrkey,
+      address,
+      consumerName,
+      kno
+    }),
+
+    staleTime: 15000, // Cache for 15 seconds by default
+    ...config }
+
   );
 };
 
 export const useEkycApplicationReview = (params, config = {}) => {
-  return useMutation((data) => Digit.EkycService.application_review(data, params), config);
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_review(data, params), onMutate: config });
 };
 
 export const useEkycSearchReview = (data, params, config = {}) => {
-  return useQuery(["useEkycSearchReview", data, params], () => Digit.EkycService.application_review(data, params), config);
+  return useQuery({ queryKey: ["useEkycSearchReview", data, params], queryFn: () => Digit.EkycService.application_review(data, params), ...config });
 };
 
 export const useEkycApplicationUpdate = (tenantId, config = {}) => {
-  return useMutation((data) => Digit.EkycService.application_update(data, tenantId), config);
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_update(data, tenantId), onMutate: config });
+};
+
+export const useEkycApplicationApprove = (tenantId, config = {}) => {
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_approve(data, tenantId), onMutate: config });
 };
 
 // Migrated Hooks from EKYC Module
 export const useEkycWorkflow = (tenantId, config = {}) => {
-  return useMutation((data) => Digit.EkycService.application_approve(data, tenantId), config);
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_approve(data, tenantId), onMutate: config });
 };
 
 export const useEkycUpdate = (tenantId, config = {}) => {
-  return useMutation((data) => Digit.EkycService.application_update(data, tenantId), config);
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_update(data, tenantId), onMutate: config });
 };
 
 export const useInboxRouting = () => {
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const routeToInbox = (targetRoute, filters) => {
     if (!targetRoute) return;
@@ -101,18 +105,18 @@ export const useInboxRouting = () => {
     }
 
     const queryString = queryParams.toString();
-    history.push(`${targetRoute}${queryString ? `?${queryString}` : ""}`);
+    navigate(`${targetRoute}${queryString ? `?${queryString}` : ""}`);
   };
 
   return { routeToInbox };
 };
 
 export const useEkycAssignmentCreate = (config = {}) => {
-  return useMutation((data) => Digit.EkycService.assignment_create(data), config);
+  return useMutation({ mutationFn: (data) => Digit.EkycService.assignment_create(data), onMutate: config });
 };
 
 export const useEkycAssignmentReassign = (config = {}) => {
-  return useMutation((data) => Digit.EkycService.assignment_reassign(data), config);
+  return useMutation({ mutationFn: (data) => Digit.EkycService.assignment_reassign(data), onMutate: config });
 };
 
 export const useEkycAssignmentProgress = (params = {}, config = {}) => {
@@ -133,41 +137,41 @@ export const useEkycAssignmentProgress = (params = {}, config = {}) => {
     select,
     onSuccess,
     onError,
-    ...config,
+    ...config
   };
 
   Object.keys(queryConfig).forEach((key) => queryConfig[key] === undefined && delete queryConfig[key]);
 
-  return useQuery(["useEkycAssignmentProgress", apiParams], () => Digit.EkycService.assignment_progress({ includeHierarchy: true, ...apiParams }), {
+  return useQuery({ queryKey: ["useEkycAssignmentProgress", apiParams], queryFn: () => Digit.EkycService.assignment_progress({ includeHierarchy: true, ...apiParams }),
     staleTime: 20000, // Cache for 20 seconds by default
-    ...queryConfig,
-  });
+    ...queryConfig }
+  );
 };
 
 export const useEkycApplicationList = (data, params, config = {}) => {
   const { tenantId, offset, limit } = params;
 
-  return useQuery(
-    ["useEkycApplicationList", tenantId, offset, limit, data],
+  return useQuery({ queryKey:
+    ["useEkycApplicationList", tenantId, offset, limit, data], queryFn:
     () =>
-      Digit.EkycService.application_list({
-        kno: null,
-        ekycStatus: null,
-        zoneName: null,
-        assembly: null,
-        ward: null,
-        pincode: null,
-        mrkey: null,
-        surveyorId: null,
-        fetchFilterOptions: null,
-        ...data,
-        tenantId,
-        offset,
-        limit,
-      }),
-    {
-      staleTime: 10000, // Cache for 10 seconds by default
-      ...config,
-    }
+    Digit.EkycService.application_list({
+      kno: null,
+      ekycStatus: null,
+      zoneName: null,
+      assembly: null,
+      ward: null,
+      pincode: null,
+      mrkey: null,
+      surveyorId: null,
+      fetchFilterOptions: null,
+      ...data,
+      tenantId,
+      offset,
+      limit
+    }),
+
+    staleTime: 10000, // Cache for 10 seconds by default
+    ...config }
+
   );
 };

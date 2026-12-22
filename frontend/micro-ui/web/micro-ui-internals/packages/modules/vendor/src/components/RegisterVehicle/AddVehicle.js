@@ -1,32 +1,39 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, Toast, InfoIcon, VerticalTimeline } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
-import { useQueryClient } from "react-query";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import VehicleConfig from "../../config/VehicleConfig";
 
 const AddVehicle = ({ parentUrl, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
+
   const [showToast, setShowToast] = useState(null);
-  const history = useHistory();
+  const [canSubmit, setSubmitValve] = useState(false);
+
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
   const [, setMutationHappened] = Digit.Hooks.useSessionStorage("FSM_MUTATION_HAPPENED", false);
+
   const [, , clearError] = Digit.Hooks.useSessionStorage("FSM_ERROR_DATA", false);
+
   const [, , clearSuccessData] = Digit.Hooks.useSessionStorage("FSM_MUTATION_SUCCESS_DATA", false);
 
   const isCitizen = Digit.UserService.getType() === "WT_VENDOR" || Digit.UserService.hasAccess(["WT_VENDOR"]);
+
   const { mutate } = Digit.Hooks.fsm.useVehicleCreate(stateId);
+
   const { mutate: mutateVendor } = Digit.Hooks.fsm.useVendorUpdate("dl.djb");
 
   const mobileNumber = Digit.UserService.getUser()?.info?.mobileNumber;
 
   const { data: vendorData, isLoading: isVendorLoading } = Digit.Hooks.fsm.useDsoSearch(
     tenantId,
-    { mobileNumber: mobileNumber },
-    { enabled: !!(isCitizen && mobileNumber) }
+    { mobileNumber },
+    { enabled: !!(isCitizen && mobileNumber) },
   );
 
   useEffect(() => {
@@ -43,15 +50,20 @@ const AddVehicle = ({ parentUrl, heading }) => {
       item.labelChildren = (
         <div className="tooltip" style={{ paddingLeft: "10px", marginBottom: "-3px" }}>
           <InfoIcon />
-          <span className="tooltiptext" style={{ width: "320px", left: "230%", fontSize: "14px" }}>
+          <span
+            className="tooltiptext"
+            style={{
+              width: "320px",
+              left: "230%",
+              fontSize: "14px",
+            }}
+          >
             {item.populators.validation.title}
           </span>
         </div>
       );
     }
   });
-
-  const [canSubmit, setSubmitValve] = useState(false);
 
   const defaultValues = {
     serviceType: {
@@ -65,15 +77,19 @@ const AddVehicle = ({ parentUrl, heading }) => {
       amount: null,
     },
   };
+
   const formatVehicleNumber = (input) => {
     const cleaned = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
     if (cleaned.length <= 2) return cleaned;
 
     const state = cleaned.slice(0, 2);
     const rest = cleaned.slice(2);
+
     if (!rest) return state;
 
     const rtoMatch = rest.match(/^(\d{1,2})/);
+
     if (!rtoMatch) return state + "-" + rest;
 
     const rtoDigits = rtoMatch[1];
@@ -84,32 +100,33 @@ const AddVehicle = ({ parentUrl, heading }) => {
     const number = afterRto.slice(middleLetters.length);
 
     if (!number) {
-      // No number digits yet — still typing the middle part
       return state + "-" + rtoDigits + middleLetters;
     }
 
-    // Number has started — determine 3-group vs 4-group format
     if (middleLetters.length >= 3) {
-      // 4-group: split letters (1 + rest for 3 letters, 2 + 2 for 4 letters)
       const splitAt = middleLetters.length <= 3 ? 1 : 2;
       const series = middleLetters.slice(0, splitAt);
       const subSeries = middleLetters.slice(splitAt);
+
       return state + "-" + rtoDigits + series + "-" + subSeries + "-" + number.slice(0, 4);
     }
-    // 3-group: RTO digits + series letters combined
+
     return state + "-" + rtoDigits + middleLetters + "-" + number.slice(0, 4);
   };
 
   const onFormValueChange = (setValue, formData) => {
     if (formData?.registrationNumber) {
       let updatedRegNo = formatVehicleNumber(formData.registrationNumber);
+
       if (updatedRegNo.length > 15) {
         updatedRegNo = updatedRegNo.slice(0, 15);
       }
+
       if (updatedRegNo !== formData.registrationNumber) {
         setValue("registrationNumber", updatedRegNo);
       }
     }
+
     if (
       formData?.registrationNumber &&
       formData?.ownerName &&
@@ -135,23 +152,27 @@ const AddVehicle = ({ parentUrl, heading }) => {
     const vehicleType = data?.vehicle?.type?.code;
     const vehicleModal = data?.vehicle?.modal?.code;
     const tankCapacity = data?.vehicle?.type?.capacity;
+
     const pollutionCert = new Date(`${data?.pollutionCert}`).getTime();
     const insurance = new Date(`${data?.insurance}`).getTime();
     const roadTax = new Date(`${data?.roadTax}`).getTime();
     const fitnessValidity = new Date(`${data?.fitnessValidity}`).getTime();
+
     const ownerName = data?.ownerName;
     const phone = data?.phone;
     const additionalDetails = data?.serviceType?.code;
     const gender = data?.selectGender?.code;
     const emailId = data?.emailId;
-    const dob = new Date(`${data.dob}`).getTime() || new Date(`1/1/1970`).getTime();
+
+    const dob = new Date(`${data.dob}`).getTime() || new Date("1/1/1970").getTime();
+
     const formData = {
       vehicle: {
         tenantId: "dl.djb",
-        registrationNumber: registrationNumber,
+        registrationNumber,
         model: vehicleModal,
         type: vehicleType,
-        tankCapacity: tankCapacity,
+        tankCapacity,
         suctionType: "SEWER_SUCTION_MACHINE",
         pollutionCertiValidTill: pollutionCert,
         InsuranceCertValidTill: insurance,
@@ -159,46 +180,73 @@ const AddVehicle = ({ parentUrl, heading }) => {
         roadTaxPaidTill: roadTax,
         gpsEnabled: true,
         source: "Municipal records",
+
         owner: {
           tenantId: stateId,
           name: ownerName,
           fatherOrHusbandName: ownerName,
           relationship: "OTHER",
-
           correspondenceAddress: "",
           mobileNumber: phone,
-          gender: gender,
-          dob: dob,
+          gender,
+          dob,
           emailId: emailId || "abc@egov.com",
         },
+
         additionalDetails: {
           serviceType: additionalDetails,
         },
+
         vehicleOwner: "ULB",
       },
     };
 
     mutate(formData, {
-      onError: (error, variables) => {
+      onError: (error) => {
         const errorMessage = error?.response?.data?.Errors?.[0]?.message || error?.message || "An error occurred";
-        setShowToast({ key: "error", action: errorMessage });
+
+        setShowToast({
+          key: "error",
+          action: errorMessage,
+        });
+
         setTimeout(closeToast, 5000);
       },
-      onSuccess: (data, variables) => {
+
+      onSuccess: (data) => {
         const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+
         if (isError) {
           const errorMessage = data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "An error occurred";
-          setShowToast({ key: "error", action: errorMessage });
+
+          setShowToast({
+            key: "error",
+            action: errorMessage,
+          });
+
           setTimeout(closeToast, 5000);
           return;
         }
 
-        setShowToast({ key: "success", action: "ADD_VEHICLE" });
-        queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+        setShowToast({
+          key: "success",
+          action: "ADD_VEHICLE",
+        });
+
+        queryClient.invalidateQueries({
+          queryKey: ["FSM_VEICLES_SEARCH"],
+        });
 
         if (isCitizen && vendorData?.[0]?.dsoDetails) {
-          const newVehicle = data?.vehicle?.map((v) => ({ ...v, vendorVehicleStatus: "ACTIVE", status: "ACTIVE" })) || [];
+          const newVehicle =
+            data?.vehicle?.map((v) => ({
+              ...v,
+              vendorVehicleStatus: "ACTIVE",
+              status: "ACTIVE",
+            })) || [];
+
           const vendor = vendorData[0].dsoDetails;
+
           const updatedVendor = {
             vendor: {
               ...vendor,
@@ -209,32 +257,60 @@ const AddVehicle = ({ parentUrl, heading }) => {
           mutateVendor(updatedVendor, {
             onError: (error) => {
               const errorMessage = error?.response?.data?.Errors?.[0]?.message || error?.message || "An error occurred";
-              setShowToast({ key: "error", action: errorMessage });
+
+              setShowToast({
+                key: "error",
+                action: errorMessage,
+              });
+
               setTimeout(closeToast, 5000);
             },
+
             onSuccess: (vendorDataRes) => {
               const isError = vendorDataRes?.error === true || vendorDataRes?.Errors?.length > 0 || vendorDataRes?.data?.Errors?.length > 0;
+
               if (isError) {
-                const errorMessage = vendorDataRes?.data?.Errors?.[0]?.message || vendorDataRes?.Errors?.[0]?.message || vendorDataRes?.message || "An error occurred";
-                setShowToast({ key: "error", action: errorMessage });
+                const errorMessage =
+                  vendorDataRes?.data?.Errors?.[0]?.message || vendorDataRes?.Errors?.[0]?.message || vendorDataRes?.message || "An error occurred";
+
+                setShowToast({
+                  key: "error",
+                  action: errorMessage,
+                });
+
                 setTimeout(closeToast, 5000);
                 return;
               }
-              setShowToast({ key: "success", action: "ADD_VEHICLE" });
-              queryClient.invalidateQueries("DSO_SEARCH");
+
+              setShowToast({
+                key: "success",
+                action: "ADD_VEHICLE",
+              });
+
+              queryClient.invalidateQueries({
+                queryKey: ["DSO_SEARCH"],
+              });
+
               const userType = Digit.UserService.getUser()?.info?.type?.toLowerCase() || "citizen";
+
               setTimeout(() => {
                 closeToast();
-                history.push(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=VEHICLE`);
+
+                navigate(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=VEHICLE`);
               }, 3000);
             },
           });
         } else {
           const userType = Digit.UserService.getUser()?.info?.type?.toLowerCase() || "citizen";
-          queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+
+          queryClient.invalidateQueries({
+            queryKey: ["FSM_VEICLES_SEARCH"],
+          });
+
           setTimeout(() => {
             closeToast();
-            history.push(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=VEHICLE`);
+
+            navigate(`/digit-ui/${userType}/vendor/search-vendor?selectedTabs=VEHICLE`);
           }, 3000);
         }
       },
@@ -247,24 +323,28 @@ const AddVehicle = ({ parentUrl, heading }) => {
         config={[
           {
             route: "vendor-details",
-            timeLine: [{ actions: t("ES_FSM_REGISTRY_TITLE_NEW_VEHICLE"), currentStep: 1 }],
+            timeLine: [
+              {
+                actions: t("ES_FSM_REGISTRY_TITLE_NEW_VEHICLE"),
+                currentStep: 1,
+              },
+            ],
           },
         ]}
         currentActiveIndex={0}
         showFinalStep={false}
       />
+
       <div style={{ flex: "1", overflowY: "auto" }}>
         <FormComposer
-          isDisabled={!canSubmit}
+          isDisabled={!canSubmit || (isCitizen && isVendorLoading)}
           label={t("ES_COMMON_APPLICATION_SUBMIT")}
-          config={Config.filter((i) => !i.hideInEmployee).map((config) => {
-            return {
-              ...config,
-              isCollapsible: true,
-              isDefaultOpen: true,
-              body: config.body.filter((a) => !a.hideInEmployee),
-            };
-          })}
+          config={Config.filter((i) => !i.hideInEmployee).map((config) => ({
+            ...config,
+            isCollapsible: true,
+            isDefaultOpen: true,
+            body: config.body.filter((a) => !a.hideInEmployee),
+          }))}
           fieldStyle={{ marginRight: 0 }}
           onSubmit={onSubmit}
           defaultValues={defaultValues}
@@ -273,9 +353,10 @@ const AddVehicle = ({ parentUrl, heading }) => {
           mode="onChange"
           noCard={true}
         />
+
         {showToast && (
           <Toast
-            error={showToast.key === "error" ? true : false}
+            error={showToast.key === "error"}
             label={t(showToast.key === "success" ? `ES_FSM_REGISTRY_${showToast.action}_SUCCESS` : showToast.action)}
             onClose={closeToast}
           />

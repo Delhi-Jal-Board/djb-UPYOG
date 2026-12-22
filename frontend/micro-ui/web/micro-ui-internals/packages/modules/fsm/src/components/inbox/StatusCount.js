@@ -4,7 +4,7 @@ import { CheckBox } from "@djb25/digit-ui-react-components";
 
 const StatusCount = ({ status, fsmfilters, onAssignmentChange, statusMap }) => {
   const { t } = useTranslation();
-  const count = statusMap?.filter(e => e?.applicationstatus === status.code)?.[0]?.count
+  const count = statusMap?.filter((e) => e?.applicationstatus === status.code)?.[0]?.count;
 
   return (
     <CheckBox

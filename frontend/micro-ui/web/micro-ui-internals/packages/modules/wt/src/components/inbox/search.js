@@ -26,10 +26,7 @@ const getFillingPointValue = (fillingPoint) =>
 const findSelectedOption = (options = [], value, getLabel, extraKeys = []) => {
   if (!value) return null;
 
-  const selectedValues =
-    typeof value === "object"
-      ? [getLabel(value), ...extraKeys.map((key) => value?.[key])]
-      : [value];
+  const selectedValues = typeof value === "object" ? [getLabel(value), ...extraKeys.map((key) => value?.[key])] : [value];
 
   const normalizedSelectedValues = selectedValues.map(normalizeValue).filter(Boolean);
 
@@ -76,10 +73,13 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
 
     if (isFixedPoint) {
       const vendorName = typeof updatedData.vendorName === "object" ? getVendorLabel(updatedData.vendorName) : normalizeValue(updatedData.vendorName);
-      const vehicleName = typeof updatedData.vehicleName === "object" ? getVehicleLabel(updatedData.vehicleName) : normalizeValue(updatedData.vehicleName);
+      const vehicleName =
+        typeof updatedData.vehicleName === "object" ? getVehicleLabel(updatedData.vehicleName) : normalizeValue(updatedData.vehicleName);
       const driverName = typeof updatedData.driverName === "object" ? getDriverLabel(updatedData.driverName) : normalizeValue(updatedData.driverName);
       const fillingPointId =
-        typeof updatedData.fillingPointId === "object" ? getFillingPointValue(updatedData.fillingPointId) : normalizeValue(updatedData.fillingPointId);
+        typeof updatedData.fillingPointId === "object"
+          ? getFillingPointValue(updatedData.fillingPointId)
+          : normalizeValue(updatedData.fillingPointId);
 
       if (vendorName) updatedData.vendorName = vendorName;
       else delete updatedData.vendorName;
@@ -149,17 +149,17 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
   const isFixedPoint = window.location.href.includes("fixed-point");
   const { data: fillingPointsData } = Digit.Hooks.wt.useFillPointSearch(
     { tenantId: Digit.ULBService.getCurrentTenantId(), filters: { limit: 1000 } },
-    { enabled: !!isFixedPoint }
+    { enabled: !!isFixedPoint },
   );
   const fillingPoints = fillingPointsData?.fillingPoints || [];
   const fillingPointOptions = useMemo(
     () => fillingPoints.map((fillingPoint) => ({ ...fillingPoint, name: getFillingPointLabel(fillingPoint) || "NA" })),
-    [fillingPoints]
+    [fillingPoints],
   );
 
   const selectedFillingPoint = useMemo(
     () => findSelectedOption(fillingPointOptions, form?.fillingPointId, getFillingPointLabel, ["id", "fillingPointId", "bookingId", "name"]),
-    [fillingPointOptions, form?.fillingPointId]
+    [fillingPointOptions, form?.fillingPointId],
   );
 
   const selectedFillingPointId = getFillingPointValue(selectedFillingPoint || form?.fillingPointId);
@@ -175,12 +175,12 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
 
   const vendorOptions = useMemo(
     () => (vendorData?.vendor || []).map((vendor) => ({ ...vendor, name: getVendorLabel(vendor) || "NA" })),
-    [vendorData]
+    [vendorData],
   );
 
   const selectedVendor = useMemo(
     () => findSelectedOption(vendorOptions, form?.vendorName, getVendorLabel, ["id", "vendor_id", "name"]),
-    [vendorOptions, form?.vendorName]
+    [vendorOptions, form?.vendorName],
   );
 
   const allVehicleOptions = useMemo(
@@ -190,9 +190,9 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
           ...vehicle,
           name: getVehicleLabel(vehicle) || "NA",
           vendorId: vendor?.id,
-        }))
+        })),
       ),
-    [vendorOptions]
+    [vendorOptions],
   );
 
   const allDriverOptions = useMemo(
@@ -202,9 +202,9 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
           ...driver,
           name: getDriverLabel(driver) || "NA",
           vendorId: vendor?.id,
-        }))
+        })),
       ),
-    [vendorOptions]
+    [vendorOptions],
   );
 
   const vehicleOptions = useMemo(() => {
@@ -304,7 +304,7 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
                         </span>
                       </div>
                     ))}
-                     <div className="input-fields">
+                    <div className="input-fields">
                       <span className="mobile-input">
                         <Label>{t("WT_FILLING_POINT")}</Label>
                         <Controller
@@ -312,7 +312,12 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
                           name="fillingPointId"
                           render={(props) => (
                             <Dropdown
-                              selected={findSelectedOption(fillingPointOptions, props.value, getFillingPointLabel, ["id", "fillingPointId", "bookingId", "name"])}
+                              selected={findSelectedOption(fillingPointOptions, props.value, getFillingPointLabel, [
+                                "id",
+                                "fillingPointId",
+                                "bookingId",
+                                "name",
+                              ])}
                               select={(value) => {
                                 props.onChange(value);
                                 setValue("vendorName", "");
@@ -389,7 +394,6 @@ const SearchApplication = ({ onSearch, type, onClose, searchFields, searchParams
                         />
                       </span>
                     </div>
-                   
                   </Fragment>
                 )}
               </div>

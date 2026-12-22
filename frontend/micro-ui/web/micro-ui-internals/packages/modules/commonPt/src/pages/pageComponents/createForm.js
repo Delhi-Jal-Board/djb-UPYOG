@@ -1,7 +1,7 @@
 import { FormComposer, Loader, Dropdown, Localities, Header, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { newConfig } from "../../config/Create/config";
 import _, { create, unset } from "lodash";
 import { convertToPropertyLightWeight } from "../utils";
@@ -12,37 +12,47 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
   const tenants = Digit.Hooks.pt.useTenants();
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [canSubmit, setCanSubmit] = useState(true);
+
   const defaultValues = React.useMemo(() => {
     const stored = Digit.SessionStorage.get("PT_CREATE_PROPERTY_DATA") || {};
     const stateForm = location?.state?.formData || {};
     return { ...stored, ...value, ...stateForm };
   }, [value, location?.state?.formData]);
-  const history = useHistory();
-  const match = useRouteMatch();
+
+  const basePath = location.pathname.replace(/\/$/, "");
+
   sessionStorage.setItem("VisitedCommonPTSearch", true);
   sessionStorage.setItem("VisitedLightCreate", true);
+
   const isMobile = window.Digit.Utils.browser.isMobile();
 
   let allCities = Digit.Hooks.pt.useTenants()?.sort((a, b) => a?.i18nKey?.localeCompare?.(b?.i18nKey));
+
   if (window.location.href.includes("obps")) {
     allCities = Digit.SessionStorage.get("OBPS_TENANTS");
   }
+
   if (window.location.href.includes("fsm")) {
     allCities = Digit.SessionStorage.get("FSM_TENANTS");
   }
+
   const [formValue, setFormValue] = useState("");
   const [owners, setOwners] = useState([]);
 
   useEffect(() => {
     const stateFormData = location?.state?.formData;
     const storedData = Digit.SessionStorage.get("PT_CREATE_PROPERTY_DATA");
+
     if (stateFormData || (storedData && !location.state?.applicant)) {
       const dataToLoad = stateFormData || storedData;
+
       if (dataToLoad?.owners && Array.isArray(dataToLoad.owners) && dataToLoad.owners.length > 0) {
         setOwners(dataToLoad.owners);
       }
+
       if (dataToLoad?.locationDet || dataToLoad?.waterConnection) {
         setFormValue(dataToLoad);
       }
@@ -53,11 +63,13 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
       const propertyAddress = location.state?.propertyAddress;
 
       let ownerData = [];
+
       if (applicant && contact) {
         ownerData = [
           {
-            name: `${applicant.firstName}${applicant.middleName ? ` ${applicant.middleName}` : ""}${applicant.lastName ? ` ${applicant.lastName}` : ""
-              }`,
+            name: `${applicant.firstName}${applicant.middleName ? ` ${applicant.middleName}` : ""}${
+              applicant.lastName ? ` ${applicant.lastName}` : ""
+            }`,
             mobileNumber: contact.mobileNumber,
             gender: useDetails?.gender || { code: "MALE", name: "Male" },
             fatherOrHusbandName: applicant.ParentorSpouse || "NA",
@@ -66,6 +78,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
             ownershipCategory: "INDIVIDUAL.SINGLEOWNER",
           },
         ];
+
         setOwners(ownerData);
       }
 
@@ -82,7 +95,8 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
             streetName: propertyAddress?.streetName || propertyAddress?.street,
             landmarkName: propertyAddress?.landmark || propertyAddress?.landmarkName,
             noOfFloors: propertyAddress?.noOfFloors || propertyAddress?.numberOfFloors || useDetails?.noOfFloors,
-            totalNoOfFloors: propertyAddress?.totalNoOfFloors || propertyAddress?.totalFloors || useDetails?.totalNoOfFloors || useDetails?.totalFloors,
+            totalNoOfFloors:
+              propertyAddress?.totalNoOfFloors || propertyAddress?.totalFloors || useDetails?.totalNoOfFloors || useDetails?.totalFloors,
             totalFloors: propertyAddress?.totalNoOfFloors || propertyAddress?.totalFloors || useDetails?.totalNoOfFloors || useDetails?.totalFloors,
             landmark: propertyAddress?.landmark || propertyAddress?.landmarkName,
             pincode: propertyAddress?.pincode || propertyAddress?.pinCode,
@@ -107,21 +121,27 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
           },
           ...(ownerData.length > 0 ? { owners: ownerData } : {}),
         };
+
         setFormValue(initialFormValue);
       }
     }
   }, [location?.state]);
+
   const [cityCode, setCityCode] = useState("");
+
   let enableSkip = userType == "employee" ? false : config?.isSkipEnabled || sessionStorage.getItem("skipenabled");
+
   // delete
   // const [_formData, setFormData,_clear] = Digit.Hooks.useSessionStorage("store-data",null);
+
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("EMPLOYEE_MUTATION_HAPPENED", false);
   const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("EMPLOYEE_MUTATION_SUCCESS_DATA", {});
+
   const { data: commonFields, isLoading } = Digit.Hooks.pt.useMDMS(Digit.ULBService.getStateId(), "PropertyTax", "CommonFieldsConfig");
 
   const mutation = Digit.Hooks.pt.usePropertyAPI(
     tenantId,
-    true // create
+    true, // create
   );
 
   useEffect(() => {
@@ -134,6 +154,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
       const timer = setTimeout(() => {
         setShowToast(null);
       }, 5000);
+
       return () => clearTimeout(timer);
     }
   }, [showToast]);
@@ -159,7 +180,9 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
         ...(formDataOnSubmit?.waterConnection || {}),
       },
     };
+
     const loc = currentFormValue?.locationDet;
+
     if (
       !loc?.addressType ||
       !loc?.city ||
@@ -180,6 +203,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
     }
 
     const useDetails = currentFormValue?.waterConnection?.useDetails || currentFormValue?.useDetails;
+
     if (
       !useDetails?.categoryType ||
       !useDetails?.propertyCategory ||
@@ -194,9 +218,8 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
     }
 
     if (Array.isArray(useDetails?.questions) && useDetails.questions.length > 0) {
-      const hasUnansweredQuestion = useDetails.questions.some(
-        (q) => !q?.answer || String(q?.answer).trim() === ""
-      );
+      const hasUnansweredQuestion = useDetails.questions.some((q) => !q?.answer || String(q?.answer).trim() === "");
+
       if (hasUnansweredQuestion) {
         setShowToast({ key: true, label: t("Please fill all the mandatory fields") });
         return;
@@ -205,68 +228,91 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
 
     const plotAreaNum = parseFloat(useDetails?.plotArea);
     const builtUpAreaNum = parseFloat(useDetails?.builtUpArea);
+
     if (!isNaN(plotAreaNum) && !isNaN(builtUpAreaNum) && plotAreaNum < builtUpAreaNum) {
       const plotTrans = t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") || t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA");
+
       setShowToast({
         key: true,
-        label: plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
-          ? plotTrans
-          : "Plot area should always be more than or equal to built up area.",
+        label:
+          plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
+            ? plotTrans
+            : "Plot area should always be more than or equal to built up area.",
       });
+
       return;
     }
 
     const usageTypeObj = useDetails?.WaterConnectionUsageType;
+
     const usageTypeCode = typeof usageTypeObj === "object" ? usageTypeObj?.code || usageTypeObj?.value || usageTypeObj?.name : usageTypeObj;
+
     const isNormalUsage = String(usageTypeCode || "").toUpperCase() === "NORMAL";
     const heightStr = String(useDetails?.heightOfTheBuilding || "").trim();
     const heightNum = parseFloat(heightStr);
+
     if (isNormalUsage) {
       if (!/^\d+(\.\d{1,2})?$/.test(heightStr)) {
         setShowToast({
           key: true,
-          label: t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") && t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") !== "WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR"
-            ? t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR")
-            : "Height of the building can have up to two decimal places only.",
+          label:
+            t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") && t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR") !== "WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR"
+              ? t("WS_HEIGHT_UPTO_TWO_DECIMAL_ERROR")
+              : "Height of the building can have up to two decimal places only.",
         });
+
         return;
       }
+
       if (!isNaN(heightNum) && heightNum > 17.5) {
         const heightTrans = t("WS_HEIGHT_OF_BUILDING_NORMAL_ERROR");
+
         setShowToast({
           key: true,
-          label: heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
-            ? heightTrans
-            : "Height of the building must be 17.5 meters or less for Normal connection.",
+          label:
+            heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
+              ? heightTrans
+              : "Height of the building must be 17.5 meters or less for Normal connection.",
         });
+
         return;
       }
     } else {
       if (!/^\d+$/.test(heightStr)) {
         setShowToast({
           key: true,
-          label: t("WS_HEIGHT_INTEGER_ONLY_ERROR") && t("WS_HEIGHT_INTEGER_ONLY_ERROR") !== "WS_HEIGHT_INTEGER_ONLY_ERROR"
-            ? t("WS_HEIGHT_INTEGER_ONLY_ERROR")
-            : "Decimal values are not allowed. Please enter a whole number.",
+          label:
+            t("WS_HEIGHT_INTEGER_ONLY_ERROR") && t("WS_HEIGHT_INTEGER_ONLY_ERROR") !== "WS_HEIGHT_INTEGER_ONLY_ERROR"
+              ? t("WS_HEIGHT_INTEGER_ONLY_ERROR")
+              : "Decimal values are not allowed. Please enter a whole number.",
         });
+
         return;
       }
     }
 
     // Validation for Mixed Occupancy - only applicable for Institutional property category
-    const catCode = typeof useDetails?.propertyCategory === "object"
-      ? useDetails?.propertyCategory?.code || useDetails?.propertyCategory?.name
-      : useDetails?.propertyCategory;
-    const isInstitutional = String(catCode || "").toUpperCase().trim() === "INSTITUTIONAL";
+    const catCode =
+      typeof useDetails?.propertyCategory === "object"
+        ? useDetails?.propertyCategory?.code || useDetails?.propertyCategory?.name
+        : useDetails?.propertyCategory;
 
-    const isMixedOcc = isInstitutional ? (useDetails?.isMixedOccupancy || currentFormValue?.isMixedOccupancy) : null;
-    const mixedRows = isInstitutional ? (useDetails?.mixedOccupancyDetails || currentFormValue?.mixedOccupancyDetails || []) : [];
+    const isInstitutional =
+      String(catCode || "")
+        .toUpperCase()
+        .trim() === "INSTITUTIONAL";
+
+    const isMixedOcc = isInstitutional ? useDetails?.isMixedOccupancy || currentFormValue?.isMixedOccupancy : null;
+
+    const mixedRows = isInstitutional ? useDetails?.mixedOccupancyDetails || currentFormValue?.mixedOccupancyDetails || [] : [];
+
     if (isMixedOcc === "YES") {
       if (!Array.isArray(mixedRows) || mixedRows.length === 0) {
         setShowToast({
           key: true,
           label: t("WS_ERR_ADD_MIXED_OCCUPANCY_ROWS") || "Please add at least one property usage entry in Mixed Occupancy section.",
         });
+
         return;
       }
 
@@ -283,6 +329,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
             key: true,
             label: `${t("WS_ERR_TOTAL_USAGE_AREA_NOT_EQUAL") || "Built-up area of usage details must equal the overall built-up area"} (${parentBuilt} sq. meter). Current is ${rowBuilt} sq. meter.`,
           });
+
           return;
         }
 
@@ -291,6 +338,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
             key: true,
             label: `${t("WS_ERR_USAGE_HEIGHT_NOT_EQUAL") || "Height of the building must equal Proposed Usage Details height"} (${parentHeight} meter). Current is ${rowHeight} meter.`,
           });
+
           return;
         }
       } else {
@@ -303,6 +351,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
             key: true,
             label: `${t("WS_ERR_TOTAL_USAGE_AREA_NOT_EQUAL") || "Sum of built-up area of all usage details must equal the overall built-up area"} (${parentBuilt} sq. meter). Current sum is ${totalUsageBuilt.toFixed(2)} sq. meter.`,
           });
+
           return;
         }
 
@@ -311,18 +360,20 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
             key: true,
             label: `${t("WS_ERR_SUM_HEIGHT_NOT_EQUAL") || "Sum of height of all usage details must equal Proposed Usage Details height"} (${parentHeight} meter). Current sum is ${totalUsageHeight.toFixed(2)} meter.`,
           });
+
           return;
         }
       }
     }
 
-
     let ownersArray = owners && owners.length > 0 ? owners : currentFormValue?.owners;
+
     // Inject logged in user details if ownersArray is empty
     if (!ownersArray || ownersArray.length === 0 || !ownersArray[0]?.name) {
       const userInfo = Digit.UserService.getUser()?.info;
       const uName = userInfo?.name || "Citizen";
       const uParts = uName.trim().split(/\s+/);
+
       ownersArray = [
         {
           name: uName,
@@ -337,7 +388,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
           relationship: { code: "FATHER", name: "Father" },
           ownerType: { code: "NONE", name: "None" },
           ownershipCategory: "INDIVIDUAL.SINGLEOWNER",
-        }
+        },
       ];
     } else {
       ownersArray = ownersArray.map((owner) => {
@@ -346,6 +397,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
         const fName = owner?.firstName || (nameParts.length > 0 && nameParts[0] ? nameParts[0] : "");
         const mName = owner?.middleName || (nameParts.length > 2 ? nameParts.slice(1, -1).join(" ") : "");
         const lName = owner?.lastName || (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "");
+
         return {
           ...owner,
           firstName: fName,
@@ -357,6 +409,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
     }
 
     const firstOwner = ownersArray?.[0];
+
     if (!firstOwner?.name || !firstOwner?.mobileNumber || !firstOwner?.gender) {
       setShowToast({ key: true, label: t("Please fill all the mandatory fields") });
       return;
@@ -368,14 +421,17 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
     }
 
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
     for (const owner of ownersArray) {
       const email = owner?.emailId || owner?.email;
+
       if (email && typeof email === "string" && email.trim() !== "") {
         if (!emailRegex.test(email.trim())) {
           setShowToast({
             key: true,
             label: t("CORE_COMMON_INVALID_EMAIL"),
           });
+
           return;
         }
       }
@@ -389,11 +445,14 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
       setShowToast({ key: true, label: "PT_COMMON_ONE_MORE_OWNER_INFROMATION_REQUIRED" });
     } else {
       const previewData = { ...currentFormValue, owners: ownersArray };
+
       Digit.SessionStorage.set("PT_CREATE_PROPERTY_DATA", previewData);
-      history.push({
-        pathname: `${match.path}/preview`,
-        search: location.search,
-        state: { formData: previewData, redirectUrl: redirectUrl },
+
+      navigate(`${basePath}/preview${location.search}`, {
+        state: {
+          formData: previewData,
+          redirectUrl: redirectUrl,
+        },
       });
     }
   };
@@ -409,6 +468,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
     // if (city?.code !== cityCode) {
     //   setCityCode(city?.code);
     // }
+
     if (!_.isEqual(data, formValue)) {
       setFormValue(data);
     }
@@ -427,15 +487,16 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
   const getHeaderLabel = () => {
     let url = window.location.href;
     let moduleName = url?.split("=")?.[1]?.split("/")?.[3];
+
     if (moduleName) return t(`ES_COMMON_CREATE_PROPERTY_HEADER_${moduleName?.toUpperCase()}`);
     else return t("ES_COMMON_CREATE_PROPERTY_HEADER");
   };
-
 
   return (
     <React.Fragment>
       <div className="employee-form-section-wrapper">
         <VerticalTimeline config={[{ timeLine: [{ actions: getHeaderLabel(), currentStep: 1 }] }]} showFinalStep={false} />
+
         <FormComposer
           onSkip={onSkip}
           showSkip={enableSkip}
@@ -452,6 +513,7 @@ const CreatePropertyForm = ({ config, onSelect, value, userType, redirectUrl }) 
           noCard={true}
         />
       </div>
+
       {showToast && (
         <Toast
           error={showToast.key}

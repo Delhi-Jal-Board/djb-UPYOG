@@ -1,10 +1,10 @@
 import React from "react";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import footerConfig from "./configs/footerConfig";
 import { SubmitBar } from "@djb25/digit-ui-react-components";
 
 const Footer = ({ logoUrl, stateInfo }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { logos, contact, government, information, feedback, bottom } = footerConfig;
 
   const displayLogos = logoUrl ? [logoUrl, ...logos.slice(1)] : logos;
@@ -55,7 +55,7 @@ const Footer = ({ logoUrl, stateInfo }) => {
             className="contact-btn"
             label={contact.buttonText}
             onSubmit={() => {
-              history.push(`/${window?.contextPath || "digit-ui"}/home/contact`);
+              navigate(`/${window?.contextPath || "digit-ui"}/home/contact`);
             }}
           />
         </div>
@@ -114,9 +114,9 @@ const Footer = ({ logoUrl, stateInfo }) => {
                 <span
                   className="link-text"
                   style={{ cursor: "pointer", transition: "color 0.2s" }}
-                  onClick={() => history.push(`/${window?.contextPath || "digit-ui"}/home/privacy-policy`)}
-                  onMouseEnter={(e) => e.target.style.color = "#005bbb"}
-                  onMouseLeave={(e) => e.target.style.color = ""}
+                  onClick={() => navigate(`/${window?.contextPath || "digit-ui"}/home/privacy-policy`)}
+                  onMouseEnter={(e) => (e.target.style.color = "#005bbb")}
+                  onMouseLeave={(e) => (e.target.style.color = "")}
                 >
                   {item}
                 </span>

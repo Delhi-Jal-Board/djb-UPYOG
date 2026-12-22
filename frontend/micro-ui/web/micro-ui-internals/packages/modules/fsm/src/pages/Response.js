@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Card, Banner, CardText, SubmitBar, Loader, LinkButton, Toast, ActionBar, Menu } from "@djb25/digit-ui-react-components";
-import { Link, useHistory } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import getPDFData from "../getPDFData";
 import { getVehicleType } from "../utils";
 
@@ -10,8 +10,9 @@ const GetMessage = (type, action, isSuccess, isEmployee, t, data) => {
   const zeroPricing = data?.additionalDetails?.tripAmount === 0 || data?.additionalDetails?.tripAmount === null || false;
   const advanceZero = data?.advanceAmount === 0 || false;
   return t(
-    `${isEmployee ? "E" : "C"}S_FSM_RESPONSE_${action ? action : "CREATE"}_${type}${isSuccess ? "" : "_ERROR"}${action ? "" : advanceZero ? "_POST_PAY" : zeroPricing ? "_ZERO_PAY" : ""
-    }`
+    `${isEmployee ? "E" : "C"}S_FSM_RESPONSE_${action ? action : "CREATE"}_${type}${isSuccess ? "" : "_ERROR"}${
+      action ? "" : advanceZero ? "_POST_PAY" : zeroPricing ? "_ZERO_PAY" : ""
+    }`,
   );
 };
 
@@ -47,7 +48,7 @@ const BannerPicker = (props) => {
 };
 
 const Response = (props) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [showToast, setShowToast] = useState(null);
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -62,7 +63,8 @@ const Response = (props) => {
   const parentRoute = props.parentRoute || (isCitizen ? "/digit-ui/citizen/fsm" : "/digit-ui/employee/fsm");
   const isEmployee = parentRoute.includes("employee");
 
-  const mutation = state?.key === "update" ? Digit.Hooks.fsm.useApplicationActions(effectiveTenantId) : Digit.Hooks.fsm.useDesludging(effectiveTenantId);
+  const mutation =
+    state?.key === "update" ? Digit.Hooks.fsm.useApplicationActions(effectiveTenantId) : Digit.Hooks.fsm.useDesludging(effectiveTenantId);
 
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
   const { tenants } = storeData || {};
@@ -125,7 +127,7 @@ const Response = (props) => {
         closeToast();
       }, 5000);
     } else {
-      history.push(`/digit-ui/employee/payment/collect/FSM.TRIP_CHARGES/${state?.applicationData?.applicationNo || firstFsm?.applicationNo}`);
+      navigate(`/digit-ui/employee/payment/collect/FSM.TRIP_CHARGES/${state?.applicationData?.applicationNo || firstFsm?.applicationNo}`);
     }
   };
 
@@ -152,7 +154,7 @@ const Response = (props) => {
           {
             onError,
             onSuccess,
-          }
+          },
         );
       } else {
         mutation.mutate(state, {
@@ -185,9 +187,9 @@ const Response = (props) => {
   useEffect(() => {
     switch (selectedAction) {
       case "GO_TO_HOME":
-        return isCitizen ? history.push("/digit-ui/citizen") : history.push("/digit-ui/employee");
+        return isCitizen ? navigate("/digit-ui/citizen") : navigate("/digit-ui/employee");
       case "ASSIGN_TO_DSO":
-        return history.push(`/digit-ui/employee/fsm/application-details/${getApplicationNo}`);
+        return navigate(`/digit-ui/employee/fsm/application-details/${getApplicationNo}`);
       case "PAY":
         return handleResponse();
       default:

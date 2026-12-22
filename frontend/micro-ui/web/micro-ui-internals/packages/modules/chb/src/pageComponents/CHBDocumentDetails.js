@@ -1,16 +1,26 @@
 import React, { useEffect, useState } from "react";
-import { CardLabel, Dropdown, UploadFile, Toast, Loader, FormStep, LabelFieldPair,Card,CardSubHeader,CardLabelDesc} from "@djb25/digit-ui-react-components";
+import {
+  CardLabel,
+  Dropdown,
+  UploadFile,
+  Toast,
+  Loader,
+  FormStep,
+  LabelFieldPair,
+  Card,
+  CardSubHeader,
+  CardLabelDesc,
+} from "@djb25/digit-ui-react-components";
 import ChbCancellationPolicy from "../components/ChbCancellationPolicy";
 import Timeline from "../components/CHBTimeline";
-// import { TimerValues } from "../components/TimerValues";
-
+import { TimerValues } from "../components/TimerValues";
 
 /**
  * CHBDocumentDetails Component
- * 
+ *
  * This component is responsible for rendering and managing the document details form for the CHB module.
  * It allows users to upload and manage required documents, such as identity proofs or other supporting files.
- * 
+ *
  * Props:
  * - `t`: Translation function for internationalization.
  * - `config`: Configuration object for the form step.
@@ -21,46 +31,54 @@ import Timeline from "../components/CHBTimeline";
  * - `clearErrors`: Function to clear form-level errors.
  * - `formState`: Current state of the form.
  * - `value`: Default value for the form fields.
- * 
+ *
  * State Variables:
  * - `documents`: State variable to manage the list of uploaded documents.
  * - `error`: State variable to manage error messages related to document uploads.
  * - `enableSubmit`: Boolean to enable or disable the submit button.
  * - `checkRequiredFields`: Boolean to check if all required fields are filled.
- * 
+ *
  * Hooks:
  * - `Digit.Hooks.chb.useChbDocumentsMDMS`: Custom hook to fetch the list of required documents from MDMS.
- * 
+ *
  * Logic:
  * - Fetches the list of required documents based on the state ID and module name.
  * - Allows users to upload documents and manage the list of uploaded files.
  * - Validates required fields and enables/disables the submit button accordingly.
  * - Handles the submission of the document details form by updating the form data with the uploaded documents.
- * 
+ *
  * Functions:
  * - `handleSubmit`: Prepares the document data and triggers the `onSelect` callback to proceed to the next step.
  * - `onSkip`: Skips the current step and triggers the `onSelect` callback.
  * - `onAdd`: Placeholder function for adding additional logic (currently empty).
- * 
+ *
  * Effects:
  * - `useEffect`: Iterates over the fetched document list and sets additional properties like `hasDropdown` and `isRequired` for each document.
- * 
+ *
  * Returns:
  * - A form step component that allows users to upload and manage documents, with validation and error handling.
  */
-const CHBDocumentDetails = ({ t, config, onSelect, userType, formData, setError: setFormError, clearErrors: clearFormErrors, formState,value=formData.slotlist}) => {
+const CHBDocumentDetails = ({
+  t,
+  config,
+  onSelect,
+  userType,
+  formData,
+  setError: setFormError,
+  clearErrors: clearFormErrors,
+  formState,
+  value = formData.slotlist,
+}) => {
   const tenantId = Digit.ULBService.getStateId();
-  const [documents, setDocuments] = useState(formData?.documents?.documents || value?.existingDataSet?.documents?.documents  || []);
+  const [documents, setDocuments] = useState(formData?.documents?.documents || value?.existingDataSet?.documents?.documents || []);
   const [error, setError] = useState(null);
   const [enableSubmit, setEnableSubmit] = useState(true);
   const [checkRequiredFields, setCheckRequiredFields] = useState(false);
 
   // const tenantId = Digit.ULBService.getCurrentTenantId();
-    const stateId = Digit.ULBService.getStateId();
-  
+  const stateId = Digit.ULBService.getStateId();
 
   const { isLoading, data } = Digit.Hooks.chb.useChbDocumentsMDMS(stateId, "CHB", "Documents");
-  
 
   const handleSubmit = () => {
     let document = formData.documents;
@@ -75,7 +93,7 @@ const CHBDocumentDetails = ({ t, config, onSelect, userType, formData, setError:
     let count = 0;
     data?.CHB?.Documents.map((doc) => {
       doc.hasDropdown = true;
-      
+
       let isRequired = false;
       documents.map((data) => {
         if (doc.required && data?.documentType.includes(doc.code)) isRequired = true;
@@ -90,11 +108,10 @@ const CHBDocumentDetails = ({ t, config, onSelect, userType, formData, setError:
     const sortedSlots = slots.sort((a, b) => new Date(a.bookingDate) - new Date(b.bookingDate));
     const firstDate = sortedSlots[0]?.bookingDate;
     const lastDate = sortedSlots[sortedSlots.length - 1]?.bookingDate;
-    if(firstDate===lastDate){
+    if (firstDate === lastDate) {
       return `${sortedSlots[0]?.name} (${firstDate})`;
-    }
-    else{
-    return `${sortedSlots[0]?.name} (${firstDate} - ${lastDate})`;
+    } else {
+      return `${sortedSlots[0]?.name} (${firstDate} - ${lastDate})`;
     }
   };
 
@@ -103,14 +120,16 @@ const CHBDocumentDetails = ({ t, config, onSelect, userType, formData, setError:
       <Timeline currentStep={5} />
       <Card>
         <CardSubHeader>
-          <div style={{display:"flex", justifyContent: "space-between", width: "100%" }}>
-          {value?.bookingSlotDetails && value.bookingSlotDetails.length > 0
-            ? formatSlotDetails(value.bookingSlotDetails)
-            : null}
-            {/* <TimerValues timerValues={value?.existingDataSet?.timervalue?.timervalue}  SlotSearchData={value?.Searchdata}/> */}
+          <div className="chb-chbaddress-details-fullwidth">
+            {value?.bookingSlotDetails && value.bookingSlotDetails.length > 0 ? formatSlotDetails(value.bookingSlotDetails) : null}
+            <TimerValues
+              timerValues={value?.existingDataSet?.timervalue?.timervalue}
+              SlotSearchData={value?.searchData}
+              draftId={value?.existingDataSet?.draftId}
+            />
           </div>
         </CardSubHeader>
-        <ChbCancellationPolicy slotDetail={value?.bookingSlotDetails}/>
+        <ChbCancellationPolicy slotDetail={value?.bookingSlotDetails} SlotSearchData={value} />
       </Card>
       {!isLoading ? (
         <FormStep t={t} config={config} onSelect={handleSubmit} onSkip={onSkip} isDisabled={enableSubmit} onAdd={onAdd}>
@@ -140,7 +159,6 @@ const CHBDocumentDetails = ({ t, config, onSelect, userType, formData, setError:
   );
 };
 
-
 function CHBSelectDocument({
   t,
   document: doc,
@@ -149,20 +167,24 @@ function CHBSelectDocument({
   documents,
   action,
   formData,
-  
+
   id,
-  
 }) {
   const filteredDocument = documents?.filter((item) => item?.documentType?.includes(doc?.code))[0];
-  
+
   const user = Digit.UserService.getUser().info;
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const [selectedDocument, setSelectedDocument] = useState(
     filteredDocument
-    ? { ...filteredDocument, active: true, code: filteredDocument?.documentType, i18nKey:"CHB_" +filteredDocument?.documentType.replaceAll(".", "_") }
-    : doc?.dropdownData?.length > 0
+      ? {
+          ...filteredDocument,
+          active: true,
+          code: filteredDocument?.documentType,
+          i18nKey: "CHB_" + filteredDocument?.documentType.replaceAll(".", "_"),
+        }
+      : doc?.dropdownData?.length > 0
         ? doc?.dropdownData[0]
-        : {}
+        : {},
   );
 
   const [file, setFile] = useState(null);
@@ -174,12 +196,10 @@ function CHBSelectDocument({
     setFile(e.target.files[0]);
   }
   const { dropdownData } = doc;
-  
-  var dropDownData = dropdownData;
-   
-  const [isHidden, setHidden] = useState(false);
 
-  
+  var dropDownData = dropdownData;
+
+  const [isHidden, setHidden] = useState(false);
 
   useEffect(() => {
     if (selectedDocument?.code) {
@@ -201,7 +221,6 @@ function CHBSelectDocument({
         ];
       });
     }
-    
   }, [uploadedFile, selectedDocument]);
 
   useEffect(() => {
@@ -248,16 +267,17 @@ function CHBSelectDocument({
   }, [isHidden]);
 
   return (
-    <div style={{ marginBottom: "24px" }}>
+    <div className="chb-chbdocument-details-bottom-spacing">
       {doc?.hasDropdown ? (
         <LabelFieldPair>
-          <CardLabel className="card-label-smaller">{t("CHB_"+(doc?.code.replaceAll(".", "_"))) } <span className="check-page-link-button">*</span></CardLabel>
+          <CardLabel className="card-label-smaller">
+            {t("CHB_" + doc?.code.replaceAll(".", "_"))} <span className="check-page-link-button">*</span>
+          </CardLabel>
           <Dropdown
-            className="form-field"
+            className={`form-field ${user?.type === "EMPLOYEE" ? "field-width--employee-50" : "field-width--full"}`}
             selected={selectedDocument}
-            style={{width:user.type==="EMPLOYEE"?"50%":"100%"}}
-            placeholder={"Select " + t("CHB_"+(doc?.code.replaceAll(".", "_"))) }
-            option={dropDownData.map((e) => ({ ...e, i18nKey:"CHB_" + e.code?.replaceAll(".", "_") }))}
+            placeholder={"Select " + t("CHB_" + doc?.code.replaceAll(".", "_"))}
+            option={dropDownData.map((e) => ({ ...e, i18nKey: "CHB_" + e.code?.replaceAll(".", "_") }))}
             select={handleCHBSelectDocument}
             optionKey="i18nKey"
             t={t}
@@ -276,7 +296,7 @@ function CHBSelectDocument({
             message={uploadedFile ? `1 ${t(`CS_ACTION_FILEUPLOADED`)}` : t(`CS_ACTION_NO_FILEUPLOADED`)}
             textStyles={{ width: "100%" }}
             inputStyles={{ width: "280px" }}
-            accept=".pdf, .jpeg, .jpg, .png"   //  to accept document of all kind
+            accept=".pdf, .jpeg, .jpg, .png" //  to accept document of all kind
             buttonType="button"
             error={!uploadedFile}
           />

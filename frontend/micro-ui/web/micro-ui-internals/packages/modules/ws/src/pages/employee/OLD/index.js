@@ -1,7 +1,7 @@
 import { FormComposer, Loader, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import _ from "lodash";
 import cloneDeep from "lodash/cloneDeep";
 import { createPayloadOfWS, updatePayloadOfWS, getNormalizedBankDetails } from "../../../utils";
@@ -46,7 +46,7 @@ const isStpDoc = (doc) => {
 
 const OLDApplication = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const [canSubmit, setSubmitValve] = useState(false);
   const [isEnableLoader, setIsEnableLoader] = useState(false);
@@ -80,7 +80,7 @@ const OLDApplication = () => {
   const checkIsAuthRep = (type) => {
     if (!type) return false;
     const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey ? t(type.i18nKey) : ""].filter(
-      Boolean
+      Boolean,
     );
     return candidates.some((cand) => {
       const s = String(cand).toLowerCase();
@@ -89,7 +89,7 @@ const OLDApplication = () => {
   };
 
   const [isAuthorizedRep, setIsAuthorizedRep] = useState(() =>
-    checkIsAuthRep(sessionFormData?.ConnectionDetails?.[0]?.applicantType || sessionFormData?.ConnectionDetails?.applicantType)
+    checkIsAuthRep(sessionFormData?.ConnectionDetails?.[0]?.applicantType || sessionFormData?.ConnectionDetails?.applicantType),
   );
 
   const timelineConfig = useMemo(() => {
@@ -100,7 +100,7 @@ const OLDApplication = () => {
       { label: "WS_COMMON_CONNECTION_DETAIL" },
       { label: holderLabel },
       ...(isAuthorizedRep ? [] : [{ label: "Divyangjan Information" }, { label: "DJB Employee Information" }]),
-      { label: "WS_RAIN_WATER_HARVESTING_INFORMATION" },
+      { label: "Rain Water Harvesting Information" },
       { label: "PT_LOCATION_DETAILS" },
       { label: "WS_PROPERTY_AND_WATER_CONNECTION_USE_DETAILS" },
       { label: "WS_BANK_DETAILS" },
@@ -126,16 +126,16 @@ const OLDApplication = () => {
       filters: { propertyIds: propertyId },
       tenantId: tenantId,
       enabled: propertyId && propertyId === requestedPropertyId && propertyId === verifiedPropertyId.current,
-    }
+    },
   );
 
   useEffect(() => {
     if (requestedPropertyId !== initialPropertyId.current || (requestedPropertyId && requestedPropertyId !== verifiedPropertyId.current)) {
       clearSessionFormData();
       sessionStorage.removeItem("WS_OTP_VERIFIED_PROPERTY_ID");
-      history.replace(window.location.href.includes("/employee") ? "/digit-ui/employee/ws/info" : "/digit-ui/citizen/ws/info");
+      navigate(window.location.href.includes("/employee") ? "/digit-ui/employee/ws/info" : "/digit-ui/citizen/ws/info", { replace: true });
     }
-  }, [clearSessionFormData, history, requestedPropertyId]);
+  }, [clearSessionFormData, navigate, requestedPropertyId]);
 
   // FIX 2: Clear stale FORMSTATE_ERRORS from sessionStorage on component mount
   useEffect(() => {
@@ -252,7 +252,7 @@ const OLDApplication = () => {
               component: "WSRainWaterHarvesting",
               withoutLabel: true,
               texts: {
-                header: "WS_RAIN_WATER_HARVESTING_INFORMATION",
+                header: "Rain Water Harvesting Information",
               },
             },
           ],
@@ -360,7 +360,7 @@ const OLDApplication = () => {
     formDataRef.current = { ...formDataRef.current, ...formData };
 
     const authRepNow = checkIsAuthRep(
-      formDataRef.current?.ConnectionDetails?.[0]?.applicantType || formDataRef.current?.ConnectionDetails?.applicantType
+      formDataRef.current?.ConnectionDetails?.[0]?.applicantType || formDataRef.current?.ConnectionDetails?.applicantType,
     );
     if (authRepNow !== isAuthorizedRep) {
       setIsAuthorizedRep(authRepNow);
@@ -387,7 +387,7 @@ const OLDApplication = () => {
       const found = docs.find(
         (d) =>
           (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) &&
-          (d?.fileStoreId || d?.file || d?.filestoreId)
+          (d?.fileStoreId || d?.file || d?.filestoreId),
       );
       return found ? found.fileStoreId || found.file || found.filestoreId : null;
     };
@@ -494,7 +494,7 @@ const OLDApplication = () => {
       const found = docs.find(
         (d) =>
           (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) &&
-          (d?.fileStoreId || d?.file || d?.filestoreId)
+          (d?.fileStoreId || d?.file || d?.filestoreId),
       );
       return found ? found.fileStoreId || found.file || found.filestoreId : null;
     };
@@ -642,7 +642,7 @@ const OLDApplication = () => {
     // }
 
     const hasIdentity = allSubmitDocs.some(
-      (d) => (d?.documentType?.includes("IDENTITYPROOF") || d?.documentType?.includes("IDENTITY")) && (d?.fileStoreId || d?.file)
+      (d) => (d?.documentType?.includes("IDENTITYPROOF") || d?.documentType?.includes("IDENTITY")) && (d?.fileStoreId || d?.file),
     );
     if (!hasIdentity) {
       setShowToast({ key: "error", message: t("WS_IDENTITY_PROOF_MANDATORY") || "Identity Proof Document is mandatory" });
@@ -650,7 +650,7 @@ const OLDApplication = () => {
     }
 
     const hasOwnership = allSubmitDocs.some(
-      (d) => (d?.documentType?.includes("ADDRESSPROOF") || d?.documentType?.includes("OWNERSHIP")) && (d?.fileStoreId || d?.file)
+      (d) => (d?.documentType?.includes("ADDRESSPROOF") || d?.documentType?.includes("OWNERSHIP")) && (d?.fileStoreId || d?.file),
     );
     if (!hasOwnership) {
       setShowToast({ key: "error", message: t("WS_OWNERSHIP_PROOF_MANDATORY") || "Ownership Proof Document is mandatory" });
@@ -660,7 +660,7 @@ const OLDApplication = () => {
     const propAddDet = combinedData?.cpt?.details?.additionalDetails || combinedData?.additionalDetails || {};
     if (propAddDet?.isInfraChargesPaid === "YES") {
       const hasInfraReceipt = allSubmitDocs.some(
-        (d) => (d?.documentType === "INFRA_CHARGES_RECEIPT" || d?.documentType?.includes("PRE_EXISTING_CONSTRUCTION")) && (d?.fileStoreId || d?.file)
+        (d) => (d?.documentType === "INFRA_CHARGES_RECEIPT" || d?.documentType?.includes("PRE_EXISTING_CONSTRUCTION")) && (d?.fileStoreId || d?.file),
       );
       if (!hasInfraReceipt) {
         setShowToast({ key: "error", message: t("WS_INFRA_RECEIPT_MANDATORY") || "Please upload Receipt for Infra Document" });
@@ -669,7 +669,7 @@ const OLDApplication = () => {
     } else if (propAddDet?.isInfraChargesPaid === "NO" && propAddDet?.isPreviousWaterConnectionExist === "YES") {
       const prevProofTypes = ["PREV_WATER_CONN_BILL", "PROPERTY_TAX_RECEIPT", "ELECTRICITY_BILL", "SALE_DEED_REGISTRY", "OTHER_PREEXISTENCE_PROOF"];
       const hasPrevProof = allSubmitDocs.some(
-        (d) => (d?.documentType?.includes("PRE_EXISTING_CONSTRUCTION") || prevProofTypes.includes(d?.documentType)) && (d?.fileStoreId || d?.file)
+        (d) => (d?.documentType?.includes("PRE_EXISTING_CONSTRUCTION") || prevProofTypes.includes(d?.documentType)) && (d?.fileStoreId || d?.file),
       );
       if (!hasPrevProof) {
         setShowToast({
@@ -741,7 +741,7 @@ const OLDApplication = () => {
       const otherDoc = docs.find((d) => d?.documentType?.includes("OTHERDOCUMENTS"));
 
       const docWithValidity = docs.find(
-        (d) => d?.validityDate || d?.validityUpTo || d?.date || d?.additionalDetails?.validityDate || d?.additionalDetails?.validityUpTo
+        (d) => d?.validityDate || d?.validityUpTo || d?.date || d?.additionalDetails?.validityDate || d?.additionalDetails?.validityUpTo,
       );
       const valDate =
         docWithValidity?.validityDate ||
@@ -1070,7 +1070,7 @@ const OLDApplication = () => {
                 // setAppDetails((prev) => ({ ...prev, waterConnection: waterUpdateData?.WaterConnection?.[0] }));
                 clearSessionFormData();
                 sessionStorage.removeItem("WS_OTP_VERIFIED_PROPERTY_ID");
-                history.push(`${basePath}/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}`);
+                navigate(`${basePath}/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}`);
 
                 /*
                 // Sewerage API commented out - only Water runs
@@ -1099,9 +1099,7 @@ const OLDApplication = () => {
                         // setAppDetails((prev) => ({ ...prev, sewerageConnection: sewerageUpdateData?.SewerageConnections?.[0] }));
                         clearSessionFormData();
                         sessionStorage.removeItem("WS_OTP_VERIFIED_PROPERTY_ID");
-                        history.push(
-                          `${basePath}/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}&applicationNumber1=${sewerageUpdateData?.SewerageConnections?.[0]?.applicationNo}`
-                        );
+                        navigate(`${basePath}/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}&applicationNumber1=${sewerageUpdateData?.SewerageConnections?.[0]?.applicationNo}`);
                       },
                     });
                   },
@@ -1144,7 +1142,7 @@ const OLDApplication = () => {
                 // setAppDetails((prev) => ({ ...prev, waterConnection: data?.WaterConnection?.[0] }));
                 clearSessionFormData();
                 sessionStorage.removeItem("WS_OTP_VERIFIED_PROPERTY_ID");
-                history.push(`${basePath}/ws-response?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
+                navigate(`${basePath}/ws-response?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
               },
             });
           },
@@ -1183,7 +1181,7 @@ const OLDApplication = () => {
                 // setAppDetails((prev) => ({ ...prev, sewerageConnection: data?.SewerageConnections?.[0] }));
                 clearSessionFormData();
                 sessionStorage.removeItem("WS_OTP_VERIFIED_PROPERTY_ID");
-                history.push(`${basePath}/ws-response?applicationNumber1=${data?.SewerageConnections?.[0]?.applicationNo}`);
+                navigate(`${basePath}/ws-response?applicationNumber1=${data?.SewerageConnections?.[0]?.applicationNo}`);
               },
             });
           },

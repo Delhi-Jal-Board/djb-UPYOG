@@ -1,15 +1,15 @@
-import { Banner, Card, Loader, Row, StatusTable, SubmitBar,Toast } from "@djb25/digit-ui-react-components";
-import React, {useState, useEffect } from "react";
+import { Banner, Card, Loader, Row, StatusTable, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
+import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useRouteMatch,useHistory } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { DataConvert } from "../../../utils";
 
 const GetActionMessage = (props) => {
   const { t } = useTranslation();
   if (props.isSuccess) {
-    return  t("PGR_AI_REQUEST_CREATED");
+    return t("PGR_AI_REQUEST_CREATED");
   } else if (props.isLoading) {
-    return  t("CS_ PGR_AI_PENDING");
+    return t("CS_ PGR_AI_PENDING");
   } else if (!props.isSuccess) {
     return t("CS_ PGR_AI_FAILED");
   }
@@ -27,14 +27,14 @@ const BannerPicker = (props) => {
       applicationNumber={props.data?.ServiceWrappers?.[0]?.service?.serviceRequestId}
       info={props.isSuccess ? props.t("PGR_AI_BOOKING_NO") : ""}
       successful={props.isSuccess}
-      style={{ width: "100%" }}
+      className="pgrai-acknowledgement-fullwidth"
     />
   );
 };
 /**
- * PGR_AIAcknowledgement component displays the acknowledgment of an advertisement 
- * booking request. It shows the status of the booking operation, including 
- * success or failure messages.The component handles the mutation of 
+ * PGR_AIAcknowledgement component displays the acknowledgment of an advertisement
+ * booking request. It shows the status of the booking operation, including
+ * success or failure messages.The component handles the mutation of
  * booking data and manages loading states effectively.
  */
 const Acknowledgement = ({ data, onSuccess }) => {
@@ -43,24 +43,23 @@ const Acknowledgement = ({ data, onSuccess }) => {
   const tenantId = Digit.ULBService.getCitizenCurrentTenant(true) || Digit.ULBService.getCurrentTenantId();
   const mutation = Digit.Hooks.pgrAi.useCreate(tenantId);
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
-  const match = useRouteMatch();
+  const match = Digit.Hooks.useModuleBasePath();
   const { tenants } = storeData || {};
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const user = Digit.UserService.getUser().info;
   const [showToast, setShowToast] = useState(null);
 
   useEffect(() => {
     try {
       data.tenantId = tenantId;
-      let formdata = DataConvert(data,user);
+      let formdata = DataConvert(data, user);
       mutation.mutate(formdata, {
         onSuccess,
       });
     } catch (err) {}
   }, []);
 
-  
-useEffect(() => {
+  useEffect(() => {
     if (showToast) {
       const timer = setTimeout(() => {
         setShowToast(null);
@@ -68,7 +67,7 @@ useEffect(() => {
       return () => clearTimeout(timer); // Clear timer on cleanup
     }
   }, [showToast]);
-  return mutation.isLoading || mutation.isIdle ? (
+  return mutation.isPending || mutation.isIdle ? (
     <Loader />
   ) : (
     <Card>
@@ -77,34 +76,38 @@ useEffect(() => {
         {mutation.isSuccess && <Row rowContainerStyle={rowContainerStyle} last textStyle={{ whiteSpace: "pre", width: "60%" }} />}
       </StatusTable>
       {mutation.isSuccess && (
-      <div style={{ display: 'flex', flexDirection: 'row', gap: '20px' }}>
-        {user.type==="EMPLOYEE" &&(<Link to={`/digit-ui/employee`}>
-        <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
-         </Link>)}
-         {user.type==="CITIZEN" &&(<Link to={`/digit-ui/citizen`}>
-        <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
-         </Link>)}
-      </div>
-    )}
-    {!mutation.isSuccess && user.type==="CITIZEN" &&(
-      <Link to={`/digit-ui/citizen`}>
-      <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
-       </Link>
-     )}
-     {!mutation.isSuccess && user.type==="EMPLOYEE" &&(
-      <Link to={`/digit-ui/employee`}>
-      <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
-       </Link>
-     )}
-     {showToast && (
-             <Toast
-               error={showToast.error}
-               warning={showToast.warning}
-               label={t(showToast.label)}
-               onClose={() => {
-                 setShowToast(null);
-               }}
-             />
+        <div className="pgrai-acknowledgement-flex-container">
+          {user.type === "EMPLOYEE" && (
+            <Link to={`/upyog-ui/employee`}>
+              <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+            </Link>
+          )}
+          {user.type === "CITIZEN" && (
+            <Link to={`/upyog-ui/citizen`}>
+              <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+            </Link>
+          )}
+        </div>
+      )}
+      {!mutation.isSuccess && user.type === "CITIZEN" && (
+        <Link to={`/upyog-ui/citizen`}>
+          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+        </Link>
+      )}
+      {!mutation.isSuccess && user.type === "EMPLOYEE" && (
+        <Link to={`/upyog-ui/employee`}>
+          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+        </Link>
+      )}
+      {showToast && (
+        <Toast
+          error={showToast.error}
+          warning={showToast.warning}
+          label={t(showToast.label)}
+          onClose={() => {
+            setShowToast(null);
+          }}
+        />
       )}
     </Card>
   );

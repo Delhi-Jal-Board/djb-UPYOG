@@ -1,7 +1,7 @@
 import { Loader } from "@djb25/digit-ui-react-components";
-import React, { Fragment, useContext, useMemo, useState } from "react";
+import React, { Fragment, useContext, useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import FilterContext from "./FilterContext";
 import NoData from "./NoData";
@@ -51,15 +51,7 @@ const CustomLabel = ({ x, y, name, stroke, value, maxValue, data }) => {
   if (possibleValues.includes(data?.id)) {
     return (
       <>
-        <text
-          x={x}
-          y={y}
-          dx={0}
-          dy={30}
-          fill={stroke}
-          width="35"
-          style={{ fontSize: "medium", textAlign: "right", fontVariantNumeric: "proportional-nums" }}
-        >
+        <text x={x} y={y} dx={0} dy={30} fill={stroke} width="35" className="dss-custom-bar-chart-text-style">
           {`₹ ${maxValue?.[t(name)]} ${t("ES_DSS_CR")}`}
         </text>
         <text x={x} y={y} dx={-200} dy={10}>
@@ -74,15 +66,7 @@ const CustomLabel = ({ x, y, name, stroke, value, maxValue, data }) => {
     });
     return (
       <>
-        <text
-          x={x}
-          y={y}
-          dx={0}
-          dy={30}
-          fill={stroke}
-          width="35"
-          style={{ fontSize: "medium", textAlign: "right", fontVariantNumeric: "proportional-nums" }}
-        >
+        <text x={x} y={y} dx={0} dy={30} fill={stroke} width="35" className="dss-custom-bar-chart-text-style">
           {`${maxValue?.[t(name)]} %`}
         </text>
         <text x={x} y={y} dx={-200} dy={10}>
@@ -93,15 +77,7 @@ const CustomLabel = ({ x, y, name, stroke, value, maxValue, data }) => {
   } else if (data?.id.includes("Population") || data?.id.includes("Household")) {
     return (
       <>
-        <text
-          x={x}
-          y={y}
-          dx={0}
-          dy={30}
-          fill={stroke}
-          width="35"
-          style={{ fontSize: "medium", textAlign: "right", fontVariantNumeric: "proportional-nums" }}
-        >
+        <text x={x} y={y} dx={0} dy={30} fill={stroke} width="35" className="dss-custom-bar-chart-text-style">
           {`₹ ${maxValue?.[t(name)]}`}
         </text>
         <text x={x} y={y} dx={-200} dy={10}>
@@ -112,15 +88,7 @@ const CustomLabel = ({ x, y, name, stroke, value, maxValue, data }) => {
   } else {
     return (
       <>
-        <text
-          x={x}
-          y={y}
-          dx={0}
-          dy={30}
-          fill={stroke}
-          width="35"
-          style={{ fontSize: "medium", textAlign: "right", fontVariantNumeric: "proportional-nums" }}
-        >
+        <text x={x} y={y} dx={0} dy={30} fill={stroke} width="35" className="dss-custom-bar-chart-text-style">
           {`${maxValue?.[t(name)]}`}
         </text>
         <text x={x} y={y} dx={-200} dy={10}>
@@ -130,7 +98,7 @@ const CustomLabel = ({ x, y, name, stroke, value, maxValue, data }) => {
     );
   }
 };
-const COLORS = { RED: "#D83A2F", GREEN: "#2E9E8F", default: "#2E9E8F" };
+const COLORS = { RED: "#00703C", GREEN: "#D4351C", default: "#00703C" };
 
 const CustomBarChart = ({
   xDataKey = "value",
@@ -149,7 +117,7 @@ const CustomBarChart = ({
 }) => {
   const { id } = data;
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const { value } = useContext(FilterContext);
   const [maxValue, setMaxValue] = useState({});
   const tenantId = Digit.ULBService.getCurrentTenantId();
@@ -178,7 +146,6 @@ const CustomBarChart = ({
       "OverviewbottomPerformingStates",
     ];
 
-    setChartDenomination("number");
     const dd = response?.responseData?.data?.map((bar) => {
       let plotValue = bar?.plots?.[0].value || 0;
       let type = "";
@@ -213,15 +180,19 @@ const CustomBarChart = ({
     });
     setMaxValue(newObj);
     return newReturn;
-  }, [response]);
+  }, [response, data, t]);
+
+  useEffect(() => {
+    setChartDenomination("number");
+  }, [setChartDenomination]);
 
   const goToDrillDownCharts = () => {
-    history.push(
-      `/digit-ui/employee/dss/drilldown?chart=${response?.responseData?.visualizationCode}&ulb=${
+    navigate(
+      `/upyog-ui/employee/dss/drilldown?chart=${response?.responseData?.visualizationCode}&ulb=${
         value?.filters?.tenantId
       }&title=${title}&fromModule=${Digit.Utils.dss.getCurrentModuleName()}&type=performing-metric&fillColor=${fillColor}&isNational=${
         checkCurrentScreen() ? "YES" : "NO"
-      }`
+      }`,
     );
   };
   if (isLoading) {

@@ -9,9 +9,9 @@ const TLSelectPincode = ({ t, config, onSelect, formData = {}, userType, registe
   const { pathname } = useLocation();
   const presentInModifyApplication = pathname.includes("modify");
   // let isEditProperty = formData?.isEditProperty || false;
-  let isEdit = window.location.href.includes("/edit-application/")||window.location.href.includes("renew-trade");
+  let isEdit = window.location.href.includes("/edit-application/") || window.location.href.includes("renew-trade");
   const isRenewal = window.location.href.includes("edit-application") || window.location.href.includes("tl/renew-application-details");
-  
+
   //if (formData?.isUpdateProperty) isEditProperty = true;
   const inputs = [
     {
@@ -66,13 +66,13 @@ const TLSelectPincode = ({ t, config, onSelect, formData = {}, userType, registe
         <LabelFieldPair key={index}>
           <CardLabel className="card-label-smaller">{`${t(input.label)}`}</CardLabel>
           <div className="field">
-            <TextInput 
-              key={input.name} 
-              value={formData?.cpt?.details?.address?.pincode || pincode} 
+            <TextInput
+              key={input.name}
+              value={formData?.cpt?.details?.address?.pincode || pincode}
               onChange={onChange}
               disable={formData?.cpt?.details || isRenewal}
-              {...input.validation} 
-              autoFocus={presentInModifyApplication} 
+              {...input.validation}
+              autoFocus={presentInModifyApplication}
             />
           </div>
         </LabelFieldPair>
@@ -82,17 +82,17 @@ const TLSelectPincode = ({ t, config, onSelect, formData = {}, userType, registe
   const onSkip = () => onSelect();
   return (
     <React.Fragment>
-    {window.location.href.includes("/citizen") ? <Timeline currentStep={2}/> : null}
-    <FormStep
-      t={t}
-      config={{ ...config, inputs }}
-      onSelect={goNext}
-      _defaultValues={{ pincode }}
-      onChange={onChange}
-      onSkip={onSkip}
-      forcedError={t(pincodeServicability)}
-      isDisabled={!pincode || isEdit}
-    ></FormStep>
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={2} /> : null}
+      <FormStep
+        t={t}
+        config={{ ...config, inputs }}
+        onSelect={goNext}
+        _defaultValues={{ pincode }}
+        onChange={onChange}
+        onSkip={onSkip}
+        forcedError={t(pincodeServicability)}
+        isDisabled={!pincode || isEdit}
+      ></FormStep>
     </React.Fragment>
   );
 };

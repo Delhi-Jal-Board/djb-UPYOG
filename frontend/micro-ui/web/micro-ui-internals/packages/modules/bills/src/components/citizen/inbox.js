@@ -93,14 +93,7 @@ const CitizenInbox = ({ tableConfig, filterComponent, ...props }) => {
           <div>
             <span className="link">
               <Link
-                to={{
-                  pathname: `/digit-ui/citizen/payment/my-bills/${row.original?.["businessService"]}/${row.original?.["businessService"] === "WS" || row.original?.["businessService"] === "SW"
-                      ? row.original?.["consumerCode"].replace(/\//g, "+")
-                      : encodeURIComponent(row.original?.["consumerCode"])
-                    }`,
-                  search: `?workflow=${row.original?.["businessService"] === "WS" || row.original?.["businessService"] === "SW" ? "WNS" : "mcollect"
-                    }&tenantId=${row.original?.["tenantId"]}`,
-                }}
+                to={`/upyog-ui/citizen/payment/my-bills/${row.original?.["businessService"]}/${row.original?.["consumerCode"]}/tenantId=${row.original?.["tenantId"]}?workflow=mcollect`}
               >
                 {t(`${"ABG_PAY"}`)}
               </Link>
@@ -113,14 +106,7 @@ const CitizenInbox = ({ tableConfig, filterComponent, ...props }) => {
           <div>
             <span className="link">
               <Link
-                to={{
-                  pathname: `/digit-ui/citizen/payment/my-bills/${row.original?.["businessService"]}/${row.original?.["businessService"] === "WS" || row.original?.["businessService"] === "SW"
-                      ? row.original?.["consumerCode"].replace(/\//g, "+")
-                      : encodeURIComponent(row.original?.["consumerCode"])
-                    }`,
-                  search: `?workflow=${row.original?.["businessService"] === "WS" || row.original?.["businessService"] === "SW" ? "WNS" : "mcollect"
-                    }&tenantId=${row.original?.["tenantId"]}`,
-                }}
+                to={`/upyog-ui/citizen/payment/my-bills/${row.original?.["businessService"]}/${row.original?.["consumerCode"]}/tenantId=${row.original?.["tenantId"]}?workflow=mcollect`}
               >
                 {t(`${"ABG_GENERATE_NEW_BILL"}`)}
               </Link>
@@ -141,11 +127,11 @@ const CitizenInbox = ({ tableConfig, filterComponent, ...props }) => {
     result = <Loader />;
   } else if (data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="bills-application-citizen-card-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="bills-application-citizen-card-centered">
               {text}
             </p>
           ))}
@@ -153,40 +139,36 @@ const CitizenInbox = ({ tableConfig, filterComponent, ...props }) => {
     );
   } else if (data?.length > 0) {
     result = (
-      <Card style={{ marginTop: 20, padding: 0 }}>
-        <div style={{ overflowX: "auto" }}>
-          <ApplicationTable
-            t={t}
-            data={data}
-            columns={columns}
-            getCellProps={(cellInfo) => {
-              return {
-                style: {
-                  maxWidth: cellInfo.column.Header === t("HR_EMP_ID_LABEL") ? "140px" : "",
-                  padding: "20px 18px",
-                  fontSize: "16px",
-                },
-              };
-            }}
-            onPageSizeChange={props.onPageSizeChange}
-            currentPage={props.currentPage}
-            onNextPage={props.onNextPage}
-            onPrevPage={props.onPrevPage}
-            onLastPage={props.onLastPage}
-            onFirstPage={props.onFirstPage}
-            pageSizeLimit={props.pageSizeLimit}
-            onSort={props.onSort}
-            disableSort={props.disableSort}
-            sortParams={props.sortParams}
-            totalRecords={props.totalRecords}
-          />
-        </div>
-      </Card>
+      <ApplicationTable
+        t={t}
+        data={data}
+        columns={columns}
+        getCellProps={(cellInfo) => {
+          return {
+            style: {
+              maxWidth: cellInfo.column.Header === t("HR_EMP_ID_LABEL") ? "140px" : "",
+              padding: "20px 18px",
+              fontSize: "16px",
+            },
+          };
+        }}
+        onPageSizeChange={props.onPageSizeChange}
+        currentPage={props.currentPage}
+        onNextPage={props.onNextPage}
+        onPrevPage={props.onPrevPage}
+        onLastPage={props.onLastPage}
+        onFirstPage={props.onFirstPage}
+        pageSizeLimit={props.pageSizeLimit}
+        onSort={props.onSort}
+        disableSort={props.disableSort}
+        sortParams={props.sortParams}
+        totalRecords={props.totalRecords}
+      />
     );
   }
 
   return (
-    <div className="inbox-container w-fullwidth">
+    <div className="inbox-container">
       {!props.isSearch && (
         <div className="filters-container">
           <div>
@@ -202,7 +184,7 @@ const CitizenInbox = ({ tableConfig, filterComponent, ...props }) => {
           </div>
         </div>
       )}
-      <div style={{ flex: 1 }}>
+      <div className="bills-search-citizen-action-btn">
         <SearchCitizen
           defaultSearchParams={props.defaultSearchParams}
           onSearch={props.onSearch}
@@ -212,9 +194,7 @@ const CitizenInbox = ({ tableConfig, filterComponent, ...props }) => {
           isInboxPage={!props?.isSearch}
           searchParams={props.searchParams}
         />
-        <div className="result" style={{ flex: 1 }}>
-          {result}
-        </div>
+        <div className={`result ${!props?.isSearch ? "inbox-result--with-margin" : "inbox-result--no-margin"}`}>{result}</div>
       </div>
     </div>
   );

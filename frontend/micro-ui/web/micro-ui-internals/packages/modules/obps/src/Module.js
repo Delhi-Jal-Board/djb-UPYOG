@@ -1,6 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch } from "react-router-dom";
 import { Loader, CitizenHomeCard, OBPSIcon, CitizenInfoLabel } from "@djb25/digit-ui-react-components";
 import CitizenApp from "./pages/citizen";
 import Inbox from "./pages/employee/Inbox";
@@ -9,6 +8,8 @@ import stakeholderInbox from "./pages/employee/stakeholderInbox";
 import BPACitizenHomeScreen from "./pages/citizen/home";
 import EDCRForm from "./pageComponents/EDCRForm";
 import BasicDetails from "./pageComponents/BasicDetails";
+import BuildingPlanScrutiny from "./pageComponents/BuildingPlanScrutiny";
+import PreApprovedDocsRequired from "./pageComponents/PreApprovedDocsRequired";
 import DocsRequired from "./pageComponents/DocsRequired";
 import PlotDetails from "./pageComponents/PlotDetails";
 import ScrutinyDetails from "./pageComponents/ScrutinyDetails";
@@ -16,7 +17,7 @@ import OwnerDetails from "./pageComponents/OwnerDetails";
 import DocumentDetails from "./pageComponents/DocumentDetails";
 import NOCDetails from "./pageComponents/NOCDetails";
 import LocationDetails from "./pageComponents/LocationDetails";
-import StakeholderDocsRequired  from "./pageComponents/StakeholderDocsRequired";
+import StakeholderDocsRequired from "./pageComponents/StakeholderDocsRequired";
 import GIS from "./pageComponents/GIS";
 import OCEDCRDocsRequired from "./pageComponents/OCEDCRDocsRequired";
 import OCeDCRScrutiny from "./pageComponents/OCeDCRScrutiny";
@@ -27,6 +28,7 @@ import CreateOCEDCR from "./pages/citizen/OCEDCR";
 import NewBuildingPermit from "./pages/citizen/NewBuildingPermit";
 import OCBuildingPermit from "./pages/citizen/OCBuildingPermit";
 import StakeholderRegistration from "./pages/citizen/StakeholderRegistration";
+import PreApprovedPlan from "./pages/citizen/PreApprovedPlan";
 import CitizenBpaApplicationDetail from "./pages/citizen/BpaApplicationDetail";
 import BPASendToArchitect from "./pages/citizen/BPASendToArchitect";
 import OCSendToArchitect from "./pages/citizen/OCSendToArchitect";
@@ -56,11 +58,11 @@ import BPAAcknowledgement from "./pages/citizen/NewBuildingPermit/OBPSAcknowledg
 import OCBPAAcknowledgement from "./pages/citizen/OCBuildingPermit/OBPSAcknowledgement";
 import OCSendBackAcknowledgement from "./pages/citizen/OCSendBackToCitizen/Acknowledgement";
 import StakeholderAcknowledgement from "./pages/citizen/StakeholderRegistration/StakeholderAcknowledgement";
- 
+import { ReportSearchApplication, EnhancedReport } from "@djb25/digit-ui-module-reports";
 
 const OBPSModule = ({ stateCode, userType, tenants }) => {
   const moduleCode = ["bpa", "bpareg", "common"]; //"bpa";
-  const { path, url } = useRouteMatch();
+  const { path, url } = Digit.Hooks.useModuleBasePath();
   const language = Digit.StoreData.getCurrentLanguage();
   const { isLoading, data: store } = Digit.Services.useStore({ stateCode, moduleCode, language });
 
@@ -74,41 +76,49 @@ const OBPSModule = ({ stateCode, userType, tenants }) => {
     return <CitizenApp path={path} stateCode={stateCode} />;
   }
 
-  return <EmployeeApp path={path} stateCode={stateCode} />
-}
+  return <EmployeeApp path={path} stateCode={stateCode} />;
+};
 
 const OBPSLinks = ({ matchPath, userType }) => {
   const { t } = useTranslation();
 
   const links = [
     {
-      link: `${matchPath}/my-applications`,
-      i18nKey: t("BPA_CITIZEN_HOME_VIEW_APP_BY_CITIZEN_LABEL"),
-    },
-    {
-      link: `${matchPath}/stakeholder/apply/stakeholder-docs-required`,
+      link: `/stakeholder/apply/stakeholder-docs-required`,
       i18nKey: t("BPA_CITIZEN_HOME_STAKEHOLDER_LOGIN_LABEL"),
     },
     {
-      link: `${matchPath}/home`,
+      link: `/home`,
       i18nKey: t("BPA_CITIZEN_HOME_ARCHITECT_LOGIN_LABEL"),
     },
   ];
 
   return (
-    <CitizenHomeCard header={t("ACTION_TEST_BUILDING_PLAN_APPROVAL")} links={links} Icon={() => <OBPSIcon />}
-      Info={() => <CitizenInfoLabel style={{margin: "0px", padding: "10px"}} info={t("CS_FILE_APPLICATION_INFO_LABEL")} text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)} />} isInfo={true}
+    <CitizenHomeCard
+      header={t("ACTION_TEST_BUILDING_PLAN_APPROVAL")}
+      links={links}
+      Icon={() => <OBPSIcon />}
+      Info={() => (
+        <CitizenInfoLabel
+          className="obps-module-container-padding"
+          info={t("CS_FILE_APPLICATION_INFO_LABEL")}
+          text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
+        />
+      )}
+      isInfo={true}
     />
   );
-} 
+};
 
 const componentsToRegister = {
   OBPSModule,
   OBPSLinks,
-  OBPSCard:OBPSEmployeeHomeCard,
+  OBPSCard: OBPSEmployeeHomeCard,
   BPACitizenHomeScreen,
   EDCRForm,
   BasicDetails,
+  BuildingPlanScrutiny,
+  PreApprovedDocsRequired,
   DocsRequired,
   PlotDetails,
   ScrutinyDetails,
@@ -141,20 +151,23 @@ const componentsToRegister = {
   OCBPAAcknowledgement,
   OCSendBackAcknowledgement,
   StakeholderAcknowledgement,
-  ObpsCreateEDCR : CreateEDCR,
-  ObpsCreateOCEDCR : CreateOCEDCR,
-  ObpsNewBuildingPermit : NewBuildingPermit,
-  ObpsOCBuildingPermit : OCBuildingPermit,
-  ObpsStakeholderRegistration : StakeholderRegistration,
-  ObpsCitizenBpaApplicationDetail : CitizenBpaApplicationDetail,
-  ObpsBPASendToArchitect : BPASendToArchitect,
-  ObpsOCSendToArchitect : OCSendToArchitect,
-  ObpsBPASendBackToCitizen : BPASendBackToCitizen,
-  ObpsOCSendBackToCitizen : OCSendBackToCitizen,
-  ObpsEdcrInbox : EdcrInbox,
-  ObpsEmpApplicationDetail : EmpApplicationDetail,
-  ObpsEmployeeBpaApplicationDetail : EmployeeBpaApplicationDetail
-}
+  ObpsCreateEDCR: CreateEDCR,
+  ObpsCreateOCEDCR: CreateOCEDCR,
+  ObpsNewBuildingPermit: NewBuildingPermit,
+  ObpsOCBuildingPermit: OCBuildingPermit,
+  ObpsStakeholderRegistration: StakeholderRegistration,
+  ObpsPreApprovedPlan: PreApprovedPlan,
+  ObpsCitizenBpaApplicationDetail: CitizenBpaApplicationDetail,
+  ObpsBPASendToArchitect: BPASendToArchitect,
+  ObpsOCSendToArchitect: OCSendToArchitect,
+  ObpsBPASendBackToCitizen: BPASendBackToCitizen,
+  ObpsOCSendBackToCitizen: OCSendBackToCitizen,
+  ObpsEdcrInbox: EdcrInbox,
+  ObpsEmpApplicationDetail: EmpApplicationDetail,
+  ObpsEmployeeBpaApplicationDetail: EmployeeBpaApplicationDetail,
+  EnhancedReport,
+  ReportSearchApplication,
+};
 
 export const initOBPSComponents = () => {
   Object.entries(componentsToRegister).forEach(([key, value]) => {

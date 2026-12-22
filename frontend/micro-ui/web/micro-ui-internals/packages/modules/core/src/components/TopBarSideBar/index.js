@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { EditPencilIcon, LogoutIcon } from "@djb25/digit-ui-react-components";
 import TopBar from "./TopBar";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import SideBar from "./SideBar";
 import LogoutDialog from "../Dialog/LogoutDialog";
 const TopBarSideBar = ({
@@ -20,7 +20,7 @@ const TopBarSideBar = ({
 }) => {
   const [isSidebarOpen, toggleSidebar] = useState(false);
   const [isSideBarScroll, setSideBarScrollTop] = useState(false);
-  const history = useHistory();
+  const navigate = useNavigate();
   const [showDialog, setShowDialog] = useState(false);
   const handleLogout = () => {
     toggleSidebar(false);
@@ -28,11 +28,24 @@ const TopBarSideBar = ({
   };
   const handleOnSubmit = async () => {
     try {
-        await Digit.UserService.logout();
+      // await Digit.UserService.logoutUser();
+      const kc = window.keycloak;
+
+      // 🔥 Important: clear FIRST
+      sessionStorage.clear();
+      localStorage.clear();
+
+      if (kc) {
+        await kc.logout({
+          redirectUri: window.location.origin + "/digit-ui/home",
+          idTokenHint: kc.idToken,
+        });
+      }
     } catch (e) {
       console.error("Logout failed", e);
       window.location.replace("/digit-ui/employee/user/login");
     }
+
     setShowDialog(false);
   };
   const handleOnCancel = () => {
@@ -40,9 +53,9 @@ const TopBarSideBar = ({
   };
   const userProfile = () => {
     if (CITIZEN) {
-      history.push("/digit-ui/citizen/user/profile");
+      navigate("/digit-ui/citizen/user/profile");
     } else {
-      history.push("/digit-ui/employee/user/profile");
+      navigate("/digit-ui/employee/user/profile");
     }
   };
   const userOptions = [

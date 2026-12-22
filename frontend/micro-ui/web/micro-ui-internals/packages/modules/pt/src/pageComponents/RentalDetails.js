@@ -94,7 +94,7 @@ const RentalDetails = ({ t, config, onSelect, value, userType, formData }) => {
 
   return (
     <React.Fragment>
-          {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
       <FormStep
         config={((config.texts.headerCaption = getheaderCaption()), config)}
         onSelect={goNext}

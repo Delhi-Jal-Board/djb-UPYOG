@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, Loader, VerticalTimeline } from "@djb25/digit-ui-react-components";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const isConventionalSpecticTank = (tankDimension) => tankDimension === "lbd";
 
@@ -28,7 +28,7 @@ export const NewApplication = ({ parentUrl, heading }) => {
   // const { data: vehicleMenu } = Digit.Hooks.fsm.useMDMS(state, "Vehicle", "VehicleType", { staleTime: Infinity });
   // const { data: channelMenu } = Digit.Hooks.fsm.useMDMS(tenantId, "FSM", "EmployeeApplicationChannel");
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const isCitizen = window.location.pathname.includes("/citizen/");
   const userInfo = Digit.UserService.getUser()?.info;
@@ -77,16 +77,10 @@ export const NewApplication = ({ parentUrl, heading }) => {
       pitDetailValues?.length === 0 ||
       (isConventionalSpecticTank(formData?.pitType?.dimension) ? pitDetailValues?.length >= 3 : pitDetailValues?.length >= 2);
 
-    const isStep1Done = Boolean(
-      formData?.channel &&
-        formData?.applicationData?.applicantName?.trim() &&
-        formData?.applicationData?.mobileNumber
-    );
+    const isStep1Done = Boolean(formData?.channel && formData?.applicationData?.applicantName?.trim() && formData?.applicationData?.mobileNumber);
     const isStep2Done = Boolean(formData?.propertyType && formData?.subtype);
     const isStep3Done = Boolean(
-      (formData?.address?.locality?.code || formData?.address?.city?.code) &&
-        formData?.address?.street &&
-        formData?.address?.doorNo
+      (formData?.address?.locality?.code || formData?.address?.city?.code) && formData?.address?.street && formData?.address?.doorNo,
     );
     const isStep4Done = Boolean(formData?.pitType && isPitDimensionsValid);
 
@@ -135,7 +129,7 @@ export const NewApplication = ({ parentUrl, heading }) => {
     const localityCode = data?.cpt?.details?.address?.locality?.code || data?.address?.locality?.code;
     const localityName = data?.cpt?.details?.address?.locality?.name || data?.address?.locality?.name;
     const gender = data?.applicationData?.applicantGender;
-    const paymentPreference = data?.paymentPreference ? (data?.paymentPreference?.code || data?.paymentPreference) : "POST_PAY";
+    const paymentPreference = data?.paymentPreference ? data?.paymentPreference?.code || data?.paymentPreference : "POST_PAY";
     const advanceAmount = data?.advancepaymentPreference?.advanceAmount ?? 0;
     const distancefromroad = data?.tripData?.distancefromroad || "";
     const roadWidth = data?.tripData?.roadWidth || "";
@@ -207,9 +201,9 @@ export const NewApplication = ({ parentUrl, heading }) => {
             },
             village: village?.code
               ? {
-                code: village?.code ? village?.code : "",
-                name: village?.name ? village?.name : "",
-              }
+                  code: village?.code ? village?.code : "",
+                  name: village?.name ? village?.name : "",
+                }
               : newVillage,
             newLocality: newLocality,
             newGramPanchayat: newGp,
@@ -227,7 +221,7 @@ export const NewApplication = ({ parentUrl, heading }) => {
     Digit.SessionStorage.set("city_property", null);
     Digit.SessionStorage.set("selected_localities", null);
     Digit.SessionStorage.set("locality_property", null);
-    history.push(isCitizen ? "/digit-ui/citizen/fsm/response" : "/digit-ui/employee/fsm/response", formData);
+    navigate(isCitizen ? "/digit-ui/citizen/fsm/response" : "/digit-ui/employee/fsm/response", { state: formData });
   };
 
   if (isLoading || isTripConfigLoading || isApplicantConfigLoading) {

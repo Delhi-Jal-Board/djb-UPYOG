@@ -27,19 +27,21 @@ const TOKEN = {
 };
 
 const StatusPill = ({ label, isGreen }) => (
-  <span style={{
-    display: "inline-block",
-    fontSize: "10px",
-    fontWeight: 700,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    padding: "2px 10px",
-    borderRadius: "999px",
-    background: !isGreen ? "rgba(0,195,255,0.15)" : "rgba(0,230,118,0.12)",
-    color: !isGreen ? TOKEN.active : TOKEN.done,
-    border: `1px solid ${!isGreen ? TOKEN.active : TOKEN.done}`,
-    lineHeight: "18px",
-  }}>
+  <span
+    style={{
+      display: "inline-block",
+      fontSize: "10px",
+      fontWeight: 700,
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      padding: "2px 10px",
+      borderRadius: "999px",
+      background: !isGreen ? "rgba(0,195,255,0.15)" : "rgba(0,230,118,0.12)",
+      color: !isGreen ? TOKEN.active : TOKEN.done,
+      border: `1px solid ${!isGreen ? TOKEN.active : TOKEN.done}`,
+      lineHeight: "18px",
+    }}
+  >
     {label}
   </span>
 );
@@ -48,7 +50,11 @@ const StepCard = ({ checkpoint, index, isActive, t, getTimelineCaptions }) => {
   const [expanded, setExpanded] = useState(isActive); /* active=open, done=collapsed */
   const stateLabel = checkpoint.state ? t(`CS_${checkpoint.state}`) : "NA";
 
-  const isTerminal = checkpoint?.state === "CONNECTION_ACTIVATED" || checkpoint?.applicationStatus === "CONNECTION_ACTIVATED" || checkpoint?.status === "ACTIVE" || checkpoint?.isTerminateState;
+  const isTerminal =
+    checkpoint?.state === "CONNECTION_ACTIVATED" ||
+    checkpoint?.applicationStatus === "CONNECTION_ACTIVATED" ||
+    checkpoint?.status === "ACTIVE" ||
+    checkpoint?.isTerminateState;
   const isGreen = !isActive || isTerminal;
 
   const dotColor = !isGreen ? TOKEN.active : TOKEN.done;
@@ -57,19 +63,23 @@ const StepCard = ({ checkpoint, index, isActive, t, getTimelineCaptions }) => {
 
   return (
     <div style={{ display: "flex", gap: "0", alignItems: "flex-start", position: "relative" }}>
-
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "36px", flexShrink: 0 }}>
-        <div style={{
-          width: "18px", height: "18px", borderRadius: "50%",
-          background: dotColor,
-          boxShadow: glowColor,
-          border: `2px solid ${dotColor}`,
-          zIndex: 1, flexShrink: 0,
-          marginTop: "16px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}>
+        <div
+          style={{
+            width: "18px",
+            height: "18px",
+            borderRadius: "50%",
+            background: dotColor,
+            boxShadow: glowColor,
+            border: `2px solid ${dotColor}`,
+            zIndex: 1,
+            flexShrink: 0,
+            marginTop: "16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
           {isGreen && (
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
@@ -77,30 +87,33 @@ const StepCard = ({ checkpoint, index, isActive, t, getTimelineCaptions }) => {
           )}
         </div>
         {/* line below dot – always render */}
-        <div style={{
-          width: "2px",
-          flex: 1,
-          minHeight: "24px",
-          background: `linear-gradient(to bottom, ${dotColor}, ${TOKEN.border})`,
-          marginTop: "2px",
-        }} />
+        <div
+          style={{
+            width: "2px",
+            flex: 1,
+            minHeight: "24px",
+            background: `linear-gradient(to bottom, ${dotColor}, ${TOKEN.border})`,
+            marginTop: "2px",
+          }}
+        />
       </div>
 
-      <div style={{
-        flex: 1,
-        marginLeft: "12px",
-        marginBottom: "16px",
-        borderRadius: "12px",
-        border: `1px solid ${expanded ? TOKEN.borderAct : TOKEN.border}`,
-        background: TOKEN.surface,
-        boxShadow: expanded ? `0 2px 12px rgba(2,132,199,0.10)` : "0 1px 4px rgba(0,0,0,0.06)",
-        overflow: "hidden",
-        transition: "all 0.3s ease",
-      }}>
-
+      <div
+        style={{
+          flex: 1,
+          marginLeft: "12px",
+          marginBottom: "16px",
+          borderRadius: "12px",
+          border: `1px solid ${expanded ? TOKEN.borderAct : TOKEN.border}`,
+          background: TOKEN.surface,
+          boxShadow: expanded ? `0 2px 12px rgba(2,132,199,0.10)` : "0 1px 4px rgba(0,0,0,0.06)",
+          overflow: "hidden",
+          transition: "all 0.3s ease",
+        }}
+      >
         {/* card header */}
         <div
-          onClick={() => setExpanded(v => !v)}
+          onClick={() => setExpanded((v) => !v)}
           style={{
             padding: "12px 16px",
             cursor: "pointer",
@@ -111,41 +124,46 @@ const StepCard = ({ checkpoint, index, isActive, t, getTimelineCaptions }) => {
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <span style={{
-              fontWeight: 600,
-              fontSize: "13px",
-              color: TOKEN.textPri,
-              letterSpacing: "0.01em",
-            }}>
+            <span
+              style={{
+                fontWeight: 600,
+                fontSize: "13px",
+                color: TOKEN.textPri,
+                letterSpacing: "0.01em",
+              }}
+            >
               {stateLabel}
             </span>
             {safeDate(checkpoint?.auditDetails?.lastModified) && (
-              <span style={{ fontSize: "11px", color: TOKEN.textSec }}>
-                {safeDate(checkpoint?.auditDetails?.lastModified)}
-              </span>
+              <span style={{ fontSize: "11px", color: TOKEN.textSec }}>{safeDate(checkpoint?.auditDetails?.lastModified)}</span>
             )}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
             <StatusPill label={isActive ? "ACTIVE" : "DONE"} isGreen={isGreen} />
-            <span style={{
-              color: TOKEN.textMut, fontSize: "16px",
-              transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 0.25s",
-              lineHeight: 1,
-              userSelect: "none",
-            }}>▾</span>
+            <span
+              style={{
+                color: TOKEN.textMut,
+                fontSize: "16px",
+                transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.25s",
+                lineHeight: 1,
+                userSelect: "none",
+              }}
+            >
+              ▾
+            </span>
           </div>
         </div>
 
         {expanded && (
-          <div style={{
-            padding: "0 16px 14px",
-            borderTop: `1px solid ${TOKEN.border}`,
-            background: "#fff",
-          }}>
-            <div style={{ paddingTop: "12px" }}>
-              {getTimelineCaptions(checkpoint)}
-            </div>
+          <div
+            style={{
+              padding: "0 16px 14px",
+              borderTop: `1px solid ${TOKEN.border}`,
+              background: "#fff",
+            }}
+          >
+            <div style={{ paddingTop: "12px" }}>{getTimelineCaptions(checkpoint)}</div>
           </div>
         )}
       </div>
@@ -158,8 +176,8 @@ const ActionButton = ({ label, to, state }) => {
     typeof to === "string" && to.includes("?")
       ? { pathname: to.split("?")[0], search: `?${to.split("?")[1]}`, state }
       : typeof to === "object"
-      ? { ...to, state: state || to.state }
-      : { pathname: to, state };
+        ? { ...to, state: state || to.state }
+        : { pathname: to, state };
 
   return (
     <Link to={toObj}>
@@ -194,7 +212,6 @@ const ActionButton = ({ label, to, state }) => {
   );
 };
 
-
 const WSWFApplicationTimeline = (props) => {
   const { t } = useTranslation();
   const rawBusinessService = props.application?.applicationNo?.split("_")?.[0];
@@ -207,17 +224,17 @@ const WSWFApplicationTimeline = (props) => {
     ? isModify
       ? "ModifySWConnection"
       : isDisconnect
-      ? "DisconnectSWConnection"
-      : isReconnect
-      ? "SWReconnection"
-      : "NewSW1"
+        ? "DisconnectSWConnection"
+        : isReconnect
+          ? "SWReconnection"
+          : "NewSW1"
     : isModify
-    ? "ModifyWSConnection"
-    : isDisconnect
-    ? "DisconnectWSConnection"
-    : isReconnect
-    ? "WSReconnection"
-    : "NewWS1";
+      ? "ModifyWSConnection"
+      : isDisconnect
+        ? "DisconnectWSConnection"
+        : isReconnect
+          ? "WSReconnection"
+          : "NewWS1";
 
   const businessService = props.businessService || props.application?.processInstance?.businessService || defaultBusinessService;
 
@@ -268,17 +285,16 @@ const WSWFApplicationTimeline = (props) => {
 
   const isMutation = props.application?.applicationType?.includes("MUTATION");
   const isReconnection = props.application?.applicationType?.includes("RECONNECT") || props.id?.includes("RC");
-  const isSewerageService =
-    props.application?.serviceType === "SEWERAGE" || props.application?.service === "SEWERAGE" || props.id?.includes("SW");
+  const isSewerageService = props.application?.serviceType === "SEWERAGE" || props.application?.service === "SEWERAGE" || props.id?.includes("SW");
   const payBusinessService = isReconnection
     ? isSewerageService
       ? "SWReconnection"
       : "WSReconnection"
     : isMutation
-    ? isSewerageService
-      ? "SW.MUTATION"
-      : "WS.MUTATION"
-    : businessService;
+      ? isSewerageService
+        ? "SW.MUTATION"
+        : "WS.MUTATION"
+      : businessService;
 
   const showNextActions = (nextActions) => {
     let nextAction =
@@ -308,12 +324,7 @@ const WSWFApplicationTimeline = (props) => {
           />
         ) : null; */
       case "SUBMIT_FEEDBACK":
-        return (
-          <ActionButton
-            label={t("CS_APPLICATION_DETAILS_RATE")}
-            to={`/digit-ui/citizen/fsm/rate/${props.id}`}
-          />
-        );
+        return <ActionButton label={t("CS_APPLICATION_DETAILS_RATE")} to={`/digit-ui/citizen/fsm/rate/${props.id}`} />;
       default:
         return null;
     }
@@ -322,34 +333,41 @@ const WSWFApplicationTimeline = (props) => {
   /* ── loading state ── */
   if (isLoading) return <Loader />;
 
-  const visibleTimeline = data?.timeline
-    ? data.timeline.slice(0, showAllTimeline ? data.timeline.length : 2)
-    : [];
+  const visibleTimeline = data?.timeline ? data.timeline.slice(0, showAllTimeline ? data.timeline.length : 2) : [];
 
   /* ── render ── */
   return (
     <Fragment>
       {!isLoading && (
         <div style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-
           {/* section heading */}
           {data?.timeline?.length > 0 && (
-            <div style={{
-              display: "flex", alignItems: "center", gap: "10px",
-              marginBottom: "20px",
-            }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                marginBottom: "20px",
+              }}
+            >
               {/* accent bar */}
-              <div style={{
-                width: "4px", height: "22px", borderRadius: "2px",
-                background: TOKEN.accent,
-                flexShrink: 0,
-              }} />
-              <span style={{
-                fontWeight: 700,
-                fontSize: "15px",
-                color: TOKEN.textPri,
-                letterSpacing: "0.02em",
-              }}>
+              <div
+                style={{
+                  width: "4px",
+                  height: "22px",
+                  borderRadius: "2px",
+                  background: TOKEN.accent,
+                  flexShrink: 0,
+                }}
+              />
+              <span
+                style={{
+                  fontWeight: 700,
+                  fontSize: "15px",
+                  color: TOKEN.textPri,
+                  letterSpacing: "0.02em",
+                }}
+              >
                 {t("CS_APPLICATION_DETAILS_APPLICATION_TIMELINE")}
               </span>
             </div>
@@ -357,27 +375,14 @@ const WSWFApplicationTimeline = (props) => {
 
           {/* single item */}
           {data?.timeline?.length === 1 && (
-            <StepCard
-              checkpoint={data.timeline[0]}
-              index={0}
-              isActive={true}
-              t={t}
-              getTimelineCaptions={getTimelineCaptions}
-            />
+            <StepCard checkpoint={data.timeline[0]} index={0} isActive={true} t={t} getTimelineCaptions={getTimelineCaptions} />
           )}
 
           {/* multiple items */}
           {data?.timeline?.length > 1 && (
             <div style={{ position: "relative" }}>
               {visibleTimeline.map((checkpoint, index) => (
-                <StepCard
-                  key={index}
-                  checkpoint={checkpoint}
-                  index={index}
-                  isActive={index === 0}
-                  t={t}
-                  getTimelineCaptions={getTimelineCaptions}
-                />
+                <StepCard key={index} checkpoint={checkpoint} index={index} isActive={index === 0} t={t} getTimelineCaptions={getTimelineCaptions} />
               ))}
             </div>
           )}
@@ -385,7 +390,7 @@ const WSWFApplicationTimeline = (props) => {
           {/* expand / collapse toggle */}
           {data?.timeline?.length > 2 && (
             <div
-              onClick={() => setShowAllTimeline(prev => !prev)}
+              onClick={() => setShowAllTimeline((prev) => !prev)}
               style={{
                 marginTop: "4px",
                 marginBottom: "4px",
@@ -401,22 +406,22 @@ const WSWFApplicationTimeline = (props) => {
                 userSelect: "none",
               }}
             >
-              <span style={{
-                display: "inline-block",
-                transform: showAllTimeline ? "rotate(180deg)" : "rotate(0deg)",
-                transition: "transform 0.25s",
-                lineHeight: 1,
-              }}>▾</span>
+              <span
+                style={{
+                  display: "inline-block",
+                  transform: showAllTimeline ? "rotate(180deg)" : "rotate(0deg)",
+                  transition: "transform 0.25s",
+                  lineHeight: 1,
+                }}
+              >
+                ▾
+              </span>
               {showAllTimeline ? t("COLLAPSE") : t("VIEW_TIMELINE")}
             </div>
           )}
 
           {/* next action CTA */}
-          {showNextActions(data?.nextActions) && (
-            <div style={{ marginTop: "16px" }}>
-              {showNextActions(data?.nextActions)}
-            </div>
-          )}
+          {showNextActions(data?.nextActions) && <div style={{ marginTop: "16px" }}>{showNextActions(data?.nextActions)}</div>}
         </div>
       )}
     </Fragment>

@@ -50,11 +50,11 @@ const FSMSelectAddress = ({ t, config, onSelect, userType, formData }) => {
     userType === "employee"
       ? allCities.filter((city) => city.code === tenantId)
       : pincode
-      ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
-      : allCities;
+        ? allCities.filter((city) => city?.pincode?.some((pin) => pin == pincode))
+        : allCities;
 
   const [selectedCity, setSelectedCity] = useState(
-    () => formData?.address?.city || Digit.SessionStorage.get("fsm.file.address.city") || Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")
+    () => formData?.address?.city || Digit.SessionStorage.get("fsm.file.address.city") || Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY"),
   );
   const [newLocality, setNewLocality] = useState();
   const { data: fetchedLocalities } = Digit.Hooks.useBoundaryLocalities(
@@ -63,7 +63,7 @@ const FSMSelectAddress = ({ t, config, onSelect, userType, formData }) => {
     {
       enabled: !!selectedCity,
     },
-    t
+    t,
   );
 
   const { data: urcConfig } = Digit.Hooks.fsm.useMDMS(tenantId, "FSM", "UrcConfig");
@@ -72,8 +72,8 @@ const FSMSelectAddress = ({ t, config, onSelect, userType, formData }) => {
     formData?.address?.propertyLocation
       ? formData?.address?.propertyLocation
       : Digit.SessionStorage.get("locationType")
-      ? Digit.SessionStorage.get("locationType")
-      : inputs[0]
+        ? Digit.SessionStorage.get("locationType")
+        : inputs[0],
   );
 
   const [localities, setLocalities] = useState();

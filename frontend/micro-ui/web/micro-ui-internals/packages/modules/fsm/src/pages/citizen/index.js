@@ -1,16 +1,7 @@
 import React from "react";
-import {
-  BackButton,
-  PrivateRoute,
-  LayoutWrapper,
-  ModuleHeader,
-  ArrowLeft,
-  HomeIcon,
-  AppContainer,
-  NotFound,
-} from "@djb25/digit-ui-react-components";
+import { BackButton, PrivateRoute, LayoutWrapper, ModuleHeader, ArrowLeft, HomeIcon, AppContainer, NotFound } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { Redirect, Route, Switch, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import NewApplicationCitizenComp from "./NewApplication/index";
 import { MyApplications as MyApplicationsComp } from "./MyApplications";
@@ -44,14 +35,16 @@ const CitizenApp = ({ path }) => {
   const Inbox = Digit.ComponentRegistryService.getComponent("FSMEmpInbox");
   const EditVendor = Digit.ComponentRegistryService.getComponent("EditVendor");
   const hasRegistryAccess = Digit.UserService.hasAccess(["FSM_DSO", "FSM_ADMIN", "ADMIN", "SUPERUSER"]);
-  const registryPage = (Component, layoutClass = "action") => (props) =>
-    hasRegistryAccess && Component ? (
-      <LayoutWrapper layoutClass={layoutClass}>
-        <Component {...props} parentRoute={path} />
-      </LayoutWrapper>
-    ) : (
-      <Redirect to="/digit-ui/citizen" />
-    );
+  const registryPage =
+    (Component, layoutClass = "action") =>
+    (props) =>
+      hasRegistryAccess && Component ? (
+        <LayoutWrapper layoutClass={layoutClass}>
+          <Component {...props} parentRoute={path} />
+        </LayoutWrapper>
+      ) : (
+        <Navigate to="/digit-ui/citizen" replace />
+      );
 
   const hideBack = location.pathname.includes("/response") || location.pathname.split("/").includes("check");
   const handleBack = () => {
@@ -148,10 +141,7 @@ const CitizenApp = ({ path }) => {
             : t("CS_TITLE_MY_APPLICATIONS"),
       });
       crumbs.push({
-        label:
-          t("CS_COMMON_RESPONSE") !== "CS_COMMON_RESPONSE"
-            ? t("CS_COMMON_RESPONSE")
-            : t("CS_APPLICATION_DETAILS_ACKNOWLEDGEMENT"),
+        label: t("CS_COMMON_RESPONSE") !== "CS_COMMON_RESPONSE" ? t("CS_COMMON_RESPONSE") : t("CS_APPLICATION_DETAILS_ACKNOWLEDGEMENT"),
       });
     } else if (pathname.includes("/dso-dashboard")) {
       crumbs.push({ label: t("DSO_DASHBOARD") });
@@ -200,73 +190,72 @@ const CitizenApp = ({ path }) => {
             onLeftClick={handleBack}
             breadcrumbs={getDynamicBreadcrumbs()}
           />
-          {isMobile && !hideBack && (
-            location.pathname.includes("/street") ? (
+          {isMobile &&
+            !hideBack &&
+            (location.pathname.includes("/street") ? (
               <BackButton getBackPageNumber={() => -4}>{t("CS_COMMON_BACK")}</BackButton>
             ) : (
               <BackButton>{t("CS_COMMON_BACK")}</BackButton>
-            )
-          )}
+            ))}
           <div className="employee-form">
             <div className="employee-form-content">
               <div className="fsm-citizen-wrapper">
-                <Switch>
-              <PrivateRoute
-                path={`${path}/inbox`}
-                component={(props) =>
-                  Digit.UserService.hasAccess(["FSM_DSO", "FSM_ADMIN", "ADMIN", "SUPERUSER"]) ? (
-                    <Inbox {...props} parentRoute={path} isInbox={true} />
-                  ) : (
-                    <Redirect to="/digit-ui/citizen" />
-                  )
-                }
-              />
-              <PrivateRoute
-                path={`${path}/search`}
-                component={(props) =>
-                  Digit.UserService.hasAccess(["FSM_DSO", "FSM_ADMIN", "ADMIN", "SUPERUSER"]) ? (
-                    <Inbox {...props} parentRoute={path} isSearch={true} />
-                  ) : (
-                    <Redirect to="/digit-ui/citizen" />
-                  )
-                }
-              />
-              <PrivateRoute path={`${path}/new-application`} component={() => <NewApplicationCitizen parentRoute={path} />} />
-              <PrivateRoute path={`${path}/my-applications`} component={MyApplications} />
-              <PrivateRoute
-                path={`${path}/dso-application-details/:id`}
-                component={() => (EmployeeApplicationDetails ? <EmployeeApplicationDetails parentRoute={path} userType="DSO" /> : null)}
-              />
-              <PrivateRoute
-                exact
-                path={`${path}/registry`}
-                component={registryPage(FSMRegistry, "normal")}
-              />
-              <PrivateRoute path={`${path}/registry/vendor-details/:id`} component={registryPage(VendorDetails)} />
-              <PrivateRoute path={`${path}/registry/new-vendor`} component={registryPage(AddVendor)} />
-              <PrivateRoute path={`${path}/registry/vehicle-details/:id`} component={registryPage(VehicleDetails)} />
-              <PrivateRoute path={`${path}/registry/new-vehicle`} component={registryPage(AddVehicle)} />
-              <PrivateRoute path={`${path}/registry/modify-vehicle/:id`} component={registryPage(EditVehicle)} />
-              <PrivateRoute path={`${path}/registry/driver-details/:id`} component={registryPage(DriverDetails)} />
-              <PrivateRoute path={`${path}/registry/new-driver`} component={registryPage(AddDriver)} />
-              <PrivateRoute path={`${path}/registry/modify-driver/:id`} component={registryPage(EditDriver)} />
-              <PrivateRoute path={`${path}/application-details/:id`} component={() => <ApplicationDetails parentRoute={path} />} />
-              <PrivateRoute path={`${path}/rate/:id`} component={() => <SelectRating parentRoute={path} />} />
-              <PrivateRoute path={`${path}/rate-view/:id`} component={() => <RateView parentRoute={path} />} />
-              <PrivateRoute path={`${path}/response`} component={(props) => <Response parentRoute={path} {...props} />} />
-              <PrivateRoute path={`${path}/dso-dashboard`} component={() => (DsoDashboard ? <DsoDashboard parentRoute={path} /> : null)} />
-              <PrivateRoute
-                path={`${path}/registry/modify-vendor/:id`}
-                component={(props) => (
-                  <LayoutWrapper layoutClass="action">
-                    {EditVendor ? <EditVendor {...props} /> : null}
-                  </LayoutWrapper>
-                )}
-              />
-              <Redirect to="/digit-ui/citizen" />
-              {/* Fallback for all invalid FSM routes */}
-              <Route component={NotFound} />
-            </Switch>
+                <Routes>
+                  <Route
+                    path="inbox"
+                    element={hasRegistryAccess ? <Inbox parentRoute={path} isInbox={true} /> : <Navigate to="/digit-ui/citizen" replace />}
+                  />
+
+                  <Route
+                    path="search"
+                    element={hasRegistryAccess ? <Inbox parentRoute={path} isSearch={true} /> : <Navigate to="/digit-ui/citizen" replace />}
+                  />
+
+                  <Route path="new-application/*" element={<NewApplicationCitizen parentRoute={path} />} />
+
+                  <Route path="my-applications/*" element={<MyApplications />} />
+
+                  <Route
+                    path="dso-application-details/:id"
+                    element={EmployeeApplicationDetails ? <EmployeeApplicationDetails parentRoute={path} userType="DSO" /> : null}
+                  />
+
+                  <Route path="registry" element={registryPage(FSMRegistry, "normal")({})} />
+
+                  <Route path="registry/vendor-details/:id" element={registryPage(VendorDetails)({})} />
+
+                  <Route path="registry/new-vendor" element={registryPage(AddVendor)({})} />
+
+                  <Route path="registry/vehicle-details/:id" element={registryPage(VehicleDetails)({})} />
+
+                  <Route path="registry/new-vehicle" element={registryPage(AddVehicle)({})} />
+
+                  <Route path="registry/modify-vehicle/:id" element={registryPage(EditVehicle)({})} />
+
+                  <Route path="registry/driver-details/:id" element={registryPage(DriverDetails)({})} />
+
+                  <Route path="registry/new-driver" element={registryPage(AddDriver)({})} />
+
+                  <Route path="registry/modify-driver/:id" element={registryPage(EditDriver)({})} />
+
+                  <Route path="application-details/:id" element={<ApplicationDetails parentRoute={path} />} />
+
+                  <Route path="rate/:id" element={<SelectRating parentRoute={path} />} />
+
+                  <Route path="rate-view/:id" element={<RateView parentRoute={path} />} />
+
+                  <Route path="response" element={<Response parentRoute={path} />} />
+
+                  <Route path="dso-dashboard" element={DsoDashboard ? <DsoDashboard parentRoute={path} /> : null} />
+
+                  <Route
+                    path="registry/modify-vendor/:id"
+                    element={<LayoutWrapper layoutClass="action">{EditVendor ? <EditVendor /> : null}</LayoutWrapper>}
+                  />
+
+                  {/* Fallback for all invalid FSM routes */}
+                  <Route path="*" element={<Navigate to="/digit-ui/citizen" replace />} />
+                </Routes>
               </div>
             </div>
           </div>

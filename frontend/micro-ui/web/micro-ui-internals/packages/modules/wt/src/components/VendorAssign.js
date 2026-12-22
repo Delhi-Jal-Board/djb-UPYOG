@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Label, DatePicker, SubmitBar, Toast, Dropdown, UploadFile, CollapsibleCardPage } from "@djb25/digit-ui-react-components";
 import VerticalTimeline from "./VerticalTimeline";
 import SelectServiceType from "../pageComponents/SelectServiceType";
@@ -8,7 +8,7 @@ import VendorMultiSelectDropdown from "../components/VendorMultiSelectDropdown";
 const VendorAssign = ({ parentUrl, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const [showToast, setShowToast] = useState(null);
   const [vendor, setVendor] = useState(null);
@@ -84,7 +84,7 @@ const VendorAssign = ({ parentUrl, heading }) => {
         onSuccess: (result) => {
           setShowToast({ isError: false, label: t("ES_COMMON_SAVE_SUCCESS") });
           setTimeout(() => {
-            history.push("/digit-ui/employee/vendor/search-vendor");
+            navigate("/digit-ui/employee/vendor/search-vendor");
           }, 3000);
         },
         onError: (err) => {

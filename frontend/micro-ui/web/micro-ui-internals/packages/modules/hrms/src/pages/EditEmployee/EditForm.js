@@ -1,13 +1,13 @@
 import { FormComposer, Toast, Loader } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { newConfig } from "../../components/config/config";
 import { convertEpochToDate } from "../../components/Utils";
 
 const EditForm = ({ tenantId, data }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [canSubmit, setSubmitValve] = useState(false);
   const [showToast, setShowToast] = useState(null);
   const [mobileNumber, setMobileNumber] = useState(null);
@@ -170,7 +170,7 @@ const EditForm = ({ tenantId, data }) => {
             acc[sum.tenantId] = acc[sum.tenantId] ? acc[sum.tenantId] + 1 : 1;
           }
           return acc;
-        }, {})
+        }, {}),
       ).every((s) => s == 1)
     ) {
       setShowToast({ key: true, label: "ERR_INVALID_JURISDICTION" });
@@ -200,8 +200,9 @@ const EditForm = ({ tenantId, data }) => {
     /* use customiseUpdateFormData hook to make some chnages to the Employee object */
     Employees = Digit?.Customizations?.HRMS?.customiseUpdateFormData ? Digit.Customizations.HRMS.customiseUpdateFormData(data, Employees) : Employees;
 
-    history.replace("/digit-ui/employee/hrms/response", { Employees, key: "UPDATE", action: "UPDATE" });
+    navigate("/digit-ui/employee/hrms/response", { replace: true, state: { Employees, key: "UPDATE", action: "UPDATE" } });
   };
+
   if (isLoading) {
     return <Loader />;
   }

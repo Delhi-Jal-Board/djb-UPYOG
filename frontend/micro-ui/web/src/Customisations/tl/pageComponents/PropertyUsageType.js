@@ -1,5 +1,11 @@
 import {
-  CardLabel, CardLabelError, CitizenInfoLabel, Dropdown, FormStep, LabelFieldPair, RadioButtons
+  CardLabel,
+  CardLabelError,
+  CitizenInfoLabel,
+  Dropdown,
+  FormStep,
+  LabelFieldPair,
+  RadioButtons,
 } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -10,12 +16,13 @@ const TLUsageType = ({ t, config, onSelect, userType, formData, formState, setEr
   const [usageCategoryMajor, setPropertyPurpose] = useState(
     formData?.usageCategoryMajor && formData?.usageCategoryMajor?.code === "NONRESIDENTIAL.OTHERS"
       ? { code: `${formData?.usageCategoryMajor?.code}`, i18nKey: `PROPERTYTAX_BILLING_SLAB_OTHERS` }
-      : formData?.usageCategoryMajor
+      : formData?.usageCategoryMajor,
   );
-  
+
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = tenantId.split(".")[0];
-  const { data: Menu = { }, isLoading: menuLoading } = Digit.Hooks.pt.usePropertyMDMS(stateId, "PropertyTax", "UsageCategory") || { };
+  const { data: Menu = {}, isLoading: menuLoading } =
+    Digit.Hooks.pt.usePropertyMDMS(stateId, "PropertyTax", "UsageCategory") || {};
   let usagecat = [];
   usagecat = Menu?.PropertyTax?.UsageCategory || [];
   let i;
@@ -58,7 +65,6 @@ const TLUsageType = ({ t, config, onSelect, userType, formData, formState, setEr
   }, [menuLoading]);
 
   const onSkip = () => onSelect();
-
 
   function selectPropertyPurpose(value) {
     setPropertyPurpose(value);
@@ -103,7 +109,7 @@ const TLUsageType = ({ t, config, onSelect, userType, formData, formState, setEr
           />
         </LabelFieldPair>
         {formState.touched[config.key] ? (
-          <CardLabelError style={{ width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" }}>
+          <CardLabelError className="custom-usage-label-error">
             {formState.errors?.[config.key]?.message}
           </CardLabelError>
         ) : null}
@@ -120,7 +126,7 @@ const TLUsageType = ({ t, config, onSelect, userType, formData, formState, setEr
             optionsKey="i18nKey"
             isMandatory={config.isMandatory}
             //options={menu}
-            options={usageCategoryMajorMenu(usagecat) || { }}
+            options={usageCategoryMajorMenu(usagecat) || {}}
             selectedOption={usageCategoryMajor}
             onSelect={selectPropertyPurpose}
           />
@@ -128,7 +134,12 @@ const TLUsageType = ({ t, config, onSelect, userType, formData, formState, setEr
           <button>to say this is different element</button>
         </div>
       </FormStep>
-      {<CitizenInfoLabel info={t("CS_FILE_APPLICATION_INFO_LABEL")} text={t("PT_USAGE_TYPE_INFO_MSG", usageCategoryMajor)} />}
+      {
+        <CitizenInfoLabel
+          info={t("CS_FILE_APPLICATION_INFO_LABEL")}
+          text={t("PT_USAGE_TYPE_INFO_MSG", usageCategoryMajor)}
+        />
+      }
     </React.Fragment>
   );
 };

@@ -33,18 +33,9 @@ const PropertyLocationDetails = ({
   const initActualWard = isInitActualIdentical ? "" : rawInitActualWard;
   const initActualZone = isInitActualIdentical ? "" : rawInitActualZone;
 
-  const rawInitNoOfFloors =
-    initialAddress?.noOfFloors ||
-    initialAddress?.numberOfFloors ||
-    address?.noOfFloors ||
-    address?.numberOfFloors ||
-    "";
+  const rawInitNoOfFloors = initialAddress?.noOfFloors || initialAddress?.numberOfFloors || address?.noOfFloors || address?.numberOfFloors || "";
   const rawInitTotalNoOfFloors =
-    initialAddress?.totalNoOfFloors ||
-    initialAddress?.totalFloors ||
-    address?.totalNoOfFloors ||
-    address?.totalFloors ||
-    "";
+    initialAddress?.totalNoOfFloors || initialAddress?.totalFloors || address?.totalNoOfFloors || address?.totalFloors || "";
 
   const [formData, setFormData] = useState({
     noOfFloors: rawInitNoOfFloors,
@@ -83,10 +74,7 @@ const PropertyLocationDetails = ({
         setFormData((prev) => {
           const nextNo = incomingNoOfFloors || prev?.noOfFloors || "";
           const nextTotal = incomingTotalFloors || prev?.totalNoOfFloors || "";
-          if (
-            JSON.stringify(prev?.noOfFloors) === JSON.stringify(nextNo) &&
-            String(prev?.totalNoOfFloors || "") === String(nextTotal || "")
-          ) {
+          if (JSON.stringify(prev?.noOfFloors) === JSON.stringify(nextNo) && String(prev?.totalNoOfFloors || "") === String(nextTotal || "")) {
             return prev;
           }
           return {
@@ -101,7 +89,10 @@ const PropertyLocationDetails = ({
     }
   }, [formDataProp?.locationDet, address, props?.props?.value]);
 
-  const isPropertyFound = window.location.href.includes("ws/old-application") || window.location.href.includes("/edit-property/") || window.location.href.includes("/edit-application");
+  const isPropertyFound =
+    window.location.href.includes("ws/old-application") ||
+    window.location.href.includes("/edit-property/") ||
+    window.location.href.includes("/edit-application");
   const lastCptKeyRef = React.useRef(null);
   const lastSentAddressRef = React.useRef(null);
   const onSelectRef = React.useRef(onSelect);
@@ -164,22 +155,22 @@ const PropertyLocationDetails = ({
         details.noOfFloors ||
         "";
 
-        const baseAssembly = additionalDetails.assembly || addressData.assembly || addressData.additionalDetails?.assembly || "";
-        const baseBlock = additionalDetails.block || addressData.block || addressData.additionalDetails?.block || addressData.ward || "";
-        const baseZone = additionalDetails.zone || addressData.zone || addressData.additionalDetails?.zone || "";
+      const baseAssembly = additionalDetails.assembly || addressData.assembly || addressData.additionalDetails?.assembly || "";
+      const baseBlock = additionalDetails.block || addressData.block || addressData.additionalDetails?.block || addressData.ward || "";
+      const baseZone = additionalDetails.zone || addressData.zone || addressData.additionalDetails?.zone || "";
 
-        const rawActualAssembly = addressData.actualAssembly || additionalDetails.actualAssembly || addressData.additionalDetails?.actualAssembly || "";
-        const rawActualWard = addressData.actualWard || additionalDetails.actualWard || addressData.additionalDetails?.actualWard || "";
-        const rawActualZone = addressData.actualZone || additionalDetails.actualZone || addressData.additionalDetails?.actualZone || "";
+      const rawActualAssembly = addressData.actualAssembly || additionalDetails.actualAssembly || addressData.additionalDetails?.actualAssembly || "";
+      const rawActualWard = addressData.actualWard || additionalDetails.actualWard || addressData.additionalDetails?.actualWard || "";
+      const rawActualZone = addressData.actualZone || additionalDetails.actualZone || addressData.additionalDetails?.actualZone || "";
 
-        const isActualIdentical =
-          (!rawActualAssembly || rawActualAssembly === baseAssembly) &&
-          (!rawActualWard || rawActualWard === baseBlock) &&
-          (!rawActualZone || rawActualZone === baseZone);
+      const isActualIdentical =
+        (!rawActualAssembly || rawActualAssembly === baseAssembly) &&
+        (!rawActualWard || rawActualWard === baseBlock) &&
+        (!rawActualZone || rawActualZone === baseZone);
 
-        const actualAssemblyVal = isActualIdentical ? "" : rawActualAssembly;
-        const actualWardVal = isActualIdentical ? "" : rawActualWard;
-        const actualZoneVal = isActualIdentical ? "" : rawActualZone;
+      const actualAssemblyVal = isActualIdentical ? "" : rawActualAssembly;
+      const actualWardVal = isActualIdentical ? "" : rawActualWard;
+      const actualZoneVal = isActualIdentical ? "" : rawActualZone;
 
       setFormData({
         pincode: addressData.pincode || "",
@@ -232,7 +223,6 @@ const PropertyLocationDetails = ({
           actualWard: actualWardVal,
           actualZone: actualZoneVal,
           actualAssembly: actualAssemblyVal,
-
         },
       });
     } else if (formDataProp?.cpt === null) {
@@ -272,29 +262,26 @@ const PropertyLocationDetails = ({
     }
   }, [formDataProp?.cpt?.details, formDataProp?.cpt]);
 
-  const handleAddressSelect = React.useCallback(
-    (key, data) => {
-      const dataStr = JSON.stringify(data);
-      if (lastSentAddressRef.current === dataStr) {
-        return;
-      }
-      lastSentAddressRef.current = dataStr;
+  const handleAddressSelect = React.useCallback((key, data) => {
+    const dataStr = JSON.stringify(data);
+    if (lastSentAddressRef.current === dataStr) {
+      return;
+    }
+    lastSentAddressRef.current = dataStr;
 
-      setFormData((prev) => {
-        const updated = { ...prev, ...data };
-        if (JSON.stringify(prev) === JSON.stringify(updated)) return prev;
-        return updated;
-      });
+    setFormData((prev) => {
+      const updated = { ...prev, ...data };
+      if (JSON.stringify(prev) === JSON.stringify(updated)) return prev;
+      return updated;
+    });
 
-      if (onChangeRef.current) {
-        onChangeRef.current(data);
-      }
-      if (typeof onSelectRef.current === "function") {
-        onSelectRef.current(key, data, { shouldDirty: true, shouldValidate: true });
-      }
-    },
-    []
-  );
+    if (onChangeRef.current) {
+      onChangeRef.current(data);
+    }
+    if (typeof onSelectRef.current === "function") {
+      onSelectRef.current(key, data, { shouldDirty: true, shouldValidate: true });
+    }
+  }, []);
 
   return (
     <AddressDetails

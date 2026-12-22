@@ -1,7 +1,7 @@
 import { Dropdown, ArrowDown } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 import { CustomButton, Menu } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const stringReplaceAll = (str = "", searcher = "", replaceWith = "") => {
   if (searcher == "") return str;
@@ -15,7 +15,7 @@ const ChangeCity = (prop) => {
   const [dropDownData, setDropDownData] = useState(null);
   const [selectCityData, setSelectCityData] = useState([]);
   const [selectedCity, setSelectedCity] = useState([]); //selectedCities?.[0]?.value
-  const history = useHistory();
+  const navigate = useNavigate();
   const isDropdown = prop.dropdown || false;
   let selectedCities = [];
 
@@ -31,7 +31,7 @@ const ChangeCity = (prop) => {
     setDropDownData(city);
     if (window.location.href.includes("/digit-ui/employee/")) {
       const redirectPath = location.state?.from || "/digit-ui/employee";
-      history.replace(redirectPath);
+      navigate(redirectPath);
     }
     window.location.reload();
   };

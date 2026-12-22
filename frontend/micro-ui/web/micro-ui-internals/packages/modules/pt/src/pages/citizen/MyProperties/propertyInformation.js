@@ -9,14 +9,14 @@ import {
   Row,
   StatusTable,
   SubmitBar,
-  LinkLabel
+  LinkLabel,
 } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import PropertyDocument from "../../../pageComponents/PropertyDocument";
 import { getCityLocale, getPropertyTypeLocale, stringReplaceAll } from "../../../utils";
-import ActionModal from "../../../../../templates/ApplicationDetails/Modal/index"
+import ActionModal from "../../../../../templates/ApplicationDetails/Modal/index";
 import ArrearSummary from "../../../../../common/src/payments/citizen/bills/routes/bill-details/arrear-summary";
 const setBillData = async (tenantId, propertyIds, updatefetchBillData, updateCanFetchBillData) => {
   const assessmentData = await Digit.PTService.assessmentSearch({ tenantId, filters: { propertyIds } });
@@ -43,26 +43,26 @@ const getBillAmount = (fetchBillData = null) => {
 const PropertyInformation = () => {
   const { t } = useTranslation();
   const { propertyIds } = useParams();
-  const [showModal, setshowModal] = useState(false)
+  const [showModal, setshowModal] = useState(false);
   var isMobile = window.Digit.Utils.browser.isMobile();
   const [enableAudit, setEnableAudit] = useState(false);
-  const moduleCode = "PT"
-  const history = useHistory();
+  const moduleCode = "PT";
+  const navigate = Digit.Hooks.useCustomNavigate();
   const selectedAction = {
     action: "ASSESS_PROPERTY",
     forcedName: "PT_ASSESS",
     showFinancialYearsModal: true,
     customFunctionToExecute: (data) => {
-      //const history = useHistory();
+      //const navigate = Digit.Hooks.useCustomNavigate();
       delete data.customFunctionToExecute;
-      history.replace({ pathname: `/digit-ui/citizen/pt/assessment-details/${property.propertyId}`, state: { ...data } });
+      navigate(`/upyog-ui/citizen/pt/assessment-details/${property.propertyId}`, { replace: true, state: { ...data } });
     },
     tenantId: Digit.ULBService.getStateId(),
-  }
+  };
   const { id: applicationNumber } = useParams();
   const [isEnableLoader, setIsEnableLoader] = useState(false);
   const [isWarningPop, setWarningPopUp] = useState(false);
-  const businessService = "PT"
+  const businessService = "PT";
   const state = Digit.ULBService.getStateId();
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { data: UpdateNumberConfig } = Digit.Hooks.useCommonMDMSV2(Digit.ULBService.getStateId(), "PropertyTax", ["UpdateNumber"], {
@@ -70,12 +70,19 @@ const PropertyInformation = () => {
       return data?.PropertyTax?.UpdateNumber?.[0];
     },
     retry: false,
-    enable: false
+    enable: false,
   });
 
-  const { isLoading, isError, error, data } = Digit.Hooks.pt.usePropertySearch({ filters: { propertyIds, tenantId } }, { filters: { propertyIds, tenantId } });
+  const { isLoading, isError, error, data } = Digit.Hooks.pt.usePropertySearch(
+    { filters: { propertyIds, tenantId } },
+    { filters: { propertyIds, tenantId } },
+  );
 
-  const { isLoading: auditDataLoading, isError: isAuditError, data: auditData } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: auditDataLoading,
+    isError: isAuditError,
+    data: auditData,
+  } = Digit.Hooks.pt.usePropertySearch(
     {
       tenantId,
       filters: { propertyIds, audit: true },
@@ -84,7 +91,7 @@ const PropertyInformation = () => {
       enabled: enableAudit,
       select: (d) =>
         d.Properties.filter((e) => e.status === "ACTIVE")?.sort((a, b) => b.auditDetails.lastModifiedTime - a.auditDetails.lastModifiedTime),
-    }
+    },
   );
 
   const [popup, showPopup] = useState(false);
@@ -100,9 +107,11 @@ const PropertyInformation = () => {
   const mutation = Digit.Hooks.pt.usePropertyAPI(property?.tenantId, false);
 
   let specialCategoryDoc = [];
-  property?.documents?.filter(ob => ob.documentType.includes("SPECIALCATEGORYPROOF")).map((doc) => {
-    specialCategoryDoc.push(doc);
-  })
+  property?.documents
+    ?.filter((ob) => ob.documentType.includes("SPECIALCATEGORYPROOF"))
+    .map((doc) => {
+      specialCategoryDoc.push(doc);
+    });
 
   useEffect(() => {
     if (data) {
@@ -119,9 +128,8 @@ const PropertyInformation = () => {
     }
   }, [enableAudit, auditData]);
   const handleClick = () => {
-
-    setshowModal(true)
-  }
+    setshowModal(true);
+  };
   sessionStorage.setItem("pt-property", JSON.stringify(property));
   let docs = [];
   docs = property?.documents;
@@ -169,24 +177,24 @@ const PropertyInformation = () => {
   let flrno,
     i = 0;
   flrno = units && units[0]?.floorNo;
-  const ActionButton = ({ jumpTo, style }) => {
+  const ActionButton = ({ jumpTo }) => {
     const { t } = useTranslation();
-    const history = useHistory();
+    const navigate = Digit.Hooks.useCustomNavigate();
     function routeTo() {
-      history.push(jumpTo);
+      navigate(jumpTo);
     }
-    return <LinkButton style={style} label={t("PT_OWNER_HISTORY")} className="check-page-link-button" onClick={routeTo} />;
+    return (
+      <button type="button" className="pt-prop-owner-history-btn" onClick={routeTo}>
+        {t("PT_OWNER_HISTORY")}
+      </button>
+    );
   };
   const UpdatePropertyNumberComponent = Digit?.ComponentRegistryService?.getComponent("UpdateNumber");
 
   const submitAction = async (data, nocData = false, isOBPS = {}) => {
-
     setIsEnableLoader(true);
     if (typeof data?.customFunctionToExecute === "function") {
-      console.log("customFunctionToExecute")
-
       data?.customFunctionToExecute({ ...data });
-
     }
     if (nocData !== false && nocMutation) {
       const nocPrmomises = nocData?.map((noc) => {
@@ -210,65 +218,13 @@ const PropertyInformation = () => {
         return;
       }
     }
-    // if (mutate) {
-    //   setIsEnableLoader(true);
-    //   mutate(data, {
-    //     onError: (error, variables) => {
-    //       setIsEnableLoader(false);
-    //       setShowToast({ key: "error", error });
-    //       setTimeout(closeToast, 5000);
-    //     },
-    //     onSuccess: (data, variables) => {
-    //       sessionStorage.removeItem("WS_SESSION_APPLICATION_DETAILS");
-    //       setIsEnableLoader(false);
-    //       if (isOBPS?.bpa) {
-    //         data.selectedAction = selectedAction;
-    //         history.replace(`/digit-ui/employee/obps/response`, { data: data });
-    //       }
-    //       if (isOBPS?.isStakeholder) {
-    //         data.selectedAction = selectedAction;
-    //         history.push(`/digit-ui/employee/obps/stakeholder-response`, { data: data });
-    //       }
-    //       if (isOBPS?.isNoc) {
-    //         history.push(`/digit-ui/employee/noc/response`, { data: data });
-    //       }
-    //       if (data?.Amendments?.length > 0 ){
-    //         //RAIN-6981 instead just show a toast here with appropriate message
-    //       //show toast here and return 
-    //         //history.push("/digit-ui/employee/ws/response-bill-amend", { status: true, state: data?.Amendments?.[0] })
-
-    //         if(variables?.AmendmentUpdate?.workflow?.action.includes("SEND_BACK")){
-    //           setShowToast({ key: "success", label: t("ES_MODIFYSWCONNECTION_SEND_BACK_UPDATE_SUCCESS")})
-    //         } else if (variables?.AmendmentUpdate?.workflow?.action.includes("RE-SUBMIT")){
-    //           setShowToast({ key: "success", label: t("ES_MODIFYSWCONNECTION_RE_SUBMIT_UPDATE_SUCCESS") })
-    //         } else if (variables?.AmendmentUpdate?.workflow?.action.includes("APPROVE")){
-    //           setShowToast({ key: "success", label: t("ES_MODIFYSWCONNECTION_APPROVE_UPDATE_SUCCESS") })
-    //         }
-    //         else if (variables?.AmendmentUpdate?.workflow?.action.includes("REJECT")){
-    //           setShowToast({ key: "success", label: t("ES_MODIFYWSCONNECTION_REJECT_UPDATE_SUCCESS") })
-    //         }            
-    //         return
-    //       }
-    //       setShowToast({ key: "success", action: selectedAction });
-    //       clearDataDetails && setTimeout(clearDataDetails, 3000);
-    //       setTimeout(closeToast, 5000);
-    //       queryClient.clear();
-    //       queryClient.refetchQueries("APPLICATION_SEARCH");
-    //       //push false status when reject
-
-    //     },
-    //   });
-    // }
-
     closeModal();
-
   };
   if (isLoading || isEnableLoader) {
     return <Loader />;
   }
   const closeModal = () => {
-    console.log("closeModal")
-    setshowModal(true)
+    setshowModal(false);
   };
 
   const closeWarningPopup = () => {
@@ -276,174 +232,375 @@ const PropertyInformation = () => {
   };
   const handleClickOnPtPgr = () => {
     sessionStorage.setItem("type", "PT");
-    sessionStorage.setItem("pincode", data.Properties[0].address.pincode);
-    sessionStorage.setItem("tenantId", data.Properties[0].address.tenantId);
-    sessionStorage.setItem("localityCode", data.Properties[0].address.locality.code);
-    sessionStorage.setItem("landmark", data.Properties[0].address.landmark);
-    sessionStorage.setItem("propertyid", data.Properties[0].propertyId);
-    history.push(`/digit-ui/citizen/pgr/create-complaint/complaint-type?propertyId=${property.propertyId}`);
-  }
+    sessionStorage.setItem("pincode", data?.Properties?.[0]?.address?.pincode);
+    sessionStorage.setItem("tenantId", data?.Properties?.[0]?.address?.tenantId);
+    sessionStorage.setItem("localityCode", data?.Properties?.[0]?.address?.locality?.code);
+    sessionStorage.setItem("landmark", data?.Properties?.[0]?.address?.landmark);
+    sessionStorage.setItem("propertyid", data?.Properties?.[0]?.propertyId);
+    navigate(`/upyog-ui/citizen/pgr/create-complaint/complaint-type?propertyId=${property?.propertyId}`);
+  };
+
+  const statusClass = property?.status ? property.status.toLowerCase() : "active";
+
   return (
-    <React.Fragment>
-      <div>
-        <Card>
-          <StatusTable>
-            <Row className="border-none" label={t("PT_PROPERTY_PTUID")} text={`${property.propertyId || t("CS_NA")}`} /* textStyle={{ whiteSpace: "pre" }} */ />
-            <Row className="border-none" label={t("CS_COMMON_TOTAL_AMOUNT_DUE")} text={`₹${t(getBillAmount(fetchBillData))}`} />
-            <LinkLabel
-              onClick={() => history.push({ pathname: `/digit-ui/citizen/pt/payment-details/${property?.propertyId}` })}
-              style={isMobile ? { marginTop: "15px", marginLeft: "0px" } : { marginTop: "15px" }}
-            >
+    <div className="pt-citizen-prop-details-wrapper">
+      <Header className="pt-prop-page-header">{t("PT_PROPERTY_INFORMATION")}</Header>
+
+      {/* 1. Hero Overview KPI Card */}
+      <div className="pt-prop-hero-card">
+        <div className="pt-prop-hero-header">
+          <div className="pt-prop-id-section">
+            <div className="pt-prop-id-label">{t("PT_PROPERTY_PTUID")}</div>
+            <div className="pt-prop-id-value">{property?.propertyId || t("CS_NA")}</div>
+          </div>
+          <div className="pt-prop-status-wrap">
+            <span className={`pt-prop-status-pill status-${statusClass}`}>{t(property?.status || "ACTIVE")}</span>
+          </div>
+        </div>
+
+        <div className="pt-prop-hero-kpi-grid">
+          <div className="pt-prop-kpi-item">
+            <div className="pt-prop-kpi-label">{t("CS_COMMON_TOTAL_AMOUNT_DUE")}</div>
+            <div className="pt-prop-kpi-val val-due">₹{t(getBillAmount(fetchBillData))}</div>
+          </div>
+          <div className="pt-prop-hero-actions">
+            <Link to={`/upyog-ui/citizen/pt/payment-details/${property?.propertyId}`} className="pt-prop-view-payment-btn">
               {t("PT_VIEW_PAYMENT")}
-            </LinkLabel>
-          </StatusTable>
-          <ArrearSummary bill={fetchBillData.Bill?.[0]} />
-          <CardSubHeader>{t("PT_PROPERTY_ADDRESS_SUB_HEADER")}</CardSubHeader>
-          <StatusTable>
-            <Row className="border-none" label={t("PT_PROPERTY_ADDRESS_PINCODE")} text={`${property.address?.pincode || t("CS_NA")}`} />
-            <Row className="border-none" label={t("PT_COMMON_CITY")} text={`${t(getCityLocale(property?.tenantId)) || t("CS_NA")}`} />
-            <Row className="border-none" label={t("PT_COMMON_LOCALITY_OR_MOHALLA")} text={`${t(property?.address?.locality?.name)}` || t("CS_NA")} />
-            <Row className="border-none" label={t("PT_PROPERTY_ADDRESS_STREET_NAME")} text={`${property.address?.street || t("CS_NA")}`} />
-            <Row className="border-none" label={t("PT_PROPERTY_ADDR_DOOR_HOUSE_NO")} text={`${property.address?.doorNo || t("CS_NA")}`} />
-          </StatusTable>
-          <CardSubHeader>{t("PT_PROPERTY_ASSESSMENT_DETAILS_HEADER")}</CardSubHeader>
-          <StatusTable>
-            {/* <Row 
-              className="border-none" 
-              label={t("PT_ASSESMENT_INFO_USAGE_TYPE")}
-              text={
-                `${t(
-                  (property.usageCategory !== "RESIDENTIAL" ? "COMMON_PROPUSGTYPE_NONRESIDENTIAL_" : "COMMON_PROPSUBUSGTYPE_") +
-                    (property?.usageCategory?.split(".")[1] ? property?.usageCategory?.split(".")[1] : property.usageCategory)
-                )}` || t("CS_NA")
-              }
-            /> */}
-            <Row className="border-none" label={t("PT_COMMON_PROPERTY_TYPE")} text={`${t(getPropertyTypeLocale(property?.propertyType))}` || t("CS_NA")} />
-            <Row className="border-none" label={t("PT_ASSESMENT1_PLOT_SIZE")} text={`${property.landArea} sq.ft` || t("CS_NA")} />
-            <Row className="border-none" label={t("PT_ASSESMENT_INFO_NO_OF_FLOOR")} text={`${property.noOfFloors || t("CS_NA")}`} />
-            <Row className="border-none" label={t("PT_ASSESSMENT1_ELECTRICITY")} text={`${property?.additionalDetails?.electricity || t("CS_NA")}`} />
-            <Row className="border-none" label={t("PT_ASSESSMENT1_UID")} text={`${property?.additionalDetails?.uid || t("CS_NA")}`} />
-          </StatusTable>
+            </Link>
+          </div>
+        </div>
+
+        {fetchBillData?.Bill?.[0] ? <ArrearSummary bill={fetchBillData.Bill[0]} /> : null}
+      </div>
+
+      {/* 2. Address Details Section Card */}
+      <div className="pt-prop-section-card">
+        <div className="pt-prop-section-header">
+          <div className="pt-prop-section-title-wrap">
+            <span className="pt-prop-section-accent-bar" />
+            <h2 className="pt-prop-section-title">{t("PT_PROPERTY_ADDRESS_SUB_HEADER")}</h2>
+          </div>
+        </div>
+        <div className="pt-prop-data-grid">
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_PROPERTY_ADDRESS_PINCODE")}</span>
+            <span className="pt-prop-data-value">{property.address?.pincode || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_COMMON_CITY")}</span>
+            <span className="pt-prop-data-value">{t(getCityLocale(property?.tenantId)) || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_COMMON_LOCALITY_OR_MOHALLA")}</span>
+            <span className="pt-prop-data-value">{t(property?.address?.locality?.name) || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_PROPERTY_ADDRESS_STREET_NAME")}</span>
+            <span className="pt-prop-data-value">{property.address?.street || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_PROPERTY_ADDR_DOOR_HOUSE_NO")}</span>
+            <span className="pt-prop-data-value">{property.address?.doorNo || t("CS_NA")}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Assessment & Property Structure Details Section Card */}
+      <div className="pt-prop-section-card">
+        <div className="pt-prop-section-header">
+          <div className="pt-prop-section-title-wrap">
+            <span className="pt-prop-section-accent-bar" />
+            <h2 className="pt-prop-section-title">{t("PT_PROPERTY_ASSESSMENT_DETAILS_HEADER")}</h2>
+          </div>
+        </div>
+        <div className="pt-prop-data-grid">
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_COMMON_PROPERTY_TYPE")}</span>
+            <span className="pt-prop-data-value">{t(getPropertyTypeLocale(property?.propertyType)) || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_ASSESMENT1_PLOT_SIZE")}</span>
+            <span className="pt-prop-data-value">{property.landArea ? `${property.landArea} sq.ft` : t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_ASSESMENT_INFO_NO_OF_FLOOR")}</span>
+            <span className="pt-prop-data-value">{property.noOfFloors || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_ASSESSMENT1_ELECTRICITY")}</span>
+            <span className="pt-prop-data-value">{property?.additionalDetails?.electricity || t("CS_NA")}</span>
+          </div>
+          <div className="pt-prop-data-item">
+            <span className="pt-prop-data-label">{t("PT_ASSESSMENT1_UID")}</span>
+            <span className="pt-prop-data-value">{property?.additionalDetails?.uid || t("CS_NA")}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Floors & Units Details Section Card */}
+      {Array.isArray(units) && units.length > 0 && (
+        <div className="pt-prop-section-card">
+          <div className="pt-prop-section-header">
+            <div className="pt-prop-section-title-wrap">
+              <span className="pt-prop-section-accent-bar" />
+              <h2 className="pt-prop-section-title">{t("PT_ASSESSMENT_FLOOR_DETAILS_HEADER")}</h2>
+            </div>
+          </div>
           <div>
-            {Array.isArray(units) &&
-              units.length > 0 &&
-              units.map((unit, index) => (
-                <div key={index}>
-                  {(flrno !== unit?.floorNo ? (i = 1) : (i = i + 1)) && i === 1 && (
-                    <CardSubHeader>{t(`PROPERTYTAX_FLOOR_${unit?.floorNo}`)}</CardSubHeader>
-                  )}
-                  <div style={{ border: "groove", marginBottom: "10px" }}>
-                    <CardSubHeader>
+            {units.map((unit, index) => {
+              const isNewFloor = flrno !== unit?.floorNo;
+              if (isNewFloor) {
+                i = 1;
+                flrno = unit?.floorNo;
+              } else {
+                i = i + 1;
+              }
+              return (
+                <div key={index} className="pt-prop-floor-group">
+                  {isNewFloor && <div className="pt-prop-floor-title">{t(`PROPERTYTAX_FLOOR_${unit?.floorNo}`)}</div>}
+                  <div className="pt-prop-unit-card">
+                    <div className="pt-prop-unit-title">
                       {t("ES_APPLICATION_DETAILS_UNIT")} {i}
-                    </CardSubHeader>
-                    {(flrno = unit?.floorNo) > -5 && (
-                      <StatusTable>
-                        <Row
-                          className="border-none"
-                          label={t("PT_ASSESSMENT_UNIT_USAGE_TYPE")}
-                          text={
-                            `${t(
-                              (property.usageCategory !== "RESIDENTIAL" ? "COMMON_PROPUSGTYPE_NONRESIDENTIAL_" : "COMMON_PROPUSGTYPE_") +
-                              (property?.usageCategory?.split(".")[1] ? property?.usageCategory?.split(".")[1] : property.usageCategory)
-                              /* (property.usageCategory !== "RESIDENTIAL" ? "_" + unit?.usageCategory.split(".").pop() : "") */
-                            )}` || t("CS_NA")
-                          }
-                        />
-                        <Row className="border-none" label={t("PT_OCCUPANY_TYPE_LABEL")} text={`${t("PROPERTYTAX_OCCUPANCYTYPE_" + unit?.occupancyType)}` || t("CS_NA")} />
-                        <Row className="border-none" label={t("PT_BUILTUP_AREA_LABEL")} text={`${`${unit?.constructionDetail?.builtUpArea} sq.ft` || t("CS_NA")}`} />
-                        {unit.occupancyType == "RENTED" && (
-                          <Row className="border-none" label={t("PT_FORM2_TOTAL_ANNUAL_RENT")} text={`${(unit?.arv && `₹${unit?.arv}`) || t("CS_NA")}`} />
-                        )}
-                      </StatusTable>
+                    </div>
+                    <div className="pt-prop-data-grid">
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("PT_ASSESSMENT_UNIT_USAGE_TYPE")}</span>
+                        <span className="pt-prop-data-value">
+                          {t(
+                            (property.usageCategory !== "RESIDENTIAL" ? "COMMON_PROPUSGTYPE_NONRESIDENTIAL_" : "COMMON_PROPUSGTYPE_") +
+                              (property?.usageCategory?.split(".")[1] ? property?.usageCategory?.split(".")[1] : property.usageCategory),
+                          ) || t("CS_NA")}
+                        </span>
+                      </div>
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("PT_OCCUPANY_TYPE_LABEL")}</span>
+                        <span className="pt-prop-data-value">{t("PROPERTYTAX_OCCUPANCYTYPE_" + unit?.occupancyType) || t("CS_NA")}</span>
+                      </div>
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("PT_BUILTUP_AREA_LABEL")}</span>
+                        <span className="pt-prop-data-value">
+                          {unit?.constructionDetail?.builtUpArea ? `${unit?.constructionDetail?.builtUpArea} sq.ft` : t("CS_NA")}
+                        </span>
+                      </div>
+                      {unit.occupancyType == "RENTED" && (
+                        <div className="pt-prop-data-item">
+                          <span className="pt-prop-data-label">{t("PT_FORM2_TOTAL_ANNUAL_RENT")}</span>
+                          <span className="pt-prop-data-value">{unit?.arv ? `₹${unit?.arv}` : t("CS_NA")}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 5. Ownership Details Section Card */}
+      <div className="pt-prop-section-card">
+        <div className="pt-prop-section-header">
+          <div className="pt-prop-section-title-wrap">
+            <span className="pt-prop-section-accent-bar" />
+            <h2 className="pt-prop-section-title">{t("PT_COMMON_PROPERTY_OWNERSHIP_DETAILS_HEADER")}</h2>
+          </div>
+        </div>
+        <div>
+          {Array.isArray(owners) &&
+            owners
+              .sort((item, item2) => (item?.additionalDetails?.ownerSequence || 0) - (item2?.additionalDetails?.ownerSequence || 0))
+              .map((owner, index) => (
+                <div key={index} className="pt-prop-owner-card">
+                  <div className="pt-prop-owner-header">
+                    <span className="pt-prop-owner-badge">
+                      {owners.length > 1 ? `${t("PT_OWNER_SUB_HEADER")} ${index + 1}` : t("PT_OWNER_DETAILS_LABEL")}
+                    </span>
+                    <ActionButton jumpTo={`/upyog-ui/citizen/pt/property/owner-history/${property.tenantId}/${property.propertyId}`} />
+                  </div>
+                  <div className="pt-prop-data-grid">
+                    {property?.institution?.name && (
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("PT_INSTITUTION_NAME")}</span>
+                        <span className="pt-prop-data-value">{property?.institution?.name}</span>
+                      </div>
+                    )}
+                    {property?.institution?.type && (
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("PT_INSTITUTION_TYPE")}</span>
+                        <span className="pt-prop-data-value">
+                          {t(`COMMON_MASTERS_OWNERSHIPCATEGORY_${property?.institution?.type}`) || t("CS_NA")}
+                        </span>
+                      </div>
+                    )}
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_COMMON_APPLICANT_NAME_LABEL")}</span>
+                      <span className="pt-prop-data-value">{owner?.name || t("CS_NA")}</span>
+                    </div>
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_COMMON_GENDER_LABEL")}</span>
+                      <span className="pt-prop-data-value">{owner?.gender ? owner.gender.toLowerCase() : t("CS_NA")}</span>
+                    </div>
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_FORM3_MOBILE_NUMBER")}</span>
+                      <span className="pt-prop-data-value">
+                        {t(owner?.mobileNumber) || t("CS_NA")}
+                        {property?.status === "ACTIVE" &&
+                          owner?.mobileNumber &&
+                          Digit.UserService.getUser()?.info?.mobileNumber &&
+                          owner.mobileNumber === Digit.UserService.getUser()?.info?.mobileNumber && (
+                            <span
+                              className="pt-prop-edit-icon-wrap"
+                              onClick={() => showPopup({ name: owner?.name, mobileNumber: owner?.mobileNumber, ownerIndex: index })}
+                            >
+                              <EditIcon />
+                            </span>
+                          )}
+                      </span>
+                    </div>
+                    {property?.institution?.designation && (
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("Designation")}</span>
+                        <span className="pt-prop-data-value">{property?.institution?.designation}</span>
+                      </div>
+                    )}
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_FORM3_GUARDIAN_NAME")}</span>
+                      <span className="pt-prop-data-value">{owner?.fatherOrHusbandName || t("CS_NA")}</span>
+                    </div>
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_FORM3_OWNERSHIP_TYPE")}</span>
+                      <span className="pt-prop-data-value">
+                        {property?.ownershipCategory ? t(`PT_OWNERSHIP_${property?.ownershipCategory}`) : t("CS_NA")}
+                      </span>
+                    </div>
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_FORM3_RELATIONSHIP")}</span>
+                      <span className="pt-prop-data-value">{owner?.relationship || t("CS_NA")}</span>
+                    </div>
+                    {specialCategoryDoc && specialCategoryDoc.length > 0 && (
+                      <>
+                        <div className="pt-prop-data-item">
+                          <span className="pt-prop-data-label">{t("PT_SPL_CAT_DOC_TYPE")}</span>
+                          <span className="pt-prop-data-value">
+                            {t(stringReplaceAll(specialCategoryDoc[index]?.documentType, ".", "_")) || t("NA")}
+                          </span>
+                        </div>
+                        <div className="pt-prop-data-item">
+                          <span className="pt-prop-data-label">{t("PT_SPL_CAT_DOC_ID")}</span>
+                          <span className="pt-prop-data-value">{t(specialCategoryDoc[index]?.id) || t("CS_NA")}</span>
+                        </div>
+                      </>
+                    )}
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_MUTATION_AUTHORISED_EMAIL")}</span>
+                      <span className="pt-prop-data-value">{owner?.emailId || t("CS_NA")}</span>
+                    </div>
+                    <div className="pt-prop-data-item">
+                      <span className="pt-prop-data-label">{t("PT_OWNERSHIP_INFO_CORR_ADDR")}</span>
+                      <span className="pt-prop-data-value">{t(owner?.permanentAddress) || t("CS_NA")}</span>
+                    </div>
+                    {specialCategoryDoc?.length == 0 && (
+                      <div className="pt-prop-data-item">
+                        <span className="pt-prop-data-label">{t("PT_SPL_CAT")}</span>
+                        <span className="pt-prop-data-value">{owner?.ownerType || t("CS_NA")}</span>
+                      </div>
                     )}
                   </div>
                 </div>
               ))}
-          </div>
-
-          <CardSubHeader>{t("PT_COMMON_DOCS")}</CardSubHeader>
-          <div>
-            {Array.isArray(docs) ? (
-              docs.length > 0 && <PropertyDocument property={property}></PropertyDocument>
-            ) : (
-              <StatusTable>
-                <Row className="border-none" text={t("PT_NO_DOCUMENTS_MSG")} />
-              </StatusTable>
-            )}
-          </div>
-          <div>
-            {property?.status === "ACTIVE" && !enableAudit && (
-              <div style={{ marginTop: "1em", bottom: "0px", width: "100%", marginBottom: "1.2em" }}>
-                <button className="submit-bar" type="button" onClick={handleClickOnPtPgr} style={{ fontFamily: "sans-serif", color: "white", "fontSize": "19px" }}>{t("PT_PGR")}</button>
-              </div>
-            )}
-            {property?.status === "ACTIVE" && !enableAudit && (
-              <div style={{ marginTop: "1em", bottom: "0px", width: "100%", marginBottom: "1.2em" }}>
-                <Link to={{ pathname: `/digit-ui/citizen/commonpt/edit-property/${property.propertyId}` }}>
-                  <SubmitBar label={t("PT_UPDATE_PROPERTY_BUTTON")} />
-                </Link>
-              </div>
-            )}
-            {property?.status === "ACTIVE" && !enableAudit && (
-              <div style={{ marginTop: "1em", bottom: "0px", width: "100%", marginBottom: "1.2em" }}>
-
-                {/* <SubmitBar label="Asses Property" onClick={handleClick} /> */}
-                <button className="submit-bar" type="button" onClick={handleClick} style={{ fontFamily: "sans-serif", color: "white", "fontSize": "19px" }}>{t("PT_SELF_ASSES_PROPERTY")}</button>
-
-              </div>
-            )}
-          </div>
-          {popup && (
-            <PopUp className="updatenumber-warper-citizen">
-              <UpdatePropertyNumberComponent
-                showPopup={showPopup}
-                name={popup?.name}
-                UpdateNumberConfig={UpdateNumberConfig}
-                mobileNumber={popup?.mobileNumber}
-                t={t}
-                onValidation={(data, showToast) => {
-                  let newProp = { ...property };
-                  newProp.owners[popup?.ownerIndex].mobileNumber = data.mobileNumber;
-                  newProp.creationReason = "UPDATE";
-                  newProp.workflow = null;
-                  mutation.mutate(
-                    {
-                      Property: newProp,
-                    },
-                    {
-                      onError: () => { },
-                      onSuccess: async (successRes) => {
-                        showToast();
-                        setTimeout(() => {
-                          window.location.reload();
-                        }, 3000);
-                      },
-                    }
-                  );
-                }}
-              ></UpdatePropertyNumberComponent>
-            </PopUp>
-          )}
-          {showModal ? (
-            <ActionModal
-              t={t}
-              action={selectedAction}
-              tenantId={tenantId}
-              state={state}
-              id={property.propertyId}
-              applicationDetails={property}
-              applicationData={property}
-              closeModal={closeModal}
-              submitAction={submitAction}
-
-              businessService={businessService}
-
-              moduleCode={moduleCode}
-            />
-          ) : null}
-        </Card>
+        </div>
       </div>
-    </React.Fragment>
+
+      {/* 6. Documents Section Card */}
+      <div className="pt-prop-section-card">
+        <div className="pt-prop-section-header">
+          <div className="pt-prop-section-title-wrap">
+            <span className="pt-prop-section-accent-bar" />
+            <h2 className="pt-prop-section-title">{t("PT_COMMON_DOCS")}</h2>
+          </div>
+        </div>
+        <div>
+          {Array.isArray(docs) && docs.length > 0 ? (
+            <PropertyDocument property={property} />
+          ) : (
+            <div className="pt-prop-data-item">
+              <span className="pt-prop-data-value">{t("PT_NO_DOCUMENTS_MSG")}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 7. Bottom Actions */}
+      {property?.status === "ACTIVE" && !enableAudit && (
+        <div className="pt-prop-bottom-actions">
+          <div className="pt-prop-action-item">
+            <button className="submit-bar btn-pgr" type="button" onClick={handleClickOnPtPgr}>
+              {t("PT_PGR")}
+            </button>
+          </div>
+          <div className="pt-prop-action-item">
+            <Link to={{ pathname: `/upyog-ui/citizen/pt/property/edit-application/action=UPDATE/${property.propertyId}` }}>
+              <button className="submit-bar btn-update" type="button">
+                {t("PT_UPDATE_PROPERTY_BUTTON")}
+              </button>
+            </Link>
+          </div>
+          <div className="pt-prop-action-item">
+            <button className="submit-bar btn-assess" type="button" onClick={handleClick}>
+              {t("PT_SELF_ASSES_PROPERTY")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {popup && (
+        <PopUp className="updatenumber-warper-citizen">
+          <UpdatePropertyNumberComponent
+            showPopup={showPopup}
+            name={popup?.name}
+            UpdateNumberConfig={UpdateNumberConfig}
+            mobileNumber={popup?.mobileNumber}
+            t={t}
+            onValidation={(data, showToast) => {
+              let newProp = { ...property };
+              newProp.owners[popup?.ownerIndex].mobileNumber = data.mobileNumber;
+              newProp.creationReason = "UPDATE";
+              newProp.workflow = null;
+              mutation.mutate(
+                {
+                  Property: newProp,
+                },
+                {
+                  onError: () => {},
+                  onSuccess: async () => {
+                    showToast();
+                    setTimeout(() => {
+                      window.location.reload();
+                    }, 3000);
+                  },
+                },
+              );
+            }}
+          />
+        </PopUp>
+      )}
+
+      {showModal ? (
+        <ActionModal
+          t={t}
+          action={selectedAction}
+          tenantId={tenantId}
+          state={state}
+          id={property.propertyId}
+          applicationDetails={property}
+          applicationData={property}
+          closeModal={closeModal}
+          submitAction={submitAction}
+          businessService={businessService}
+          moduleCode={moduleCode}
+        />
+      ) : null}
+    </div>
   );
 };
 

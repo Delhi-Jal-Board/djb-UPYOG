@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import WSApplication from "./ws-application";
-import { propertyCardBodyStyle, stringReplaceAll, getAddress, getServiceTypeDisplay } from "../../../utils";
+import { stringReplaceAll, getAddress, getServiceTypeDisplay } from "../../../utils";
 import WSInfoLabel from "../../../pageComponents/WSInfoLabel";
 import DisconnectionAppointmentModal from "../../../components/DisconnectionAppointmentModal";
 
@@ -45,12 +45,21 @@ export const WSMyApplications = () => {
     ...(searchParams?.status?.code ? { applicationStatus: searchParams.status.code } : {}),
   };
 
-  const { isLoading, isError, error, data, revalidate: revalidateWS } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1 }, { filters: filter1 });
+  const {
+    isLoading,
+    isError,
+    error,
+    data,
+    revalidate: revalidateWS,
+  } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1 }, { filters: filter1 });
 
-  const { isLoading: isSWLoading, isError: isSWError, error: SWerror, data: SWdata, revalidate: revalidateSW } = Digit.Hooks.ws.useMyApplicationSearch(
-    { filters: filter1, BusinessService: "SW" },
-    { filters: filter1 }
-  );
+  const {
+    isLoading: isSWLoading,
+    isError: isSWError,
+    error: SWerror,
+    data: SWdata,
+    revalidate: revalidateSW,
+  } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1, BusinessService: "SW" }, { filters: filter1 });
   let applicationNoWS = (data && data?.WaterConnection?.map((ob) => ob.applicationNo).join(",")) || "";
   let applicaionNoSW = (SWdata && SWdata?.SewerageConnections?.map((ob) => ob.applicationNo).join(",")) || "";
   let applicationNos = applicationNoWS.concat(applicaionNoSW);
@@ -65,9 +74,14 @@ export const WSMyApplications = () => {
   let propertyWS = (data && data?.WaterConnection?.map((ob) => ob?.propertyId).join(",")) || "";
   let propertySW = (SWdata && SWdata?.SewerageConnections?.map((ob) => ob?.propertyId).join(",")) || "";
   let propertyNos = propertyWS.concat(propertySW);
-  const { isLoading: PTisLoading, isError: PTisError, error: PTerror, data: PTdata } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: PTisLoading,
+    isError: PTisError,
+    error: PTerror,
+    data: PTdata,
+  } = Digit.Hooks.pt.usePropertySearch(
     { tenantId: tenantId, filters: { mobileNumber: userMobileNumber } },
-    { filters: { mobileNumber: userMobileNumber }, enabled: userMobileNumber ? true : false }
+    { filters: { mobileNumber: userMobileNumber }, enabled: userMobileNumber ? true : false },
   );
 
   const userConnectionsEnabled = !!(userMobileNumber && tenantId);
@@ -78,7 +92,10 @@ export const WSMyApplications = () => {
     error: connectionsError,
   } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: { tenantId, mobileNumber: userMobileNumber, searchType: "CONNECTION", limit: pageSize, offset: pageOffset } },
-    { filters: { tenantId, mobileNumber: userMobileNumber, searchType: "CONNECTION", limit: pageSize, offset: pageOffset }, enabled: userConnectionsEnabled }
+    {
+      filters: { tenantId, mobileNumber: userMobileNumber, searchType: "CONNECTION", limit: pageSize, offset: pageOffset },
+      enabled: userConnectionsEnabled,
+    },
   );
 
   const {
@@ -87,13 +104,15 @@ export const WSMyApplications = () => {
     error: swConnectionsError,
   } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: { tenantId, mobileNumber: userMobileNumber, searchType: "CONNECTION", limit: pageSize, offset: pageOffset }, BusinessService: "SW" },
-    { filters: { tenantId, mobileNumber: userMobileNumber, searchType: "CONNECTION", limit: pageSize, offset: pageOffset }, enabled: userConnectionsEnabled }
+    {
+      filters: { tenantId, mobileNumber: userMobileNumber, searchType: "CONNECTION", limit: pageSize, offset: pageOffset },
+      enabled: userConnectionsEnabled,
+    },
   );
 
   // Active fetching flag: handles disabled state, errors, and prevents infinite loading
   const isConnectionsFetching =
-    userConnectionsEnabled &&
-    ((isConnectionsLoading && !connectionsError) || (isSWConnectionsLoading && !swConnectionsError));
+    userConnectionsEnabled && ((isConnectionsLoading && !connectionsError) || (isSWConnectionsLoading && !swConnectionsError));
 
   const [billAmendments, setBillAmendments] = useState([]);
   const [isBillAmendLoading, setIsBillAmendLoading] = useState(false);
@@ -152,7 +171,7 @@ export const WSMyApplications = () => {
               Digit.PaymentService.searchAmendment(tenantId, {
                 consumerCode: chunk.join(","),
                 businessService: "WS",
-              }).catch(() => ({ Amendments: [] }))
+              }).catch(() => ({ Amendments: [] })),
             );
           });
         }
@@ -165,7 +184,7 @@ export const WSMyApplications = () => {
               Digit.PaymentService.searchAmendment(tenantId, {
                 consumerCode: chunk.join(","),
                 businessService: "SW",
-              }).catch(() => ({ Amendments: [] }))
+              }).catch(() => ({ Amendments: [] })),
             );
           });
         }
@@ -174,11 +193,11 @@ export const WSMyApplications = () => {
         if (searchAppNo) {
           if (searchAppNo.includes("SW")) {
             amendmentPromises.push(
-              Digit.PaymentService.searchAmendment(tenantId, { amendmentId: searchAppNo, businessService: "SW" }).catch(() => ({ Amendments: [] }))
+              Digit.PaymentService.searchAmendment(tenantId, { amendmentId: searchAppNo, businessService: "SW" }).catch(() => ({ Amendments: [] })),
             );
           } else {
             amendmentPromises.push(
-              Digit.PaymentService.searchAmendment(tenantId, { amendmentId: searchAppNo, businessService: "WS" }).catch(() => ({ Amendments: [] }))
+              Digit.PaymentService.searchAmendment(tenantId, { amendmentId: searchAppNo, businessService: "WS" }).catch(() => ({ Amendments: [] })),
             );
           }
         }
@@ -226,9 +245,7 @@ export const WSMyApplications = () => {
             : `/digit-ui/citizen/ws/connection/application/${encodeURI(app?.applicationNo)}`;
           return (
             <span className="link">
-              <Link to={link}>
-                {app?.applicationNo || "NA"}
-              </Link>
+              <Link to={link}>{app?.applicationNo || "NA"}</Link>
             </span>
           );
         },
@@ -282,14 +299,14 @@ export const WSMyApplications = () => {
           return GetCell(
             createdTime
               ? new Date(createdTime).toLocaleString("en-IN", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: true,
-              })
-              : t("CS_NA")
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: true,
+                })
+              : t("CS_NA"),
           );
         },
       },
@@ -332,23 +349,27 @@ export const WSMyApplications = () => {
         disableSortBy: true,
         Cell: ({ row }) => {
           const application = row.original;
-          const isMutation = application?.applicationType?.includes("MUTATION") || Boolean(application?.additionalDetails?.reasonForNameChange) || Boolean(application?.additionalDetails?.relationshipWithExistingConsumer);
+          const isMutation =
+            application?.applicationType?.includes("MUTATION") ||
+            Boolean(application?.additionalDetails?.reasonForNameChange) ||
+            Boolean(application?.additionalDetails?.relationshipWithExistingConsumer);
           const isReconnection = application?.applicationType?.includes("RECONNECT") || application?.applicationNo?.includes("RC");
-          const businessService = application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE"
-            ? application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT")
-              ? "SW.DISCONNECTION"
-              : isReconnection
-                ? "SWReconnection"
-                : isMutation
-                  ? "SW.MUTATION"
-                  : "SW.ONE_TIME_FEE"
-            : application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT")
-              ? "WS.DISCONNECTION"
-              : isReconnection
-                ? "WSReconnection"
-                : isMutation
-                  ? "WS.MUTATION"
-                  : "WS.ONE_TIME_FEE";
+          const businessService =
+            application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE"
+              ? application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT")
+                ? "SW.DISCONNECTION"
+                : isReconnection
+                  ? "SWReconnection"
+                  : isMutation
+                    ? "SW.MUTATION"
+                    : "SW.ONE_TIME_FEE"
+              : application?.applicationNo?.includes("DC") || application?.applicationType?.includes("DISCONNECT")
+                ? "WS.DISCONNECTION"
+                : isReconnection
+                  ? "WSReconnection"
+                  : isMutation
+                    ? "WS.MUTATION"
+                    : "WS.ONE_TIME_FEE";
 
           if (application?.applicationStatus === "INITIATED" && isMutation) {
             const serviceParam = application?.applicationNo?.includes("SW") || application?.serviceType === "SEWERAGE" ? "SEWERAGE" : "WATER";
@@ -371,7 +392,7 @@ export const WSMyApplications = () => {
           if (isDisconnection && application?.applicationStatus === "PENDING_FOR_DISCONNECTION_EXECUTION") {
             const isAppointmentScheduled = Boolean(
               application?.additionalDetails?.disconnectionAppointment?.status === "SCHEDULED" ||
-                application?.additionalDetails?.disconnectionAppointment?.isConfirmed
+              application?.additionalDetails?.disconnectionAppointment?.isConfirmed,
             );
             return (
               <button
@@ -394,21 +415,20 @@ export const WSMyApplications = () => {
             );
           }
 
-          return (
-            application?.applicationStatus === "PENDING_FOR_PAYMENT" ||
+          return application?.applicationStatus === "PENDING_FOR_PAYMENT" ||
             application?.applicationStatus === "PENDING_FOR_FINAL_PAYMENT" ||
             application?.applicationStatus === "PENDING_FOR_ADDITIONAL_PAYMENT" ||
             application?.applicationStatus === "PENDING_FOR_INFRA_PAYMENT_ZRO" ||
             application?.applicationStatus === "PENDING_FOR_INFRA_PAYMENT_EE" ||
-            application?.applicationStatus?.includes?.("PENDING_FOR_INFRA_PAYMENT")
-          ) ? (
+            application?.applicationStatus?.includes?.("PENDING_FOR_INFRA_PAYMENT") ? (
             <span className="link">
               <Link
                 to={{
                   pathname: `/digit-ui/citizen/payment/my-bills/${businessService}/${stringReplaceAll(application?.applicationNo, "/", "+") || stringReplaceAll(application?.applicationNo, "/", "+")}`,
-                  search: `?workflow=WNS&tenantId=${application?.tenantId}&ConsumerName=${application?.connectionHolders?.map((owner) => owner.name).join(",") ||
+                  search: `?workflow=WNS&tenantId=${application?.tenantId}&ConsumerName=${
+                    application?.connectionHolders?.map((owner) => owner.name).join(",") ||
                     application?.property?.owners?.map((owner) => owner.name).join(",")
-                    }&isDisoconnectFlow=${application?.applicationNo?.includes("DC") ? true : false}&consumerCode=${application?.applicationNo}`,
+                  }&isDisoconnectFlow=${application?.applicationNo?.includes("DC") ? true : false}&consumerCode=${application?.applicationNo}`,
                   state: { fromMyApplications: true },
                 }}
               >
@@ -477,17 +497,17 @@ export const WSMyApplications = () => {
   const sortedApplications =
     applicationsList?.length > 0
       ? applicationsList.sort(
-        (a, b) =>
-          (b.auditDetails?.createdTime || b.auditDetails?.lastModifiedTime || 0) -
-          (a.auditDetails?.createdTime || a.auditDetails?.lastModifiedTime || 0)
-      )
+          (a, b) =>
+            (b.auditDetails?.createdTime || b.auditDetails?.lastModifiedTime || 0) -
+            (a.auditDetails?.createdTime || a.auditDetails?.lastModifiedTime || 0),
+        )
       : [];
 
   let filteredApplications = sortedApplications;
   if (searchParams) {
     if (searchParams.applicationNo) {
       filteredApplications = filteredApplications.filter((app) =>
-        app.applicationNo?.toLowerCase().includes(searchParams.applicationNo.toLowerCase())
+        app.applicationNo?.toLowerCase().includes(searchParams.applicationNo.toLowerCase()),
       );
     }
     if (searchParams.status && searchParams.status.code) {
@@ -508,7 +528,7 @@ export const WSMyApplications = () => {
 
   const today = new Date();
   const fromDateFormatted = "";
-  const setShowToast = () => { };
+  const setShowToast = () => {};
   const previousPage = () => setPageOffset(0);
 
   return (
@@ -532,15 +552,18 @@ export const WSMyApplications = () => {
 
           const wsTotalCount = data?.TotalCount ?? data?.totalCount;
           const swTotalCount = SWdata?.TotalCount ?? SWdata?.totalCount;
-          const waterCount = !searchParams && typeof wsTotalCount === "number"
-            ? wsTotalCount
-            : sortedApplications.filter((app) => app?.applicationNo?.includes("WS")).length;
-          const sewerageCount = !searchParams && typeof swTotalCount === "number"
-            ? swTotalCount
-            : sortedApplications.filter((app) => app?.applicationNo?.includes("SW")).length;
-          const totalApplicationsCount = !searchParams && (typeof wsTotalCount === "number" || typeof swTotalCount === "number")
-            ? (wsTotalCount || 0) + (swTotalCount || 0) + (billAmendApplications?.length || 0)
-            : sortedApplications?.length || 0;
+          const waterCount =
+            !searchParams && typeof wsTotalCount === "number"
+              ? wsTotalCount
+              : sortedApplications.filter((app) => app?.applicationNo?.includes("WS")).length;
+          const sewerageCount =
+            !searchParams && typeof swTotalCount === "number"
+              ? swTotalCount
+              : sortedApplications.filter((app) => app?.applicationNo?.includes("SW")).length;
+          const totalApplicationsCount =
+            !searchParams && (typeof wsTotalCount === "number" || typeof swTotalCount === "number")
+              ? (wsTotalCount || 0) + (swTotalCount || 0) + (billAmendApplications?.length || 0)
+              : sortedApplications?.length || 0;
 
           const cards = [
             { label: "TOTAL_APPLICATIONS", count: totalApplicationsCount, color: "#0B2559" },
@@ -648,20 +671,13 @@ export const WSMyApplications = () => {
           isMobile ? (
             filteredApplications.map((application, index) => (
               <div key={index}>
-                <WSApplication
-                  application={application}
-                  onScheduleDisconnection={(app) => setSelectedDisconnectionApp(app)}
-                />
+                <WSApplication application={application} onScheduleDisconnection={(app) => setSelectedDisconnectionApp(app)} />
               </div>
             ))
           ) : (
             <Table
               t={t}
-              data={
-                pageOffset === 0
-                  ? filteredApplications
-                  : filteredApplications.filter((app) => !app?.isBillAmendment)
-              }
+              data={pageOffset === 0 ? filteredApplications : filteredApplications.filter((app) => !app?.isBillAmendment)}
               totalRecords={(() => {
                 const wsTotal = data?.TotalCount ?? data?.totalCount ?? 0;
                 const swTotal = SWdata?.TotalCount ?? SWdata?.totalCount ?? 0;

@@ -1,6 +1,6 @@
-import { AppContainer, ArrowLeft, BackButton, HomeIcon, ModuleHeader, PrivateRoute, LayoutWrapper } from "@djb25/digit-ui-react-components";
+import { AppContainer, ArrowLeft, BackButton, HomeIcon, ModuleHeader, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import React from "react";
-import { Route, Switch, useRouteMatch, useLocation } from "react-router-dom";
+import { Route, Routes, useMatch, useLocation, useNavigate } from "react-router-dom";
 import CreateProperty from "./Create";
 import SearchPropertyComponent from "./SearchProperty";
 import SearchResultsComponent from "./SearchResults";
@@ -12,11 +12,15 @@ import { useTranslation } from "react-i18next";
 
 const App = ({ stateCode }) => {
   const { t } = useTranslation();
-  const { path, url, ...match } = useRouteMatch();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const match = useMatch("/digit-ui/citizen/commonpt/*");
+  const path = match?.pathnameBase || "/digit-ui/citizen/commonpt";
 
   const getBreadcrumbLabel = () => {
     const pathname = location.pathname;
+
     if (pathname.includes("/commonpt/search")) return "SEARCH_PROPERTY";
     else if (pathname.includes("/view-property")) return "PT_PROPERTY_INFORMATION";
     else if (pathname.includes("/edit-property")) return "PT_UPDATE_PROPERTY_BUTTON";
@@ -41,7 +45,7 @@ const App = ({ stateCode }) => {
     if (location.state?.fromSearch) {
       crumbs.push({
         label: t("ES_COMMON_INBOX"),
-        onClick: () => window.history.back(),
+        onClick: () => navigate(-1),
       });
     }
 
@@ -51,6 +55,7 @@ const App = ({ stateCode }) => {
 
     return crumbs;
   };
+
   return (
     <AppContainer>
       <div className="ground-container employee-app-container form-container">
@@ -61,34 +66,39 @@ const App = ({ stateCode }) => {
               {t("CS_COMMON_BACK")}
             </React.Fragment>
           }
-          onLeftClick={() => window.history.back()}
+          onLeftClick={() => navigate(-1)}
           breadcrumbs={getDynamicBreadcrumbs()}
         />
+
         <div className="employee-form">
           <div className="employee-form-content">
             {/* <span className={"pt-citizen"} style={{ width: "100%" }}> */}
-            <Switch>
-              <PrivateRoute path={`${path}/search`} component={SearchPropertyComponent} />
-              <PrivateRoute path={`${path}/property/citizen-search`} component={SearchPropertyComponent} />
-              <PrivateRoute
-                path={`${path}/property/search-results`}
-                component={(props) => <SearchResultsComponent {...props} stateCode={stateCode} />}
-              />
-              <Route path={`${path}/property/citizen-otp`}>
-                <CitizenOtp stateCode={stateCode} />
-              </Route>
-              <PrivateRoute path={`${path}/property/link-success/:propertyIds`} component={PropertyLinkSuccess}></PrivateRoute>
-              <PrivateRoute path={`${path}/property/new-application`} component={CreateProperty} />
-              <PrivateRoute
-                path={`${path}/view-property`}
-                component={() => (
+
+            <Routes>
+              <Route path="search" element={<SearchPropertyComponent />} />
+
+              <Route path="property/citizen-search" element={<SearchPropertyComponent />} />
+
+              <Route path="property/search-results" element={<SearchResultsComponent stateCode={stateCode} />} />
+
+              <Route path="property/citizen-otp" element={<CitizenOtp stateCode={stateCode} />} />
+
+              <Route path="property/link-success/:propertyIds" element={<PropertyLinkSuccess />} />
+
+              <Route path="property/new-application/*" element={<CreateProperty />} />
+
+              <Route
+                path="view-property"
+                element={
                   <LayoutWrapper layoutClass="action">
                     <ViewProperty />
                   </LayoutWrapper>
-                )}
+                }
               />
-              <PrivateRoute path={`${path}/edit-property/:propertyId`} component={EditProperty} />
-            </Switch>
+
+              <Route path="edit-property/:propertyId/*" element={<EditProperty />} />
+            </Routes>
+
             {/* </span> */}
           </div>
         </div>

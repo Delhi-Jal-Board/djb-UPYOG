@@ -38,7 +38,7 @@ export const ApplicationCard = ({
     onFilterChange({ ...params, ...param });
     setType("");
     setPopup(false);
-    onSearch()
+    onSearch();
   };
 
   useEffect(() => {

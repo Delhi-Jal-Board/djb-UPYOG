@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useRouteMatch } from "react-router-dom";
+import { useMatch } from "react-router-dom";
 import HRMSCard from "./components/hrmscard";
 import InboxFilter from "./components/InboxFilter";
 import ActionModal from "./components/Modal";
@@ -28,17 +28,20 @@ export const HRMSModule = ({ stateCode, userType, tenants }) => {
   const { data } = Digit.Services.useStore({ stateCode, moduleCode, language });
 
   useEffect(
-    () =>
+    () => {
       Digit.LocalizationService.getLocale({
         modules: [`rainmaker-hrms`, `rainmaker-${Digit.ULBService.getCurrentTenantId()}`],
         locale: Digit.StoreData.getCurrentLanguage(),
         tenantId: Digit.ULBService.getCurrentTenantId(),
-      }),
+      });
+    },
     []
   );
 
   Digit.SessionStorage.set("HRMS_TENANTS", tenants);
-  const { path, url } = useRouteMatch();
+  const moduleMatch = useMatch("/digit-ui/employee/hrms/*");
+  const path = moduleMatch?.pathnameBase || "/digit-ui/employee/hrms";
+  const url = path;
   if (!Digit.Utils.hrmsAccess()) {
     return null;
   }

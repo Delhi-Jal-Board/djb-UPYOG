@@ -14,7 +14,6 @@ const Timeline = ({ steps = [], currentStep = 1 }) => {
 
         return (
           <div className="stepper-row-vendor" key={index}>
-            
             <div className="stepper-left">
               <div
                 className={`step-circle 
@@ -24,13 +23,7 @@ const Timeline = ({ steps = [], currentStep = 1 }) => {
                 {isCompleted ? <TickMark fillColor="#fff" /> : stepNumber}
               </div>
 
-              {index !== steps.length - 1 && (
-                <div
-                  className={`step-line ${
-                    isCompleted ? "completed-line" : ""
-                  }`}
-                />
-              )}
+              {index !== steps.length - 1 && <div className={`step-line ${isCompleted ? "completed-line" : ""}`} />}
             </div>
 
             <div
@@ -40,7 +33,6 @@ const Timeline = ({ steps = [], currentStep = 1 }) => {
             >
               {t(label)}
             </div>
-
           </div>
         );
       })}

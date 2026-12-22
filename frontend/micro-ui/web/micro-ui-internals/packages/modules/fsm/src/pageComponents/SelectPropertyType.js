@@ -23,33 +23,30 @@ const SelectPropertyType = ({ config, onSelect, t, userType, formData, isInline 
   const rawUsageType = property?.propertyDetails?.usageCategory || property?.usageCategory || formData?.cptsearchresults?.usageCategory;
   const usageType = typeof rawUsageType === "string" ? rawUsageType.split(".")[0] : rawUsageType;
   const [propertyType, setPropertyType] = useState(formData?.propertyType || "");
-useEffect(()=>{
- if(userType === "employee" && property && propertyTypesData.data)
-    {
-      
-      let propertyType = []
-      
+  useEffect(() => {
+    if (userType === "employee" && property && propertyTypesData.data) {
+      let propertyType = [];
+
       propertyType = propertyTypesData?.data.filter((city) => {
-          return city.code == formData?.propertyType
-        })
-        console.log("SSSSSS",propertyType,propertyTypesData)
-        if(propertyType.length >0)
-        {
-          onSelect(config.key, propertyType[0].code)
-          setPropertyType(propertyType[0])
-        }
-     
-    }
-    if(property){
-      console.log("property",property,propertyTypesData)
-      if(property?.propertyDetails?.usageCategory == "COMMERCIAL" || property?.propertyDetails?.usageCategory == 
-      "RESIDENTIAL" ||property?.propertyDetails?.usageCategory == "INSTITUTIONAL")
-      {
-        setPropertyType(usageType)
+        return city.code == formData?.propertyType;
+      });
+      console.log("SSSSSS", propertyType, propertyTypesData);
+      if (propertyType.length > 0) {
+        onSelect(config.key, propertyType[0].code);
+        setPropertyType(propertyType[0]);
       }
-     
     }
-},[propertyTypesData.isLoading])
+    if (property) {
+      console.log("property", property, propertyTypesData);
+      if (
+        property?.propertyDetails?.usageCategory == "COMMERCIAL" ||
+        property?.propertyDetails?.usageCategory == "RESIDENTIAL" ||
+        property?.propertyDetails?.usageCategory == "INSTITUTIONAL"
+      ) {
+        setPropertyType(usageType);
+      }
+    }
+  }, [propertyTypesData.isLoading]);
   useEffect(() => {
     if (!propertyTypesData.isLoading && propertyTypesData.data) {
       const targetCode = usageType || formData?.propertyType?.code || formData?.propertyType;
@@ -83,13 +80,13 @@ useEffect(()=>{
     }
     return content;
   };
-console.log("propertyType",propertyType)
+  console.log("propertyType", propertyType);
   if (propertyTypesData.isLoading) {
     return <Loader />;
   }
   if (userType === "employee") {
     const sortedOptions = [...(propertyTypesData.data || [])].sort((a, b) =>
-      (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || "")
+      (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || ""),
     );
     const dropdown = (
       <Dropdown
@@ -127,7 +124,7 @@ console.log("propertyType",propertyType)
             <div className="field">
               <RadioOrSelect
                 options={[...(propertyTypesData.data || [])].sort((a, b) =>
-                  (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || "")
+                  (a?.name || a?.i18nKey || a?.code || "").localeCompare(b?.name || b?.i18nKey || b?.code || ""),
                 )}
                 selectedOption={propertyType}
                 optionKey="i18nKey"

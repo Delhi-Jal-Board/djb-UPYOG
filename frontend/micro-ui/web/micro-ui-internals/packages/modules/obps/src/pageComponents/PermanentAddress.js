@@ -1,11 +1,23 @@
-import { CardLabel, CheckBox, CitizenInfoLabel, FormStep, Loader, TextInput, TextArea, OpenLinkContainer, BackButton } from "@djb25/digit-ui-react-components";
+import {
+  CardLabel,
+  CheckBox,
+  CitizenInfoLabel,
+  FormStep,
+  Loader,
+  TextInput,
+  TextArea,
+  OpenLinkContainer,
+  BackButton,
+} from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import Timeline from "../components/Timeline";
 
 const PermanentAddress = ({ t, config, onSelect, value, userType, formData }) => {
   let validation = {};
   const onSkip = () => onSelect();
-  const [PermanentAddress, setPermanentAddress] = useState(formData?.LicneseDetails?.PermanentAddress || formData?.formData?.LicneseDetails?.PermanentAddress);
+  const [PermanentAddress, setPermanentAddress] = useState(
+    formData?.LicneseDetails?.PermanentAddress || formData?.formData?.LicneseDetails?.PermanentAddress,
+  );
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
   let isopenlink = window.location.href.includes("/openlink/");
@@ -16,42 +28,35 @@ const PermanentAddress = ({ t, config, onSelect, value, userType, formData }) =>
   //   let mdmsFinancialYear = fydata["egf-master"] ? fydata["egf-master"].FinancialYear.filter(y => y.module === "TL") : [];
   //   let FY = mdmsFinancialYear && mdmsFinancialYear.length > 0 && mdmsFinancialYear.sort((x, y) => y.endingDate - x.endingDate)[0]?.code;
 
-  if(isopenlink)  
-  window.onunload = function () {
-    sessionStorage.removeItem("Digit.BUILDING_PERMIT");
-  }
-
+  if (isopenlink)
+    window.onunload = function () {
+      sessionStorage.removeItem("Digit.BUILDING_PERMIT");
+    };
 
   function selectPermanentAddress(e) {
     setPermanentAddress(e.target.value);
   }
 
   const goNext = () => {
-
     // sessionStorage.setItem("CurrentFinancialYear", FY);
-    if (!(formData?.result && formData?.result?.Licenses[0]?.id))
-      onSelect(config.key, { PermanentAddress: PermanentAddress });
+    if (!(formData?.result && formData?.result?.Licenses[0]?.id)) onSelect(config.key, { PermanentAddress: PermanentAddress });
     else {
       let data = formData?.formData;
       data.LicneseDetails.PermanentAddress = PermanentAddress;
-      onSelect("", formData)
+      onSelect("", formData);
     }
   };
 
   return (
     <React.Fragment>
       <div className={isopenlink ? "OpenlinkContainer" : ""}>
-
-        {isopenlink && <BackButton style={{ border: "none" }}>{t("CS_COMMON_BACK")}</BackButton>}
+        {isopenlink && <BackButton className="obps-corrospondence-address-action-btn">{t("CS_COMMON_BACK")}</BackButton>}
         <Timeline currentStep={2} flow="STAKEHOLDER" />
-        <FormStep
-          config={config}
-          onSelect={goNext}
-          onSkip={onSkip}
-          t={t}
-          isDisabled={!PermanentAddress}
-        >
-          <CardLabel>{`${t("BPA_PERMANANT_ADDRESS_LABEL")}*`}</CardLabel>
+        <FormStep config={config} onSelect={goNext} onSkip={onSkip} t={t} isDisabled={!PermanentAddress}>
+          <CardLabel>
+            {`${t("BPA_PERMANANT_ADDRESS_LABEL")}`}
+            <span className="check-page-link-button"> *</span>
+          </CardLabel>
           <TextArea
             t={t}
             isMandatory={false}

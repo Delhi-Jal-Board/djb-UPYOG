@@ -134,10 +134,10 @@ export const getTransaltedLocality = (data) => {
 export const getQueryStringParams = (query) => {
   return query
     ? (/^[?#]/.test(query) ? query.slice(1) : query).split("&").reduce((params, param) => {
-      let [key, value] = param.split("=");
-      params[key] = value ? decodeURIComponent(value.replace(/\+/g, " ")) : "";
-      return params;
-    }, {})
+        let [key, value] = param.split("=");
+        params[key] = value ? decodeURIComponent(value.replace(/\+/g, " ")) : "";
+        return params;
+      }, {})
     : {};
 };
 
@@ -164,12 +164,7 @@ export const getAddress = (address, t, property) => {
   }
 
   const building =
-    addrObj?.buildingName ||
-    addrObj?.buildingColonyName ||
-    propAddr?.buildingName ||
-    propAddr?.buildingColonyName ||
-    property?.buildingName ||
-    "";
+    addrObj?.buildingName || addrObj?.buildingColonyName || propAddr?.buildingName || propAddr?.buildingColonyName || property?.buildingName || "";
   if (building && String(building).trim() && String(building).trim() !== "NA") {
     parts.push(String(building).trim());
   }
@@ -188,31 +183,17 @@ export const getAddress = (address, t, property) => {
     parts.push(String(street).trim());
   }
 
-  const addressLine2 =
-    addrObj?.addressLine2 ||
-    propAddr?.addressLine2 ||
-    property?.addressLine2 ||
-    "";
+  const addressLine2 = addrObj?.addressLine2 || propAddr?.addressLine2 || property?.addressLine2 || "";
   if (addressLine2 && String(addressLine2).trim() && String(addressLine2).trim() !== "NA") {
     parts.push(String(addressLine2).trim());
   }
 
-  const landmark =
-    addrObj?.landmark ||
-    addrObj?.landmarkName ||
-    propAddr?.landmark ||
-    propAddr?.landmarkName ||
-    property?.landmark ||
-    "";
+  const landmark = addrObj?.landmark || addrObj?.landmarkName || propAddr?.landmark || propAddr?.landmarkName || property?.landmark || "";
   if (landmark && String(landmark).trim() && String(landmark).trim() !== "NA") {
     parts.push(String(landmark).trim());
   }
 
-  const tenantId =
-    addrObj?.tenantId ||
-    propAddr?.tenantId ||
-    property?.tenantId ||
-    Digit?.ULBService?.getCurrentTenantId?.();
+  const tenantId = addrObj?.tenantId || propAddr?.tenantId || property?.tenantId || Digit?.ULBService?.getCurrentTenantId?.();
   const localityRaw = addrObj?.locality || propAddr?.locality || property?.locality;
   const localityCode = localityRaw?.code || (typeof localityRaw === "string" ? localityRaw : null);
 
@@ -297,13 +278,7 @@ export const getAddress = (address, t, property) => {
     parts.push(String(cityText).trim());
   }
 
-  const pincode =
-    addrObj?.pincode ||
-    addrObj?.pinCode ||
-    propAddr?.pincode ||
-    propAddr?.pinCode ||
-    property?.pincode ||
-    "";
+  const pincode = addrObj?.pincode || addrObj?.pinCode || propAddr?.pincode || propAddr?.pinCode || property?.pincode || "";
   if (pincode && String(pincode).trim() && String(pincode).trim() !== "NA") {
     parts.push(String(pincode).trim());
   }
@@ -505,8 +480,8 @@ export const getSignatureDetails = (data) => {
     (Array.isArray(data?.documents?.documents)
       ? data.documents.documents.find((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"))?.fileStoreId
       : Array.isArray(data?.documents)
-      ? data.documents.find((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"))?.fileStoreId
-      : null);
+        ? data.documents.find((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"))?.fileStoreId
+        : null);
 
   const signatureFileName =
     data?.declarationData?.signatureFileName ||
@@ -525,12 +500,7 @@ export const getSignatureDetails = (data) => {
 };
 
 export const getNormalizedBankDetails = (data) => {
-  const bank =
-    data?.bankDetails?.bankDetails ||
-    data?.bankDetails ||
-    data?.additionalDetails?.bankDetails ||
-    data?.additionalDetails ||
-    {};
+  const bank = data?.bankDetails?.bankDetails || data?.bankDetails || data?.additionalDetails?.bankDetails || data?.additionalDetails || {};
   const bankName = bank?.bankName || "";
   const branchName = bank?.branchName || bank?.bankBranchName || "";
   const ifscCode = bank?.ifscCode || "";
@@ -556,7 +526,7 @@ export const getNormalizedBankDetails = (data) => {
 
 export const createPayloadOfWS = async (data) => {
   const userInfo = Digit.UserService.getUser()?.info;
-  const isCitizen = userInfo?.type === "CITIZEN" || userInfo?.roles?.some(role => role.code === "CITIZEN");
+  const isCitizen = userInfo?.type === "CITIZEN" || userInfo?.roles?.some((role) => role.code === "CITIZEN");
   data?.cpt?.details?.owners?.forEach((owner) => {
     if (owner?.permanentAddress) owner.correspondenceAddress = owner?.permanentAddress;
   });
@@ -577,20 +547,17 @@ export const createPayloadOfWS = async (data) => {
   const useDetailsObject = data?.waterConnection?.useDetails || data?.useDetails || connectionDetailsObject || {};
   const connectionHolder = data?.ConnectionHolderDetails?.[0] || data?.ConnectionHolderDetails;
 
-
   let allDocuments = Array.isArray(data?.documents?.documents)
     ? [...data.documents.documents]
     : Array.isArray(data?.documents)
-    ? [...data.documents]
-    : Array.isArray(data?.DocumentsRequired?.documents)
-    ? [...data.DocumentsRequired.documents]
-    : [];
+      ? [...data.documents]
+      : Array.isArray(data?.DocumentsRequired?.documents)
+        ? [...data.DocumentsRequired.documents]
+        : [];
 
   const { signatureFileStoreId, signatureFileName } = getSignatureDetails(data);
   if (signatureFileStoreId) {
-    const sigIdx = allDocuments.findIndex(
-      (d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE")
-    );
+    const sigIdx = allDocuments.findIndex((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"));
     if (sigIdx !== -1) {
       allDocuments[sigIdx] = {
         ...allDocuments[sigIdx],
@@ -613,9 +580,7 @@ export const createPayloadOfWS = async (data) => {
   }
 
   if (data?.djbEmployee?.document) {
-    const hasDjbDoc = allDocuments.some(
-      (d) => d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")
-    );
+    const hasDjbDoc = allDocuments.some((d) => d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID"));
     if (!hasDjbDoc) {
       allDocuments.push({
         documentType: "OWNER.DJB_EMPLOYEE_ID",
@@ -667,7 +632,7 @@ export const createPayloadOfWS = async (data) => {
   const rwhDoc = allDocuments.find((d) => isRwhDocType(d));
   const stpDoc = allDocuments.find((d) => isStpDocType(d));
   const docWithValidity = allDocuments.find(
-    (d) => d?.validityDate || d?.validityUpTo || d?.date || d?.additionalDetails?.validityDate || d?.additionalDetails?.validityUpTo
+    (d) => d?.validityDate || d?.validityUpTo || d?.date || d?.additionalDetails?.validityDate || d?.additionalDetails?.validityUpTo,
   );
 
   const rwhValidityDate =
@@ -717,37 +682,37 @@ export const createPayloadOfWS = async (data) => {
     sewerage: !!isSewerage,
     connectionHolders: connectionHolder
       ? [
-        {
-          correspondenceAddress: connectionHolder?.address || connectionHolder?.correspondenceAddress || "",
-          fatherOrHusbandName: connectionHolder?.guardian || connectionHolder?.fatherOrHusbandName || "",
-          gender: connectionHolder?.gender?.code || connectionHolder?.gender || "",
-          mobileNumber: connectionHolder?.mobileNumber || data?.cpt?.details?.owners?.[0]?.mobileNumber || "",
-          name: connectionHolder?.name || "",
-          middleName: connectionHolder?.middleName || "",
-          lastName: connectionHolder?.lastName || "",
-          emailId: connectionHolder?.emailId || "",
-          watsAppMobileNumber: connectionHolder?.watsAppMobileNumber || "",
-          isWatsappSameAsMobile: connectionHolder?.isWatsappSameAsMobile || false,
-          ownerType: connectionHolder?.ownerType?.code || connectionHolder?.ownerType || "",
-          relationship: connectionHolder?.relationship?.code || connectionHolder?.relationship || "OTHER",
-          sameAsPropertyAddress: connectionHolder?.sameAsOwnerDetails || connectionHolder?.sameAsPropertyAddress || false,
-        },
-      ]
+          {
+            correspondenceAddress: connectionHolder?.address || connectionHolder?.correspondenceAddress || "",
+            fatherOrHusbandName: connectionHolder?.guardian || connectionHolder?.fatherOrHusbandName || "",
+            gender: connectionHolder?.gender?.code || connectionHolder?.gender || "",
+            mobileNumber: connectionHolder?.mobileNumber || data?.cpt?.details?.owners?.[0]?.mobileNumber || "",
+            name: connectionHolder?.name || "",
+            middleName: connectionHolder?.middleName || "",
+            lastName: connectionHolder?.lastName || "",
+            emailId: connectionHolder?.emailId || "",
+            watsAppMobileNumber: connectionHolder?.watsAppMobileNumber || "",
+            isWatsappSameAsMobile: connectionHolder?.isWatsappSameAsMobile || false,
+            ownerType: connectionHolder?.ownerType?.code || connectionHolder?.ownerType || "",
+            relationship: connectionHolder?.relationship?.code || connectionHolder?.relationship || "OTHER",
+            sameAsPropertyAddress: connectionHolder?.sameAsOwnerDetails || connectionHolder?.sameAsPropertyAddress || false,
+          },
+        ]
       : [
-        {
-          correspondenceAddress: data?.propertyAddress?.address || "",
-          fatherOrHusbandName: data?.applicant?.ParentorSpouse || "",
-          gender: data?.useDetails?.gender?.code || "",
-          mobileNumber: data?.contact?.mobileNumber || "",
-          name: `${data?.applicant?.firstName} ${data?.applicant?.middleName || ""} ${data?.applicant?.lastName}`.replace(/\s+/g, " ").trim(),
-          watsAppMobileNumber: data?.contact?.watsAppMobileNumber || "",
-          isWatsappSameAsMobile: data?.contact?.isWatsappSameAsMobile || false,
-          ownerType: data?.applicationSelection?.categoryType?.code || "",
-          relationship: "OTHER",
-          sameAsPropertyAddress: true,
-          emailId: data?.contact?.emailId || "",
-        },
-      ],
+          {
+            correspondenceAddress: data?.propertyAddress?.address || "",
+            fatherOrHusbandName: data?.applicant?.ParentorSpouse || "",
+            gender: data?.useDetails?.gender?.code || "",
+            mobileNumber: data?.contact?.mobileNumber || "",
+            name: `${data?.applicant?.firstName} ${data?.applicant?.middleName || ""} ${data?.applicant?.lastName}`.replace(/\s+/g, " ").trim(),
+            watsAppMobileNumber: data?.contact?.watsAppMobileNumber || "",
+            isWatsappSameAsMobile: data?.contact?.isWatsappSameAsMobile || false,
+            ownerType: data?.applicationSelection?.categoryType?.code || "",
+            relationship: "OTHER",
+            sameAsPropertyAddress: true,
+            emailId: data?.contact?.emailId || "",
+          },
+        ],
     service: isWater && !isSewerage ? "Water" : !isWater && isSewerage ? "Sewerage" : "Water And Sewerage",
     property: {
       ...data?.cpt?.details,
@@ -776,15 +741,15 @@ export const createPayloadOfWS = async (data) => {
       .map((details) =>
         details?.id && details?.id !== null
           ? {
-            id: details?.id,
-            roadType: details?.roadType?.code,
-            roadCuttingArea: details?.area,
-            status: details?.status,
-          }
+              id: details?.id,
+              roadType: details?.roadType?.code,
+              roadCuttingArea: details?.area,
+              status: details?.status,
+            }
           : {
-            roadType: details?.roadType?.code,
-            roadCuttingArea: details?.area,
-          }
+              roadType: details?.roadType?.code,
+              roadCuttingArea: details?.area,
+            },
       ),
     roadCuttingArea: null,
     noOfTaps: null,
@@ -804,44 +769,60 @@ export const createPayloadOfWS = async (data) => {
       ...data?.rainWaterHarvesting,
       ...data?.sewerTreatmentPlant,
       isDivyangjan: !!data?.disability?.isDivyangjan,
-      hasRainWaterHarvestingCertificate: !!(
-        data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-      ),
-      isRainwaterHarvesting: !!(
-        data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-      ),
+      hasRainWaterHarvestingCertificate: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
+      isRainwaterHarvesting: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
       hasAdequacyCertificate: !!(
         (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-        (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+        (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+          data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+          data?.rainWaterHarvesting?.applyForAdequacyCertificate)
       ),
       hasRainWaterHarvestingAdequacyCertificate: !!(
         (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-        (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+        (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+          data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+          data?.rainWaterHarvesting?.applyForAdequacyCertificate)
       ),
       applyForAdequacyCertificate: !!(
         (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-        (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+        (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+          data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+          data?.rainWaterHarvesting?.applyForAdequacyCertificate)
       ),
       hasSewerTreatmentPlant: !!(
-        data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+        data?.sewerTreatmentPlant?.hasCertificate ||
+        data?.sewerTreatmentPlant?.hasStp ||
+        data?.sewerTreatmentPlant?.isSewerTreatmentPlant
       ),
       isSewerTreatmentPlant: !!(
-        data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+        data?.sewerTreatmentPlant?.hasCertificate ||
+        data?.sewerTreatmentPlant?.hasStp ||
+        data?.sewerTreatmentPlant?.isSewerTreatmentPlant
       ),
-      hasStp: !!(
-        data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
-      ),
+      hasStp: !!(data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant),
       hasStpAdequacyCertificate: !!(
         (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-        (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+        (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
       ),
       hasSewerTreatmentPlantAdequacyCertificate: !!(
         (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-        (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+        (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
       ),
       applyForStpAdequacyCertificate: !!(
         (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-        (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+        (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+          data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
       ),
       document:
         data?.djbEmployee?.document?.fileStoreId ||
@@ -864,7 +845,8 @@ export const createPayloadOfWS = async (data) => {
       zro: data?.zro?.code || data?.zro,
       locality: data?.propertyAddress?.locality?.code || data?.cpt?.details?.address?.locality?.code,
       detailsProvidedBy: data?.plumberDetails?.[0]?.detailsProvidedBy?.code || data?.plumberDetails?.[0]?.detailsProvidedBy || "",
-      applicantType: data?.applicationSelection?.applicantType?.code || connectionDetailsObject?.applicantType?.code || connectionDetailsObject?.applicantType,
+      applicantType:
+        data?.applicationSelection?.applicantType?.code || connectionDetailsObject?.applicantType?.code || connectionDetailsObject?.applicantType,
       authorizedRepresentativeName: connectionDetailsObject?.authorizedRepresentativeName || "",
       authorizedRepresentativeDesignation: connectionDetailsObject?.authorizedRepresentativeDesignation || "",
       authorizedRepresentativeMobileNumber: connectionDetailsObject?.authorizedRepresentativeMobileNumber || "",
@@ -874,12 +856,15 @@ export const createPayloadOfWS = async (data) => {
         connectionDetailsObject?.connectionType?.code ||
         connectionDetailsObject?.connectionType ||
         "Permanent",
-      waterDemandType:
-        data?.applicationSelection?.waterDemandType ||
+      waterDemandType: data?.applicationSelection?.waterDemandType ||
         connectionDetailsObject?.waterDemandType ||
-        useDetailsObject?.waterDemandType ||
-        { code: "NON_BULK", i18nKey: "WS_WATER_DEMAND_NON_BULK" },
-      categoryType: useDetailsObject?.categoryType?.code || useDetailsObject?.categoryType || data?.applicationSelection?.categoryType?.code || connectionHolder?.ownerType?.code || connectionHolder?.ownerType,
+        useDetailsObject?.waterDemandType || { code: "NON_BULK", i18nKey: "WS_WATER_DEMAND_NON_BULK" },
+      categoryType:
+        useDetailsObject?.categoryType?.code ||
+        useDetailsObject?.categoryType ||
+        data?.applicationSelection?.categoryType?.code ||
+        connectionHolder?.ownerType?.code ||
+        connectionHolder?.ownerType,
       noOfFloors:
         useDetailsObject?.noOfFloors?.code ||
         useDetailsObject?.noOfFloors ||
@@ -930,18 +915,14 @@ export const createPayloadOfWS = async (data) => {
       validityDate: overallValidityDate || undefined,
       validityUpTo: overallValidityDate || undefined,
       date: overallValidityDate || undefined,
-      ...(typeof overallValidityEpoch === "number"
-        ? { validityDateEpoch: overallValidityEpoch, validityUpToEpoch: overallValidityEpoch }
-        : {}),
+      ...(typeof overallValidityEpoch === "number" ? { validityDateEpoch: overallValidityEpoch, validityUpToEpoch: overallValidityEpoch } : {}),
       ...(rwhValidityDate
         ? {
             rwhValidityDate: rwhValidityDate,
             rwhValidityUpTo: rwhValidityDate,
             rainWaterHarvestingValidityDate: rwhValidityDate,
             rainWaterHarvestingValidityUpTo: rwhValidityDate,
-            ...(typeof rwhValidityEpoch === "number"
-              ? { rwhValidityDateEpoch: rwhValidityEpoch, rwhValidityUpToEpoch: rwhValidityEpoch }
-              : {}),
+            ...(typeof rwhValidityEpoch === "number" ? { rwhValidityDateEpoch: rwhValidityEpoch, rwhValidityUpToEpoch: rwhValidityEpoch } : {}),
           }
         : {}),
       ...(stpValidityDate
@@ -950,30 +931,10 @@ export const createPayloadOfWS = async (data) => {
             stpValidityUpTo: stpValidityDate,
             sewerTreatmentPlantValidityDate: stpValidityDate,
             sewerTreatmentPlantValidityUpTo: stpValidityDate,
-            ...(typeof stpValidityEpoch === "number"
-              ? { stpValidityDateEpoch: stpValidityEpoch, stpValidityUpToEpoch: stpValidityEpoch }
-              : {}),
+            ...(typeof stpValidityEpoch === "number" ? { stpValidityDateEpoch: stpValidityEpoch, stpValidityUpToEpoch: stpValidityEpoch } : {}),
           }
         : {}),
       ...(getNormalizedBankDetails(data) ? { ...getNormalizedBankDetails(data), bankDetails: getNormalizedBankDetails(data) } : {}),
-      questions:
-        useDetailsObject?.questions ||
-        data?.cpt?.details?.additionalDetails?.questions ||
-        data?.property?.additionalDetails?.questions ||
-        [],
-      categoryTypeSelectionQuestion:
-        useDetailsObject?.categoryTypeSelectionQuestion ||
-        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
-        null,
-      categoryTypeSelectionAnswer:
-        useDetailsObject?.categoryTypeSelectionAnswer ||
-        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
-        null,
-      categoryTypeSelectionQuestionCode:
-        useDetailsObject?.categoryTypeSelectionQuestionCode ||
-        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
-        null,
-      detailsProvidedBy: "",
       channel: isCitizen ? "CITIZEN" : "CFC_COUNTER",
     },
     documents: allDocuments,
@@ -998,11 +959,14 @@ export const createPayloadOfWS = async (data) => {
 
 export const updatePayloadOfWS = async (data, type) => {
   const { signatureFileStoreId, signatureFileName } = getSignatureDetails(data);
-  let docsFromStorage = JSON.parse(
-    sessionStorage.getItem("WS_DOCUMENTS_INOF") && sessionStorage.getItem("WS_DOCUMENTS_INOF") !== "undefined"
-      ? sessionStorage.getItem("WS_DOCUMENTS_INOF")
-      : "null"
-  ) || data?.documents || [];
+  let docsFromStorage =
+    JSON.parse(
+      sessionStorage.getItem("WS_DOCUMENTS_INOF") && sessionStorage.getItem("WS_DOCUMENTS_INOF") !== "undefined"
+        ? sessionStorage.getItem("WS_DOCUMENTS_INOF")
+        : "null",
+    ) ||
+    data?.documents ||
+    [];
 
   if (Array.isArray(docsFromStorage) && signatureFileStoreId) {
     const hasSig = docsFromStorage.some((d) => d?.documentType === "OWNER.SIGNATURE" || d?.documentType?.includes("SIGNATURE"));
@@ -1028,9 +992,9 @@ export const updatePayloadOfWS = async (data, type) => {
     property: JSON.parse(
       sessionStorage.getItem("WS_PROPERTY_INOF") && sessionStorage.getItem("WS_PROPERTY_INOF") !== "undefined"
         ? sessionStorage.getItem("WS_PROPERTY_INOF")
-        : "null"
+        : "null",
     ),
-    connectionType: type === "WATER" ? (data?.connectionType === "Permanent" ? "Metered" : (data?.connectionType || "Metered")) : "Non Metered",
+    connectionType: type === "WATER" ? (data?.connectionType === "Permanent" ? "Metered" : data?.connectionType || "Metered") : "Non Metered",
     additionalDetails: {
       ...data?.additionalDetails,
       ...(signatureFileStoreId
@@ -1044,24 +1008,28 @@ export const updatePayloadOfWS = async (data, type) => {
       connectionType: data?.additionalDetails?.connectionType || "Permanent",
       waterDemandType: data?.additionalDetails?.waterDemandType || { code: "NON_BULK", i18nKey: "WS_WATER_DEMAND_NON_BULK" },
       questions:
+        useDetailsObject?.questions ||
         data?.additionalDetails?.questions ||
-        data?.property?.additionalDetails?.questions ||
         data?.cpt?.details?.additionalDetails?.questions ||
+        data?.property?.additionalDetails?.questions ||
         [],
       categoryTypeSelectionQuestion:
+        useDetailsObject?.categoryTypeSelectionQuestion ||
+        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
         data?.additionalDetails?.categoryTypeSelectionQuestion ||
         data?.property?.additionalDetails?.categoryTypeSelectionQuestion ||
-        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
         null,
       categoryTypeSelectionAnswer:
-        data?.additionalDetails?.categoryTypeSelectionAnswer ||
-        data?.property?.additionalDetails?.categoryTypeSelectionAnswer ||
+        useDetailsObject?.categoryTypeSelectionAnswer ||
         data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+        data?.property?.additionalDetails?.categoryTypeSelectionAnswer ||
+        data?.additionalDetails?.categoryTypeSelectionAnswer ||
         null,
       categoryTypeSelectionQuestionCode:
+        useDetailsObject?.categoryTypeSelectionQuestionCode ||
+        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
         data?.additionalDetails?.categoryTypeSelectionQuestionCode ||
         data?.property?.additionalDetails?.categoryTypeSelectionQuestionCode ||
-        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
         null,
     },
   };
@@ -1074,13 +1042,15 @@ export const updatePayloadOfWS = async (data, type) => {
 };
 
 export const getAllDocumentsForUpdate = (data) => {
-  let allDocuments = Array.isArray(data?.documents?.documents) ? [...data.documents.documents] : (Array.isArray(data?.documents) ? [...data.documents] : []);
-  
+  let allDocuments = Array.isArray(data?.documents?.documents)
+    ? [...data.documents.documents]
+    : Array.isArray(data?.documents)
+      ? [...data.documents]
+      : [];
+
   const { signatureFileStoreId, signatureFileName } = getSignatureDetails(data);
   if (signatureFileStoreId) {
-    let existingIndex = allDocuments.findIndex(
-      (doc) => doc?.documentType === "OWNER.SIGNATURE" || doc?.documentType?.includes("SIGNATURE")
-    );
+    let existingIndex = allDocuments.findIndex((doc) => doc?.documentType === "OWNER.SIGNATURE" || doc?.documentType?.includes("SIGNATURE"));
     if (existingIndex !== -1) {
       allDocuments[existingIndex] = {
         ...allDocuments[existingIndex],
@@ -1101,17 +1071,17 @@ export const getAllDocumentsForUpdate = (data) => {
       });
     }
   }
-  
+
   if (data?.djbEmployee) {
     const isDjbEmp = String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true;
-    let existingIndex = allDocuments.findIndex(doc => doc.documentType === "OWNER.DJB_EMPLOYEE_ID");
-    
+    let existingIndex = allDocuments.findIndex((doc) => doc.documentType === "OWNER.DJB_EMPLOYEE_ID");
+
     if (isDjbEmp && data?.djbEmployee?.document) {
       if (existingIndex !== -1) {
         allDocuments[existingIndex] = {
           ...allDocuments[existingIndex],
           fileStoreId: data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document,
-          status: "ACTIVE"
+          status: "ACTIVE",
         };
       } else {
         allDocuments.push({
@@ -1129,12 +1099,12 @@ export const getAllDocumentsForUpdate = (data) => {
   }
 
   if (data?.governmentEmployee?.organizationDocument) {
-    let existingIndex = allDocuments.findIndex(doc => doc.documentType === "OWNER.GOVERNMENT_EMPLOYEE_ID");
+    let existingIndex = allDocuments.findIndex((doc) => doc.documentType === "OWNER.GOVERNMENT_EMPLOYEE_ID");
     if (existingIndex !== -1) {
       allDocuments[existingIndex] = {
         ...allDocuments[existingIndex],
         fileStoreId: data?.governmentEmployee?.organizationDocument?.fileStoreId || data?.governmentEmployee?.organizationDocument,
-        status: "ACTIVE"
+        status: "ACTIVE",
       };
     } else {
       allDocuments.push({
@@ -1145,7 +1115,7 @@ export const getAllDocumentsForUpdate = (data) => {
       });
     }
   }
-  
+
   const connectionDetailsArray = Array.isArray(data?.ConnectionDetails)
     ? data.ConnectionDetails
     : data?.ConnectionDetails
@@ -1155,12 +1125,12 @@ export const getAllDocumentsForUpdate = (data) => {
 
   if (connectionDetail?.orgDeptDocument) {
     let documentType = "OWNER.ORGANIZATION_DOCUMENT";
-    let existingIndex = allDocuments.findIndex(doc => doc.documentType === documentType);
+    let existingIndex = allDocuments.findIndex((doc) => doc.documentType === documentType);
     if (existingIndex !== -1) {
       allDocuments[existingIndex] = {
         ...allDocuments[existingIndex],
         fileStoreId: connectionDetail?.orgDeptDocument?.fileStoreId || connectionDetail?.orgDeptDocument,
-        status: "ACTIVE"
+        status: "ACTIVE",
       };
     } else {
       allDocuments.push({
@@ -1181,11 +1151,11 @@ export const convertToWSUpdate = (data) => {
     WaterConnection: {
       ...data?.WaterConnectionResult?.WaterConnection?.[0],
       property:
-        (data?.cpt?.details && Object.keys(data.cpt.details).length > 0)
+        data?.cpt?.details && Object.keys(data.cpt.details).length > 0
           ? { ...data.cpt.details }
-          : (data?.property && Object.keys(data.property).length > 0)
-          ? { ...data.property }
-          : data?.WaterConnectionResult?.WaterConnection?.[0]?.property,
+          : data?.property && Object.keys(data.property).length > 0
+            ? { ...data.property }
+            : data?.WaterConnectionResult?.WaterConnection?.[0]?.property,
       documents: getAllDocumentsForUpdate(data),
       additionalDetails: {
         ...(data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails || {}),
@@ -1203,17 +1173,13 @@ export const convertToWSUpdate = (data) => {
           data?.categoryTypeSelectionQuestion ||
           data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
           data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionQuestion ||
-          null,
-        categoryTypeSelectionAnswer:
-          data?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
-          data?.categoryTypeSelectionAnswer ||
-          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
-          data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionAnswer ||
+          waterResult?.additionalDetails?.categoryTypeSelectionQuestion ||
           null,
         categoryTypeSelectionQuestionCode:
           data?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
           data?.categoryTypeSelectionQuestionCode ||
           data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+          waterResult?.additionalDetails?.categoryTypeSelectionQuestionCode ||
           data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionQuestionCode ||
           null,
         ...(signatureFileStoreId
@@ -1237,9 +1203,7 @@ export const convertToWSUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
-                  ? data?.djbEmployee?.dor || ""
-                  : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -1255,23 +1219,25 @@ export const convertToWSUpdate = (data) => {
         ...(data?.rainWaterHarvesting !== undefined
           ? {
               ...data?.rainWaterHarvesting,
-              hasRainWaterHarvestingCertificate: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
-              isRainwaterHarvesting: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
+              hasRainWaterHarvestingCertificate: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
+              isRainwaterHarvesting: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
               hasAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               hasRainWaterHarvestingAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               applyForAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
             }
           : {}),
@@ -1279,25 +1245,49 @@ export const convertToWSUpdate = (data) => {
           ? {
               ...data?.sewerTreatmentPlant,
               hasSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               isSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStp: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               hasSewerTreatmentPlantAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               applyForStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
             }
           : {}),
@@ -1324,11 +1314,15 @@ export const convertToEditWSUpdate = (data) => {
     (typeof sessionStorage !== "undefined" && sessionStorage.getItem("WS_WORKFLOW_ACTION") === "RESUBMIT_FOR_INFRA_PAYMENT") ||
     (typeof sessionStorage !== "undefined" && sessionStorage.getItem("IS_PROPERTY_UPDATED") === "true") ||
     (typeof sessionStorage !== "undefined" && data?.propertyId && sessionStorage.getItem("IS_PROPERTY_UPDATED_" + data.propertyId) === "true") ||
-    (typeof sessionStorage !== "undefined" && waterResult?.propertyId && sessionStorage.getItem("IS_PROPERTY_UPDATED_" + waterResult.propertyId) === "true") ||
-    (data?.property?.auditDetails?.lastModifiedTime && waterResult?.property?.auditDetails?.lastModifiedTime &&
-     data.property.auditDetails.lastModifiedTime > waterResult.property.auditDetails.lastModifiedTime) ||
-    (data?.property?.auditDetails?.lastModifiedTime && waterResult?.auditDetails?.lastModifiedTime &&
-     data.property.auditDetails.lastModifiedTime > waterResult.auditDetails.lastModifiedTime)
+    (typeof sessionStorage !== "undefined" &&
+      waterResult?.propertyId &&
+      sessionStorage.getItem("IS_PROPERTY_UPDATED_" + waterResult.propertyId) === "true") ||
+    (data?.property?.auditDetails?.lastModifiedTime &&
+      waterResult?.property?.auditDetails?.lastModifiedTime &&
+      data.property.auditDetails.lastModifiedTime > waterResult.property.auditDetails.lastModifiedTime) ||
+    (data?.property?.auditDetails?.lastModifiedTime &&
+      waterResult?.auditDetails?.lastModifiedTime &&
+      data.property.auditDetails.lastModifiedTime > waterResult.auditDetails.lastModifiedTime),
   );
 
   const actionToTake =
@@ -1391,9 +1385,7 @@ export const convertToEditWSUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
-                  ? data?.djbEmployee?.dor || ""
-                  : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -1409,23 +1401,25 @@ export const convertToEditWSUpdate = (data) => {
         ...(data?.rainWaterHarvesting !== undefined
           ? {
               ...data?.rainWaterHarvesting,
-              hasRainWaterHarvestingCertificate: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
-              isRainwaterHarvesting: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
+              hasRainWaterHarvestingCertificate: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
+              isRainwaterHarvesting: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
               hasAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               hasRainWaterHarvestingAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               applyForAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
             }
           : {}),
@@ -1433,25 +1427,49 @@ export const convertToEditWSUpdate = (data) => {
           ? {
               ...data?.sewerTreatmentPlant,
               hasSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               isSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStp: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               hasSewerTreatmentPlantAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               applyForStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
             }
           : {}),
@@ -1460,12 +1478,32 @@ export const convertToEditWSUpdate = (data) => {
           ? {
               plotArea: data.waterConnection.useDetails.plotArea || data?.additionalDetails?.plotArea || waterResult?.additionalDetails?.plotArea,
               plotSize: data.waterConnection.useDetails.plotArea || data?.additionalDetails?.plotSize || waterResult?.additionalDetails?.plotSize,
-              builtUpArea: data.waterConnection.useDetails.builtUpArea || data?.additionalDetails?.builtUpArea || waterResult?.additionalDetails?.builtUpArea,
-              heightOfTheBuilding: data.waterConnection.useDetails.heightOfTheBuilding || data?.additionalDetails?.heightOfTheBuilding || waterResult?.additionalDetails?.heightOfTheBuilding,
-              categoryType: data.waterConnection.useDetails.categoryType?.code || data.waterConnection.useDetails.categoryType || data?.additionalDetails?.categoryType || waterResult?.additionalDetails?.categoryType,
-              propertyCategory: data.waterConnection.useDetails.propertyCategory?.code || data.waterConnection.useDetails.propertyCategory || data?.additionalDetails?.propertyCategory || waterResult?.additionalDetails?.propertyCategory,
-              propertyType: data.waterConnection.useDetails.propertyType?.code || data.waterConnection.useDetails.propertyType || data?.additionalDetails?.propertyType || waterResult?.additionalDetails?.propertyType,
-              waterConnectionUsageType: data.waterConnection.useDetails.WaterConnectionUsageType?.code || data.waterConnection.useDetails.WaterConnectionUsageType || data?.additionalDetails?.waterConnectionUsageType || waterResult?.additionalDetails?.waterConnectionUsageType,
+              builtUpArea:
+                data.waterConnection.useDetails.builtUpArea || data?.additionalDetails?.builtUpArea || waterResult?.additionalDetails?.builtUpArea,
+              heightOfTheBuilding:
+                data.waterConnection.useDetails.heightOfTheBuilding ||
+                data?.additionalDetails?.heightOfTheBuilding ||
+                waterResult?.additionalDetails?.heightOfTheBuilding,
+              categoryType:
+                data.waterConnection.useDetails.categoryType?.code ||
+                data.waterConnection.useDetails.categoryType ||
+                data?.additionalDetails?.categoryType ||
+                waterResult?.additionalDetails?.categoryType,
+              propertyCategory:
+                data.waterConnection.useDetails.propertyCategory?.code ||
+                data.waterConnection.useDetails.propertyCategory ||
+                data?.additionalDetails?.propertyCategory ||
+                waterResult?.additionalDetails?.propertyCategory,
+              propertyType:
+                data.waterConnection.useDetails.propertyType?.code ||
+                data.waterConnection.useDetails.propertyType ||
+                data?.additionalDetails?.propertyType ||
+                waterResult?.additionalDetails?.propertyType,
+              waterConnectionUsageType:
+                data.waterConnection.useDetails.WaterConnectionUsageType?.code ||
+                data.waterConnection.useDetails.WaterConnectionUsageType ||
+                data?.additionalDetails?.waterConnectionUsageType ||
+                waterResult?.additionalDetails?.waterConnectionUsageType,
               numberOfDwellingUnits:
                 data.waterConnection.useDetails.NumberofDwellingUnits ||
                 data?.additionalDetails?.numberOfDwellingUnits ||
@@ -1473,91 +1511,61 @@ export const convertToEditWSUpdate = (data) => {
                 data?.cpt?.details?.additionalDetails?.numberOfDwellingUnits ||
                 waterResult?.additionalDetails?.numberOfDwellingUnits ||
                 "",
+              categoryTypeSelectionAnswer:
+                data?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
+                data?.categoryTypeSelectionAnswer ||
+                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+                waterResult?.additionalDetails?.categoryTypeSelectionAnswer ||
+                data?.categoryTypeSelectionAnswer ||
+                data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionAnswer ||
+                null,
+              categoryTypeSelectionQuestionCode: null,
               questions:
                 data?.waterConnection?.useDetails?.questions ||
                 data?.waterConnection?.questions ||
                 data?.useDetails?.questions ||
                 data?.additionalDetails?.questions ||
                 data?.cpt?.details?.additionalDetails?.questions ||
-                waterResult?.additionalDetails?.questions ||
-                [],
-              categoryTypeSelectionQuestion:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
-                data?.categoryTypeSelectionQuestion ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
-                waterResult?.additionalDetails?.categoryTypeSelectionQuestion ||
-                null,
-              categoryTypeSelectionAnswer:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
-                data?.categoryTypeSelectionAnswer ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
-                waterResult?.additionalDetails?.categoryTypeSelectionAnswer ||
-                null,
-              categoryTypeSelectionQuestionCode:
                 data?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
-                data?.categoryTypeSelectionQuestionCode ||
                 data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
-                waterResult?.additionalDetails?.categoryTypeSelectionQuestionCode ||
-                null,
-              questions:
-                data?.waterConnection?.useDetails?.questions ||
-                data?.waterConnection?.questions ||
-                data?.useDetails?.questions ||
-                data?.additionalDetails?.questions ||
-                data?.cpt?.details?.additionalDetails?.questions ||
+                data?.categoryTypeSelectionQuestionCode ||
                 waterResult?.additionalDetails?.questions ||
-                [],
-              categoryTypeSelectionQuestion:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
-                data?.categoryTypeSelectionQuestion ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
-                waterResult?.additionalDetails?.categoryTypeSelectionQuestion ||
-                null,
-              categoryTypeSelectionAnswer:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
-                data?.categoryTypeSelectionAnswer ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
-                waterResult?.additionalDetails?.categoryTypeSelectionAnswer ||
-                null,
-              categoryTypeSelectionQuestionCode:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
-                data?.categoryTypeSelectionQuestionCode ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
                 waterResult?.additionalDetails?.categoryTypeSelectionQuestionCode ||
-                null,
+                [],
             }
           : {}),
       },
       auditDetails: data?.isEditApplication ? data?.auditDetails : waterResult?.auditDetails,
       processInstance: data?.isEditApplication
         ? {
-          ...data?.processInstance,
-          action: actionToTake,
-        }
+            ...data?.processInstance,
+            action: actionToTake,
+          }
         : {
-          ...waterResult?.processInstance,
-          action: "SUBMIT_APPLICATION",
-        },
+            ...waterResult?.processInstance,
+            action: "SUBMIT_APPLICATION",
+          },
       applicationType: data?.isEditApplication ? data?.applicationType : "MODIFY_WATER_CONNECTION",
       dateEffectiveFrom: convertDateToEpoch(Date.now() + 86400000),
       connectionHolders: data?.isEditApplication
         ? !data?.ConnectionHolderDetails?.[0]?.isOwnerSame
           ? [
-            {
-              correspondenceAddress: data?.ConnectionHolderDetails?.[0]?.address || "",
-              fatherOrHusbandName: data?.ConnectionHolderDetails?.[0]?.guardian || "",
-              gender: data?.ConnectionHolderDetails?.[0]?.gender?.code || "",
-              mobileNumber: data?.ConnectionHolderDetails?.[0]?.mobileNumber || "",
-              name: data?.ConnectionHolderDetails?.[0]?.name || "",
-              middleName: data?.ConnectionHolderDetails?.[0]?.middleName || "",
-              lastName: data?.ConnectionHolderDetails?.[0]?.lastName || "",
-              emailId: data?.ConnectionHolderDetails?.[0]?.emailId || "",
-              watsAppMobileNumber: data?.ConnectionHolderDetails?.[0]?.watsAppMobileNumber || "",
-              ownerType: data?.ConnectionHolderDetails?.[0]?.specialCategoryType?.code || "",
-              relationship: data?.ConnectionHolderDetails?.[0]?.relationship?.code || "",
-              sameAsPropertyAddress: data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails,
-            },
-          ]
+              {
+                correspondenceAddress: data?.ConnectionHolderDetails?.[0]?.address || "",
+                fatherOrHusbandName: data?.ConnectionHolderDetails?.[0]?.guardian || "",
+                gender: data?.ConnectionHolderDetails?.[0]?.gender?.code || "",
+                mobileNumber: data?.ConnectionHolderDetails?.[0]?.mobileNumber || "",
+                name: data?.ConnectionHolderDetails?.[0]?.name || "",
+                middleName: data?.ConnectionHolderDetails?.[0]?.middleName || "",
+                lastName: data?.ConnectionHolderDetails?.[0]?.lastName || "",
+                emailId: data?.ConnectionHolderDetails?.[0]?.emailId || "",
+                watsAppMobileNumber: data?.ConnectionHolderDetails?.[0]?.watsAppMobileNumber || "",
+                ownerType: data?.ConnectionHolderDetails?.[0]?.specialCategoryType?.code || "",
+                relationship: data?.ConnectionHolderDetails?.[0]?.relationship?.code || "",
+                sameAsPropertyAddress: data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails,
+              },
+            ]
           : null
         : waterResult?.connectionHolders,
       oldApplication: false,
@@ -1573,11 +1581,11 @@ export const convertToEditWSUpdate = (data) => {
       waterSubSource: (data?.isEditApplication ? data?.waterSubSource : waterResult?.waterSubSource) || null,
       property: (() => {
         const baseProp =
-          (data?.cpt?.details && Object.keys(data.cpt.details).length > 0)
+          data?.cpt?.details && Object.keys(data.cpt.details).length > 0
             ? { ...data.cpt.details }
-            : (data?.property && Object.keys(data.property).length > 0)
-            ? { ...data.property }
-            : { ...(waterResult?.property || {}) };
+            : data?.property && Object.keys(data.property).length > 0
+              ? { ...data.property }
+              : { ...(waterResult?.property || {}) };
 
         const formAddress = data?.propertyLocationDetails || data?.propertyAddress || {};
         const useDetails = data?.waterConnection?.useDetails || data?.proposedUsageDetails || {};
@@ -1594,8 +1602,21 @@ export const convertToEditWSUpdate = (data) => {
                   addressLine1: formAddress.addressLine1 || formAddress.street || baseProp?.address?.addressLine1,
                   addressLine2: formAddress.addressLine2 || baseProp?.address?.addressLine2,
                   pincode: formAddress.pincode || formAddress.pinCode || baseProp?.address?.pincode,
-                  assembly: formAddress.actualAssembly || formAddress.assembly?.name || formAddress.assembly?.code || formAddress.assembly || baseProp?.address?.assembly,
-                  ward: formAddress.actualWard || formAddress.ward?.name || formAddress.ward?.code || formAddress.ward || formAddress.block?.name || formAddress.block?.code || formAddress.block || baseProp?.address?.ward,
+                  assembly:
+                    formAddress.actualAssembly ||
+                    formAddress.assembly?.name ||
+                    formAddress.assembly?.code ||
+                    formAddress.assembly ||
+                    baseProp?.address?.assembly,
+                  ward:
+                    formAddress.actualWard ||
+                    formAddress.ward?.name ||
+                    formAddress.ward?.code ||
+                    formAddress.ward ||
+                    formAddress.block?.name ||
+                    formAddress.block?.code ||
+                    formAddress.block ||
+                    baseProp?.address?.ward,
                   zone: formAddress.actualZone || formAddress.zone?.name || formAddress.zone?.code || formAddress.zone || baseProp?.address?.zone,
                 },
               }
@@ -1607,7 +1628,9 @@ export const convertToEditWSUpdate = (data) => {
                 heightOfTheBuilding: useDetails.heightOfTheBuilding ? Number(useDetails.heightOfTheBuilding) : baseProp?.heightOfTheBuilding,
                 noOfDwellingUnits: useDetails.NumberofDwellingUnits
                   ? Number(useDetails.NumberofDwellingUnits)
-                  : (baseProp?.noOfDwellingUnits || baseProp?.additionalDetails?.numberOfDwellingUnits || baseProp?.additionalDetails?.noOfDwellingUnits),
+                  : baseProp?.noOfDwellingUnits ||
+                    baseProp?.additionalDetails?.numberOfDwellingUnits ||
+                    baseProp?.additionalDetails?.noOfDwellingUnits,
                 additionalDetails: {
                   ...(baseProp?.additionalDetails || {}),
                   plotArea: useDetails.plotArea || baseProp?.additionalDetails?.plotArea,
@@ -1619,11 +1642,17 @@ export const convertToEditWSUpdate = (data) => {
                     baseProp?.additionalDetails?.noOfDwellingUnits ||
                     baseProp?.noOfDwellingUnits ||
                     "",
-                  yearOfConstruction: useDetails.SelectYearofConstruction?.value || useDetails.SelectYearofConstruction || baseProp?.additionalDetails?.yearOfConstruction,
+                  yearOfConstruction:
+                    useDetails.SelectYearofConstruction?.value ||
+                    useDetails.SelectYearofConstruction ||
+                    baseProp?.additionalDetails?.yearOfConstruction,
                   categoryType: useDetails.categoryType?.code || useDetails.categoryType || baseProp?.additionalDetails?.categoryType,
                   propertyCategory: useDetails.propertyCategory?.code || useDetails.propertyCategory || baseProp?.additionalDetails?.propertyCategory,
                   propertyType: useDetails.propertyType?.code || useDetails.propertyType || baseProp?.additionalDetails?.propertyType,
-                  waterConnectionUsageType: useDetails.WaterConnectionUsageType?.code || useDetails.WaterConnectionUsageType || baseProp?.additionalDetails?.waterConnectionUsageType,
+                  waterConnectionUsageType:
+                    useDetails.WaterConnectionUsageType?.code ||
+                    useDetails.WaterConnectionUsageType ||
+                    baseProp?.additionalDetails?.waterConnectionUsageType,
                 },
               }
             : {}),
@@ -1746,9 +1775,7 @@ export const convertToEditSWUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
-                  ? data?.djbEmployee?.dor || ""
-                  : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -1764,23 +1791,25 @@ export const convertToEditSWUpdate = (data) => {
         ...(data?.rainWaterHarvesting !== undefined
           ? {
               ...data?.rainWaterHarvesting,
-              hasRainWaterHarvestingCertificate: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
-              isRainwaterHarvesting: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
+              hasRainWaterHarvestingCertificate: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
+              isRainwaterHarvesting: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
               hasAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               hasRainWaterHarvestingAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               applyForAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
             }
           : {}),
@@ -1788,25 +1817,49 @@ export const convertToEditSWUpdate = (data) => {
           ? {
               ...data?.sewerTreatmentPlant,
               hasSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               isSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStp: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               hasSewerTreatmentPlantAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               applyForStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
             }
           : {}),
@@ -1815,12 +1868,32 @@ export const convertToEditSWUpdate = (data) => {
           ? {
               plotArea: data.waterConnection.useDetails.plotArea || data?.additionalDetails?.plotArea || SewerageResult?.additionalDetails?.plotArea,
               plotSize: data.waterConnection.useDetails.plotArea || data?.additionalDetails?.plotSize || SewerageResult?.additionalDetails?.plotSize,
-              builtUpArea: data.waterConnection.useDetails.builtUpArea || data?.additionalDetails?.builtUpArea || SewerageResult?.additionalDetails?.builtUpArea,
-              heightOfTheBuilding: data.waterConnection.useDetails.heightOfTheBuilding || data?.additionalDetails?.heightOfTheBuilding || SewerageResult?.additionalDetails?.heightOfTheBuilding,
-              categoryType: data.waterConnection.useDetails.categoryType?.code || data.waterConnection.useDetails.categoryType || data?.additionalDetails?.categoryType || SewerageResult?.additionalDetails?.categoryType,
-              propertyCategory: data.waterConnection.useDetails.propertyCategory?.code || data.waterConnection.useDetails.propertyCategory || data?.additionalDetails?.propertyCategory || SewerageResult?.additionalDetails?.propertyCategory,
-              propertyType: data.waterConnection.useDetails.propertyType?.code || data.waterConnection.useDetails.propertyType || data?.additionalDetails?.propertyType || SewerageResult?.additionalDetails?.propertyType,
-              waterConnectionUsageType: data.waterConnection.useDetails.WaterConnectionUsageType?.code || data.waterConnection.useDetails.WaterConnectionUsageType || data?.additionalDetails?.waterConnectionUsageType || SewerageResult?.additionalDetails?.waterConnectionUsageType,
+              builtUpArea:
+                data.waterConnection.useDetails.builtUpArea || data?.additionalDetails?.builtUpArea || SewerageResult?.additionalDetails?.builtUpArea,
+              heightOfTheBuilding:
+                data.waterConnection.useDetails.heightOfTheBuilding ||
+                data?.additionalDetails?.heightOfTheBuilding ||
+                SewerageResult?.additionalDetails?.heightOfTheBuilding,
+              categoryType:
+                data.waterConnection.useDetails.categoryType?.code ||
+                data.waterConnection.useDetails.categoryType ||
+                data?.additionalDetails?.categoryType ||
+                SewerageResult?.additionalDetails?.categoryType,
+              propertyCategory:
+                data.waterConnection.useDetails.propertyCategory?.code ||
+                data.waterConnection.useDetails.propertyCategory ||
+                data?.additionalDetails?.propertyCategory ||
+                SewerageResult?.additionalDetails?.propertyCategory,
+              propertyType:
+                data.waterConnection.useDetails.propertyType?.code ||
+                data.waterConnection.useDetails.propertyType ||
+                data?.additionalDetails?.propertyType ||
+                SewerageResult?.additionalDetails?.propertyType,
+              waterConnectionUsageType:
+                data.waterConnection.useDetails.WaterConnectionUsageType?.code ||
+                data.waterConnection.useDetails.WaterConnectionUsageType ||
+                data?.additionalDetails?.waterConnectionUsageType ||
+                SewerageResult?.additionalDetails?.waterConnectionUsageType,
               numberOfDwellingUnits:
                 data.waterConnection.useDetails.NumberofDwellingUnits ||
                 data?.additionalDetails?.numberOfDwellingUnits ||
@@ -1828,31 +1901,11 @@ export const convertToEditSWUpdate = (data) => {
                 data?.cpt?.details?.additionalDetails?.numberOfDwellingUnits ||
                 SewerageResult?.additionalDetails?.numberOfDwellingUnits ||
                 "",
-              questions:
-                data?.waterConnection?.useDetails?.questions ||
-                data?.waterConnection?.questions ||
-                data?.useDetails?.questions ||
-                data?.additionalDetails?.questions ||
-                data?.cpt?.details?.additionalDetails?.questions ||
-                SewerageResult?.additionalDetails?.questions ||
-                [],
               categoryTypeSelectionQuestion:
                 data?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
                 data?.categoryTypeSelectionQuestion ||
                 data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
                 SewerageResult?.additionalDetails?.categoryTypeSelectionQuestion ||
-                null,
-              categoryTypeSelectionAnswer:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
-                data?.categoryTypeSelectionAnswer ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
-                SewerageResult?.additionalDetails?.categoryTypeSelectionAnswer ||
-                null,
-              categoryTypeSelectionQuestionCode:
-                data?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
-                data?.categoryTypeSelectionQuestionCode ||
-                data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
-                SewerageResult?.additionalDetails?.categoryTypeSelectionQuestionCode ||
                 null,
             }
           : {}),
@@ -1860,33 +1913,33 @@ export const convertToEditSWUpdate = (data) => {
       auditDetails: data?.isEditApplication ? data?.auditDetails : SewerageResult?.auditDetails,
       processInstance: data?.isEditApplication
         ? {
-          ...data?.processInstance,
-          action: actionToTake,
-        }
+            ...data?.processInstance,
+            action: actionToTake,
+          }
         : {
-          ...SewerageResult?.processInstance,
-          action: "SUBMIT_APPLICATION",
-        },
+            ...SewerageResult?.processInstance,
+            action: "SUBMIT_APPLICATION",
+          },
       applicationType: data?.isEditApplication ? data?.applicationType : "MODIFY_WATER_CONNECTION",
       dateEffectiveFrom: convertDateToEpoch(Date.now() + 86400000),
       connectionHolders: data?.isEditApplication
         ? !data?.ConnectionHolderDetails?.[0]?.isOwnerSame
           ? [
-            {
-              correspondenceAddress: data?.ConnectionHolderDetails?.[0]?.address || "",
-              fatherOrHusbandName: data?.ConnectionHolderDetails?.[0]?.guardian || "",
-              gender: data?.ConnectionHolderDetails?.[0]?.gender?.code || "",
-              mobileNumber: data?.ConnectionHolderDetails?.[0]?.mobileNumber || "",
-              name: data?.ConnectionHolderDetails?.[0]?.name || "",
-              middleName: data?.ConnectionHolderDetails?.[0]?.middleName || "",
-              lastName: data?.ConnectionHolderDetails?.[0]?.lastName || "",
-              emailId: data?.ConnectionHolderDetails?.[0]?.emailId || "",
-              watsAppMobileNumber: data?.ConnectionHolderDetails?.[0]?.watsAppMobileNumber || "",
-              ownerType: data?.ConnectionHolderDetails?.[0]?.specialCategoryType?.code || "",
-              relationship: data?.ConnectionHolderDetails?.[0]?.relationship?.code || "",
-              sameAsPropertyAddress: data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails,
-            },
-          ]
+              {
+                correspondenceAddress: data?.ConnectionHolderDetails?.[0]?.address || "",
+                fatherOrHusbandName: data?.ConnectionHolderDetails?.[0]?.guardian || "",
+                gender: data?.ConnectionHolderDetails?.[0]?.gender?.code || "",
+                mobileNumber: data?.ConnectionHolderDetails?.[0]?.mobileNumber || "",
+                name: data?.ConnectionHolderDetails?.[0]?.name || "",
+                middleName: data?.ConnectionHolderDetails?.[0]?.middleName || "",
+                lastName: data?.ConnectionHolderDetails?.[0]?.lastName || "",
+                emailId: data?.ConnectionHolderDetails?.[0]?.emailId || "",
+                watsAppMobileNumber: data?.ConnectionHolderDetails?.[0]?.watsAppMobileNumber || "",
+                ownerType: data?.ConnectionHolderDetails?.[0]?.specialCategoryType?.code || "",
+                relationship: data?.ConnectionHolderDetails?.[0]?.relationship?.code || "",
+                sameAsPropertyAddress: data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails,
+              },
+            ]
           : null
         : SewerageResult?.connectionHolders,
       oldApplication: false,
@@ -1902,11 +1955,11 @@ export const convertToEditSWUpdate = (data) => {
       waterSubSource: (data?.isEditApplication ? data?.waterSubSource : SewerageResult?.waterSubSource) || null,
       property: (() => {
         const baseProp =
-          (data?.cpt?.details && Object.keys(data.cpt.details).length > 0)
+          data?.cpt?.details && Object.keys(data.cpt.details).length > 0
             ? { ...data.cpt.details }
-            : (data?.property && Object.keys(data.property).length > 0)
-            ? { ...data.property }
-            : { ...(SewerageResult?.property || {}) };
+            : data?.property && Object.keys(data.property).length > 0
+              ? { ...data.property }
+              : { ...(SewerageResult?.property || {}) };
 
         const formAddress = data?.propertyLocationDetails || data?.propertyAddress || {};
         const useDetails = data?.waterConnection?.useDetails || data?.proposedUsageDetails || {};
@@ -1923,8 +1976,21 @@ export const convertToEditSWUpdate = (data) => {
                   addressLine1: formAddress.addressLine1 || formAddress.street || baseProp?.address?.addressLine1,
                   addressLine2: formAddress.addressLine2 || baseProp?.address?.addressLine2,
                   pincode: formAddress.pincode || formAddress.pinCode || baseProp?.address?.pincode,
-                  assembly: formAddress.actualAssembly || formAddress.assembly?.name || formAddress.assembly?.code || formAddress.assembly || baseProp?.address?.assembly,
-                  ward: formAddress.actualWard || formAddress.ward?.name || formAddress.ward?.code || formAddress.ward || formAddress.block?.name || formAddress.block?.code || formAddress.block || baseProp?.address?.ward,
+                  assembly:
+                    formAddress.actualAssembly ||
+                    formAddress.assembly?.name ||
+                    formAddress.assembly?.code ||
+                    formAddress.assembly ||
+                    baseProp?.address?.assembly,
+                  ward:
+                    formAddress.actualWard ||
+                    formAddress.ward?.name ||
+                    formAddress.ward?.code ||
+                    formAddress.ward ||
+                    formAddress.block?.name ||
+                    formAddress.block?.code ||
+                    formAddress.block ||
+                    baseProp?.address?.ward,
                   zone: formAddress.actualZone || formAddress.zone?.name || formAddress.zone?.code || formAddress.zone || baseProp?.address?.zone,
                 },
               }
@@ -1936,7 +2002,9 @@ export const convertToEditSWUpdate = (data) => {
                 heightOfTheBuilding: useDetails.heightOfTheBuilding ? Number(useDetails.heightOfTheBuilding) : baseProp?.heightOfTheBuilding,
                 noOfDwellingUnits: useDetails.NumberofDwellingUnits
                   ? Number(useDetails.NumberofDwellingUnits)
-                  : (baseProp?.noOfDwellingUnits || baseProp?.additionalDetails?.numberOfDwellingUnits || baseProp?.additionalDetails?.noOfDwellingUnits),
+                  : baseProp?.noOfDwellingUnits ||
+                    baseProp?.additionalDetails?.numberOfDwellingUnits ||
+                    baseProp?.additionalDetails?.noOfDwellingUnits,
                 additionalDetails: {
                   ...(baseProp?.additionalDetails || {}),
                   plotArea: useDetails.plotArea || baseProp?.additionalDetails?.plotArea,
@@ -1948,11 +2016,17 @@ export const convertToEditSWUpdate = (data) => {
                     baseProp?.additionalDetails?.noOfDwellingUnits ||
                     baseProp?.noOfDwellingUnits ||
                     "",
-                  yearOfConstruction: useDetails.SelectYearofConstruction?.value || useDetails.SelectYearofConstruction || baseProp?.additionalDetails?.yearOfConstruction,
+                  yearOfConstruction:
+                    useDetails.SelectYearofConstruction?.value ||
+                    useDetails.SelectYearofConstruction ||
+                    baseProp?.additionalDetails?.yearOfConstruction,
                   categoryType: useDetails.categoryType?.code || useDetails.categoryType || baseProp?.additionalDetails?.categoryType,
                   propertyCategory: useDetails.propertyCategory?.code || useDetails.propertyCategory || baseProp?.additionalDetails?.propertyCategory,
                   propertyType: useDetails.propertyType?.code || useDetails.propertyType || baseProp?.additionalDetails?.propertyType,
-                  waterConnectionUsageType: useDetails.WaterConnectionUsageType?.code || useDetails.WaterConnectionUsageType || baseProp?.additionalDetails?.waterConnectionUsageType,
+                  waterConnectionUsageType:
+                    useDetails.WaterConnectionUsageType?.code ||
+                    useDetails.WaterConnectionUsageType ||
+                    baseProp?.additionalDetails?.waterConnectionUsageType,
                 },
               }
             : {}),
@@ -2021,11 +2095,11 @@ export const convertToSWUpdate = (data) => {
     SewerageConnection: {
       ...data?.SewerageConnectionResult?.SewerageConnections?.[0],
       property:
-        (data?.cpt?.details && Object.keys(data.cpt.details).length > 0)
+        data?.cpt?.details && Object.keys(data.cpt.details).length > 0
           ? { ...data.cpt.details }
-          : (data?.property && Object.keys(data.property).length > 0)
-          ? { ...data.property }
-          : data?.SewerageConnectionResult?.SewerageConnections?.[0]?.property,
+          : data?.property && Object.keys(data.property).length > 0
+            ? { ...data.property }
+            : data?.SewerageConnectionResult?.SewerageConnections?.[0]?.property,
       connectionType: "Non Metered",
       documents: getAllDocumentsForUpdate(data),
       additionalDetails: {
@@ -2078,9 +2152,7 @@ export const convertToSWUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
-                  ? data?.djbEmployee?.dor || ""
-                  : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -2096,23 +2168,25 @@ export const convertToSWUpdate = (data) => {
         ...(data?.rainWaterHarvesting !== undefined
           ? {
               ...data?.rainWaterHarvesting,
-              hasRainWaterHarvestingCertificate: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
-              isRainwaterHarvesting: !!(
-                data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting
-              ),
+              hasRainWaterHarvestingCertificate: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
+              isRainwaterHarvesting: !!(data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting),
               hasAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               hasRainWaterHarvestingAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
               applyForAdequacyCertificate: !!(
                 (data?.rainWaterHarvesting?.hasCertificate || data?.rainWaterHarvesting?.isRainwaterHarvesting) &&
-                (data?.rainWaterHarvesting?.hasAdequacyCertificate || data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate || data?.rainWaterHarvesting?.applyForAdequacyCertificate)
+                (data?.rainWaterHarvesting?.hasAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.hasRainWaterHarvestingAdequacyCertificate ||
+                  data?.rainWaterHarvesting?.applyForAdequacyCertificate)
               ),
             }
           : {}),
@@ -2120,25 +2194,49 @@ export const convertToSWUpdate = (data) => {
           ? {
               ...data?.sewerTreatmentPlant,
               hasSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               isSewerTreatmentPlant: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStp: !!(
-                data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant
+                data?.sewerTreatmentPlant?.hasCertificate ||
+                data?.sewerTreatmentPlant?.hasStp ||
+                data?.sewerTreatmentPlant?.isSewerTreatmentPlant
               ),
               hasStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               hasSewerTreatmentPlantAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
               applyForStpAdequacyCertificate: !!(
-                (data?.sewerTreatmentPlant?.hasCertificate || data?.sewerTreatmentPlant?.hasStp || data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
-                (data?.sewerTreatmentPlant?.hasAdequacyCertificate || data?.sewerTreatmentPlant?.hasStpAdequacyCertificate || data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate || data?.sewerTreatmentPlant?.applyForAdequacyCertificate || data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
+                (data?.sewerTreatmentPlant?.hasCertificate ||
+                  data?.sewerTreatmentPlant?.hasStp ||
+                  data?.sewerTreatmentPlant?.isSewerTreatmentPlant) &&
+                (data?.sewerTreatmentPlant?.hasAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasStpAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.hasSewerTreatmentPlantAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForAdequacyCertificate ||
+                  data?.sewerTreatmentPlant?.applyForStpAdequacyCertificate)
               ),
             }
           : {}),
@@ -2182,7 +2280,8 @@ export const createPayloadOfWSDisconnection = async (data, storeData, service) =
       dateEffectiveFrom: convertDateToEpoch(data?.date),
       isdisconnection: true,
       isDisconnectionTemporary: data?.type?.value?.code === "Temporary" || data?.type?.value?.code === "TEMPORARY" ? true : false,
-      disconnectionReason: data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
+      disconnectionReason:
+        data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
       documents: data?.documents || storeData?.applicationData?.documents,
       water: true,
       sewerage: false,
@@ -2230,7 +2329,8 @@ export const createPayloadOfWSDisconnection = async (data, storeData, service) =
       dateEffectiveFrom: convertDateToEpoch(data?.date),
       isdisconnection: true,
       isDisconnectionTemporary: data?.type?.value?.code === "Temporary" ? true : false,
-      disconnectionReason: data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
+      disconnectionReason:
+        data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
       documents: data?.documents || storeData?.applicationData?.documents,
       water: false,
       sewerage: true,
@@ -2310,7 +2410,12 @@ export const createPayloadOfWSReconnection = async (data, storeData, service) =>
       dateEffectiveFrom: convertDateToEpoch(data?.date),
       isdisconnection: false,
       isDisconnectionTemporary: true,
-      reconnectionReason: data?.reason?.value?.code || (typeof data?.reason?.value === "string" ? data?.reason?.value : null) || (typeof data?.reason === "string" ? data?.reason : null) || data?.reason?.code || "",
+      reconnectionReason:
+        data?.reason?.value?.code ||
+        (typeof data?.reason?.value === "string" ? data?.reason?.value : null) ||
+        (typeof data?.reason === "string" ? data?.reason : null) ||
+        data?.reason?.code ||
+        "",
       disconnectionReason: "",
       documents: data?.documents,
       water: true,
@@ -2359,7 +2464,12 @@ export const createPayloadOfWSReconnection = async (data, storeData, service) =>
       dateEffectiveFrom: convertDateToEpoch(data?.date),
       isdisconnection: false,
       isDisconnectionTemporary: true,
-      reconnectionReason: data?.reason?.value?.code || (typeof data?.reason?.value === "string" ? data?.reason?.value : null) || (typeof data?.reason === "string" ? data?.reason : null) || data?.reason?.code || "",
+      reconnectionReason:
+        data?.reason?.value?.code ||
+        (typeof data?.reason?.value === "string" ? data?.reason?.value : null) ||
+        (typeof data?.reason === "string" ? data?.reason : null) ||
+        data?.reason?.code ||
+        "",
       disconnectionReason: "",
       documents: data?.documents,
       water: false,
@@ -2421,7 +2531,8 @@ export const createPayloadOfWSReSubmitDisconnection = async (data, storeData, se
       dateEffectiveFrom: convertDateToEpoch(data?.date),
       isdisconnection: true,
       isDisconnectionTemporary: data?.type?.value?.code === "Temporary" ? true : false,
-      disconnectionReason: data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
+      disconnectionReason:
+        data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
       documents: data?.documents || storeData?.applicationData?.documents,
       water: true,
       sewerage: false,
@@ -2450,7 +2561,8 @@ export const createPayloadOfWSReSubmitDisconnection = async (data, storeData, se
       dateEffectiveFrom: convertDateToEpoch(data?.date),
       isdisconnection: true,
       isDisconnectionTemporary: data?.type?.value?.code === "Temporary" ? true : false,
-      disconnectionReason: data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
+      disconnectionReason:
+        data?.reason?.value?.code || data?.reason?.value || data?.reason?.code || data?.reason || storeData?.applicationData?.disconnectionReason,
       documents: data?.documents || storeData?.applicationData?.documents,
       water: false,
       sewerage: true,
@@ -2594,39 +2706,39 @@ export const getPDFData = (application, data, tenantInfo, t) => {
       {
         ...(application?.applicationType.includes("WATER")
           ? {
-            title: t("WS_COMMON_CONNECTION_DETAILS"),
-            values: [
-              {
-                title: t("WS_APPLY_FOR"),
-                value: application?.applicationType.includes("WATER") ? t("WS_WATER") : t("WS_SEWERAGE"),
-              },
-              {
-                title: t("WS_CONN_DETAIL_NO_OF_TAPS"),
-                value: application?.proposedTaps,
-              },
-              {
-                title: t("WS_CONN_DETAIL_PIPE_SIZE"),
-                value: application?.proposedPipeSize,
-              },
-            ],
-          }
+              title: t("WS_COMMON_CONNECTION_DETAILS"),
+              values: [
+                {
+                  title: t("WS_APPLY_FOR"),
+                  value: application?.applicationType.includes("WATER") ? t("WS_WATER") : t("WS_SEWERAGE"),
+                },
+                {
+                  title: t("WS_CONN_DETAIL_NO_OF_TAPS"),
+                  value: application?.proposedTaps,
+                },
+                {
+                  title: t("WS_CONN_DETAIL_PIPE_SIZE"),
+                  value: application?.proposedPipeSize,
+                },
+              ],
+            }
           : {
-            title: t("WS_COMMON_CONNECTION_DETAILS"),
-            values: [
-              {
-                title: t("WS_APPLY_FOR"),
-                value: application?.applicationType.includes("WATER") ? t("WS_WATER") : t("WS_SEWERAGE"),
-              },
-              {
-                title: t("WS_CONN_DETAIL_NO_OF_TOILETS"),
-                value: application?.proposedToilets,
-              },
-              {
-                title: t("WS_CONN_DETAIL_WATER_CLOSETS"),
-                value: application?.proposedWaterClosets,
-              },
-            ],
-          }),
+              title: t("WS_COMMON_CONNECTION_DETAILS"),
+              values: [
+                {
+                  title: t("WS_APPLY_FOR"),
+                  value: application?.applicationType.includes("WATER") ? t("WS_WATER") : t("WS_SEWERAGE"),
+                },
+                {
+                  title: t("WS_CONN_DETAIL_NO_OF_TOILETS"),
+                  value: application?.proposedToilets,
+                },
+                {
+                  title: t("WS_CONN_DETAIL_WATER_CLOSETS"),
+                  value: application?.proposedWaterClosets,
+                },
+              ],
+            }),
       },
       {
         title: t("WS_COMMON_CONNECTION_HOLDER_DETAILS_HEADER"),
@@ -2763,10 +2875,10 @@ export const convertApplicationData = (data, serviceType, modify = false, editBy
       proposedTaps: Number(data?.applicationData?.proposedTaps) || "",
       proposedPipeSize: data?.applicationData?.proposedPipeSize
         ? {
-          i18nKey: data?.applicationData?.proposedPipeSize,
-          code: data?.applicationData?.proposedPipeSize,
-          size: data?.applicationData?.proposedPipeSize,
-        }
+            i18nKey: data?.applicationData?.proposedPipeSize,
+            code: data?.applicationData?.proposedPipeSize,
+            size: data?.applicationData?.proposedPipeSize,
+          }
         : "",
       proposedToilets: data?.applicationData?.proposedToilets || "",
       proposedWaterClosets: data?.applicationData?.proposedWaterClosets || "",
@@ -2776,63 +2888,63 @@ export const convertApplicationData = (data, serviceType, modify = false, editBy
   const ConnectionHolderDetails =
     data?.applicationData?.connectionHolders?.length > 0
       ? [
-        {
-          sameAsOwnerDetails: false,
-          uuid: data?.applicationData?.connectionHolders?.[0]?.uuid,
-          name: data?.applicationData?.connectionHolders?.[0]?.name || "",
-          middleName: data?.applicationData?.connectionHolders?.[0]?.middleName || "",
-          lastName: data?.applicationData?.connectionHolders?.[0]?.lastName || "",
-          mobileNumber: data?.applicationData?.connectionHolders?.[0]?.mobileNumber || "",
-          emailId: data?.applicationData?.connectionHolders?.[0]?.emailId || "",
-          watsAppMobileNumber: data?.applicationData?.connectionHolders?.[0]?.watsAppMobileNumber || "",
-          isWatsappSameAsMobile:
-            data?.applicationData?.connectionHolders?.[0]?.mobileNumber &&
+          {
+            sameAsOwnerDetails: false,
+            uuid: data?.applicationData?.connectionHolders?.[0]?.uuid,
+            name: data?.applicationData?.connectionHolders?.[0]?.name || "",
+            middleName: data?.applicationData?.connectionHolders?.[0]?.middleName || "",
+            lastName: data?.applicationData?.connectionHolders?.[0]?.lastName || "",
+            mobileNumber: data?.applicationData?.connectionHolders?.[0]?.mobileNumber || "",
+            emailId: data?.applicationData?.connectionHolders?.[0]?.emailId || "",
+            watsAppMobileNumber: data?.applicationData?.connectionHolders?.[0]?.watsAppMobileNumber || "",
+            isWatsappSameAsMobile:
+              data?.applicationData?.connectionHolders?.[0]?.mobileNumber &&
               data?.applicationData?.connectionHolders?.[0]?.mobileNumber === data?.applicationData?.connectionHolders?.[0]?.watsAppMobileNumber
-              ? true
-              : false,
-          guardian: data?.applicationData?.connectionHolders?.[0]?.fatherOrHusbandName || "",
-          address: data?.applicationData?.connectionHolders?.[0]?.correspondenceAddress || "",
-          gender: data?.applicationData?.connectionHolders?.[0]?.gender
-            ? {
-              code: data?.applicationData?.connectionHolders?.[0]?.gender,
-              i18nKey: data?.applicationData?.connectionHolders?.[0]?.gender,
-            }
-            : "",
-          relationship: data?.applicationData?.connectionHolders?.[0]?.relationship
-            ? {
-              code: data?.applicationData?.connectionHolders?.[0]?.relationship,
-              i18nKey: data?.applicationData?.connectionHolders?.[0]?.relationship,
-            }
-            : "",
-          ownerType: data?.applicationData?.connectionHolders?.[0]?.ownerType
-            ? {
-              code: data?.applicationData?.connectionHolders?.[0]?.ownerType,
-              i18nKey: data?.applicationData?.connectionHolders?.[0]?.ownerType,
-            }
-            : "",
+                ? true
+                : false,
+            guardian: data?.applicationData?.connectionHolders?.[0]?.fatherOrHusbandName || "",
+            address: data?.applicationData?.connectionHolders?.[0]?.correspondenceAddress || "",
+            gender: data?.applicationData?.connectionHolders?.[0]?.gender
+              ? {
+                  code: data?.applicationData?.connectionHolders?.[0]?.gender,
+                  i18nKey: data?.applicationData?.connectionHolders?.[0]?.gender,
+                }
+              : "",
+            relationship: data?.applicationData?.connectionHolders?.[0]?.relationship
+              ? {
+                  code: data?.applicationData?.connectionHolders?.[0]?.relationship,
+                  i18nKey: data?.applicationData?.connectionHolders?.[0]?.relationship,
+                }
+              : "",
+            ownerType: data?.applicationData?.connectionHolders?.[0]?.ownerType
+              ? {
+                  code: data?.applicationData?.connectionHolders?.[0]?.ownerType,
+                  i18nKey: data?.applicationData?.connectionHolders?.[0]?.ownerType,
+                }
+              : "",
 
-          documentId: "",
-          documentType: "",
-          file: "",
-        },
-      ]
+            documentId: "",
+            documentType: "",
+            file: "",
+          },
+        ]
       : [
-        {
-          sameAsOwnerDetails: true,
-          name: "",
-          middleName: "",
-          lastName: "",
-          gender: "",
-          mobileNumber: "",
-          guardian: "",
-          relationship: "",
-          address: "",
-          ownerType: "",
-          documentId: "",
-          documentType: "",
-          file: "",
-        },
-      ];
+          {
+            sameAsOwnerDetails: true,
+            name: "",
+            middleName: "",
+            lastName: "",
+            gender: "",
+            mobileNumber: "",
+            guardian: "",
+            relationship: "",
+            address: "",
+            ownerType: "",
+            documentId: "",
+            documentType: "",
+            file: "",
+          },
+        ];
 
   let documents = [];
   if (data?.applicationData?.documents) {
@@ -2865,39 +2977,39 @@ export const convertApplicationData = (data, serviceType, modify = false, editBy
   const connectionDetails =
     serviceType === "WATER"
       ? {
-        connectionType: data?.applicationData?.connectionType
-          ? {
-            code: data?.applicationData?.connectionType,
-            i18nKey: t(`WS_CONNECTIONTYPE_${stringReplaceAll(data?.applicationData?.connectionType?.toUpperCase(), " ", "_")}`),
-          }
-          : "",
-        waterSource: data?.applicationData?.waterSource
-          ? {
-            code: data?.applicationData?.waterSource,
-            i18nKey: t(
-              `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.applicationData?.waterSource?.split(".")[0]?.toUpperCase(), " ", "_")}`
-            ),
-          }
-          : "",
-        sourceSubData: data?.applicationData?.waterSource
-          ? {
-            code: data?.applicationData?.waterSource,
-            i18nKey: t(`WS_SERVICES_MASTERS_WATERSOURCE_${sourceSubDataFilter}`),
-          }
-          : "",
-        pipeSize: data?.applicationData?.pipeSize
-          ? {
-            code: data?.applicationData?.pipeSize,
-            i18nKey: data?.applicationData?.pipeSize,
-            size: data?.applicationData?.pipeSize,
-          }
-          : "",
-        noOfTaps: data?.applicationData?.noOfTaps || "",
-      }
+          connectionType: data?.applicationData?.connectionType
+            ? {
+                code: data?.applicationData?.connectionType,
+                i18nKey: t(`WS_CONNECTIONTYPE_${stringReplaceAll(data?.applicationData?.connectionType?.toUpperCase(), " ", "_")}`),
+              }
+            : "",
+          waterSource: data?.applicationData?.waterSource
+            ? {
+                code: data?.applicationData?.waterSource,
+                i18nKey: t(
+                  `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.applicationData?.waterSource?.split(".")[0]?.toUpperCase(), " ", "_")}`,
+                ),
+              }
+            : "",
+          sourceSubData: data?.applicationData?.waterSource
+            ? {
+                code: data?.applicationData?.waterSource,
+                i18nKey: t(`WS_SERVICES_MASTERS_WATERSOURCE_${sourceSubDataFilter}`),
+              }
+            : "",
+          pipeSize: data?.applicationData?.pipeSize
+            ? {
+                code: data?.applicationData?.pipeSize,
+                i18nKey: data?.applicationData?.pipeSize,
+                size: data?.applicationData?.pipeSize,
+              }
+            : "",
+          noOfTaps: data?.applicationData?.noOfTaps || "",
+        }
       : {
-        noOfWaterClosets: data?.applicationData?.noOfWaterClosets || "",
-        noOfToilets: data?.applicationData?.noOfToilets || "",
-      };
+          noOfWaterClosets: data?.applicationData?.noOfWaterClosets || "",
+          noOfToilets: data?.applicationData?.noOfToilets || "",
+        };
 
   if (modify) {
     const activationDetails = [
@@ -2928,38 +3040,38 @@ export const convertApplicationData = (data, serviceType, modify = false, editBy
     const connectionDetails =
       serviceType === "WATER"
         ? {
-          connectionType: data?.applicationData?.connectionType
-            ? {
-              code: data?.applicationData?.connectionType,
-              i18nKey: t(`WS_CONNECTIONTYPE_${stringReplaceAll(data?.applicationData?.connectionType?.toUpperCase(), " ", "_")}`),
-            }
-            : "",
-          waterSource: data?.applicationData?.waterSource
-            ? {
-              code: data?.applicationData?.waterSource,
-              i18nKey: t(
-                `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.applicationData?.waterSource?.split(".")[0]?.toUpperCase(), " ", "_")}`
-              ),
-            }
-            : "",
-          sourceSubData: data?.applicationData?.waterSource
-            ? {
-              code: data?.applicationData?.waterSource,
-              i18nKey: t(`WS_SERVICES_MASTERS_WATERSOURCE_${sourceSubDataFilter}`),
-            }
-            : "",
-          pipeSize: data?.applicationData?.pipeSize
-            ? {
-              code: data?.applicationData?.pipeSize,
-              i18nKey: data?.applicationData?.pipeSize,
-            }
-            : "",
-          noOfTaps: data?.applicationData?.noOfTaps || "",
-        }
+            connectionType: data?.applicationData?.connectionType
+              ? {
+                  code: data?.applicationData?.connectionType,
+                  i18nKey: t(`WS_CONNECTIONTYPE_${stringReplaceAll(data?.applicationData?.connectionType?.toUpperCase(), " ", "_")}`),
+                }
+              : "",
+            waterSource: data?.applicationData?.waterSource
+              ? {
+                  code: data?.applicationData?.waterSource,
+                  i18nKey: t(
+                    `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.applicationData?.waterSource?.split(".")[0]?.toUpperCase(), " ", "_")}`,
+                  ),
+                }
+              : "",
+            sourceSubData: data?.applicationData?.waterSource
+              ? {
+                  code: data?.applicationData?.waterSource,
+                  i18nKey: t(`WS_SERVICES_MASTERS_WATERSOURCE_${sourceSubDataFilter}`),
+                }
+              : "",
+            pipeSize: data?.applicationData?.pipeSize
+              ? {
+                  code: data?.applicationData?.pipeSize,
+                  i18nKey: data?.applicationData?.pipeSize,
+                }
+              : "",
+            noOfTaps: data?.applicationData?.noOfTaps || "",
+          }
         : {
-          noOfWaterClosets: data?.applicationData?.noOfWaterClosets || "",
-          noOfToilets: data?.applicationData?.noOfToilets || "",
-        };
+            noOfWaterClosets: data?.applicationData?.noOfWaterClosets || "",
+            noOfToilets: data?.applicationData?.noOfToilets || "",
+          };
     if (window.location.href.includes("modify-application-edit")) {
       DocumentsRequired = { documents: documents };
     } else {
@@ -2988,10 +3100,10 @@ export const convertApplicationData = (data, serviceType, modify = false, editBy
       {
         detailsProvidedBy: data?.applicationData?.additionalDetails?.detailsProvidedBy
           ? {
-            i18nKey: data?.applicationData?.additionalDetails?.detailsProvidedBy,
-            code: data?.applicationData?.additionalDetails?.detailsProvidedBy,
-            size: data?.applicationData?.additionalDetails?.detailsProvidedBy,
-          }
+              i18nKey: data?.applicationData?.additionalDetails?.detailsProvidedBy,
+              code: data?.applicationData?.additionalDetails?.detailsProvidedBy,
+              size: data?.applicationData?.additionalDetails?.detailsProvidedBy,
+            }
           : "",
         plumberName: data?.applicationData?.plumberInfo?.[0].name,
         plumberMobileNo: data?.applicationData?.plumberInfo?.[0].mobileNumber,
@@ -3001,39 +3113,39 @@ export const convertApplicationData = (data, serviceType, modify = false, editBy
 
     let roadCuttingDetails = data?.applicationData?.roadCuttingInfo
       ? data?.applicationData?.roadCuttingInfo?.map((rc, index) => {
-        return rc.id
-          ? {
-            key: index + "_" + Date.now(),
-            id: rc?.id,
-            roadType: {
-              i18nKey: `WS_ROADTYPE_` + rc?.roadType,
-              code: rc?.roadType,
-            },
-            area: rc?.roadCuttingArea,
-            status: rc?.status,
-          }
-          : {
-            key: index + "_" + Date.now(),
-            roadType: {
-              i18nKey: `WS_ROADTYPE_` + rc?.roadType,
-              code: rc?.roadType,
-            },
-            area: rc?.roadCuttingArea,
-            status: rc?.status,
-          };
-      })
+          return rc.id
+            ? {
+                key: index + "_" + Date.now(),
+                id: rc?.id,
+                roadType: {
+                  i18nKey: `WS_ROADTYPE_` + rc?.roadType,
+                  code: rc?.roadType,
+                },
+                area: rc?.roadCuttingArea,
+                status: rc?.status,
+              }
+            : {
+                key: index + "_" + Date.now(),
+                roadType: {
+                  i18nKey: `WS_ROADTYPE_` + rc?.roadType,
+                  code: rc?.roadType,
+                },
+                area: rc?.roadCuttingArea,
+                status: rc?.status,
+              };
+        })
       : [
-        {
-          key: 99999 + "_" + Date.now(),
-          id: null,
-          roadType: {
-            i18nKey: "",
-            code: "",
+          {
+            key: 99999 + "_" + Date.now(),
+            id: null,
+            roadType: {
+              i18nKey: "",
+              code: "",
+            },
+            area: "",
+            status: "",
           },
-          area: "",
-          status: "",
-        },
-      ];
+        ];
 
     if (editByConfig) {
       payload.connectionDetails = [connectionDetails];
@@ -3108,22 +3220,22 @@ export const convertEditApplicationDetails = async (data, appData, actionData) =
     proposedToilets: data?.ConnectionDetails?.[0]?.proposedToilets && Number(data?.ConnectionDetails?.[0]?.proposedToilets),
     connectionHolders: !data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails
       ? [
-        {
-          ...appData?.applicationData?.connectionHolders?.[0],
-          correspondenceAddress: data?.ConnectionHolderDetails?.[0]?.address || "",
-          fatherOrHusbandName: data?.ConnectionHolderDetails?.[0]?.guardian || "",
-          gender: data?.ConnectionHolderDetails?.[0]?.gender?.code || "",
-          mobileNumber: data?.ConnectionHolderDetails?.[0]?.mobileNumber || "",
-          name: data?.ConnectionHolderDetails?.[0]?.name || "",
-          middleName: data?.ConnectionHolderDetails?.[0]?.middleName || "",
-          lastName: data?.ConnectionHolderDetails?.[0]?.lastName || "",
-          emailId: data?.ConnectionHolderDetails?.[0]?.emailId || "",
-          watsAppMobileNumber: data?.ConnectionHolderDetails?.[0]?.watsAppMobileNumber || "",
-          ownerType: data?.ConnectionHolderDetails?.[0]?.ownerType?.code || "",
-          relationship: data?.ConnectionHolderDetails?.[0]?.relationship?.code || "",
-          sameAsPropertyAddress: data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails,
-        },
-      ]
+          {
+            ...appData?.applicationData?.connectionHolders?.[0],
+            correspondenceAddress: data?.ConnectionHolderDetails?.[0]?.address || "",
+            fatherOrHusbandName: data?.ConnectionHolderDetails?.[0]?.guardian || "",
+            gender: data?.ConnectionHolderDetails?.[0]?.gender?.code || "",
+            mobileNumber: data?.ConnectionHolderDetails?.[0]?.mobileNumber || "",
+            name: data?.ConnectionHolderDetails?.[0]?.name || "",
+            middleName: data?.ConnectionHolderDetails?.[0]?.middleName || "",
+            lastName: data?.ConnectionHolderDetails?.[0]?.lastName || "",
+            emailId: data?.ConnectionHolderDetails?.[0]?.emailId || "",
+            watsAppMobileNumber: data?.ConnectionHolderDetails?.[0]?.watsAppMobileNumber || "",
+            ownerType: data?.ConnectionHolderDetails?.[0]?.ownerType?.code || "",
+            relationship: data?.ConnectionHolderDetails?.[0]?.relationship?.code || "",
+            sameAsPropertyAddress: data?.ConnectionHolderDetails?.[0]?.sameAsOwnerDetails,
+          },
+        ]
       : null,
     property: data?.cpt?.details,
     processInstance: {
@@ -3177,10 +3289,10 @@ export const convertDisonnectApplicationData = (data, serviceType, editByConfig 
       {
         detailsProvidedBy: data?.applicationData?.additionalDetails?.detailsProvidedBy
           ? {
-            i18nKey: data?.applicationData?.additionalDetails?.detailsProvidedBy,
-            code: data?.applicationData?.additionalDetails?.detailsProvidedBy,
-            size: data?.applicationData?.additionalDetails?.detailsProvidedBy,
-          }
+              i18nKey: data?.applicationData?.additionalDetails?.detailsProvidedBy,
+              code: data?.applicationData?.additionalDetails?.detailsProvidedBy,
+              size: data?.applicationData?.additionalDetails?.detailsProvidedBy,
+            }
           : "",
         plumberName: data?.applicationData?.plumberInfo?.[0].name,
         plumberMobileNo: data?.applicationData?.plumberInfo?.[0].mobileNumber,
@@ -3206,18 +3318,18 @@ export const convertDisonnectEditApplicationDetails = async (data, appData, acti
     const doc = appData?.applicationData?.documents?.filter(
       (appDoc) =>
         `${appDoc?.documentType?.split(".")?.[0]}.${appDoc?.documentType?.split(".")?.[1]}` ==
-        `${data?.documentType?.split(".")?.[0]}.${data?.documentType?.split(".")?.[1]}`
+        `${data?.documentType?.split(".")?.[0]}.${data?.documentType?.split(".")?.[1]}`,
     );
     let document =
       doc?.length > 0
         ? {
-          auditDetails: null,
-          documentType: data?.documentType,
-          documentUid: doc?.[0]?.documentUid,
-          fileStoreId: data?.fileStoreId,
-          id: doc?.[0]?.id,
-          status: "ACTIVE",
-        }
+            auditDetails: null,
+            documentType: data?.documentType,
+            documentUid: doc?.[0]?.documentUid,
+            fileStoreId: data?.fileStoreId,
+            id: doc?.[0]?.id,
+            status: "ACTIVE",
+          }
         : data;
     documentsData.push(document);
   });
@@ -3373,7 +3485,7 @@ export const checkForNotNull = (value = "") => {
 };
 
 export const checkForNA = (value = "") => {
-  return (value && value != null && value !== undefined && value !== "" && value !== "Image") ? value : " NA";
+  return value && value != null && value !== undefined && value !== "" && value !== "Image" ? value : " NA";
 };
 
 export const WSCalculationPayload = (data, tenantId) => {
@@ -3404,7 +3516,7 @@ export const WSCalculationPayload = (data, tenantId) => {
   const questionsList = useDetails?.questions || useDetails?.questionAnswers || useDetails?.propertyQuestions;
   if (Array.isArray(questionsList) && questionsList.length > 0) {
     payload.questions = questionsList
-      .filter((q) => q && (q.answer !== undefined && q.answer !== null && String(q.answer).trim() !== ""))
+      .filter((q) => q && q.answer !== undefined && q.answer !== null && String(q.answer).trim() !== "")
       .map((q) => ({
         questionCode: q.questionCode || q.question || "",
         answer: String(q.answer).trim(),
@@ -3421,8 +3533,8 @@ export const getServiceTypeDisplay = (app, t) => {
     return t
       ? t(`WS_APPLICATION_TYPE_${app?.applicationType}`, app?.serviceType === "SEWERAGE" ? "Sewerage Bill Amendment" : "Water Bill Amendment")
       : app?.serviceType === "SEWERAGE"
-      ? "Sewerage Bill Amendment"
-      : "Water Bill Amendment";
+        ? "Sewerage Bill Amendment"
+        : "Water Bill Amendment";
   }
 
   let addDetails = app?.additionalDetails;
@@ -3434,11 +3546,7 @@ export const getServiceTypeDisplay = (app, t) => {
     }
   }
 
-  let srv =
-    addDetails?.serviceType ||
-    addDetails?.connectionDetails?.serviceType ||
-    addDetails?.appDetails?.serviceType ||
-    app?.serviceType;
+  let srv = addDetails?.serviceType || addDetails?.connectionDetails?.serviceType || addDetails?.appDetails?.serviceType || app?.serviceType;
 
   if (typeof srv === "string" && srv.trim().startsWith("{")) {
     try {

@@ -1,7 +1,6 @@
 import { Loader } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 
-
 import UpdateDocComp from "./documents-update";
 
 const UpdateDocument = () => {

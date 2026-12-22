@@ -1,7 +1,6 @@
 import React from "react";
 import { convertEpochToDate } from "../utils";
 import { DatePicker } from "@djb25/digit-ui-react-components";
-// const { DatePicker } = require("@djb25/digit-ui-react-components");
 
 const VendorConfig = (t, module = "", genderMenu, update, addressHeader) => {
   const isEkyc = module?.toLocaleUpperCase() === "EKYC";

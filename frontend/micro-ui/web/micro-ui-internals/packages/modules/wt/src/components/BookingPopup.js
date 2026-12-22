@@ -27,7 +27,7 @@ const BookingPopup = ({ t, closeModal, onSubmit, setExistingDataSet }) => {
   };
 
   const setwtData = () => {
-   setIsDataSet(true);
+    setIsDataSet(true);
   };
 
   const handleSubmit = useCallback(() => {

@@ -27,7 +27,13 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   } = useForm();
   const formValue = watch();
   const { errors } = localFormState;
-  const checkLocation = window.location.href.includes("tl/new-application") || window.location.href.includes("tl/renew-application-details") || window.location.href.includes("tl/edit-application-details/") || window.location.href.includes("/tl/tradelicence/new-application/street") || window.location.href.includes("/tl/tradelicence/renew-trade") || window.location.href.includes("/tl/tradelicence/edit-application") ;
+  const checkLocation =
+    window.location.href.includes("tl/new-application") ||
+    window.location.href.includes("tl/renew-application-details") ||
+    window.location.href.includes("tl/edit-application-details/") ||
+    window.location.href.includes("/tl/tradelicence/new-application/street") ||
+    window.location.href.includes("/tl/tradelicence/renew-trade") ||
+    window.location.href.includes("/tl/tradelicence/edit-application");
   const isRenewal = window.location.href.includes("edit-application") || window.location.href.includes("tl/renew-application-details");
   const [street, setStreet] = useState(property?.propertyDetails?.address?.street);
   const [doorNo, setDoorNo] = useState(property?.propertyDetails?.address?.doorNo);
@@ -86,23 +92,20 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   };
 
   useEffect(() => {
-    if(window.location.href.includes("employee/fsm/") && formData?.cpt?.details)
-    {
+    if (window.location.href.includes("employee/fsm/") && formData?.cpt?.details) {
       setValue("doorNo", formData?.cpt?.details?.address?.doorNo);
       setValue("street", formData?.cpt?.details?.address?.street);
     }
-  },[formData])
-  
+  }, [formData]);
+
   useEffect(() => {
     trigger();
   }, []);
 
   useEffect(() => {
-    if (formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo)
-    if (formData?.address?.street) setStreet(formData?.address?.street)
-  }, [formData?.address])
-
-
+    if (formData?.address?.doorNo) setDoorNo(formData?.address?.doorNo);
+    if (formData?.address?.street) setStreet(formData?.address?.street);
+  }, [formData?.address]);
 
   useEffect(() => {
     if (userType === "employee") {
@@ -132,7 +135,7 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
               ? formData?.address?.[input.name]
                 ? formData?.address?.[input.name]
                 : ""
-              : formData?.cpt?.details?.address?.[input.name]
+              : formData?.cpt?.details?.address?.[input.name],
           );
         }
       });
@@ -221,16 +224,8 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
         config={{ ...config, inputs }}
         isMandatory={true}
         _defaultValues={{
-          street:
-            formData?.address?.street ||
-            property?.propertyDetails?.address?.street ||
-            formData?.cptsearchresults?.address?.street ||
-            "",
-          doorNo:
-            formData?.address?.doorNo ||
-            property?.propertyDetails?.address?.doorNo ||
-            formData?.cptsearchresults?.address?.doorNo ||
-            "",
+          street: formData?.address?.street || property?.propertyDetails?.address?.street || formData?.cptsearchresults?.address?.street || "",
+          doorNo: formData?.address?.doorNo || property?.propertyDetails?.address?.doorNo || formData?.cptsearchresults?.address?.doorNo || "",
         }}
         onChange={handleSkip}
         onSelect={(data) => onSelect(config.key, data)}

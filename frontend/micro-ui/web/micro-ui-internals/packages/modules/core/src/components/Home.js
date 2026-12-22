@@ -35,7 +35,10 @@ export const processLinkData = (newData, code, t) => {
       link.i18nKey = t(link["name"]);
       return link;
     });
-    if ((code === "WS" || code === "WS_SERVICES") && !obj.some((l) => l?.link?.includes("bill-amendment") || l?.navigationURL?.includes("bill-amendment"))) {
+    if (
+      (code === "WS" || code === "WS_SERVICES") &&
+      !obj.some((l) => l?.link?.includes("bill-amendment") || l?.navigationURL?.includes("bill-amendment"))
+    ) {
       obj.push({
         link: "/digit-ui/citizen/ws/bill-amendment",
         navigationURL: "/digit-ui/citizen/ws/bill-amendment",
@@ -76,13 +79,13 @@ export const processLinkData = (newData, code, t) => {
     const fallbackLinks =
       code === "WT"
         ? [
-          { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("WT_REQUEST_TANKER") },
-          { link: "/digit-ui/citizen/wt/status", i18nKey: t("WT_VIEW_APPLICATIONS") },
-        ]
+            { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("WT_REQUEST_TANKER") },
+            { link: "/digit-ui/citizen/wt/status", i18nKey: t("WT_VIEW_APPLICATIONS") },
+          ]
         : [
-          { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("MT_REQUEST_TANKER") },
-          { link: "/digit-ui/citizen/wt/status", i18nKey: t("MT_VIEW_APPLICATIONS") },
-        ];
+            { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("MT_REQUEST_TANKER") },
+            { link: "/digit-ui/citizen/wt/status", i18nKey: t("MT_VIEW_APPLICATIONS") },
+          ];
 
     const role = code === "WT" ? "WT_VENDOR" : "MT_VENDOR";
     const from = code === "WT" ? "/digit-ui/citizen/wt/wt-Vendor" : "/digit-ui/citizen/wt/mt-Vendor";
@@ -160,8 +163,8 @@ const CitizenHome = ({ modules, getCitizenMenu, fetchedCitizen, isLoading }) => 
       code === "WT" && !isAuthWT
         ? null
         : Digit.ComponentRegistryService.getComponent(
-          code === "WT" ? "WTCitizenCard" : code === "MT" ? "MTCitizenCard" : code === "TP" ? "TPCitizenCard" : `${code}Card`
-        );
+            code === "WT" ? "WTCitizenCard" : code === "MT" ? "MTCitizenCard" : code === "TP" ? "TPCitizenCard" : `${code}Card`,
+          );
 
     if (Card) return <Card key={index} />;
 
@@ -178,12 +181,12 @@ const CitizenHome = ({ modules, getCitizenMenu, fetchedCitizen, isLoading }) => 
           Info={
             code === "OBPS"
               ? () => (
-                <CitizenInfoLabel
-                  style={{ margin: "0px", padding: "10px" }}
-                  info={t("CS_FILE_APPLICATION_INFO_LABEL")}
-                  text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
-                />
-              )
+                  <CitizenInfoLabel
+                    style={{ margin: "0px", padding: "10px" }}
+                    info={t("CS_FILE_APPLICATION_INFO_LABEL")}
+                    text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
+                  />
+                )
               : null
           }
           isInfo={code === "OBPS" ? true : false}
@@ -291,35 +294,29 @@ export const EngagementPanel = ({ modules, t }) => {
     setActiveCode((prev) => (prev === code ? null : code));
   };
 
-  const visibleModules = activeCode
-    ? modules.filter((mod) => mod.code === activeCode)
-    : modules;
+  const visibleModules = activeCode ? modules.filter((mod) => mod.code === activeCode) : modules;
 
   if (!modules || modules.length === 0) return null;
 
   return (
     <div className="engagement-panel">
       {/* Header row */}
-      <div 
-        className="engagement-panel__header"
-        onClick={() => setIsCollapsed(!isCollapsed)}
-        style={{ cursor: "pointer", userSelect: "none" }}
-      >
+      <div className="engagement-panel__header" onClick={() => setIsCollapsed(!isCollapsed)} style={{ cursor: "pointer", userSelect: "none" }}>
         <div className="engagement-panel__title-group">
           <span className="engagement-panel__pulse-dot" aria-hidden="true" />
           <span className="engagement-panel__title">{t("Community engagement")}</span>
         </div>
         <div className="engagement-panel__collapse-icon" style={{ color: "#64748b" }}>
-          <svg 
-            width="20" 
-            height="20" 
-            viewBox="0 0 24 24" 
-            fill="none" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ transform: isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease' }}
+            style={{ transform: isCollapsed ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.3s ease" }}
           >
             <polyline points="18 15 12 9 6 15"></polyline>
           </svg>
@@ -327,37 +324,34 @@ export const EngagementPanel = ({ modules, t }) => {
       </div>
 
       {/* Collapsible Content */}
-      <div 
-        className={`engagement-panel__content ${isCollapsed ? 'collapsed' : ''}`}
-      >
+      <div className={`engagement-panel__content ${isCollapsed ? "collapsed" : ""}`}>
         <div className="engagement-panel__content-inner">
+          {/* Chip / pill navigation row */}
+          <div className="engagement-panel__chip-row" role="list">
+            {chips.map(({ code, icon, label }) => (
+              <button
+                key={code}
+                role="listitem"
+                className={`engagement-chip${activeCode === code ? " engagement-chip--active" : ""}`}
+                onClick={() => handleChipClick(code)}
+                aria-pressed={activeCode === code}
+              >
+                <i className={`ti ti-${icon}`} aria-hidden="true" />
+                {t(label)}
+              </button>
+            ))}
+          </div>
 
-      {/* Chip / pill navigation row */}
-      <div className="engagement-panel__chip-row" role="list">
-        {chips.map(({ code, icon, label }) => (
-          <button
-            key={code}
-            role="listitem"
-            className={`engagement-chip${activeCode === code ? " engagement-chip--active" : ""}`}
-            onClick={() => handleChipClick(code)}
-            aria-pressed={activeCode === code}
-          >
-            <i className={`ti ti-${icon}`} aria-hidden="true" />
-            {t(label)}
-          </button>
-        ))}
-      </div>
-
-      {/* Registered module cards (filtered by active chip) */}
-      {visibleModules.some((mod) => Digit.ComponentRegistryService.getComponent(`${mod.code}Card`)) && (
-        <div className="engagement-panel__cards">
-          {visibleModules.map((mod, index) => {
-            const Card = Digit.ComponentRegistryService.getComponent(`${mod.code}Card`);
-            if (!Card) return null;
-            return <Card key={index} />;
-          })}
-        </div>
-      )}
+          {/* Registered module cards (filtered by active chip) */}
+          {visibleModules.some((mod) => Digit.ComponentRegistryService.getComponent(`${mod.code}Card`)) && (
+            <div className="engagement-panel__cards">
+              {visibleModules.map((mod, index) => {
+                const Card = Digit.ComponentRegistryService.getComponent(`${mod.code}Card`);
+                if (!Card) return null;
+                return <Card key={index} />;
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

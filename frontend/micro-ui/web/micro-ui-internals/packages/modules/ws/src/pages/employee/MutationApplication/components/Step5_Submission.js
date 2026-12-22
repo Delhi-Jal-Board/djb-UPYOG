@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Card, Toast } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, isOtpVerified, t }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const [showToast, setShowToast] = useState(null);
   const [isPaymentRedirecting, setIsPaymentRedirecting] = useState(false);
 
@@ -23,7 +23,7 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
     {
       enabled: !!applicationNumber,
       retry: false,
-    }
+    },
   );
 
   // Fallback bill fetch if primary returns empty
@@ -36,7 +36,7 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
     {
       enabled: !!applicationNumber && !isBillLoading && (!billData?.Bill || billData.Bill.length === 0),
       retry: false,
-    }
+    },
   );
 
   const activeBill = billData?.Bill?.[0] || fallbackBillData?.Bill?.[0] || null;
@@ -77,29 +77,32 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
         }
       }
 
-      const consumerName =
-        finalBill?.payerName ||
-        formData?.proposedNewConsumerName ||
-        "";
+      const consumerName = finalBill?.payerName || formData?.proposedNewConsumerName || "";
       const formattedAppNo = (applicationNumber || "").replace(/\//g, "+");
 
       if (isEmployee) {
-        history.push({
-          pathname: `/digit-ui/employee/payment/collect/${bService}/${encodeURIComponent(applicationNumber)}/${cleanTenantId}`,
-          search: `?tenantId=${cleanTenantId}&consumerCode=${applicationNumber}&ISWSAPP&applicationNumber=${applicationNumber}`,
-          state: { tenantId: cleanTenantId, fromAcknowledgement: true },
-        });
+        navigate(
+          {
+            pathname: `/digit-ui/employee/payment/collect/${bService}/${encodeURIComponent(applicationNumber)}/${cleanTenantId}`,
+            search: `?tenantId=${cleanTenantId}&consumerCode=${applicationNumber}&ISWSAPP&applicationNumber=${applicationNumber}`,
+          },
+          { state: { tenantId: cleanTenantId, fromAcknowledgement: true } },
+        );
       } else {
         // Citizen route
-        history.push({
-          pathname: `/digit-ui/citizen/payment/my-bills/${bService}/${formattedAppNo}`,
-          search: `?workflow=WNS&tenantId=${cleanTenantId}&ConsumerName=${encodeURIComponent(consumerName)}&consumerCode=${applicationNumber}`,
-          state: {
-            tenantId: cleanTenantId,
-            fromAcknowledgement: true,
-            paymentAmount: finalBill?.totalAmount,
+        navigate(
+          {
+            pathname: `/digit-ui/citizen/payment/my-bills/${bService}/${formattedAppNo}`,
+            search: `?workflow=WNS&tenantId=${cleanTenantId}&ConsumerName=${encodeURIComponent(consumerName)}&consumerCode=${applicationNumber}`,
           },
-        });
+          {
+            state: {
+              tenantId: cleanTenantId,
+              fromAcknowledgement: true,
+              paymentAmount: finalBill?.totalAmount,
+            },
+          },
+        );
       }
     } catch (err) {
       console.error("Error redirecting to payment:", err);
@@ -112,7 +115,7 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
   };
 
   const goHome = () => {
-    history.push(isEmployee ? "/digit-ui/employee" : "/digit-ui/citizen");
+    navigate(isEmployee ? "/digit-ui/employee" : "/digit-ui/citizen");
   };
 
   const isMobileView = window.innerWidth < 768;

@@ -23,7 +23,7 @@ const WSPropertyLocationDetails = (props) => {
         onSelect(key, details);
       }
     },
-    [onSelect]
+    [onSelect],
   );
 
   if (userType === "citizen") {
@@ -32,10 +32,7 @@ const WSPropertyLocationDetails = (props) => {
         <Timeline currentStep={2} />
         <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={false}>
           <div style={{ marginTop: "-30px", marginBottom: "-30px" }}>
-            <PropertyLocationDetails
-              {...props}
-              onSelect={handleCitizenSelect}
-            />
+            <PropertyLocationDetails {...props} onSelect={handleCitizenSelect} />
           </div>
         </FormStep>
       </div>

@@ -4,11 +4,11 @@ import { FormStep, RadioOrSelect, RadioButtons } from "@djb25/digit-ui-react-com
 import Timeline from "../components/TLTimeline";
 
 const SelectVehicleType = ({ t, config, onSelect, userType, formData }) => {
-  console.log("formData",formData)
+  console.log("formData", formData);
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
   const [VehicleType, setVehicleType] = useState(formData?.TradeDetails?.VehicleType);
-  const isEdit = window.location.href.includes("/edit-application/")||window.location.href.includes("renew-trade");
+  const isEdit = window.location.href.includes("/edit-application/") || window.location.href.includes("renew-trade");
   const { isLoading, data: Menu = {} } = Digit.Hooks.tl.useTradeLicenseMDMS(stateId, "common-masters", "StructureType");
   let menu = [];
   Menu &&
@@ -30,19 +30,22 @@ const SelectVehicleType = ({ t, config, onSelect, userType, formData }) => {
   }
   return (
     <React.Fragment>
-    {window.location.href.includes("/citizen") ? <Timeline /> : null}
-    <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!VehicleType}>
-      {!isLoading ? <RadioButtons
-        t={t}
-        optionsKey="i18nKey"
-        isMandatory={config.isMandatory}
-        options={menu}
-        selectedOption={VehicleType}
-        onSelect={selectVehicleType}
-        disable={isEdit}
-      />:
-      <Loader />}
-    </FormStep>
+      {window.location.href.includes("/citizen") ? <Timeline /> : null}
+      <FormStep t={t} config={config} onSelect={goNext} onSkip={onSkip} isDisabled={!VehicleType}>
+        {!isLoading ? (
+          <RadioButtons
+            t={t}
+            optionsKey="i18nKey"
+            isMandatory={config.isMandatory}
+            options={menu}
+            selectedOption={VehicleType}
+            onSelect={selectVehicleType}
+            disable={isEdit}
+          />
+        ) : (
+          <Loader />
+        )}
+      </FormStep>
     </React.Fragment>
   );
 };

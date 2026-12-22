@@ -120,7 +120,14 @@ const WSRainWaterHarvesting = ({ config, onSelect, userType, formData }) => {
   ]);
 
   const content = (
-    <CollapsibleCardPage title={t("WS_RAIN_WATER_HARVESTING_INFORMATION")} defaultOpen={true}>
+    <CollapsibleCardPage
+      title={
+        t("WS_RAIN_WATER_HARVESTING_INFORMATION") && t("WS_RAIN_WATER_HARVESTING_INFORMATION") !== "WS_RAIN_WATER_HARVESTING_INFORMATION"
+          ? t("WS_RAIN_WATER_HARVESTING_INFORMATION")
+          : "Rain Water Harvesting Information"
+      }
+      defaultOpen={true}
+    >
       <div className="formcomposer-section-grid">
         <LabelFieldPair>
           <FieldLabelWithTooltip

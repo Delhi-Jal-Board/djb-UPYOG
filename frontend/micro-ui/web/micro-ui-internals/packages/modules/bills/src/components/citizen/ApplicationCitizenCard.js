@@ -47,18 +47,18 @@ const ApplicationCitizenCard = ({
   let result;
   if (!data || data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="bills-application-citizen-card-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="bills-application-citizen-card-centered">
               {text}
             </p>
           ))}
       </Card>
     );
   } else if (data && data?.length > 0) {
-    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/digit-ui/employee/bills"} />;
+    result = <DetailsCard data={data} serviceRequestIdKey={serviceRequestIdKey} linkPrefix={linkPrefix ? linkPrefix : "/upyog-ui/employee/bills"} />;
   }
 
   return (

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Card,
   CardSectionHeader,
@@ -35,7 +35,7 @@ const getLocalizedText = (val, t) => {
 const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [showToast, setShowToast] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -70,9 +70,9 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
 
   useEffect(() => {
     if (!previewData?.locationDet && !previewData?.waterConnection && !previewData?.owners) {
-      history.replace(basePath);
+      navigate(basePath, { replace: true });
     }
-  }, [previewData, basePath, history]);
+  }, [previewData, basePath, navigate]);
 
   useEffect(() => {
     if (showToast) {
@@ -88,7 +88,7 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
   };
 
   const handleEdit = () => {
-    history.push({
+    navigate({
       pathname: basePath,
       search: location.search,
       state: { formData: previewData, redirectUrl },
@@ -134,8 +134,8 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
             redirectUrl && redirectUrl !== "undefined"
               ? redirectUrl
               : redirectUrlFromQuery && redirectUrlFromQuery !== "undefined"
-              ? redirectUrlFromQuery
-              : fallbackUrl;
+                ? redirectUrlFromQuery
+                : fallbackUrl;
 
           const isWsInfo = finalRedirectUrl.includes("ws/info");
           const separator = finalRedirectUrl.includes("?") ? "&" : "?";
@@ -143,7 +143,7 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
             ? `${finalRedirectUrl}${separator}hasProperty=YES&propertyId=${propertyId}`
             : `${finalRedirectUrl}${separator}propertyId=${propertyId}&tenantId=${createdTenantId}`;
 
-          history.push(targetUrl, {
+          navigate(targetUrl, {
             property: createdProperty,
             propertyId: propertyId,
             hasProperty: "YES",
@@ -252,17 +252,17 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
                   <Row key={`q_prev_${idx}`} label={qItem?.question || `Question ${idx + 1}`} text={getText(qItem?.answer)} />
                 ))}
               {/* Mixed Occupancy Details - Only for Institutional property category */}
-              {(String(
+              {String(
                 (typeof useDetails?.propertyCategory === "object"
                   ? useDetails?.propertyCategory?.code || useDetails?.propertyCategory?.name
                   : useDetails?.propertyCategory) ||
                   (typeof previewData?.propertyCategory === "object"
                     ? previewData?.propertyCategory?.code || previewData?.propertyCategory?.name
                     : previewData?.propertyCategory) ||
-                  ""
+                  "",
               )
                 .toUpperCase()
-                .trim() === "INSTITUTIONAL") && (
+                .trim() === "INSTITUTIONAL" && (
                 <React.Fragment>
                   <Row
                     label={t("WS_IS_PROPERTY_USED_FOR_MIXED_OCCUPANCIES") || "Mixed Occupancies"}
@@ -270,8 +270,8 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
                       useDetails?.isMixedOccupancy === "YES" || previewData?.isMixedOccupancy === "YES"
                         ? t("CS_COMMON_YES") || "Yes"
                         : useDetails?.isMixedOccupancy === "NO" || previewData?.isMixedOccupancy === "NO"
-                        ? t("CS_COMMON_NO") || "No"
-                        : "NA"
+                          ? t("CS_COMMON_NO") || "No"
+                          : "NA"
                     }
                   />
                   {/* If Mixed Occupancy is YES, show the usage list */}
@@ -383,12 +383,12 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
                   {owner?.lastName ? <Row label={t("CORE_COMMON_LAST_NAME")} text={getText(owner?.lastName)} /> : null}
                   {owner?.emailId || owner?.email ? <Row label={t("CORE_COMMON_EMAIL_ID")} text={getText(owner?.emailId || owner?.email)} /> : null}
                   <Row label={t("PT_FORM3_GENDER")} text={getLocalizedText(owner?.gender, t)} />
-            </StatusTable>
+                </StatusTable>
               ))
             ) : (
               <StatusTable>
                 <Row label={t("PT_OWNER_DETAILS")} text={"NA"} />
-            </StatusTable>
+              </StatusTable>
             )}
           </Card>
         </div>
@@ -407,8 +407,8 @@ const PropertyPreview = ({ onSelect, redirectUrl, userType, onSuccess }) => {
             isSubmitting
               ? t("CS_COMMON_SUBMITTING")
               : t("CS_COMMON_PROCEED") && t("CS_COMMON_PROCEED") !== "CS_COMMON_PROCEED"
-              ? t("CS_COMMON_PROCEED")
-              : "Continue Application for New Connection"
+                ? t("CS_COMMON_PROCEED")
+                : "Continue Application for New Connection"
           }
           onSubmit={handleSubmit}
           disabled={isSubmitting}

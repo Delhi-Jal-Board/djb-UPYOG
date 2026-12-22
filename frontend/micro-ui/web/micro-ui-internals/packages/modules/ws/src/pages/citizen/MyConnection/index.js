@@ -29,17 +29,24 @@ const MyConnections = ({ view }) => {
 
   const { isLoading, isError, error, data } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1 }, { filters: filter1 });
 
-  const { isLoading: isSWLoading, isError: isSWError, error: SWerror, data: SWdata } = Digit.Hooks.ws.useMyApplicationSearch(
-    { filters: filter1, BusinessService: "SW" },
-    { filters: filter1 }
-  );
+  const {
+    isLoading: isSWLoading,
+    isError: isSWError,
+    error: SWerror,
+    data: SWdata,
+  } = Digit.Hooks.ws.useMyApplicationSearch({ filters: filter1, BusinessService: "SW" }, { filters: filter1 });
   let connectionList = (data?.WaterConnection || []).concat(SWdata?.SewerageConnections || []);
   let applicationNoWS = (data && data?.WaterConnection?.map((ob) => ob?.propertyId).join(",")) || "";
   let applicaionNoSW = (SWdata && SWdata?.SewerageConnections?.map((ob) => ob?.propertyId).join(",")) || "";
   let applicationNos = applicationNoWS.concat(applicaionNoSW);
-  const { isLoading: PTisLoading, isError: PTisError, error: PTerror, data: PTdata } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: PTisLoading,
+    isError: PTisError,
+    error: PTerror,
+    data: PTdata,
+  } = Digit.Hooks.pt.usePropertySearch(
     { tenantId: tenantId, filters: { mobileNumber: userMobileNumber } },
-    { filters: { mobileNumber: userMobileNumber }, enabled: userMobileNumber ? true : false }
+    { filters: { mobileNumber: userMobileNumber }, enabled: userMobileNumber ? true : false },
   );
   connectionList =
     connectionList &&
@@ -62,7 +69,9 @@ const MyConnections = ({ view }) => {
         Cell: ({ row }) => {
           return (
             <span className="link">
-              <Link to={{ pathname: `/digit-ui/citizen/ws/connection/details/${encodeURI(row.original?.applicationNo)}`, state: { ...row.original } }}>
+              <Link
+                to={{ pathname: `/digit-ui/citizen/ws/connection/details/${encodeURI(row.original?.applicationNo)}`, state: { ...row.original } }}
+              >
                 {row.original?.connectionNo || "NA"}
               </Link>
             </span>
@@ -73,11 +82,7 @@ const MyConnections = ({ view }) => {
         Header: t("WS_MYCONNECTIONS_APPLICATION_NO"),
         disableSortBy: true,
         Cell: ({ row }) => {
-          return (
-            <span>
-              {row.original?.applicationNo || "NA"}
-            </span>
-          );
+          return <span>{row.original?.applicationNo || "NA"}</span>;
         },
       },
       {
@@ -89,8 +94,12 @@ const MyConnections = ({ view }) => {
         Header: t("WS_CONSUMER_NAME"),
         disableSortBy: true,
         Cell: ({ row }) => {
-          const names = row.original?.connectionHolders?.map((owner) => owner.name).join(",") ||
-            row.original?.property?.owners?.sort((a, b) => a?.additionalDetails?.ownerSequence - b?.additionalDetails?.ownerSequence)?.map((owner) => owner.name).join(",") ||
+          const names =
+            row.original?.connectionHolders?.map((owner) => owner.name).join(",") ||
+            row.original?.property?.owners
+              ?.sort((a, b) => a?.additionalDetails?.ownerSequence - b?.additionalDetails?.ownerSequence)
+              ?.map((owner) => owner.name)
+              .join(",") ||
             t("CS_NA");
           return GetCell(names);
         },
@@ -113,7 +122,7 @@ const MyConnections = ({ view }) => {
             </span>
           );
         },
-      }
+      },
     ];
   }, [t]);
 
@@ -134,34 +143,27 @@ const MyConnections = ({ view }) => {
   }
 
   const getConnectionTime = (item) =>
-    Number(item?.auditDetails?.lastModifiedTime) ||
-    Number(item?.auditDetails?.createdTime) ||
-    Number(item?.connectionExecutionDate) ||
-    0;
+    Number(item?.auditDetails?.lastModifiedTime) || Number(item?.auditDetails?.createdTime) || Number(item?.connectionExecutionDate) || 0;
 
-  const sortedConnections = connectionList?.length > 0
-    ? [...connectionList].sort((a, b) => {
-        const diff = getConnectionTime(b) - getConnectionTime(a);
-        if (diff !== 0) return diff;
-        return String(b?.connectionNo || b?.applicationNo || "").localeCompare(
-          String(a?.connectionNo || a?.applicationNo || ""),
-          undefined,
-          { numeric: true, sensitivity: "base" }
-        );
-      })
-    : [];
+  const sortedConnections =
+    connectionList?.length > 0
+      ? [...connectionList].sort((a, b) => {
+          const diff = getConnectionTime(b) - getConnectionTime(a);
+          if (diff !== 0) return diff;
+          return String(b?.connectionNo || b?.applicationNo || "").localeCompare(String(a?.connectionNo || a?.applicationNo || ""), undefined, {
+            numeric: true,
+            sensitivity: "base",
+          });
+        })
+      : [];
 
   let filteredConnections = sortedConnections;
   if (searchParams) {
     if (searchParams.connectionNo) {
-      filteredConnections = filteredConnections.filter((app) =>
-        app.connectionNo?.toLowerCase().includes(searchParams.connectionNo.toLowerCase())
-      );
+      filteredConnections = filteredConnections.filter((app) => app.connectionNo?.toLowerCase().includes(searchParams.connectionNo.toLowerCase()));
     }
     if (searchParams.status && searchParams.status.code) {
-      filteredConnections = filteredConnections.filter((app) =>
-        app.status === searchParams.status.code
-      );
+      filteredConnections = filteredConnections.filter((app) => app.status === searchParams.status.code);
     }
   }
 
@@ -171,15 +173,15 @@ const MyConnections = ({ view }) => {
     return acc;
   }, {});
 
-  const action = Object.keys(statusCounts).map(status => ({
+  const action = Object.keys(statusCounts).map((status) => ({
     i18nKey: status === "UNKNOWN" ? "UNKNOWN" : `CS_${status}`,
-    code: status
+    code: status,
   }));
 
   return (
     <React.Fragment>
       <WSInfoLabel t={t} />
-      
+
       <div
         className="summary-cards-container"
         style={{
@@ -240,9 +242,7 @@ const MyConnections = ({ view }) => {
               >
                 {t(card.label)}
               </div>
-              <div style={{ fontSize: "24px", fontWeight: "700", color: card.color, marginTop: "8px" }}>
-                {String(card.count).padStart(2, "0")}
-              </div>
+              <div style={{ fontSize: "24px", fontWeight: "700", color: card.color, marginTop: "8px" }}>{String(card.count).padStart(2, "0")}</div>
             </div>
           ));
         })()}

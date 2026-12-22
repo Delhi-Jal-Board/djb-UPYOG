@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Modal, Toast, ButtonSelector, Loader } from "@djb25/digit-ui-react-components";
 import FitterSandbox from "../../../../../templates/ApplicationDetails/Modal/FitterSandbox";
 
@@ -10,7 +10,7 @@ const WSExecuteDisconnection = () => {
   const applicationData = state?.applicationData;
   const action = state?.action;
   const serviceType = state?.serviceType || (applicationData?.applicationNo?.includes("WS") ? "WATER" : "SEWERAGE");
-  const history = useHistory();
+  const navigate = useNavigate();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const actionName = (action?.action || action || "execute disconnection").replace(/[ _-]+/g, " ").toLowerCase();
   const [payload, setPayload] = useState(null);
@@ -45,9 +45,9 @@ const WSExecuteDisconnection = () => {
           setTimeout(() => {
             const isCitizen = Digit.UserService.getUser()?.info?.type === "CITIZEN";
             if (isCitizen) {
-              history.push(`/digit-ui/citizen/ws/connection/application/${applicationData?.applicationNo}`);
+              navigate(`/digit-ui/citizen/ws/connection/application/${applicationData?.applicationNo}`);
             } else {
-              history.push(`/digit-ui/employee/ws/application-details?applicationNumber=${applicationData?.applicationNo}&service=${serviceType}`);
+              navigate(`/digit-ui/employee/ws/application-details?applicationNumber=${applicationData?.applicationNo}&service=${serviceType}`);
             }
           }, 3000);
         },
@@ -61,18 +61,16 @@ const WSExecuteDisconnection = () => {
 
   return (
     <div style={{ padding: "20px" }}>
-      <FitterSandbox
-        t={t}
-        action={action}
-        applicationData={applicationData}
-        submitAction={onSubmitAction}
-        closeModal={() => history.goBack()}
-      />
+      <FitterSandbox t={t} action={action} applicationData={applicationData} submitAction={onSubmitAction} closeModal={() => navigate(-1)} />
 
       {showConfirmation && (
         <Modal
           headerBarMain={<h1 className="heading-m">Confirmation</h1>}
-          headerBarEnd={<div onClick={() => setShowConfirmation(false)} style={{ cursor: "pointer", fontSize: "16px", padding: "10px" }}>✕</div>}
+          headerBarEnd={
+            <div onClick={() => setShowConfirmation(false)} style={{ cursor: "pointer", fontSize: "16px", padding: "10px" }}>
+              ✕
+            </div>
+          }
           actionCancelLabel="Cancel"
           actionCancelOnSubmit={() => setShowConfirmation(false)}
           actionSaveLabel="Yes"

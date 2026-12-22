@@ -58,11 +58,11 @@ const LocalityModal = ({ t, closeModal, onSubmit, initialValues, tenantId, modal
         initialValues?.fillingPointLocalityCodes?.length > 0
           ? initialValues.fillingPointLocalityCodes
           : typeof initialValues.address.locality === "string"
-          ? initialValues.address.locality.split(",").map((s) => s.trim())
-          : [];
+            ? initialValues.address.locality.split(",").map((s) => s.trim())
+            : [];
 
       const preSelected = structuredLocalities.filter((loc) =>
-        currentLocalityCodes.some((c) => c === loc.code || c.toLowerCase() === (loc.name || "").toLowerCase())
+        currentLocalityCodes.some((c) => c === loc.code || c.toLowerCase() === (loc.name || "").toLowerCase()),
       );
 
       if (preSelected.length > 0) {

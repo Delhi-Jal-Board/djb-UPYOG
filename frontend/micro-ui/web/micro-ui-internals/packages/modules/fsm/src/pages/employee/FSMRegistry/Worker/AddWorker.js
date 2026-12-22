@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, FormComposerV2, Toast, Header } from "@djb25/digit-ui-react-components";
-import { FormComposerV2} from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { FormComposerV2 } from "@djb25/digit-ui-react-components";
+import { useNavigate } from "react-router-dom";
 import WorkerConfig from "../../configs/WorkerConfig";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 const AddWorker = ({ parentUrl, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
   const [showToast, setShowToast] = useState(null);
-  const history = useHistory();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const [canSubmit, setSubmitValve] = useState(false);
@@ -18,9 +18,13 @@ const AddWorker = ({ parentUrl, heading }) => {
   const [Config, setConfig] = useState(WorkerConfig({ t }));
   const [skillsOption, setSkillsOption] = useState([]);
   const [employer, setEmployer] = useState([]);
-  const { isLoading: isLoading, isError: vendorCreateError, data: updateResponse, error: updateError, mutate } = Digit.Hooks.fsm.useWorkerCreate(
-    tenantId
-  );
+  const {
+    isLoading: isLoading,
+    isError: vendorCreateError,
+    data: updateResponse,
+    error: updateError,
+    mutate,
+  } = Digit.Hooks.fsm.useWorkerCreate(tenantId);
   const {
     isLoading: isVendorUpdateLoading,
     isError: isvendorUpdateError,
@@ -58,7 +62,7 @@ const AddWorker = ({ parentUrl, heading }) => {
       select: (data) => {
         return data?.FSM;
       },
-    }
+    },
   );
 
   useEffect(() => {
@@ -244,7 +248,7 @@ const AddWorker = ({ parentUrl, heading }) => {
       },
       onSuccess: async (data, variables) => {
         // setShowToast({ key: "success", action: "ADD_WORKER" });
-        // queryClient.invalidateQueries("FSM_WORKER_SEARCH");
+        // queryClient.invalidateQueries({ queryKey: ["FSM_WORKER_SEARCH"] });
         // if (roleDetails?.some((entry) => entry.plant)) {
         //   try {
         //     const PlantCode = roleDetails
@@ -285,7 +289,7 @@ const AddWorker = ({ parentUrl, heading }) => {
         }
         setTimeout(() => {
           closeToast();
-          history.push(`/${window?.contextPath}/employee/fsm/registry?selectedTabs=WORKER`);
+          navigate(`/${window?.contextPath}/employee/fsm/registry?selectedTabs=WORKER`);
         }, 5000);
       },
     });

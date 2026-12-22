@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 /**
  * Custom hook for searching and filtering E-Waste applications.
@@ -33,13 +33,13 @@ const useEWSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {}
     return data;
   };
 
-  const { isLoading, error, data, isSuccess } = useQuery(
-    ["ewSearchList", tenantId, filters, auth, config],
+  const { isLoading, error, data, isSuccess } = useQuery({ queryKey:
+    ["ewSearchList", tenantId, filters, auth, config], queryFn:
     () => Digit.EwService.search(args),
-    {
-      select: defaultSelect,
-      ...config,
-    }
+
+    select: defaultSelect,
+    ...config }
+
   );
 
   return {
@@ -47,7 +47,7 @@ const useEWSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {}
     error,
     data,
     isSuccess,
-    revalidate: () => client.invalidateQueries(["ewSearchList", tenantId, filters, auth]),
+    revalidate: () => client.invalidateQueries(["ewSearchList", tenantId, filters, auth])
   };
 };
 

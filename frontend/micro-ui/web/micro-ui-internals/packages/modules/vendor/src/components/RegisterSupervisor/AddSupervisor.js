@@ -1,16 +1,16 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { FormComposer, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import SupervisorConfig from "../../config/SupervisorConfig";
-import { useHistory } from "react-router-dom";
 
 const AddSupervisor = ({ parentUrl, heading }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   // getCurrentTenantId() returns state-level 'dl' for CITIZEN users.
   // ULB-level tenantId (e.g. 'dl.djb') is required by the supervisor API.
-  // If the id has no '.' it means it's state-level, so we append '.djb'.
   const userInfo = Digit.UserService.getUser()?.info;
   const userType = userInfo?.type;
   const rawTenantId = Digit.ULBService.getCurrentTenantId();
@@ -20,31 +20,31 @@ const AddSupervisor = ({ parentUrl, heading }) => {
   const queryClient = useQueryClient();
   const [canSubmit, setCanSubmit] = useState(false);
   const [mobileExists, setMobileExists] = useState(false);
+
   const mobileExistsRef = useRef(false);
   const isCheckingMobileRef = useRef(false);
   const lastCheckedMobile = useRef("");
 
   const { mutateAsync } = Digit.Hooks.fsm.useSupervisorCreate(tenantId);
-  const history = useHistory();
 
   const [genderMenu, setGenderMenu] = useState([]);
   const stateId = Digit.ULBService.getStateId();
+
   const { data: genderTypeData } = Digit.Hooks.obps.useMDMS(stateId, "common-masters", ["GenderType"]);
 
   useEffect(() => {
     if (genderTypeData && genderTypeData["common-masters"]?.GenderType?.length) {
-      const menuItems = genderTypeData["common-masters"]?.GenderType?.filter((data) => data.active).map((genderDetails) => ({
+      const menuItems = genderTypeData["common-masters"].GenderType.filter((data) => data.active).map((genderDetails) => ({
         i18nKey: `COMMON_GENDER_${genderDetails.code}`,
         code: `${genderDetails.code}`,
         value: `${genderDetails.code}`,
       }));
+
       setGenderMenu(menuItems);
     }
   }, [genderTypeData]);
 
-  const Config = React.useMemo(() => {
-    return SupervisorConfig(t, genderMenu);
-  }, [t, genderMenu]);
+  const Config = React.useMemo(() => SupervisorConfig(t, genderMenu), [t, genderMenu]);
 
   const defaultValues = {
     role: { code: "SUPERVISOR", name: "Supervisor" },
@@ -52,13 +52,14 @@ const AddSupervisor = ({ parentUrl, heading }) => {
 
   const isValidAge = (dateStr) => {
     if (!dateStr) return false;
+
     const today = new Date();
     const dob = new Date(dateStr);
 
     let age = today.getFullYear() - dob.getFullYear();
-    const m = today.getMonth() - dob.getMonth();
+    const monthDifference = today.getMonth() - dob.getMonth();
 
-    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+    if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < dob.getDate())) {
       age--;
     }
 
@@ -73,12 +74,15 @@ const AddSupervisor = ({ parentUrl, heading }) => {
         lastCheckedMobile.current = mobile;
         isCheckingMobileRef.current = true;
         setCanSubmit(false);
+
         try {
           const tenant = Digit.ULBService.getStateId() || "dl";
-          const res = await Digit.UserService.userSearch(tenant, { mobileNumber: mobile }, {});
-          const exists = Boolean(res?.user && res.user.length > 0);
+          const response = await Digit.UserService.userSearch(tenant, { mobileNumber: mobile }, {});
+          const exists = Boolean(response?.user && response.user.length > 0);
+
           mobileExistsRef.current = exists;
           setMobileExists(exists);
+
           if (exists) {
             setShowToast({
               key: "error",
@@ -87,8 +91,8 @@ const AddSupervisor = ({ parentUrl, heading }) => {
             setCanSubmit(false);
             return;
           }
-        } catch (err) {
-          console.error("Error checking mobile number:", err);
+        } catch (error) {
+          console.error("Error checking mobile number:", error);
         } finally {
           isCheckingMobileRef.current = false;
         }
@@ -96,7 +100,10 @@ const AddSupervisor = ({ parentUrl, heading }) => {
     } else {
       lastCheckedMobile.current = "";
       mobileExistsRef.current = false;
-      if (mobileExists) setMobileExists(false);
+
+      if (mobileExists) {
+        setMobileExists(false);
+      }
     }
 
     const requiredFields = [
@@ -110,7 +117,7 @@ const AddSupervisor = ({ parentUrl, heading }) => {
 
     const isBasicDetailsFilled =
       requiredFields.every(Boolean) &&
-      (Array.isArray(formData?.zoneIds) ? formData?.zoneIds?.length > 0 : Boolean(formData?.zoneIds)) &&
+      (Array.isArray(formData?.zoneIds) ? formData.zoneIds.length > 0 : Boolean(formData?.zoneIds)) &&
       isValidAge(formData?.dob) &&
       !mobileExistsRef.current &&
       !isCheckingMobileRef.current;
@@ -135,23 +142,28 @@ const AddSupervisor = ({ parentUrl, heading }) => {
 
     try {
       const tenant = Digit.ULBService.getStateId() || "dl";
-      const res = await Digit.UserService.userSearch(tenant, { mobileNumber: mobile }, {});
-      if (res?.user && res.user.length > 0) {
+      const response = await Digit.UserService.userSearch(tenant, { mobileNumber: mobile }, {});
+
+      if (response?.user && response.user.length > 0) {
         mobileExistsRef.current = true;
         setMobileExists(true);
+
         setShowToast({
           key: "error",
           action: t("ES_USER_ALREADY_EXISTS_WITH_MOBILE", "User already exists with this mobile number"),
         });
+
         setCanSubmit(false);
         return;
       }
-    } catch (err) {
-      console.error("Error verifying mobile number on submit:", err);
+    } catch (error) {
+      console.error("Error verifying mobile number on submit:", error);
     }
 
     const isVendor = userInfo?.roles?.some((role) => role.code === "EKYC_VENDOR");
-    const assignedZone = Array.isArray(data?.zoneIds) ? data?.zoneIds?.map((ele) => ele.code).join(",") || "" : data?.zoneIds;
+
+    const assignedZone = Array.isArray(data?.zoneIds) ? data.zoneIds.map((ele) => ele.code).join(",") || "" : data?.zoneIds;
+
     const formData = {
       RequestInfo: {
         apiId: "Rainmaker",
@@ -173,13 +185,12 @@ const AddSupervisor = ({ parentUrl, heading }) => {
         }),
       },
       supervisor: {
-        tenantId: tenantId,
-        // vendorId: vendorId,
+        tenantId,
         assignedZoneId: assignedZone,
         description: data?.description || "",
         correspondenceAddress: data?.correspondenceAddress,
         owner: {
-          tenantId: tenantId,
+          tenantId,
           name: data?.fullName,
           fatherOrHusbandName: "Static Father",
           relationship: "FATHER",
@@ -193,13 +204,18 @@ const AddSupervisor = ({ parentUrl, heading }) => {
 
     try {
       await mutateAsync(formData);
+
       setShowToast({ key: "success", action: "ADD_SUPERVISOR" });
-      queryClient.invalidateQueries("SUPERVISOR_SEARCH");
-      history.push({
-        pathname: `/digit-ui/${userType.toLowerCase()}/vendor/search-vendor`,
+
+      queryClient.invalidateQueries({ queryKey: ["SUPERVISOR_SEARCH"] });
+
+      navigate(`/digit-ui/${userType.toLowerCase()}/vendor/search-vendor`, {
         state: {
           showSuccessToast: true,
-          message: { key: "success", action: t("ES_VENDOR_ADD_SUPERVISOR_SUCCESS") },
+          message: {
+            key: "success",
+            action: t("ES_VENDOR_ADD_SUPERVISOR_SUCCESS"),
+          },
         },
       });
     } catch (error) {
@@ -219,6 +235,7 @@ const AddSupervisor = ({ parentUrl, heading }) => {
         currentActiveIndex={0}
         showFinalStep={false}
       />
+
       <div style={{ flex: "1", overflowY: "auto" }}>
         <FormComposer
           isDisabled={!canSubmit}
@@ -236,6 +253,7 @@ const AddSupervisor = ({ parentUrl, heading }) => {
           mode="onChange"
           noCard={true}
         />
+
         {showToast && (
           <Toast
             error={showToast.key === "error"}

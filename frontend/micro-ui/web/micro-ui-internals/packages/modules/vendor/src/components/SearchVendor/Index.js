@@ -16,12 +16,12 @@ const SearchVendor = () => {
     roles.includes("EKYC_VENDOR") || roles.includes("WT_VENDOR")
       ? "VENDOR"
       : roles.includes("EKYC_SUPERVISOR")
-      ? "SURVEYOR"
-      : roles.includes("EKYC_SURVEYOR")
-      ? "SURVEYOR"
-      : roles.includes("EMPLOYEE")
-      ? "SUPERVISOR"
-      : "";
+        ? "SURVEYOR"
+        : roles.includes("EKYC_SURVEYOR")
+          ? "SURVEYOR"
+          : roles.includes("EMPLOYEE")
+            ? "SUPERVISOR"
+            : "";
 
   const { selectedTabs } = Digit.Hooks.useQueryParams();
   const [tab, setTab] = useState(selectedTabs || initialPage);
@@ -57,21 +57,24 @@ const SearchVendor = () => {
 
   let paginationParms = { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { data: dsoData, isLoading, refetch } =
-    tab === "VEHICLE"
-      ? Digit.Hooks.fsm.useVehiclesSearch({
-          //
-          tenantId,
-          filters: {
-            ...paginationParms,
-            registrationNumber: searchParams?.registrationNumber,
-            status: "ACTIVE,DISABLED",
-            vendorId: isCitizen ? loggedInVendorId : searchParams?.vendor?.id,
-            fillingPointId: searchParams?.fillingPoint?.id,
-          },
-          config: { enabled: false },
-        })
-      : tab === "DRIVER"
+  const {
+    data: dsoData,
+    isLoading,
+    refetch,
+  } = tab === "VEHICLE"
+    ? Digit.Hooks.fsm.useVehiclesSearch({
+        //
+        tenantId,
+        filters: {
+          ...paginationParms,
+          registrationNumber: searchParams?.registrationNumber,
+          status: "ACTIVE,DISABLED",
+          vendorId: isCitizen ? loggedInVendorId : searchParams?.vendor?.id,
+          fillingPointId: searchParams?.fillingPoint?.id,
+        },
+        config: { enabled: false },
+      })
+    : tab === "DRIVER"
       ? Digit.Hooks.fsm.useDriverSearch({
           tenantId,
           filters: {
@@ -83,47 +86,51 @@ const SearchVendor = () => {
           config: { enabled: false },
         })
       : tab === "SUPERVISOR"
-      ? Digit.Hooks.fsm.useSupervisorSearch(
-          tenantId,
-          {
-            ...paginationParms,
-            status: "ACTIVE,DISABLED",
-            name: searchParams?.name,
-            mobileNumber: searchParams?.mobileNumber || undefined,
-          },
-          { enabled: false }
-        )
-      : tab === "SURVEYOR"
-      ? Digit.Hooks.fsm.useSurveyorSearch(
-          tenantId,
-          {
-            ...paginationParms,
-            status: "ACTIVE,DISABLED",
-            // vendorId: isCitizen ? loggedInVendorId : searchParams?.vendor?.id,
-            name: searchParams?.name,
-            mobileNumber: searchParams?.mobileNumber || undefined,
-          },
-          { enabled: false }
-        )
-      : Digit.Hooks.fsm.useVendorSearch({
-          tenantId,
-          filters: {
-            ...paginationParms,
-            name: searchParams?.name,
-            status: "ACTIVE,DISABLED",
-            serviceType: searchParams?.vendor?.code?.toLowerCase(),
-          },
-          config: { enabled: false },
-        });
+        ? Digit.Hooks.fsm.useSupervisorSearch(
+            tenantId,
+            {
+              ...paginationParms,
+              status: "ACTIVE,DISABLED",
+              name: searchParams?.name,
+              mobileNumber: searchParams?.mobileNumber || undefined,
+            },
+            { enabled: false },
+          )
+        : tab === "SURVEYOR"
+          ? Digit.Hooks.fsm.useSurveyorSearch(
+              tenantId,
+              {
+                ...paginationParms,
+                status: "ACTIVE,DISABLED",
+                // vendorId: isCitizen ? loggedInVendorId : searchParams?.vendor?.id,
+                name: searchParams?.name,
+                mobileNumber: searchParams?.mobileNumber || undefined,
+              },
+              { enabled: false },
+            )
+          : Digit.Hooks.fsm.useVendorSearch({
+              tenantId,
+              filters: {
+                ...paginationParms,
+                name: searchParams?.name,
+                status: "ACTIVE,DISABLED",
+                serviceType: searchParams?.vendor?.code?.toLowerCase(),
+              },
+              config: { enabled: false },
+            });
 
-  const { data: vendorData, isLoading: isVendorLoading, refetch: refetchVendor } = Digit.Hooks.fsm.useDsoSearch(
+  const {
+    data: vendorData,
+    isLoading: isVendorLoading,
+    refetch: refetchVendor,
+  } = Digit.Hooks.fsm.useDsoSearch(
     tenantId,
     {
       vehicleIds: vehicleIds,
       driverIds: driverIds,
       status: "ACTIVE",
     },
-    { enabled: false }
+    { enabled: false },
   );
 
   const ekycVendorCount = vendorData?.filter((ele) => ele?.dsoDetails?.additionalDetails?.serviceType?.toLowerCase() === "ekyc").length;
@@ -278,57 +285,57 @@ const SearchVendor = () => {
           },
         ]
       : tab === "DRIVER"
-      ? [
-          {
-            label: t("ES_VENDOR_SEARCH_VENDOR_NAME"),
-            name: "vendor",
-            type: "dropdown",
-            options: allVendors?.map((data) => ({
-              ...data.dsoDetails,
-              displayName: `${data.dsoDetails.name} (${data.dsoDetails.mobileNumber || data.dsoDetails.owner?.mobileNumber || "N/A"})`,
-            })),
-            optionsKey: "displayName",
-          },
-          {
-            label: t("ES_DRIVER_SEARCH_DRIVER_NAME"),
-            name: "name",
-          },
-        ]
-      : tab === "SUPERVISOR" || tab === "SURVEYOR"
-      ? [
-          {
-            label: tab === "SUPERVISOR" ? t("ES_SUPERVISOR_SEARCH_NAME") : t("ES_SURVEYOR_SEARCH_NAME"),
-            name: "name",
-          },
-          {
-            label: t("WT_MOBILE_NUMBER"),
-            name: "mobileNumber",
-            type: "text",
-            pattern: "[0-9]{10}",
-            maxLength: 10,
-            title: t("ES_FSM_MOBILE_NUMBER_FORMAT_TIP") || "Enter 10-digit mobile number",
-          },
-        ]
-      : tab === "VENDOR"
-      ? [
-          {
-            label: t("ES_VENDOR_SEARCH_VENDOR_NAME"),
-            name: "name",
-          },
-          {
-            label: t("ES_VENDOR_SEARCH_VENDOR_TYPE"),
-            name: "vendor",
-            type: "dropdown",
-            options: formattedServiceTypes,
-            optionsKey: "code",
-          },
-        ]
-      : [
-          {
-            label: t("ES_VENDOR_SEARCH_VENDOR_NAME"),
-            name: "name",
-          },
-        ];
+        ? [
+            {
+              label: t("ES_VENDOR_SEARCH_VENDOR_NAME"),
+              name: "vendor",
+              type: "dropdown",
+              options: allVendors?.map((data) => ({
+                ...data.dsoDetails,
+                displayName: `${data.dsoDetails.name} (${data.dsoDetails.mobileNumber || data.dsoDetails.owner?.mobileNumber || "N/A"})`,
+              })),
+              optionsKey: "displayName",
+            },
+            {
+              label: t("ES_DRIVER_SEARCH_DRIVER_NAME"),
+              name: "name",
+            },
+          ]
+        : tab === "SUPERVISOR" || tab === "SURVEYOR"
+          ? [
+              {
+                label: tab === "SUPERVISOR" ? t("ES_SUPERVISOR_SEARCH_NAME") : t("ES_SURVEYOR_SEARCH_NAME"),
+                name: "name",
+              },
+              {
+                label: t("WT_MOBILE_NUMBER"),
+                name: "mobileNumber",
+                type: "text",
+                pattern: "[0-9]{10}",
+                maxLength: 10,
+                title: t("ES_FSM_MOBILE_NUMBER_FORMAT_TIP") || "Enter 10-digit mobile number",
+              },
+            ]
+          : tab === "VENDOR"
+            ? [
+                {
+                  label: t("ES_VENDOR_SEARCH_VENDOR_NAME"),
+                  name: "name",
+                },
+                {
+                  label: t("ES_VENDOR_SEARCH_VENDOR_TYPE"),
+                  name: "vendor",
+                  type: "dropdown",
+                  options: formattedServiceTypes,
+                  optionsKey: "code",
+                },
+              ]
+            : [
+                {
+                  label: t("ES_VENDOR_SEARCH_VENDOR_NAME"),
+                  name: "name",
+                },
+              ];
 
   // const searchFields = [
   //   {

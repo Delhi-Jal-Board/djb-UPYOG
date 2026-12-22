@@ -1,7 +1,7 @@
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 
 const useDjbReadingQualityCodeList = (tenantId) => {
-    return useQuery(["DJBReadingQualityCode", tenantId], () => Digit.MDMSService.getDJBReadingQualityCodeType(tenantId));
-  };
+  return useQuery({ queryKey: ["DJBReadingQualityCode", tenantId], queryFn: () => Digit.MDMSService.getDJBReadingQualityCodeType(tenantId) });
+};
 
 export default useDjbReadingQualityCodeList;

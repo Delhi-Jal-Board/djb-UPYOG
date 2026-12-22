@@ -25,18 +25,20 @@ const CreateNewSurvey = ({ t, initialFormValues, onSubmit, isFormDisabled = fals
     registerRef("questions");
   }, []);
   return (
-    <div style={{margin:"8px"}}>
-      <FormProvider {...{
-        register: registerRef,
-        control: controlSurveyForm,
-        handleSubmit: handleSurveyFormSubmit,
-        setValue: setSurveyFormValue,
-        getValues: getSurveyFormValues,
-        reset: resetSurveyForm,
-        formState: surveyFormState,
-        clearErrors: clearSurveyFormsErrors,
-        ...methods
-      }}>
+    <div className="eng-index-spacing">
+      <FormProvider
+        {...{
+          register: registerRef,
+          control: controlSurveyForm,
+          handleSubmit: handleSurveyFormSubmit,
+          setValue: setSurveyFormValue,
+          getValues: getSurveyFormValues,
+          reset: resetSurveyForm,
+          formState: surveyFormState,
+          clearErrors: clearSurveyFormsErrors,
+          ...methods,
+        }}
+      >
         <form onSubmit={handleSurveyFormSubmit(onSubmit)}>
           <Card>
             <SurveyDetailsForms

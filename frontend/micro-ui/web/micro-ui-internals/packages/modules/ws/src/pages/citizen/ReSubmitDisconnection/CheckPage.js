@@ -1,21 +1,29 @@
 import {
-  Card, CardHeader, CardSubHeader, CardText,
-  CitizenInfoLabel, LinkButton, Row, StatusTable, SubmitBar, EditIcon, Header, Loader
+  Card,
+  CardHeader,
+  CardSubHeader,
+  CardText,
+  CitizenInfoLabel,
+  LinkButton,
+  Row,
+  StatusTable,
+  SubmitBar,
+  EditIcon,
+  Header,
+  Loader,
 } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import DisconnectTimeline from "../../../components/DisconnectTimeline";
-import { convertDateToEpoch, convertEpochToDate, createPayloadOfWSReSubmitDisconnection, } from "../../../utils";
+import { convertDateToEpoch, convertEpochToDate, createPayloadOfWSReSubmitDisconnection } from "../../../utils";
 
 const CheckPage = () => {
   const { t } = useTranslation();
-  const history = useHistory();
-  const match = useRouteMatch();
+  const navigate = useNavigate();
   const value = Digit.SessionStorage.get("WS_DISCONNECTION");
-    let routeLink = `/digit-ui/citizen/ws/resubmit-disconnect-application`;
-  if (window.location.href.includes("/resubmit"))
-    routeLink = `/digit-ui/citizen/ws/resubmit-disconnect-application`
+  let routeLink = `/digit-ui/citizen/ws/resubmit-disconnect-application`;
+  if (window.location.href.includes("/resubmit")) routeLink = `/digit-ui/citizen/ws/resubmit-disconnect-application`;
 
   function routeTo(jumpTo) {
     location.href = jumpTo;
@@ -38,7 +46,9 @@ const CheckPage = () => {
     mutate: sewerageUpdateMutation,
   } = Digit.Hooks.ws.useWSApplicationActions("SEWERAGE");
 
-  const closeToastOfError = () => { setShowToast(null); };
+  const closeToastOfError = () => {
+    setShowToast(null);
+  };
 
   const onSubmit = async (data) => {
     const appData = value?.applicationData || value || {};
@@ -65,13 +75,16 @@ const CheckPage = () => {
             setTimeout(closeToastOfError, 5000);
           },
           onSuccess: async (data, variables) => {
-            Digit.SessionStorage.set("WS_DISCONNECTION", { ...value?.applicationData, ...value?.WSDisconnectionForm, DisconnectionResponse: data?.WaterConnection?.[0] });
-            history.push(`/digit-ui/citizen/ws/disconnect-acknowledge?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
+            Digit.SessionStorage.set("WS_DISCONNECTION", {
+              ...value?.applicationData,
+              ...value?.WSDisconnectionForm,
+              DisconnectionResponse: data?.WaterConnection?.[0],
+            });
+            navigate(`/digit-ui/citizen/ws/disconnect-acknowledge?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo}`);
           },
         });
       }
-    }
-    else if (payload?.SewerageConnection?.sewerage) {
+    } else if (payload?.SewerageConnection?.sewerage) {
       if (sewerageUpdateMutation) {
         setIsEnableLoader(true);
         await sewerageUpdateMutation(payload, {
@@ -81,8 +94,12 @@ const CheckPage = () => {
             setTimeout(closeToastOfError, 5000);
           },
           onSuccess: async (data, variables) => {
-            Digit.SessionStorage.set("WS_DISCONNECTION", { ...value?.applicationData, ...value?.WSDisconnectionForm, DisconnectionResponse: data?.SewerageConnections?.[0] });
-            history.push(`/digit-ui/citizen/ws/disconnect-acknowledge?applicationNumber=${data?.SewerageConnections?.[0]?.applicationNo}`);
+            Digit.SessionStorage.set("WS_DISCONNECTION", {
+              ...value?.applicationData,
+              ...value?.WSDisconnectionForm,
+              DisconnectionResponse: data?.SewerageConnections?.[0],
+            });
+            navigate(`/digit-ui/citizen/ws/disconnect-acknowledge?applicationNumber=${data?.SewerageConnections?.[0]?.applicationNo}`);
           },
         });
       }
@@ -90,7 +107,7 @@ const CheckPage = () => {
   };
 
   if (isEnableLoader) {
-    return <Loader />
+    return <Loader />;
   }
 
   return (
@@ -109,10 +126,27 @@ const CheckPage = () => {
               />
             </div>
             <StatusTable>
-              <Row className="border-none" label={t("WS_DISCONNECTION_CONSUMER_NUMBER")} text={value.connectionNo || value?.applicationData?.connectionNo} />
+              <Row
+                className="border-none"
+                label={t("WS_DISCONNECTION_CONSUMER_NUMBER")}
+                text={value.connectionNo || value?.applicationData?.connectionNo}
+              />
               <Row className="border-none" label={t("WS_DISCONNECTION_TYPE")} text={t(value.WSDisconnectionForm.type.value.i18nKey)} />
-              <Row className="border-none" label={t("WS_DISCONNECTION_PROPOSED_DATE")} text={convertEpochToDate(convertDateToEpoch(value.WSDisconnectionForm.date))} />
-              <Row className="border-none" label={t("WS_DISCONNECTION_REASON")} text={t(value.WSDisconnectionForm.reason?.value?.i18nKey || value.WSDisconnectionForm.reason?.value?.code || value.WSDisconnectionForm.reason?.value || "CS_NA")} />
+              <Row
+                className="border-none"
+                label={t("WS_DISCONNECTION_PROPOSED_DATE")}
+                text={convertEpochToDate(convertDateToEpoch(value.WSDisconnectionForm.date))}
+              />
+              <Row
+                className="border-none"
+                label={t("WS_DISCONNECTION_REASON")}
+                text={t(
+                  value.WSDisconnectionForm.reason?.value?.i18nKey ||
+                    value.WSDisconnectionForm.reason?.value?.code ||
+                    value.WSDisconnectionForm.reason?.value ||
+                    "CS_NA",
+                )}
+              />
             </StatusTable>
           </Card>
 
@@ -122,6 +156,6 @@ const CheckPage = () => {
         </div>
       </div>
     </React.Fragment>
-  )
-}
+  );
+};
 export default CheckPage;

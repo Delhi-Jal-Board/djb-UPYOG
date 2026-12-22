@@ -1,4 +1,4 @@
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { tableColumnConfig } from "../../../vendor/src/config/tableConfig";
 
@@ -13,12 +13,12 @@ const SupervisorInboxTableConfig = ({
   tableStyle = {},
 }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const userType = Digit.SessionStorage.get("User")?.info?.type?.toLowerCase() || "citizen";
 
   const handleReview = (id) => {
-    history.push(`/digit-ui/${userType}/ekyc/assign/surveyor-details/${id}`);
+    navigate(`/digit-ui/${userType}/ekyc/assign/surveyor-details/${id}`);
   };
 
   const limit = formState?.tableForm?.limit || 10;

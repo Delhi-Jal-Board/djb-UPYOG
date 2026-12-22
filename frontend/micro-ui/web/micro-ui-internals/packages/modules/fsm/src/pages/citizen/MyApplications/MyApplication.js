@@ -27,18 +27,14 @@ const MyApplication = ({ application }) => {
     <Card>
       <KeyNote keyValue={t("CS_FSM_APPLICATION_APPLICATION_NO")} note={application?.applicationNo || "N/A"} />
       <KeyNote keyValue={t("CS_FSM_APPLICATION_SERVICE_CATEGORY")} note={application?.serviceCategory || t("CS_TITLE_FSM")} />
-      {application?.citizen?.name && (
-        <KeyNote keyValue={t("CS_APPLICATION_DETAILS_APPLICANT_NAME")} note={application?.citizen?.name} />
-      )}
+      {application?.citizen?.name && <KeyNote keyValue={t("CS_APPLICATION_DETAILS_APPLICANT_NAME")} note={application?.citizen?.name} />}
       {application?.propertyUsage && (
         <KeyNote
           keyValue={t("CS_APPLICATION_DETAILS_PROPERTY_TYPE")}
           note={t(getPropertyTypeLocale(application?.propertyUsage)) || application?.propertyUsage}
         />
       )}
-      {application?.address?.locality?.name && (
-        <KeyNote keyValue={t("CS_APPLICATION_DETAILS_MOHALLA")} note={application?.address?.locality?.name} />
-      )}
+      {application?.address?.locality?.name && <KeyNote keyValue={t("CS_APPLICATION_DETAILS_MOHALLA")} note={application?.address?.locality?.name} />}
       {application?.auditDetails?.createdTime && (
         <KeyNote keyValue={t("CS_APPLICATION_DETAILS_APPLICATION_DATE")} note={getFormattedDate(application?.auditDetails?.createdTime)} />
       )}

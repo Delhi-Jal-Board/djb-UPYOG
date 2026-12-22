@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
 import useInterval from "../../../hooks/useInterval";
-import { useHistory, useRouteMatch } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const SelectOtp = ({ mobileNumber, inputRefs, timer, canResend, handleVerifyOtp, otp, handleEditNumber, onResend, setOtp, t }) => {
   const [timeLeft, setTimeLeft] = useState(180);
   const TYPE_REGISTER = { type: "register" };
   const TYPE_LOGIN = { type: "login" };
   const getUserType = () => Digit.UserService.getType();
-  const history = useHistory();
-  const { path } = useRouteMatch();
+  const navigate = useNavigate();
+  const { path } = Digit.Hooks.useModuleBasePath();
   useInterval(
     () => {
       setTimeLeft(timeLeft - 1);
@@ -45,7 +45,7 @@ const SelectOtp = ({ mobileNumber, inputRefs, timer, canResend, handleVerifyOtp,
     sessionStorage.setItem("userName", response?.TokenRes?.mobile);
     const [res, err] = await sendOtp({ otp: { ...data, ...TYPE_REGISTER } });
     if (!err) {
-      history.replace(`${path}/otp`, { from: getFromLocation(location.state, searchParams) });
+      navigate(`${path}/otp`, { from: getFromLocation(location.state, searchParams) });
       return;
     } else {
       await sendOtp({ otp: { ...data, ...TYPE_LOGIN } });

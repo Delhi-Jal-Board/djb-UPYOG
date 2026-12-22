@@ -1,7 +1,7 @@
 import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
-import { configPTVerifyApplication, configPTApproverApplication, configPTAssessProperty } from "../config";
+import { configPTApproverApplication, configPTAssessProperty } from "../config";
 // import * as predefinedConfig from "../config";
 
 const Heading = (props) => {
@@ -30,7 +30,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
   const { isLoading: financialYearsLoading, data: financialYearsData } = Digit.Hooks.pt.useMDMS(
     tenantId,
@@ -42,7 +42,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
         tenantId: Digit.ULBService.getStateId(),
         moduleDetails: [{ moduleName: "egf-master", masterDetails: [{ name: "FinancialYear", filter: "[?(@.module == 'PT')]" }] }],
       },
-    }
+    },
   );
 
   const [config, setConfig] = useState({});
@@ -147,7 +147,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             financialYears,
             selectedFinancialYear,
             setSelectedFinancialYear,
-          })
+          }),
         );
       } else {
         setConfig(
@@ -161,7 +161,7 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
             uploadedFile,
             setUploadedFile,
             businessService,
-          })
+          }),
         );
       }
     }

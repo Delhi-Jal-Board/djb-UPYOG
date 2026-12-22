@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Loader, ShippingTruck, EmployeeModuleCard } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 const svgIcon = (
   <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24">
@@ -13,7 +13,7 @@ const svgIcon = (
 const DsoDashboard = ({ parentRoute }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const isEmployee = pathname.includes("/employee/");
   const inboxLink = isEmployee ? "/digit-ui/employee/fsm/inbox" : "/digit-ui/citizen/fsm/inbox";
@@ -23,19 +23,18 @@ const DsoDashboard = ({ parentRoute }) => {
   const [loader, setLoader] = useState(true);
   const [isDsoLoaded, setIsDsoLoaded] = useState(false);
 
-
   // fetch Status codes for DSO_ACTIONS
 
   const filters = {
-    limit:10,
-    offset:0,
+    limit: 10,
+    offset: 0,
     uuid: { code: "ASSIGNED_TO_ME", name: t("ES_INBOX_ASSIGNED_TO_ME") },
     sortBy: "createdTime",
     sortOrder: "DESC",
     total: true,
   };
 
-  const { data:vendorDetails, isFetching: vendorDetailsFetching } = Digit.Hooks.fsm.useVendorDetail();
+  const { data: vendorDetails, isFetching: vendorDetailsFetching } = Digit.Hooks.fsm.useVendorDetail();
 
   useEffect(() => {
     if (vendorDetails?.vendor && vendorDetails.vendor.length > 0) {
@@ -48,12 +47,15 @@ const DsoDashboard = ({ parentRoute }) => {
     }
   }, [vendorDetails]);
 
-  const { data: inbox, isFetching: inboxFetching } = Digit.Hooks.fsm.useInbox(tenantId, { ...filters }, {
-    enabled: isDsoLoaded,
-  }, true);
-  const inprogressCount = Array.isArray(inbox?.statuses)
-    ? inbox.statuses.find((e) => e.applicationstatus === "DSO_INPROGRESS")?.count || 0
-    : 0;
+  const { data: inbox, isFetching: inboxFetching } = Digit.Hooks.fsm.useInbox(
+    tenantId,
+    { ...filters },
+    {
+      enabled: isDsoLoaded,
+    },
+    true,
+  );
+  const inprogressCount = Array.isArray(inbox?.statuses) ? inbox.statuses.find((e) => e.applicationstatus === "DSO_INPROGRESS")?.count || 0 : 0;
   const pendingApprovalCount = Array.isArray(inbox?.statuses)
     ? inbox.statuses.find((e) => e.applicationstatus === "PENDING_DSO_APPROVAL")?.count || 0
     : 0;
@@ -78,7 +80,7 @@ const DsoDashboard = ({ parentRoute }) => {
         label: t("ES_TITLE_FSM_REGISTRY"),
       },
     ],
-    [total, t, inboxLink, registryLink]
+    [total, t, inboxLink, registryLink],
   );
 
   useEffect(() => {
@@ -91,7 +93,7 @@ const DsoDashboard = ({ parentRoute }) => {
   }, [inbox, inboxFetching, isDsoLoaded, inprogressCount, pendingApprovalCount]);
 
   const handleCardClick = () => {
-    history.push(inboxLink);
+    navigate(inboxLink);
   };
 
   if (loader) {

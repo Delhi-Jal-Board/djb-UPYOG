@@ -11,7 +11,7 @@ import cloneDeep from "lodash/cloneDeep";
 const EditDisconnectionByConfig = () => {
   const { t } = useTranslation();
   let { state } = useLocation();
-  state = state ? (typeof (state) === "string" ? JSON.parse(state) : state) : {};
+  state = state ? (typeof state === "string" ? JSON.parse(state) : state) : {};
   let filters = func.getQueryStringParams(location.search);
   const [canSubmit, setSubmitValve] = useState(false);
   const [showToast, setShowToast] = useState(null);
@@ -29,7 +29,14 @@ const EditDisconnectionByConfig = () => {
 
   let details = cloneDeep(state?.data?.applicationDetails);
   const actionData = cloneDeep(state?.data?.action);
-  let { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useDisConnectionDetails(t, tenantId, details?.applicationNo, details?.applicationData?.serviceType, { privacy: Digit.Utils.getPrivacyObject() });
+  let {
+    isLoading,
+    isError,
+    data: applicationDetails,
+    error,
+  } = Digit.Hooks.ws.useDisConnectionDetails(t, tenantId, details?.applicationNo, details?.applicationData?.serviceType, {
+    privacy: Digit.Utils.getPrivacyObject(),
+  });
 
   details = applicationDetails;
 
@@ -38,11 +45,13 @@ const EditDisconnectionByConfig = () => {
   useEffect(() => {
     if (!isLoading && !isConfigLoading && newConfig && Array.isArray(newConfig)) {
       //       const config = newConfigLocal.find((conf) => conf.isDisonnectionEdit);
-            const config = newConfigLocal.find((conf) => conf.isDisonnectionEdit);
+      const config = newConfigLocal.find((conf) => conf.isDisonnectionEdit);
       if (config) {
         config.head = "WS_WATER_SEWERAGE_DISCONNECTION_EDIT_LABEL";
         let bodyDetails = [];
-        config?.body?.forEach(data => { if (data?.isDisonnectionEdit) bodyDetails.push(data); })
+        config?.body?.forEach((data) => {
+          if (data?.isDisonnectionEdit) bodyDetails.push(data);
+        });
         config.body = bodyDetails;
         setConfig(config);
       }
@@ -50,11 +59,11 @@ const EditDisconnectionByConfig = () => {
   }, [applicationDetails, isLoading, newConfig]);
 
   useEffect(async () => {
-    const IsDetailsExists = sessionStorage.getItem("IsDetailsExists") ? JSON.parse(sessionStorage.getItem("IsDetailsExists")) : false
+    const IsDetailsExists = sessionStorage.getItem("IsDetailsExists") ? JSON.parse(sessionStorage.getItem("IsDetailsExists")) : false;
     if (details?.applicationData?.id && !IsDetailsExists) {
       const convertAppData = await convertDisonnectApplicationData(details, serviceType, false, t);
       setSessionFormData({ ...sessionFormData, ...convertAppData });
-      setAppData({ ...convertAppData })
+      setAppData({ ...convertAppData });
       sessionStorage.setItem("IsDetailsExists", JSON.stringify(true));
     }
   }, [details, applicationDetails, sessionFormData]);
@@ -63,33 +72,38 @@ const EditDisconnectionByConfig = () => {
     if (!_.isEqual(sessionFormData, formData)) {
       setSessionFormData({ ...sessionFormData, ...formData });
     }
-    if (Object.keys(formState.errors).length > 0 && Object.keys(formState.errors).length == 1 && formState.errors["owners"] && Object.values(formState.errors["owners"].type).filter((ob) => ob.type === "required").length == 0 && !formData?.cpt?.details?.propertyId) setSubmitValve(true);
-    else setSubmitValve(!(Object.keys(formState.errors).length));
+    if (
+      Object.keys(formState.errors).length > 0 &&
+      Object.keys(formState.errors).length == 1 &&
+      formState.errors["owners"] &&
+      Object.values(formState.errors["owners"].type).filter((ob) => ob.type === "required").length == 0 &&
+      !formData?.cpt?.details?.propertyId
+    )
+      setSubmitValve(true);
+    else setSubmitValve(!Object.keys(formState.errors).length);
   };
 
   const onSubmit = async (data) => {
-    if(!canSubmit){
+    if (!canSubmit) {
       setShowToast({ warning: true, message: "PLEASE_FILL_MANDATORY_DETAILS" });
       setTimeout(() => {
         setShowToast(false);
       }, 3000);
-    }
-    else{
-    const details = sessionStorage.getItem("WS_EDIT_APPLICATION_DETAILS") ? JSON.parse(sessionStorage.getItem("WS_EDIT_APPLICATION_DETAILS")) : {};
-    let convertAppData = await convertDisonnectEditApplicationDetails(data, details, actionData);
-    setSubmitValve(false);
-    sessionStorage.setItem("redirectedfromEDIT", true);
-    sessionStorage.setItem("WS_SESSION_APPLICATION_DETAILS", JSON.stringify(convertAppData));
-    window.location.assign(`${window.location.origin}${state?.url}`);
+    } else {
+      const details = sessionStorage.getItem("WS_EDIT_APPLICATION_DETAILS") ? JSON.parse(sessionStorage.getItem("WS_EDIT_APPLICATION_DETAILS")) : {};
+      let convertAppData = await convertDisonnectEditApplicationDetails(data, details, actionData);
+      setSubmitValve(false);
+      sessionStorage.setItem("redirectedfromEDIT", true);
+      sessionStorage.setItem("WS_SESSION_APPLICATION_DETAILS", JSON.stringify(convertAppData));
+      window.location.assign(`${window.location.origin}${state?.url}`);
     }
   };
-
 
   const closeToast = () => {
     setShowToast(null);
   };
 
-  const IsDetailsExists = sessionStorage.getItem("IsDetailsExists") ? JSON.parse(sessionStorage.getItem("IsDetailsExists")) : false
+  const IsDetailsExists = sessionStorage.getItem("IsDetailsExists") ? JSON.parse(sessionStorage.getItem("IsDetailsExists")) : false;
   if (isLoading || !IsDetailsExists || isConfigLoading) {
     return <Loader />;
   }
@@ -116,4 +130,3 @@ const EditDisconnectionByConfig = () => {
 };
 
 export default EditDisconnectionByConfig;
-

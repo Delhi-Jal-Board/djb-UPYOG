@@ -1,7 +1,7 @@
 import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
-import { configCHBApproverApplication} from "../config";
+import { configCHBApproverApplication } from "../config";
 
 /*
   ActionModal Component
@@ -18,7 +18,6 @@ import { configCHBApproverApplication} from "../config";
   - **Error Handling**: Displays error messages for file uploads or other validation issues.
   - **Submit Action**: Calls the provided `submitAction` function with the form data when submitted.
 */
-
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
@@ -40,16 +39,14 @@ const CloseBtn = (props) => {
 };
 
 const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData, applicationData, businessService, moduleCode }) => {
-
   const { data: approverData, isLoading: PTALoading } = Digit.Hooks.useEmployeeSearch(
     tenantId,
     {
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
-
 
   const [config, setConfig] = useState({});
   const [defaultValues, setDefaultValues] = useState({});
@@ -58,11 +55,9 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [error, setError] = useState(null);
- 
+
   const [disableActionSubmit, setDisableActionSubmit] = useState(false);
 
-  
- 
   useEffect(() => {
     setApprovers(approverData?.Employees?.map((employee) => ({ uuid: employee?.uuid, name: employee?.user?.name })));
   }, [approverData]);
@@ -72,49 +67,46 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
   }
 
   useEffect(() => {
-      (async () => {
-        setError(null);
-        if (file) {
-          if (file.size >= 5242880) {
-            setError(t("CS_MAXIMUM_UPLOAD_SIZE_EXCEEDED"));
-          } else {
-            try {
+    (async () => {
+      setError(null);
+      if (file) {
+        if (file.size >= 5242880) {
+          setError(t("CS_MAXIMUM_UPLOAD_SIZE_EXCEEDED"));
+        } else {
+          try {
             const response = await Digit.UploadServices.Filestorage("CHB", file, tenantId);
-              if (response?.data?.files?.length > 0) {
-                setUploadedFile(response?.data?.files[0]?.fileStoreId);
-              } else {
-                setError(t("CS_FILE_UPLOAD_ERROR"));
-              }
-            } catch (err) {
+            if (response?.data?.files?.length > 0) {
+              setUploadedFile(response?.data?.files[0]?.fileStoreId);
+            } else {
               setError(t("CS_FILE_UPLOAD_ERROR"));
             }
+          } catch (err) {
+            setError(t("CS_FILE_UPLOAD_ERROR"));
           }
         }
-      })();
-    }, [file]);
-  
+      }
+    })();
+  }, [file]);
 
   function submit(data) {
-      let workflow = { action: action?.action, comment: data?.comments, businessService, moduleName: moduleCode };
-      if (uploadedFile)
-        workflow["documents"] = [
-          {
-            documentType: action?.action + " DOC",
-            fileName: file?.name,
-            fileStoreId: uploadedFile,
-          },
-        ];
-      submitAction({
-        hallsBookingApplication: 
-          {
-            ...applicationData,
-            workflow,
-          },
-      });
-   
+    let workflow = { action: action?.action, comment: data?.comments, businessService, moduleName: moduleCode };
+    if (uploadedFile)
+      workflow["documents"] = [
+        {
+          documentType: action?.action + " DOC",
+          fileName: file?.name,
+          fileStoreId: uploadedFile,
+        },
+      ];
+    submitAction({
+      hallsBookingApplication: {
+        ...applicationData,
+        workflow,
+      },
+    });
   }
 
-   useEffect(() => {
+  useEffect(() => {
     if (action) {
       setConfig(
         configCHBApproverApplication({
@@ -127,11 +119,10 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
           uploadedFile,
           setUploadedFile,
           businessService,
-        })
+        }),
       );
-      
     }
-    }, [action, approvers, uploadedFile]);
+  }, [action, approvers, uploadedFile]);
 
   return action && config.form ? (
     <Modal
@@ -143,17 +134,15 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       actionSaveOnSubmit={() => {}}
       formId="modal-action"
     >
-       
-        <FormComposer
-          config={config.form}
-          noBoxShadow
-          inline
-          childrenAtTheBottom
-          onSubmit={submit}
-          defaultValues={defaultValues}
-          formId="modal-action"
-        />
-      
+      <FormComposer
+        config={config.form}
+        noBoxShadow
+        inline
+        childrenAtTheBottom
+        onSubmit={submit}
+        defaultValues={defaultValues}
+        formId="modal-action"
+      />
     </Modal>
   ) : (
     <Loader />

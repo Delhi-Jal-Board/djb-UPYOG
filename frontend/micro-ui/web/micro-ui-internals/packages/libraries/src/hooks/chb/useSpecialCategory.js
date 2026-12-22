@@ -1,7 +1,7 @@
 //TODO: Should Have to delete after 1 month of testing
 
 
-// import { useQuery } from "react-query";
+// import { useQuery } from "@tanstack/react-query";
 
 // /**
 //  * useSpecialCategory Hook

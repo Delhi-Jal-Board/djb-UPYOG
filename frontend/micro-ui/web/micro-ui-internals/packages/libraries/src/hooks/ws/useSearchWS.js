@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useQuery } from "react-query";
+import { useQuery } from "@tanstack/react-query";
 import { WSService } from "../../services/elements/WS";
 import { PTService } from "../../services/elements/PT";
 import { formatPropertyAddress } from "../../utils/pt";
@@ -11,20 +11,20 @@ import { formatPropertyAddress } from "../../utils/pt";
 const getAddress = (address, t, shortAddress) => {
   if (shortAddress) return `${address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) + ", " : ""}${address?.city ? address?.city : ""}`;
   return `${address?.doorNo ? `${address?.doorNo}, ` : ""}${address?.street ? `${address?.street}, ` : ""}${
-    address?.landmark ? `${address?.landmark}, ` : ""
-  }${address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) : ""}${address?.city?.code || address?.city  ? `, ${t(address?.city.code || address?.city)}` : ""}${
-    address?.pincode ? `, ${address.pincode}` : " "
-  }`;
+  address?.landmark ? `${address?.landmark}, ` : ""}${
+  address?.locality?.code ? t(`TENANTS_MOHALLA_${address?.locality?.code}`) : ""}${address?.city?.code || address?.city ? `, ${t(address?.city.code || address?.city)}` : ""}${
+  address?.pincode ? `, ${address.pincode}` : " "}`;
+
 };
 
 const getOwnerNames = (propertyData) => {
   const getActiveOwners = propertyData?.owners?.filter((owner) => owner?.active);
-  const getOwnersList = getActiveOwners.sort((a,b)=>a.additionalDetails?.ownerSequence- b.additionalDetails?.ownerSequence)?.map((activeOwner) => activeOwner?.name)?.join(",");
+  const getOwnersList = getActiveOwners.sort((a, b) => a.additionalDetails?.ownerSequence - b.additionalDetails?.ownerSequence)?.map((activeOwner) => activeOwner?.name)?.join(",");
   return getOwnersList ? getOwnersList : t("NA");
 };
 
 const combineResponse = (WaterConnections, SewerageConnections, businessService, Properties, billData, t, count = undefined, shortAddress) => {
-  const data = businessService ? (businessService === "WS" ? WaterConnections : SewerageConnections) : WaterConnections?.concat(SewerageConnections);
+  const data = businessService ? businessService === "WS" ? WaterConnections : SewerageConnections : WaterConnections?.concat(SewerageConnections);
   if (billData) {
     data.forEach((app) => {
       const bill = billData?.filter((bill) => bill?.consumerCode === app?.connectionNo)[0];
@@ -57,36 +57,36 @@ const useSearchWS = ({ tenantId, filters, config = {}, bussinessService, t, shor
   let consumercodes = [];
   let billData = "";
   if (bussinessService === "WS") {
-    responseWS = useQuery(
-      ["WS_WATER_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService],
+    responseWS = useQuery({ queryKey:
+      ["WS_WATER_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService], queryFn:
       async () => await WSService.WSWatersearch({ tenantId, filters }),
-      {
-        ...config,
-      }
+
+      ...config }
+
     );
   } else if (bussinessService === "SW") {
-    responseSW = useQuery(
-      ["WS_SEW_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService],
+    responseSW = useQuery({ queryKey:
+      ["WS_SEW_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService], queryFn:
       async () => await WSService.WSSewsearch({ tenantId, filters }),
-      {
-        ...config,
-      }
+
+      ...config }
+
     );
   } else {
-    responseWS = useQuery(
-      ["WS_WATER_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService],
+    responseWS = useQuery({ queryKey:
+      ["WS_WATER_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService], queryFn:
       async () => await WSService.WSWatersearch({ tenantId, filters }),
-      {
-        ...config,
-      }
+
+      ...config }
+
     );
 
-    responseSW = useQuery(
-      ["WS_SEW_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService],
+    responseSW = useQuery({ queryKey:
+      ["WS_SEW_SEARCH", tenantId, ...Object.keys(filters)?.map((e) => filters?.[e]), bussinessService], queryFn:
       async () => await WSService.WSSewsearch({ tenantId, filters }),
-      {
-        ...config,
-      }
+
+      ...config }
+
     );
   }
 
@@ -101,64 +101,64 @@ const useSearchWS = ({ tenantId, filters, config = {}, bussinessService, t, shor
   });
 
   let propertyfilter = { propertyIds: propertyids.substring(0, propertyids.length - 1) };
-  billData = useQuery(
-    ["BILL_SEARCH", tenantId, consumercodes.join(","), bussinessService],
+  billData = useQuery({ queryKey:
+    ["BILL_SEARCH", tenantId, consumercodes.join(","), bussinessService], queryFn:
     async () =>
-      await Digit.PaymentService.fetchBill(tenantId, {
-        businessService: bussinessService,
-        consumerCode: consumercodes.join(","),
-      }),
-    { ...config, enabled: consumercodes.length > 0 }
+    await Digit.PaymentService.fetchBill(tenantId, {
+      businessService: bussinessService,
+      consumerCode: consumercodes.join(",")
+    }),
+    ...config, enabled: consumercodes.length > 0 }
   );
 
-  const properties = useQuery(
-    ["WSP_SEARCH", tenantId, propertyfilter, bussinessService],
+  const properties = useQuery({ queryKey:
+    ["WSP_SEARCH", tenantId, propertyfilter, bussinessService], queryFn:
     async () => await PTService.search({ tenantId: tenantId, filters: propertyfilter, auth: true }),
-    {
-      ...config,
-      enabled: !!(propertyids !== ""),
-    }
+
+    ...config,
+    enabled: !!(propertyids !== "") }
+
   );
 
   if (bussinessService === "WS") {
-    return responseWS?.isLoading || properties?.isLoading || billData?.isLoading
-      ? { isLoading: true }
-      : combineResponse(
-          responseWS?.data?.WaterConnection,
-          [],
-          bussinessService,
-          properties?.data?.Properties,
-          billData?.data?.Bill,
-          t,
-          responseWS?.data?.TotalCount,
-          shortAddress
-        );
+    return responseWS?.isLoading || properties?.isLoading || billData?.isLoading ?
+    { isLoading: true } :
+    combineResponse(
+      responseWS?.data?.WaterConnection,
+      [],
+      bussinessService,
+      properties?.data?.Properties,
+      billData?.data?.Bill,
+      t,
+      responseWS?.data?.TotalCount,
+      shortAddress
+    );
   } else if (bussinessService === "SW") {
-    return responseSW?.isLoading || properties?.isLoading || billData?.isLoading
-      ? { isLoading: true }
-      : combineResponse(
-          [],
-          responseSW?.data?.SewerageConnections,
-          bussinessService,
-          properties?.data?.Properties,
-          billData?.data?.Bill,
-          t,
-          responseSW?.data?.TotalCount,
-          shortAddress
-        );
+    return responseSW?.isLoading || properties?.isLoading || billData?.isLoading ?
+    { isLoading: true } :
+    combineResponse(
+      [],
+      responseSW?.data?.SewerageConnections,
+      bussinessService,
+      properties?.data?.Properties,
+      billData?.data?.Bill,
+      t,
+      responseSW?.data?.TotalCount,
+      shortAddress
+    );
   } else {
-    return responseWS?.isLoading || responseSW?.isLoading || properties?.isLoading || billData?.isLoading
-      ? undefined
-      : combineResponse(
-          responseWS?.data?.WaterConnection,
-          responseSW?.data?.SewerageConnections,
-          bussinessService,
-          properties?.data?.Properties,
-          billData?.data?.Bill,
-          t,
-          undefined,
-          shortAddress
-        );
+    return responseWS?.isLoading || responseSW?.isLoading || properties?.isLoading || billData?.isLoading ?
+    undefined :
+    combineResponse(
+      responseWS?.data?.WaterConnection,
+      responseSW?.data?.SewerageConnections,
+      bussinessService,
+      properties?.data?.Properties,
+      billData?.data?.Bill,
+      t,
+      undefined,
+      shortAddress
+    );
   }
 };
 

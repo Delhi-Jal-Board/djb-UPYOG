@@ -6,7 +6,7 @@ import BPACaption from "../pages/citizen/BpaApplicationDetail/BPACaption";
 
 const ApplicationTimeline = ({ id, tenantId }) => {
   const { t } = useTranslation();
-  const [showAllTimeline, setShowAllTimeline]=useState(false);
+  const [showAllTimeline, setShowAllTimeline] = useState(false);
   const { isLoading, data } = Digit.Hooks.useWorkflowDetails({
     tenantId: tenantId,
     id: id,
@@ -16,8 +16,8 @@ const ApplicationTimeline = ({ id, tenantId }) => {
     return <Loader />;
   }
 
-  function OpenImage(imageSource, index,thumbnailsToShow){
-    window.open(thumbnailsToShow?.fullImage?.[0],"_blank");
+  function OpenImage(imageSource, index, thumbnailsToShow) {
+    window.open(thumbnailsToShow?.fullImage?.[0], "_blank");
   }
 
   const getTimelineCaptions = (checkpoint) => {
@@ -27,34 +27,36 @@ const ApplicationTimeline = ({ id, tenantId }) => {
     //     source: props.application?.tradeLicenseDetail?.channel || "",
     //   };
     //   return <BPACaption data={caption} />;
-    // }  
+    // }
     // else {
-      const caption = {
-        // date: checkpoint?.auditDetails?.lastModified,
-        // name: checkpoint?.assignes?.[0]?.name,
-        // mobileNumber: checkpoint?.assignes?.[0]?.mobileNumber,
-        // comment: t(checkpoint?.comment),
-        date: checkpoint?.auditDetails?.lastModified,
-        name: checkpoint?.assignes?.[0]?.name,
-        mobileNumber: checkpoint?.assignes?.[0]?.mobileNumber,
-        comment: t(checkpoint?.comment),
-        wfComment : checkpoint.wfComment,
-        thumbnailsToShow : checkpoint?.thumbnailsToShow,
-      };
+    const caption = {
+      // date: checkpoint?.auditDetails?.lastModified,
+      // name: checkpoint?.assignes?.[0]?.name,
+      // mobileNumber: checkpoint?.assignes?.[0]?.mobileNumber,
+      // comment: t(checkpoint?.comment),
+      date: checkpoint?.auditDetails?.lastModified,
+      name: checkpoint?.assignes?.[0]?.name,
+      mobileNumber: checkpoint?.assignes?.[0]?.mobileNumber,
+      comment: t(checkpoint?.comment),
+      wfComment: checkpoint.wfComment,
+      thumbnailsToShow: checkpoint?.thumbnailsToShow,
+    };
     //}
-  return <BPACaption data={caption} OpenImage={OpenImage} />;
+    return <BPACaption data={caption} OpenImage={OpenImage} />;
   };
-  const toggleTimeline=()=>{
-    setShowAllTimeline((prev)=>!prev);
-  }
+  const toggleTimeline = () => {
+    setShowAllTimeline((prev) => !prev);
+  };
   const showNextActions = (nextAction) => {
     switch (nextAction?.action) {
       case "PAY":
         return (
-          <div style={{ marginTop: "24px" }} className="action-bar-wrap">
+          <div className="action-bar-wrap obps-application-timeline-top-spacing">
             <Link
-              to={{ pathname: `/digit-ui/citizen/payment/collect/${data?.processInstances?.[0]?.moduleName}/${data?.processInstances?.[0]?.businessId}`,
-              state: { tenantId: data?.processInstances?.[0]?.tenantId },}}
+              to={{
+                pathname: `/upyog-ui/citizen/payment/collect/${data?.processInstances?.[0]?.moduleName}/${data?.processInstances?.[0]?.businessId}`,
+                state: { tenantId: data?.processInstances?.[0]?.tenantId },
+              }}
             >
               <SubmitBar label={t("TL_COMMON_BUTTON_CITIZEN_MAKE_PAYMENT")} />
             </Link>
@@ -62,8 +64,8 @@ const ApplicationTimeline = ({ id, tenantId }) => {
         );
       case "SUBMIT_FEEDBACK":
         return (
-          <div style={{ marginTop: "24px" }}>
-            <Link to={`/digit-ui/citizen/fsm/rate/${props.id}`}>
+          <div className="obps-application-timeline-top-spacing">
+            <Link to={`/upyog-ui/citizen/fsm/rate/${props.id}`}>
               <SubmitBar label={t("CS_APPLICATION_DETAILS_RATE")} />
             </Link>
           </div>
@@ -76,9 +78,7 @@ const ApplicationTimeline = ({ id, tenantId }) => {
       {!isLoading && (
         <Fragment>
           {data?.timeline?.length > 0 && (
-            <CardSectionHeader style={{ marginBottom: "16px", marginTop: "32px" }}>
-              {t("CS_APPLICATION_DETAILS_APPLICATION_TIMELINE")}
-            </CardSectionHeader>
+            <CardSectionHeader className="obps-application-timeline-header">{t("CS_APPLICATION_DETAILS_APPLICATION_TIMELINE")}</CardSectionHeader>
           )}
           {data?.timeline && data?.timeline?.length === 1 ? (
             <CheckPoint
@@ -89,15 +89,13 @@ const ApplicationTimeline = ({ id, tenantId }) => {
           ) : (
             <ConnectingCheckPoints>
               {data?.timeline &&
-                data?.timeline.slice(0,showAllTimeline? data.timeline.length:2).map((checkpoint, index, arr) => {
+                data?.timeline.slice(0, showAllTimeline ? data.timeline.length : 2).map((checkpoint, index, arr) => {
                   let timelineStatusPostfix = "";
                   if (window.location.href.includes("/obps")) {
-                    if(data?.timeline[index-1]?.state?.includes("BACK_FROM") || data?.timeline[index-1]?.state?.includes("SEND_TO_CITIZEN"))
-                        timelineStatusPostfix = `_NOT_DONE`
-                    else if(checkpoint?.performedAction === "SEND_TO_ARCHITECT")
-                        timelineStatusPostfix = `_BY_ARCHITECT_DONE`
-                    else
-                        timelineStatusPostfix = index == 0 ? "" : `_DONE`;
+                    if (data?.timeline[index - 1]?.state?.includes("BACK_FROM") || data?.timeline[index - 1]?.state?.includes("SEND_TO_CITIZEN"))
+                      timelineStatusPostfix = `_NOT_DONE`;
+                    else if (checkpoint?.performedAction === "SEND_TO_ARCHITECT") timelineStatusPostfix = `_BY_ARCHITECT_DONE`;
+                    else timelineStatusPostfix = index == 0 ? "" : `_DONE`;
                   }
                   return (
                     <React.Fragment key={index}>
@@ -113,8 +111,7 @@ const ApplicationTimeline = ({ id, tenantId }) => {
             </ConnectingCheckPoints>
           )}
           {data?.timeline?.length > 2 && (
-            <LinkButton label={showAllTimeline? t("COLLAPSE") : t("VIEW_TIMELINE")} onClick={toggleTimeline}>
-            </LinkButton>   
+            <LinkButton label={showAllTimeline ? t("COLLAPSE") : t("VIEW_TIMELINE")} onClick={toggleTimeline}></LinkButton>
           )}
         </Fragment>
       )}

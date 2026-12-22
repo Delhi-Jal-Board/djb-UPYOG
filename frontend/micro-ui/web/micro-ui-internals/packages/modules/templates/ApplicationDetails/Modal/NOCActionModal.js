@@ -1,12 +1,15 @@
 import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
-import { useQueryClient } from "react-query";
-import { useHistory } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { configNOCApproverApplication } from "../config";
 import * as predefinedConfig from "../config";
 
 const Heading = (props) => {
-  return <h1 style={{marginLeft:"22px"}} className="heading-m BPAheading-m">{props.label}</h1>;
+  return (
+    <h1 style={{ marginLeft: "22px" }} className="heading-m BPAheading-m">
+      {props.label}
+    </h1>
+  );
 };
 
 const Close = () => (
@@ -25,14 +28,13 @@ const CloseBtn = (props) => {
 };
 
 const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction, actionData, applicationData, businessService, moduleCode }) => {
- 
   const { data: approverData, isLoading: PTALoading } = Digit.Hooks.useEmployeeSearch(
     tenantId,
     {
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
 
   const queryClient = useQueryClient();
@@ -44,7 +46,6 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
   const [uploadedFile, setUploadedFile] = useState(null);
   const [error, setError] = useState(null);
   const mobileView = Digit.Utils.browser.isMobile() ? true : false;
-  const history = useHistory();
 
   useEffect(() => {
     setApprovers(approverData?.Employees?.map((employee) => ({ uuid: employee?.uuid, name: employee?.user?.name })));
@@ -58,11 +59,11 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
     (async () => {
       setError(null);
       if (file) {
-        const allowedFileTypesRegex = /(.*?)(jpg|jpeg|png|image|pdf)$/i
+        const allowedFileTypesRegex = /(.*?)(jpg|jpeg|png|image|pdf)$/i;
         if (file.size >= 5242880) {
           setError(t("CS_MAXIMUM_UPLOAD_SIZE_EXCEEDED"));
         } else if (file?.type && !allowedFileTypesRegex.test(file?.type)) {
-          setError(t(`NOT_SUPPORTED_FILE_TYPE`))
+          setError(t(`NOT_SUPPORTED_FILE_TYPE`));
         } else {
           try {
             const response = await Digit.UploadServices.Filestorage("NOC", file, Digit.ULBService.getStateId() || tenantId?.split(".")[0]);
@@ -79,36 +80,38 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
     })();
   }, [file]);
 
-
   function submit(data) {
-      let enteredDocs = JSON.parse(sessionStorage.getItem("NewNOCDocs"));
-      let newDocs = applicationData?.documents?.length > 0 ? [...applicationData?.documents] : [];
-        enteredDocs.map((d,index) => {
-            newDocs.push(d);
-        })
+    let enteredDocs = JSON.parse(sessionStorage.getItem("NewNOCDocs"));
+    let newDocs = applicationData?.documents?.length > 0 ? [...applicationData?.documents] : [];
+    enteredDocs.map((d, index) => {
+      newDocs.push(d);
+    });
     applicationData = {
       ...applicationData,
-       workflow:{
+      workflow: {
         action: action?.action,
         comment: data?.comments ? data?.comments : null,
         assignee: !selectedApprover?.uuid ? null : [selectedApprover?.uuid],
         documents: uploadedFile
-        ? [
-          {
-            documentType: action?.action + " DOC",
-            fileName: file?.name,
-            fileStoreId: uploadedFile,
-          },
-        ]
-        : null,
+          ? [
+              {
+                documentType: action?.action + " DOC",
+                fileName: file?.name,
+                fileStoreId: uploadedFile,
+              },
+            ]
+          : null,
       },
       documents: newDocs,
     };
 
-
-    submitAction({
-      Noc: applicationData,
-    }, false, {isNoc: true});
+    submitAction(
+      {
+        Noc: applicationData,
+      },
+      false,
+      { isNoc: true },
+    );
   }
 
   useEffect(() => {
@@ -125,8 +128,8 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
           setUploadedFile,
           businessService,
           assigneeLabel: "WF_ASSIGNEE_NAME_LABEL",
-          error
-        })
+          error,
+        }),
       );
     }
   }, [action, approvers, uploadedFile, error]);
@@ -138,19 +141,19 @@ const ActionModal = ({ t, action, tenantId, state, id, closeModal, submitAction,
       actionCancelLabel={t(config.label.cancel)}
       actionCancelOnSubmit={closeModal}
       actionSaveLabel={t(config.label.submit)}
-      actionSaveOnSubmit={() => { }}
+      actionSaveOnSubmit={() => {}}
       formId="modal-action"
       isOBPSFlow={true}
-      popupStyles={mobileView?{width:"720px"}:{}}
-      style={!mobileView?{height: "45px", width:"107px",paddingLeft:"0px",paddingRight:"0px"}:{height:"45px",width:"44%"}}
-      popupModuleMianStyles={mobileView?{paddingLeft:"5px"}: {}}
+      popupStyles={mobileView ? { width: "720px" } : {}}
+      style={!mobileView ? { height: "45px", width: "107px", paddingLeft: "0px", paddingRight: "0px" } : { height: "45px", width: "44%" }}
+      popupModuleMianStyles={mobileView ? { paddingLeft: "5px" } : {}}
     >
       {PTALoading ? (
         <Loader />
       ) : (
         <FormComposer
           config={config.form}
-          cardStyle={{marginLeft:"0px",marginRight:"0px", marginTop:"-25px"}}
+          cardStyle={{ marginLeft: "0px", marginRight: "0px", marginTop: "-25px" }}
           className="BPAemployeeCard"
           noBoxShadow
           inline

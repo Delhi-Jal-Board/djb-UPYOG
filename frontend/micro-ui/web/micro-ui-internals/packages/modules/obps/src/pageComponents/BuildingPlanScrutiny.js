@@ -13,12 +13,12 @@ import {
   SubmitBar,
   CardHeader,
 } from "@djb25/digit-ui-react-components";
-import DisplayPhotos from "../../../../react-components/src/atoms/DisplayPhotos";
+import { DisplayPhotos } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { PreApprovedPlanService } from "../../../../libraries/src/services/elements/PREAPPROVEDPLAN";
 import usePreApprovedSearch from "../../../../libraries/src/hooks/obps/usePreApprovedSearch";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import useEstimateDetails from "../../../../libraries/src/hooks/obps/useEstimateDetails";
 import Timeline from "../components/Timeline";
 const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSubmitBtnDisable, setIsShowToast }) => {
@@ -75,16 +75,19 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
       setMandatoryFiledsError("");
     }
   };
-  useEffect(async () => {
-    if (preApprovedResponse?.data !== undefined) {
-      const fileStoreIds = preApprovedResponse?.data.flatMap((item) =>
-        item.documents.filter((doc) => doc?.additionalDetails?.fileName?.includes(".jpg")).map((doc) => doc?.fileStoreId)
-      );
-      const thumbnails = fileStoreIds ? await getThumbnails(fileStoreIds, tenantId) : null;
+  useEffect(() => {
+    const fetchThumbnails = async () => {
+      if (preApprovedResponse?.data !== undefined) {
+        const fileStoreIds = preApprovedResponse?.data.flatMap((item) =>
+          item.documents.filter((doc) => doc?.additionalDetails?.fileName?.includes(".jpg")).map((doc) => doc?.fileStoreId),
+        );
+        const thumbnails = fileStoreIds && fileStoreIds.length > 0 ? await getThumbnails(fileStoreIds, tenantId) : null;
 
-      setImagesToShowBelowComplaintDetails(thumbnails);
-    }
-  }, [preApprovedResponse]);
+        setImagesToShowBelowComplaintDetails(thumbnails);
+      }
+    };
+    fetchThumbnails();
+  }, [preApprovedResponse?.data]);
 
   const clearForm = () => {
     setIsPlanApproved(null);
@@ -175,7 +178,7 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
     return (
       <div>
         <StatusTable>
-          <Header style={{ marginTop: "18px", marginBottom: "10px" }}>{t("BPA_FEE_DETAILS")}</Header>
+          <Header className="obps-building-plan-scrutiny-header">{t("BPA_FEE_DETAILS")}</Header>
           <Row label={t("BPA_DRAWING_NUMBER")} text={selectedPlot?.preApprovedCode || "NA"} />
           {estimateDetails?.taxHeadEstimates.map((item, index) => (
             <Row key={index} label={t(`${item.taxHeadCode}`)} text={item.estimateAmount} />
@@ -192,11 +195,11 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
   }
   const ActionButton = ({ label, jumpTo }) => {
     const { t } = useTranslation();
-    const history = useHistory();
+    const navigate = Digit.Hooks.useCustomNavigate();
     function routeTo() {
       location.href = jumpTo;
     }
-    return <LinkButton style={{ marginTop: "-0.5px" }} label={t(label)} onClick={routeTo} />;
+    return <LinkButton className="obps-building-plan-scrutiny-action-btn" label={t(label)} onClick={routeTo} />;
   };
   function zoomImageWrapper(imageSource, index) {
     zoomImage(imagesToShowBelowComplaintDetails?.fullImage[index]);
@@ -215,11 +218,11 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
           businessService: "BPA-PAP",
           applicationType: "BUILDING_PLAN_SCRUTINY",
           serviceType: "NEW_CONSTRUCTION",
-          tenantId: Digit.ULBService.getCurrentTenantId(),
+          tenantId: "pg.citya",
         },
         applicationNo: "",
         feeType: "ApplicationFee",
-        tenantId: Digit.ULBService.getCurrentTenantId(),
+        tenantId: "pg.citya",
         applicationType: "BUILDING_PLAN_SCRUTINY",
         serviceType: "NEW_CONSTRUCTION",
       },
@@ -241,17 +244,26 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
         onSelect={handleNext}
         isDisabled={!isPlanApproved?.code || !landStatus?.code || !projectComponent?.code || error || !estimateResponse?.data?.Calculations}
       >
-        <div style={{ marginTop: "10px", display: "flex", justifyContent: "space-between" }}>
-          <div style={{ flex: 1 }}>
-            <CardLabel>{t("PREAPPROVE_LAYOUT_TYPE_HEADER")} *</CardLabel>
+        <div className="obps-building-plan-scrutiny-flex-row">
+          <div className="obps-building-plan-scrutiny-wrapper">
+            <CardLabel>
+              {t("PREAPPROVE_LAYOUT_TYPE_HEADER")}
+              <span className="check-page-link-button"> *</span>
+            </CardLabel>
             <Dropdown t={t} optionKey="key" isMandatory={true} option={planArrpovedOptione} selected={isPlanApproved} select={setIsPlanApproved} />
 
-            <div style={{ marginTop: "10px" }}>
-              <CardLabel>{t("PREAPPROVE_LAND_STATUS")} *</CardLabel>
+            <div className="obps-building-plan-scrutiny-top-spacing">
+              <CardLabel>
+                {t("PREAPPROVE_LAND_STATUS")}
+                <span className="check-page-link-button"> *</span>
+              </CardLabel>
               <Dropdown t={t} optionKey="key" isMandatory={true} option={landStatusOptions} selected={landStatus} select={setLandStatus} />
             </div>
 
-            <CardLabel>{t("PREAPPROVE_PROJECT_COMPONENT")} *</CardLabel>
+            <CardLabel>
+              {t("PREAPPROVE_PROJECT_COMPONENT")}
+              <span className="check-page-link-button"> *</span>
+            </CardLabel>
             <Dropdown
               t={t}
               optionKey="key"
@@ -263,10 +275,13 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
 
             {error === "" && (
               <React.Fragment>
-                <CardLabel>{t("PREAPPROVE_LENGHT_OF_PLOT")} *</CardLabel>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: "6px", marginTop: "10px" }}>
-                  <div style={{ flex: 1 }}>
-                    <CardLabel style={{ fontSize: "18px" }}>
+                <CardLabel>
+                  {t("PREAPPROVE_LENGHT_OF_PLOT")}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
+                <div className="obps-building-plan-scrutiny-flex-row-2">
+                  <div className="obps-building-plan-scrutiny-wrapper">
+                    <CardLabel className="obps-building-plan-scrutiny-card">
                       {t("FEET")}
                       <TextInput
                         t={t}
@@ -275,12 +290,12 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
                         value={lengthInFeet || ""}
                         onChange={handleInputChange(setLengthInFeet, t("PREAPPROVE_LENGHT_OF_PLOT"))}
                         label={t("Length in Feet")}
-                        style={{ width: "79%" }}
+                        className="obps-building-plan-scrutiny-wrapper-2"
                       />
                     </CardLabel>
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <CardLabel style={{ fontSize: "18px" }}>
+                  <div className="obps-building-plan-scrutiny-wrapper">
+                    <CardLabel className="obps-building-plan-scrutiny-card">
                       {t("INCHES")}
                       <TextInput
                         t={t}
@@ -289,16 +304,19 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
                         value={lengthInInches || ""}
                         onChange={handleInchesInput(setLengthInInches)}
                         label={t("Length in Inches")}
-                        style={{ width: "79%" }}
+                        className="obps-building-plan-scrutiny-wrapper-2"
                       />
                     </CardLabel>
                   </div>
                 </div>
 
-                <CardLabel>{t("PREAPPROVE_PLOT_WITH_IN_FT")} *</CardLabel>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: "6px", marginTop: "10px" }}>
-                  <div style={{ flex: 1 }}>
-                    <CardLabel style={{ fontSize: "18px" }}>
+                <CardLabel>
+                  {t("PREAPPROVE_PLOT_WITH_IN_FT")}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
+                <div className="obps-building-plan-scrutiny-flex-row-2">
+                  <div className="obps-building-plan-scrutiny-wrapper">
+                    <CardLabel className="obps-building-plan-scrutiny-card">
                       {t("FEET")}
                       <TextInput
                         t={t}
@@ -307,12 +325,12 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
                         value={widthInFeet || ""}
                         onChange={handleInputChange(setWidthInFeet, t("PREAPPROVE_PLOT_WITH_IN_FT"))}
                         label={t("Width in Feet")}
-                        style={{ width: "79%" }}
+                        className="obps-building-plan-scrutiny-wrapper-2"
                       />
                     </CardLabel>
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <CardLabel style={{ fontSize: "18px" }}>
+                  <div className="obps-building-plan-scrutiny-wrapper">
+                    <CardLabel className="obps-building-plan-scrutiny-card">
                       {t("INCHES")}
                       <TextInput
                         t={t}
@@ -321,12 +339,15 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
                         value={widthInInches || ""}
                         onChange={handleInchesInput(setWidthInInches)}
                         label={t("Width in Inches")}
-                        style={{ width: "79%" }}
+                        className="obps-building-plan-scrutiny-wrapper-2"
                       />
                     </CardLabel>
                   </div>
                 </div>
-                <CardLabel>{t("PREAPPROVE_ABUTTING_ROAD")} *</CardLabel>
+                <CardLabel>
+                  {t("PREAPPROVE_ABUTTING_ROAD")}
+                  <span className="check-page-link-button"> *</span>
+                </CardLabel>
                 <TextInput
                   t={t}
                   //type="number"
@@ -334,7 +355,7 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
                   value={abuttingRoadWidth || ""}
                   onChange={handleInputChange(setAbuttingRoadWidth, t("PREAPPROVE_ABUTTING_ROAD"))}
                 />
-                <div style={{ marginTop: "10px", marginBottom: "10px" }}>
+                <div className="obps-building-plan-scrutiny-top-spacing-2">
                   <SubmitBar
                     label={t("SEARCH")}
                     onSubmit={getPreApprovedPlanDetails}
@@ -346,12 +367,16 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
 
             {imagesToShowBelowComplaintDetails?.thumbs ? (
               <div>
-                <CardLabel style={{ marginTop: "18px", fontWeight: "bolder", marginBottom: "15px" }}>{t("")}</CardLabel>
-                <DisplayPhotos srcs={imagesToShowBelowComplaintDetails} onClick={(source, index) => zoomImageWrapper(source, index)} />
+                <CardLabel className="obps-building-plan-scrutiny-card-2">{t("")}</CardLabel>
+                <DisplayPhotos
+                  srcs={imagesToShowBelowComplaintDetails.thumbs}
+                  drawingNos={imagesToShowBelowComplaintDetails.drawingNo}
+                  onClick={(source, index) => zoomImageWrapper(source, index)}
+                />
               </div>
             ) : null}
             {preApprovedResponse?.data && preApprovedResponse?.data.length === 0 ? (
-              <div style={{ marginBottom: "15px", marginTop: "18px" }}>{t("PLOTS_NOT_AVAILABLE")}</div>
+              <div className="obps-building-plan-scrutiny-top-spacing-3">{t("PLOTS_NOT_AVAILABLE")}</div>
             ) : null}
 
             {estimateResponse?.data?.Calculations ? getDetailsRow(estimateResponse?.data?.Calculations[0]) : null}
@@ -359,24 +384,24 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
             {selectedPlot && selectedPlot?.documents?.length > 0 ? (
               <div>
                 <Header>{t("PLAN_DRAWING_IMAGES")}</Header>
-                <div style={{ display: "flex", alignItems: "center", marginBottom: "1rem" }}>
-                  <span style={{ fontWeight: "bold", marginRight: "10rem" }}>{t("BPA_UPLOADED_PDF_DIAGRAM")}</span>
+                <div className="obps-building-plan-scrutiny-flex-row-3">
+                  <span className="obps-building-plan-scrutiny-spacing">{t("BPA_UPLOADED_PDF_DIAGRAM")}</span>
                   <ActionButton
                     label={t(selectedPlot?.documents.find((doc) => doc?.additionalDetails?.fileName.includes("pdf"))?.additionalDetails?.fileName)}
                     jumpTo={selectedPlot?.documents.find((doc) => doc?.additionalDetails?.fileName.includes("pdf"))?.additionalDetails?.fileUrl}
                   />
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", marginBottom: "1rem" }}>
-                  <span style={{ fontWeight: "bold", marginRight: "10.2rem" }}>{t("BPA_UPLOADED_CAD_DIAGRAM")}</span>
+                <div className="obps-building-plan-scrutiny-flex-row-3">
+                  <span className="obps-building-plan-scrutiny-spacing-2">{t("BPA_UPLOADED_CAD_DIAGRAM")}</span>
                   <ActionButton
                     label={t(selectedPlot?.documents.find((doc) => doc?.additionalDetails?.fileName.includes("dxf"))?.additionalDetails?.fileName)}
                     jumpTo={selectedPlot?.documents.find((doc) => doc?.additionalDetails?.fileName.includes("dxf"))?.additionalDetails?.fileUrl}
                   />
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", marginBottom: "1rem" }}>
-                  <span style={{ fontWeight: "bold", marginRight: "9rem" }}>{t("BPA_UPLOADED_IMAGE_DIAGRAM")}</span>
+                <div className="obps-building-plan-scrutiny-flex-row-3">
+                  <span className="obps-building-plan-scrutiny-spacing-3">{t("BPA_UPLOADED_IMAGE_DIAGRAM")}</span>
                   <ActionButton
                     label={t(selectedPlot?.documents.find((doc) => doc?.additionalDetails?.fileName.includes("jpg"))?.additionalDetails?.fileName)}
                     jumpTo={selectedPlot?.documents.find((doc) => doc?.additionalDetails?.fileName.includes("jpg"))?.additionalDetails?.fileUrl}
@@ -386,8 +411,8 @@ const BuildingPlanScrutiny = ({ t, config, onSelect, formData, isShowToast, isSu
             ) : null}
           </div>
 
-          <div style={{ marginLeft: "20px", display: "flex", flexDirection: "column", alignItems: "flex-end", marginTop: "40px" }}>
-            <img src={plotImage} alt="Description" style={{ width: "300px", height: "auto", borderRadius: "8px" }} />
+          <div className="obps-building-plan-scrutiny-flex-row-4">
+            <img src={plotImage} alt="Description" className="obps-building-plan-scrutiny-wrapper-3" />
           </div>
         </div>
       </FormStep>

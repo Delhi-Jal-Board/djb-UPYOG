@@ -17,7 +17,9 @@ const EmergencyFixedPointRequestDetails = ({ t, config, onSelect, userType, form
   const [waterType, setWaterType] = useState(formData?.requestDetails?.waterType || "");
   const [deliveryDate, setdeliveryDate] = useState(formData?.requestDetails?.deliveryDate || new Date().toISOString().split("T")[0]);
   const [description, setdescription] = useState(formData?.requestDetails?.description || "");
-  const [deliveryTime, setdeliveryTime] = useState(formData?.requestDetails?.deliveryTime || new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+  const [deliveryTime, setdeliveryTime] = useState(
+    formData?.requestDetails?.deliveryTime || new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+  );
   const [extraCharge, setextraCharge] = useState(formData?.requestDetails?.extraCharge || false);
   const [uploadedFile, setUploadedFile] = useState(formData?.requestDetails?.fileStoreId || null);
   const [file, setFile] = useState(null);
@@ -56,7 +58,7 @@ const EmergencyFixedPointRequestDetails = ({ t, config, onSelect, userType, form
       return formattedData;
     },
   });
-  
+
   let Vehicle = [];
   let tankerDetails = [];
   let tankerTypeDetails = [];
@@ -93,18 +95,16 @@ const EmergencyFixedPointRequestDetails = ({ t, config, onSelect, userType, form
     });
 
   // Filter Vehicle array based on selected tankerType (Case-insensitive to prevent empty dropdowns)
-  let VehicleDetails = Vehicle
-    .filter((data) => {
-      const vType = data.vehicleType ? data.vehicleType.toLowerCase() : "";
-      const tType = tankerType?.code ? tankerType.code.toLowerCase() : "";
-      return vType === tType || vType.includes("tanker");
-    })
-    .map((data) => ({
-      i18nKey: `${data.capacityName}`,
-      code: `${data.code}`,
-      value: `${data.value}`,
-      capacity: `${data.capacity}`,
-    }));
+  let VehicleDetails = Vehicle.filter((data) => {
+    const vType = data.vehicleType ? data.vehicleType.toLowerCase() : "";
+    const tType = tankerType?.code ? tankerType.code.toLowerCase() : "";
+    return vType === tType || vType.includes("tanker");
+  }).map((data) => ({
+    i18nKey: `${data.capacityName}`,
+    code: `${data.code}`,
+    value: `${data.value}`,
+    capacity: `${data.capacity}`,
+  }));
 
   // Fallback: If strict matching failed but vehicles exist, map all vehicles so dropdown isn't empty
   if (VehicleDetails.length === 0 && Vehicle.length > 0) {
@@ -166,19 +166,19 @@ const EmergencyFixedPointRequestDetails = ({ t, config, onSelect, userType, form
   useEffect(() => {
     if (!waterType && WaterTypeData?.length) {
       const drinkableOption = WaterTypeData.find(
-        (data) => data.code === "Drinkable" || data.code?.toUpperCase() === "DRINKABLE" || data.code?.toUpperCase() === "DRINKING_WATER"
+        (data) => data.code === "Drinkable" || data.code?.toUpperCase() === "DRINKABLE" || data.code?.toUpperCase() === "DRINKING_WATER",
       );
       if (drinkableOption) {
         setWaterType({
           i18nKey: `${drinkableOption.code}`,
           code: `${drinkableOption.code}`,
-          value: `${drinkableOption.code}`
+          value: `${drinkableOption.code}`,
         });
       } else {
         setWaterType({
           i18nKey: `${WaterTypeData[0].code}`,
           code: `${WaterTypeData[0].code}`,
-          value: `${WaterTypeData[0].code}`
+          value: `${WaterTypeData[0].code}`,
         });
       }
     }
@@ -300,9 +300,7 @@ const EmergencyFixedPointRequestDetails = ({ t, config, onSelect, userType, form
         </div>
         <div>
           {/* Removed mandatory asterisk span */}
-          <CardLabel>
-            {`${t("WT_DESCRIPTION")}`}
-          </CardLabel>
+          <CardLabel>{`${t("WT_DESCRIPTION")}`}</CardLabel>
           <TextArea
             t={t}
             type={"text"}

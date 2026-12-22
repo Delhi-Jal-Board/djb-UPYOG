@@ -1,5 +1,5 @@
 //HAVE TO CHANGE THI
-// import { stringReplaceAll } from "@upyog/digit-ui-module-pt/src/utils";
+// import { stringReplaceAll } from "@djb25/digit-ui-module-pt/src/utils";
 import { ApiCacheService } from "../atoms/ApiCacheService";
 import Urls from "../atoms/urls";
 import { Request, ServiceRequest } from "../atoms/Utils/Request";
@@ -1219,7 +1219,7 @@ const GetReasonType = (MdmsRes, type, moduleCode) =>
           ...reason,
           i18nKey: `ES_ACTION_REASON_${reason.code}`,
         })),
-    }))
+    })),
   );
 
 const getRentalDetailsCategory = (MdmsRes) => {
@@ -1542,8 +1542,8 @@ export const MdmsServiceV2 = {
           params: { tenantId },
         },
         resolve,
-        reject
-      )
+        reject,
+      ),
     );
   },
   getDataByCriteria: async (tenantId, mdmsDetails, moduleCode, masterName, i18nKeyString) => {
@@ -1800,7 +1800,7 @@ export const MdmsServiceV2 = {
       getMasterDataCategory(tenantId, moduleCode, masterName, type),
       moduleCode,
       masterName,
-      i18nKeyString
+      i18nKeyString,
     );
   },
 };

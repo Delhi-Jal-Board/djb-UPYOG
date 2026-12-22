@@ -11,31 +11,28 @@ import {
   LinkLabel,
   LinkButton,
   StatusTable,
-} from  "@djb25/digit-ui-react-components";
+} from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import getPDFData from "../../../utils/getTLAcknowledgementData";
 import TLWFApplicationTimeline from "../../../pageComponents/TLWFApplicationTimeline";
 import TLDocument from "../../../pageComponents/TLDocumets";
 
 const getAddress = (address, t) => {
-  return `${address?.doorNo ? `${address?.doorNo}, ` : ""} ${address?.street ? `${address?.street}, ` : ""}${
-    address?.landmark ? `${address?.landmark}, ` : ""
-  }${t(address?.locality?.code)}, ${t(address?.city?.code)},${t(address?.pincode) ? `${address?.pincode}` : " "}`;
+  return `${address?.doorNo ? `${address?.doorNo}, ` : ""} ${address?.street ? `${address?.street}, ` : ""}${address?.landmark ? `${address?.landmark}, ` : ""}${t(address?.locality?.code)}, ${t(address?.city?.code)},${t(address?.pincode) ? `${address?.pincode}` : " "}`;
 };
-
 const TLApplicationDetails = () => {
   const { t } = useTranslation();
   const { id } = useParams();
   const { tenantId } = useParams();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const [bill, setBill] = useState(null);
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("CITIZEN_TL_MUTATION_HAPPENED", false);
   const { tenants } = storeData || {};
   const isMobile = window.Digit.Utils.browser.isMobile();
-  const [viewTimeline, setViewTimeline]=useState(false);
+  const [viewTimeline, setViewTimeline] = useState(false);
   const stateId = Digit.ULBService.getStateId();
   let multiBoxStyle = {
     border: "groove",
@@ -45,25 +42,41 @@ const TLApplicationDetails = () => {
     marginTop: "10px",
     marginBottom: "10px",
   };
-  let multiHeaderStyle = { marginBottom: "10px", marginTop: "10px", color: "#505A5F" };
+  let multiHeaderStyle = {
+    marginBottom: "10px",
+    marginTop: "10px",
+    color: "#505A5F",
+  };
   //todo: hook should return object to render the data
-  const { isLoading, isError, error, data: application, error: errorApplication } = Digit.Hooks.tl.useTLApplicationDetails({
+  const {
+    isLoading,
+    isError,
+    error,
+    data: application,
+    error: errorApplication,
+  } = Digit.Hooks.tl.useTLApplicationDetails({
     tenantId: tenantId,
     applicationNumber: id,
   });
-  const { isLoading: PTLoading, isError: isPTError, data: PTData } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: PTLoading,
+    isError: isPTError,
+    data: PTData,
+  } = Digit.Hooks.pt.usePropertySearch(
     {
       tenantId,
-      filters: { propertyIds: application?.[0]?.tradeLicenseDetail?.additionalDetail?.propertyId },
+      filters: {
+        propertyIds: application?.[0]?.tradeLicenseDetail?.additionalDetail?.propertyId,
+      },
     },
-    { enabled: application?.[0]?.tradeLicenseDetail?.additionalDetail?.propertyId ? true : false }
+    {
+      enabled: application?.[0]?.tradeLicenseDetail?.additionalDetail?.propertyId ? true : false,
+    },
   );
-
   useEffect(() => {
     localStorage.setItem("TLAppSubmitEnabled", "true");
     setMutationHappened(false);
   }, []);
-
   const { data: paymentsHistory } = Digit.Hooks.tl.useTLPaymentHistory(tenantId, id);
   useEffect(() => {
     if (application) {
@@ -77,78 +90,135 @@ const TLApplicationDetails = () => {
   }, [application]);
   const [showOptions, setShowOptions] = useState(false);
   useEffect(() => {}, [application, errorApplication]);
-
   const businessService = application?.[0]?.businessService;
   const { isLoading: iswfLoading, data: wfdata } = Digit.Hooks.useWorkflowDetails({
     tenantId: application?.[0]?.tenantId,
     id: id,
     moduleCode: businessService,
   });
-  
   let workflowDocs = [];
   if (wfdata) {
     wfdata?.timeline?.map((ob) => {
-      if (ob?.wfDocuments?.length > 0)
-      {
+      if (ob?.wfDocuments?.length > 0) {
         ob?.wfDocuments?.map((doc) => {
-          workflowDocs.push(doc)
-        })
+          workflowDocs.push(doc);
+        });
       }
     });
   }
-  
-  const handleViewTimeline=()=>{ 
-    const timelineSection=document.getElementById('timeline');
-      if(timelineSection){
-        timelineSection.scrollIntoView({behavior: 'smooth'});
-      } 
-      setViewTimeline(true);   
+  const handleViewTimeline = () => {
+    const timelineSection = document.getElementById("timeline");
+    if (timelineSection) {
+      timelineSection.scrollIntoView({
+        behavior: "smooth",
+      });
+    }
+    setViewTimeline(true);
   };
   if (isLoading || iswfLoading) {
     return <Loader />;
   }
-
   if (application?.applicationDetails?.length === 0) {
-    history.goBack();
+    navigate(-1);
   }
-
   const handleDownloadPdf = async () => {
     const tenantInfo = tenants.find((tenant) => tenant.code === application[0]?.tenantId);
     let res = application[0];
-    const data = getPDFData({ ...res }, tenantInfo, t);
+    const data = getPDFData(
+      {
+        ...res,
+      },
+      tenantInfo,
+      t,
+    );
     data.then((ress) => Digit.Utils.pdf.generate(ress));
     setShowOptions(false);
   };
-
   const downloadPaymentReceipt = async () => {
-    const receiptFile = { filestoreIds: [paymentsHistory.Payments[0]?.fileStoreId] };
-     if (receiptFile?.filestoreIds[0]!==null) {
-      const fileStore = await Digit.PaymentService.printReciept(stateId, { fileStoreIds: receiptFile.filestoreIds[0] });
+    const receiptFile = {
+      filestoreIds: [paymentsHistory.Payments[0]?.fileStoreId],
+    };
+    if (receiptFile?.filestoreIds[0] !== null) {
+      const fileStore = await Digit.PaymentService.printReciept(stateId, {
+        fileStoreIds: receiptFile.filestoreIds[0],
+      });
       window.open(fileStore[receiptFile.filestoreIds[0]], "_blank");
-      setShowOptions(false);      
+      setShowOptions(false);
     } else {
-      const newResponse = await Digit.PaymentService.generatePdf(stateId, { Payments: [paymentsHistory.Payments[0]] }, "tradelicense-receipt");
-      const fileStore = await Digit.PaymentService.printReciept(stateId, { fileStoreIds: newResponse.filestoreIds[0] });
+      const newResponse = await Digit.PaymentService.generatePdf(
+        stateId,
+        {
+          Payments: [paymentsHistory.Payments[0]],
+        },
+        "tradelicense-receipt",
+      );
+      const fileStore = await Digit.PaymentService.printReciept(stateId, {
+        fileStoreIds: newResponse.filestoreIds[0],
+      });
       window.open(fileStore[newResponse.filestoreIds[0]], "_blank");
       setShowOptions(false);
     }
   };
-
   const downloadTLcertificate = async () => {
-    const TLcertificatefile = await Digit.PaymentService.generatePdf(tenantId, { Licenses: application }, "tlcertificate");
-    const receiptFile = await Digit.PaymentService.printReciept(tenantId, { fileStoreIds: TLcertificatefile.filestoreIds[0] });
-    window.open(receiptFile[TLcertificatefile.filestoreIds[0]], "_blank");
-    setShowOptions(false);
-  };
+    try {
+      const licenseNumber = application?.[0]?.licenseNumber;
+      let digiLockerSuccess = false;
 
+      if (licenseNumber) {
+        try {
+          const tokenReq = {
+            module: "TL",
+            consumerCode: licenseNumber,
+          };
+          const digiRes = await Digit.DigiLockerService.fileStoreSearch({
+            TokenReq: tokenReq,
+          });
+          if (digiRes?.Transaction?.length && digiRes.Transaction[0]?.signedFilestoreId) {
+            const fileRes = await Digit.UploadServices.Filefetch([digiRes.Transaction[0].signedFilestoreId], stateId);
+            const url = fileRes?.data?.fileStoreIds?.[0]?.url;
+            if (url) {
+              window.open(url, "_blank");
+              setShowOptions(false);
+              digiLockerSuccess = true;
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn("DigiLocker lookup failed – falling back to local PDF", e);
+        }
+      }
+
+      if (!digiLockerSuccess) {
+        const TLcertificatefile = await Digit.PaymentService.generatePdf(
+          tenantId,
+          {
+            Licenses: application,
+          },
+          "tlcertificate",
+        );
+        const receiptFile = await Digit.PaymentService.printReciept(tenantId, {
+          fileStoreIds: TLcertificatefile.filestoreIds[0],
+        });
+        if (receiptFile?.[TLcertificatefile.filestoreIds[0]]) {
+          window.open(receiptFile[TLcertificatefile.filestoreIds[0]], "_blank");
+        }
+        setShowOptions(false);
+      }
+    } catch (err) {
+      console.error("Certificate download failed completely", err);
+      alert("Unable to download certificate. Please try again.");
+    }
+  };
   let propertyAddress = "";
   if (PTData && PTData?.Properties?.length) {
     propertyAddress = getAddress(PTData?.Properties[0]?.address, t);
   }
-
   const dowloadOptions =
-    paymentsHistory?.Payments?.length > 0 && application?.[0]?.status !== "EXPIRED" && application?.[0]?.status !== "CANCELLED" && application?.[0]?.status !== "PENDINGPAYMENT"
-    && application?.[0]?.status !=="MANUALEXPIRED"
+    paymentsHistory?.Payments?.length > 0 &&
+    application?.[0]?.status !== "EXPIRED" &&
+    application?.[0]?.status !== "CANCELLED" &&
+    application?.[0]?.status !== "PENDINGPAYMENT" &&
+    application?.[0]?.status !== "MANUALEXPIRED"
       ? [
           {
             label: t("TL_CERTIFICATE"),
@@ -169,24 +239,34 @@ const TLApplicationDetails = () => {
             onClick: handleDownloadPdf,
           },
         ];
-        
-  const ownersSequences= (application?.[0]?.tradeLicenseDetail?.owners?.additionalDetails!==null)? application?.[0]?.tradeLicenseDetail?.owners.sort((a,b)=>a?.additionalDetails?.ownerSequence-b?.additionalDetails?.ownerSequence) : [];
+  const ownersSequences =
+    application?.[0]?.tradeLicenseDetail?.owners?.additionalDetails !== null
+      ? application?.[0]?.tradeLicenseDetail?.owners.sort((a, b) => a?.additionalDetails?.ownerSequence - b?.additionalDetails?.ownerSequence)
+      : [];
   return (
     <React.Fragment>
-      <div className="cardHeaderWithOptions" style={isMobile ? {} : {maxWidth:"960px"}}>
+      <div
+        className="cardHeaderWithOptions"
+        style={
+          isMobile
+            ? {}
+            : {
+                maxWidth: "960px",
+              }
+        }
+      >
         <Header>{t("CS_TITLE_APPLICATION_DETAILS")}</Header>
-        <div style={{zIndex: "10",display:"flex",flexDirection:"row-reverse",alignItems:"center",marginTop:"-25px"}}>
-       
-        <MultiLink
-          className="multilinkWrapper"
-          onHeadClick={() => setShowOptions(!showOptions)}
-          displayOptions={showOptions}
-          options={dowloadOptions}
-        />
-        <LinkButton label={t("VIEW_TIMELINE")} style={{ color:"#A52A2A"}} onClick={handleViewTimeline}></LinkButton>
-        </div>        
+        <div className="tl-application-details-row-reverse-row-center">
+          <MultiLink
+            className="multilinkWrapper"
+            onHeadClick={() => setShowOptions(!showOptions)}
+            displayOptions={showOptions}
+            options={dowloadOptions}
+          />
+          <LinkButton label={t("VIEW_TIMELINE")} onClick={handleViewTimeline} className="tl-application-details-btn"></LinkButton>
+        </div>
       </div>
-      <Card style={{ position: "relative" }}>
+      <Card className="tl-application-details-btn-relative">
         {application?.map((application, index) => {
           return (
             <div key={index} className="employee-data-table">
@@ -196,61 +276,90 @@ const TLApplicationDetails = () => {
                 label={t("TL_COMMON_TABLE_COL_APP_NO")}
                 text={application?.applicationNumber}
                 // textStyle={{ border: "none", wordBreak:"break-word" }}
-                textStyle={{wordBreak:"break-word"}}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
-              {application?.licenseNumber && <Row
-                className="border-none"
-                label={t("TL_COMMON_TABLE_COL_LICENSE_NO")}
-                text={application?.licenseNumber}
-                textStyle={{wordBreak:"break-word"}}
-              />}
-              <Row className="border-none" label={t("TL_APPLICATION_CATEGORY")} text={t("ACTION_TEST_TRADE_LICENSE")} textStyle={{ wordBreak:"break-word" }} />
+              {application?.licenseNumber && (
+                <Row
+                  className="border-none"
+                  label={t("TL_COMMON_TABLE_COL_LICENSE_NO")}
+                  text={application?.licenseNumber}
+                  textStyle={{
+                    wordBreak: "break-word",
+                  }}
+                />
+              )}
               <Row
                 className="border-none"
-                // style={{ border: "none" }}
+                label={t("TL_APPLICATION_CATEGORY")}
+                text={t("ACTION_TEST_TRADE_LICENSE")}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
+              />
+              <Row
+                className="border-none"
+                // className="custom-style"
                 label={t("TL_COMMON_TABLE_COL_STATUS")}
                 text={t(`WF_NEWTL_${application?.status}`)}
                 // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
-                textStyle={{wordBreak:"break-word"}}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
               <Row
                 className="border-none"
-                // style={{ border: "none" }}
+                // className="custom-style"
                 label={t("TL_COMMON_TABLE_COL_SLA_NAME")}
                 text={`${Math.round(application?.SLA / (1000 * 60 * 60 * 24))} ${t("TL_SLA_DAYS")}`}
-                textStyle={{ wordBreak:"break-word" }}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
               <Row
                 className="border-none"
-                // style={{ border: "none" }}
+                // className="custom-style"
                 label={t("TL_COMMON_TABLE_COL_TRD_NAME")}
                 text={application?.tradeName}
                 // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
-                textStyle={{wordBreak:"break-word"}}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
               <Row
                 className="border-none"
-                // style={{ border: "none" }}
+                // className="custom-style"
                 label={t("TL_TRADE_GST_NO")}
-                text={application?.tradeLicenseDetail?.additionalDetail?.tradeGstNo || application?.tradeLicenseDetail?.additionalDetail?.gstNo || t("CS_NA")}
+                text={
+                  application?.tradeLicenseDetail?.additionalDetail?.tradeGstNo ||
+                  application?.tradeLicenseDetail?.additionalDetail?.gstNo ||
+                  t("CS_NA")
+                }
                 // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
-                textStyle={{wordBreak:"break-word"}}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
               <Row
                 className="border-none"
-                // style={{ border: "none" }}
+                // className="custom-style"
                 label={t("TL_OPERATIONAL_AREA")}
                 text={application?.tradeLicenseDetail?.operationalArea || t("CS_NA")}
                 // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
-                textStyle={{wordBreak:"break-word"}}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
               <Row
                 className="border-none"
-                // style={{ border: "none" }}
+                // className="custom-style"
                 label={t("TL_NO_OF_EMPLOYEES")}
                 text={application?.tradeLicenseDetail?.noOfEmployees || t("CS_NA")}
                 // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
-                textStyle={{wordBreak:"break-word"}}
+                textStyle={{
+                  wordBreak: "break-word",
+                }}
               />
               <CardSectionHeader>{t("TL_OWNERSHIP_DETAILS_HEADER")}</CardSectionHeader>
               {ownersSequences.map((ele, index) => {
@@ -261,37 +370,110 @@ const TLApplicationDetails = () => {
                       className="border-none"
                       label={`${t("TL_INSTITUTION_NAME_LABEL")}`}
                       text={t(application?.tradeLicenseDetail?.institution?.instituionName)}
-                      textStyle={{ wordBreak:"break-word" }}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                     />
                     <Row
+                      className="border-none"
                       label={`${t("TL_INSTITUTION_TYPE_LABEL")}`}
                       text={t(`TL_${application?.tradeLicenseDetail?.subOwnerShipCategory}`)}
-                      textStyle={{ wordBreak:"break-word" }}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                     />
-                    <Row className="border-none" label={`${t("TL_MOBILE_NUMBER_LABEL")}`} text={t(ele.mobileNumber)} textStyle={{ whiteSpace: "pre" }} />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_MOBILE_NUMBER_LABEL")}`}
+                      text={t(ele.mobileNumber)}
+                      textStyle={{
+                        whiteSpace: "pre",
+                      }}
+                    />
                     <Row
                       className="border-none"
                       label={`${t("TL_TELEPHONE_NUMBER_LABEL")}`}
                       text={t(application?.tradeLicenseDetail?.institution?.contactNo || t("CS_NA"))}
-                      textStyle={{ wordBreak:"break-word" }}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                     />
                     <Row
                       className="border-none"
                       label={`${t("TL_LOCALIZATION_OWNER_NAME")}`}
                       text={t(ele.fatherOrHusbandName || application?.tradeLicenseDetail?.institution?.name)}
-                      textStyle={{ wordBreak:"break-word" }}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                     />
-                    <Row className="border-none" label={`${t("TL_LOCALIZATION_EMAIL_ID")}`} text={t(ele.emailId || t("CS_NA"))} textStyle={{ wordBreak:"break-word" }} />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_LOCALIZATION_EMAIL_ID")}`}
+                      text={t(ele.emailId || t("CS_NA"))}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
                   </div>
                 ) : (
                   <div key={index} style={multiBoxStyle}>
                     <CardSectionHeader style={multiHeaderStyle}>{`${t("TL_PAYMENT_PAID_BY_PLACEHOLDER")} - ` + (index + 1)}</CardSectionHeader>
-                    <Row className="border-none" label={`${t("TL_COMMON_TABLE_COL_OWN_NAME")}`} text={t(ele.name)} textStyle={{ wordBreak:"break-word" }} />
-                    <Row className="border-none" label={`${t("TL_NEW_OWNER_DETAILS_GENDER_LABEL")}`} text={t(ele.gender)} textStyle={{ wordBreak:"break-word" }} />
-                    <Row className="border-none" label={`${t("TL_MOBILE_NUMBER_LABEL")}`} text={t(ele.mobileNumber)} textStyle={{ wordBreak:"break-word" }} />
-                    <Row className="border-none" label={`${t("TL_EMAIL_ID_LABEL")}`} text={t(ele.emailId || t("CS_NA"))} textStyle={{ wordBreak:"break-word" }} />
-                    <Row className="border-none" label={`${t("TL_GUARDIAN_S_NAME_LABEL")}`} text={t(ele.fatherOrHusbandName)} textStyle={{ wordBreak:"break-word" }} />
-                    <Row className="border-none" label={`${t("TL_RELATIONSHIP_WITH_GUARDIAN_LABEL")}`} text={t(ele.relationship)} textStyle={{ wordBreak:"break-word" }} />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_COMMON_TABLE_COL_OWN_NAME")}`}
+                      text={t(ele.name)}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_NEW_OWNER_DETAILS_GENDER_LABEL")}`}
+                      text={t(ele.gender)}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_MOBILE_NUMBER_LABEL")}`}
+                      text={t(ele.mobileNumber)}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_EMAIL_ID_LABEL")}`}
+                      text={t(ele.emailId || t("CS_NA"))}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_GUARDIAN_S_NAME_LABEL")}`}
+                      text={t(ele.fatherOrHusbandName)}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_RELATIONSHIP_WITH_GUARDIAN_LABEL")}`}
+                      text={t(ele.relationship)}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
+                    <Row
+                      className="border-none"
+                      label={`${t("TL_COMMON_TABLE_COL_OWN_CATEGORY_SHIP")}`}
+                      text={t(application?.tradeLicenseDetail?.subOwnerShipCategory)}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
+                    />
                   </div>
                 );
               })}
@@ -306,28 +488,34 @@ const TLApplicationDetails = () => {
                       className="border-none"
                       label={t("TL_NEW_TRADE_DETAILS_TRADE_CAT_LABEL")}
                       text={t(`TRADELICENSE_TRADETYPE_${ele?.tradeType.split(".")[0]}`)}
-                      textStyle={{ wordBreak:"break-word" }}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                     />
                     <Row
                       className="border-none"
-                      // style={{ border: "none" }}
+                      // className="custom-style"
                       label={t("TL_NEW_TRADE_DETAILS_TRADE_TYPE_LABEL")}
                       text={t(`TRADELICENSE_TRADETYPE_${ele?.tradeType.split(".")[1]}`)}
-                      textStyle={{ wordBreak:"break-word" }}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                     />
                     <Row
                       className="border-none"
-                      // style={{ border: "none" }}
+                      // className="custom-style"
                       label={t("TL_NEW_TRADE_DETAILS_TRADE_SUBTYPE_LABEL")}
                       text={t(`TL_${ele?.tradeType}`)}
-                      textStyle={{wordBreak:"break-word"}}
+                      textStyle={{
+                        wordBreak: "break-word",
+                      }}
                       // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
                     />
                   </div>
                 );
               })}
               {Array.isArray(application?.tradeLicenseDetail?.accessories) && application?.tradeLicenseDetail?.accessories.length > 0 && (
-                <CardSubHeader style={{ paddingTop: "7px" }}>{t("TL_NEW_TRADE_DETAILS_HEADER_ACC")}</CardSubHeader>
+                <CardSubHeader className="tl-application-details-subheader">{t("TL_NEW_TRADE_DETAILS_HEADER_ACC")}</CardSubHeader>
               )}
               {Array.isArray(application?.tradeLicenseDetail?.accessories) &&
                 application?.tradeLicenseDetail?.accessories.length > 0 &&
@@ -339,31 +527,68 @@ const TLApplicationDetails = () => {
                       </CardSectionHeader>
                       <Row
                         className="border-none"
-                        // style={{ border: "none" }}
+                        // className="custom-style"
                         label={t("TL_REVIEWACCESSORY_TYPE_LABEL")}
                         text={t(`TL_${ele?.accessoryCategory.split("-").join("_")}`)}
-                        textStyle={{ wordBreak:"break-word" }}
+                        textStyle={{
+                          wordBreak: "break-word",
+                        }}
                       />
-                      <Row className="border-none" label={t("TL_NEW_TRADE_ACCESSORY_COUNT_LABEL")} text={ele?.count} textStyle={{ wordBreak:"break-word" }} />
-                      <Row className="border-none" label={t("TL_NEW_TRADE_ACCESSORY_UOM_LABEL")} text={ele?.uom} textStyle={{ wordBreak:"break-word" }} />
-                      <Row className="border-none" label={t("TL_NEW_TRADE_ACCESSORY_UOMVALUE_LABEL")} text={ele?.uomValue} textStyle={{ wordBreak:"break-word" }} />
+                      <Row
+                        className="border-none"
+                        label={t("TL_NEW_TRADE_ACCESSORY_COUNT_LABEL")}
+                        text={ele?.count}
+                        textStyle={{
+                          wordBreak: "break-word",
+                        }}
+                      />
+                      <Row
+                        className="border-none"
+                        label={t("TL_NEW_TRADE_ACCESSORY_UOM_LABEL")}
+                        text={ele?.uom}
+                        textStyle={{
+                          wordBreak: "break-word",
+                        }}
+                      />
+                      <Row
+                        className="border-none"
+                        label={t("TL_NEW_TRADE_ACCESSORY_UOMVALUE_LABEL")}
+                        text={ele?.uomValue}
+                        textStyle={{
+                          wordBreak: "break-word",
+                        }}
+                      />
                     </div>
                   );
                 })}
               {PTData?.Properties && PTData?.Properties.length > 0 && (
                 <div>
                   <CardSubHeader>{t("PT_DETAILS")}</CardSubHeader>
-                  <Row className="border-none" label={t("TL_PROPERTY_ID")} text={PTData?.Properties?.[0]?.propertyId} textStyle={{ wordBreak:"break-word" }} />
-                  <Row className="border-none" label={t("PT_OWNER_NAME")} text={PTData?.Properties?.[0]?.owners[0]?.name} textStyle={{ wordBreak:"break-word" }} />
+                  <Row
+                    className="border-none"
+                    label={t("TL_PROPERTY_ID")}
+                    text={PTData?.Properties?.[0]?.propertyId}
+                    textStyle={{
+                      wordBreak: "break-word",
+                    }}
+                  />
+                  <Row
+                    className="border-none"
+                    label={t("PT_OWNER_NAME")}
+                    text={PTData?.Properties?.[0]?.owners[0]?.name}
+                    textStyle={{
+                      wordBreak: "break-word",
+                    }}
+                  />
                   <Row className="border-none" label={t("PROPERTY_ADDRESS")} text={propertyAddress} />
                   <LinkButton
-                    style={{ textAlign: "left" }}
                     label={t("TL_VIEW_PROPERTY_DETAIL")}
                     onClick={() => {
-                      history.push(
-                        `/digit-ui/citizen/commonpt/view-property?propertyId=${PTData?.Properties?.[0]?.propertyId}&tenantId=${PTData?.Properties?.[0]?.tenantId}`
+                      navigate(
+                        `/upyog-ui/citizen/commonpt/view-property?propertyId=${PTData?.Properties?.[0]?.propertyId}&tenantId=${PTData?.Properties?.[0]?.tenantId}`,
                       );
                     }}
+                    className="tl-application-details-link"
                   ></LinkButton>
                 </div>
               )}
@@ -371,23 +596,23 @@ const TLApplicationDetails = () => {
               {!(PTData?.Properties && PTData?.Properties.length > 0) && (
                 <Row
                   className="border-none"
-                  // style={{ border: "none" }}
+                  // className="custom-style"
                   label={t("TL_NEW_TRADE_ADDRESS_LABEL")}
-                  text={`${
-                    application?.tradeLicenseDetail?.address?.doorNo?.trim() ? `${application?.tradeLicenseDetail?.address?.doorNo?.trim()}, ` : ""
-                  } ${
-                    application?.tradeLicenseDetail?.address?.street?.trim() ? `${application?.tradeLicenseDetail?.address?.street?.trim()}, ` : ""
-                  }${t(application?.tradeLicenseDetail?.address?.locality?.name)}, ${t(application?.tradeLicenseDetail?.address?.city)} ${
-                    application?.tradeLicenseDetail?.address?.pincode?.trim() ? `,${application?.tradeLicenseDetail?.address?.pincode?.trim()}` : ""
-                  }`}
-                  textStyle={{wordBreak:"break-word"}}
+                  text={`${application?.tradeLicenseDetail?.address?.doorNo?.trim() ? `${application?.tradeLicenseDetail?.address?.doorNo?.trim()}, ` : ""} ${application?.tradeLicenseDetail?.address?.street?.trim() ? `${application?.tradeLicenseDetail?.address?.street?.trim()}, ` : ""}${t(application?.tradeLicenseDetail?.address?.locality?.name)}, ${t(application?.tradeLicenseDetail?.address?.city)} ${application?.tradeLicenseDetail?.address?.pincode?.trim() ? `,${application?.tradeLicenseDetail?.address?.pincode?.trim()}` : ""}`}
+                  textStyle={{
+                    wordBreak: "break-word",
+                  }}
                   // textStyle={{ whiteSpace: "pre-wrap", width: "70%", wordBreak:"break-word" }}
                 />
               )}
               <CardSubHeader>{t("TL_COMMON_DOCS")}</CardSubHeader>
               <div>
                 {application?.tradeLicenseDetail?.applicationDocuments?.length > 0 ? (
-                  <TLDocument value={{ ...application }}></TLDocument>
+                  <TLDocument
+                    value={{
+                      ...application,
+                    }}
+                  ></TLDocument>
                 ) : (
                   <StatusTable>
                     <Row text={t("TL_NO_DOCUMENTS_MSG")} />
@@ -399,7 +624,11 @@ const TLApplicationDetails = () => {
                   <CardSubHeader>{t("TL_TIMELINE_DOCS")}</CardSubHeader>
                   <div>
                     {workflowDocs?.length > 0 ? (
-                      <TLDocument value={{ workflowDocs: workflowDocs }}></TLDocument>
+                      <TLDocument
+                        value={{
+                          workflowDocs: workflowDocs,
+                        }}
+                      ></TLDocument>
                     ) : (
                       <StatusTable>
                         <Row text={t("TL_NO_DOCUMENTS_MSG")} />
@@ -409,24 +638,27 @@ const TLApplicationDetails = () => {
                 </div>
               )}
               <div id="timeline">
-              <TLWFApplicationTimeline application={application} id={id} />
-              {application?.status === "CITIZENACTIONREQUIRED" ? (
-                <Link
-                  to={{
-                    pathname: `/digit-ui/citizen/tl/tradelicence/edit-application/${application?.applicationNumber}/${application?.tenantId}`,
-                    state: {},
-                  }}
-                >
-                  <SubmitBar label={t("COMMON_EDIT")} />
-                </Link>
-              ) : null}
+                <TLWFApplicationTimeline application={application} id={id} />
+                {application?.status === "CITIZENACTIONREQUIRED" ? (
+                  <Link
+                    to={{
+                      pathname: `/upyog-ui/citizen/tl/tradelicence/edit-application/${application?.applicationNumber}/${application?.tenantId}`,
+                      state: {},
+                    }}
+                  >
+                    <SubmitBar label={t("COMMON_EDIT")} />
+                  </Link>
+                ) : null}
               </div>
               {/* //TODO: change the actions to be fulfilled from workflow nextactions */}
               {application?.status === "PENDINGPAYMENT" ? (
                 <Link
                   to={{
-                    pathname: `/digit-ui/citizen/payment/collect/${application?.businessService}/${application?.applicationNumber}`,
-                    state: { bill, tenantId: tenantId },
+                    pathname: `/upyog-ui/citizen/payment/collect/${application?.businessService}/${application?.applicationNumber}`,
+                    state: {
+                      bill,
+                      tenantId: tenantId,
+                    },
                   }}
                 >
                   <SubmitBar label={t("COMMON_MAKE_PAYMENT")} />
@@ -439,5 +671,4 @@ const TLApplicationDetails = () => {
     </React.Fragment>
   );
 };
-
 export default TLApplicationDetails;

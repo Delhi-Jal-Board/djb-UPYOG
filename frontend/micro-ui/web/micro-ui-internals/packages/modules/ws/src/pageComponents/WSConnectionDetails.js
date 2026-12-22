@@ -55,7 +55,7 @@ const createConnectionDetails = () => ({
 const isAuthorizedRepresentative = (type, t) => {
   if (!type) return false;
   const candidates = [typeof type === "string" ? type : "", type?.code, type?.name, type?.i18nKey, type?.i18nKey && t ? t(type.i18nKey) : ""].filter(
-    Boolean
+    Boolean,
   );
 
   return candidates.some((cand) => {
@@ -141,11 +141,7 @@ const getPropertyAddressString = (address, t, formData) => {
   }
 
   // 4. AddressLine2
-  const addressLine2 =
-    addrObj?.addressLine2 ||
-    cptDetailsAddr?.addressLine2 ||
-    propAddr?.addressLine2 ||
-    "";
+  const addressLine2 = addrObj?.addressLine2 || cptDetailsAddr?.addressLine2 || propAddr?.addressLine2 || "";
   if (addressLine2 && String(addressLine2).trim() && String(addressLine2).trim() !== "NA") {
     parts.push(String(addressLine2).trim());
   }
@@ -263,13 +259,7 @@ const getPropertyAddressString = (address, t, formData) => {
 
   // 11. Pincode
   const pincode =
-    addrObj?.pincode ||
-    addrObj?.pinCode ||
-    cptDetailsAddr?.pincode ||
-    cptDetailsAddr?.pinCode ||
-    propAddr?.pincode ||
-    propAddr?.pinCode ||
-    "";
+    addrObj?.pincode || addrObj?.pinCode || cptDetailsAddr?.pincode || cptDetailsAddr?.pinCode || propAddr?.pincode || propAddr?.pinCode || "";
   if (pincode && String(pincode).trim() && String(pincode).trim() !== "NA") {
     parts.push(String(pincode).trim());
   }
@@ -384,16 +374,14 @@ const WSConnectionDetails = ({ config, onSelect, userType, formData, setError, f
             opt?.code === "NEW_WATER_CONNECTION" ||
             opt?.code === "WATER_CONNECTION" ||
             opt?.name?.toLowerCase() === "water connection" ||
-            t(opt?.i18nKey)?.toLowerCase() === "water connection"
+            t(opt?.i18nKey)?.toLowerCase() === "water connection",
         ) || list[0];
 
       if (waterOption) {
         setConnectionDetails((prev) => {
           const current = prev?.[0];
           const isDefault =
-            !current?.serviceType ||
-            current?.serviceType?.code === "WATER" ||
-            current?.serviceType?.i18nKey === "WS_APPLICATION_TYPE_WATER";
+            !current?.serviceType || current?.serviceType?.code === "WATER" || current?.serviceType?.i18nKey === "WS_APPLICATION_TYPE_WATER";
           if (isDefault) {
             return [{ ...(current || createConnectionDetails()), serviceType: waterOption }];
           }
@@ -463,7 +451,6 @@ const WSConnectionDetails = ({ config, onSelect, userType, formData, setError, f
     applicantTypeList,
     temporaryTypeList,
     institutionTypeList,
-    formData,
     userType,
   };
 
@@ -485,7 +472,7 @@ const WSConnectionDetails = ({ config, onSelect, userType, formData, setError, f
             (connectionDetail, index) =>
               connectionDetail && (
                 <ConnectionDetails key={connectionDetail?.key || index} index={index} connectionDetail={connectionDetail} {...commonProps} />
-              )
+              ),
           )}
         </FormStep>
       </div>
@@ -498,7 +485,7 @@ const WSConnectionDetails = ({ config, onSelect, userType, formData, setError, f
         (connectionDetail, index) =>
           connectionDetail && (
             <ConnectionDetails key={connectionDetail?.key || index} index={index} connectionDetail={connectionDetail} {...commonProps} />
-          )
+          ),
       )}
     </React.Fragment>
   );
@@ -559,34 +546,41 @@ const ConnectionDetails = (_props) => {
     ownerPermAddress ||
     "";
 
-  const { control, formState: localFormState, watch, setError: setLocalError, clearErrors: clearLocalErrors, setValue, trigger, getValues } = useForm(
-    {
-      defaultValues: {
-        serviceType:
-          connectionDetail?.serviceType &&
-          connectionDetail?.serviceType?.code !== "WATER" &&
-          connectionDetail?.serviceType?.i18nKey !== "WS_APPLICATION_TYPE_WATER"
-            ? connectionDetail.serviceType
-            : { code: "NEW_WATER_CONNECTION", i18nKey: "WS_APPLICATION_TYPE_NEW_WATER_CONNECTION", name: "Water Connection" },
-        categoryType: connectionDetail?.categoryType || { code: "DOMESTIC", i18nKey: "WS_CATEGORY_DOMESTIC" },
-        connectionType: connectionDetail?.connectionType || { code: "Metered", i18nKey: "WS_CONNECTIONTYPE_METERED", name: "Metered" },
-        temporaryType: connectionDetail?.temporaryType || { code: "Exhibition", i18nKey: "Exhibition" },
-        waterDemandType: connectionDetail?.waterDemandType || { code: "NON_BULK", i18nKey: "WS_WATER_DEMAND_NON_BULK" },
-        applicantType: connectionDetail?.applicantType || { code: "OWNER", i18nKey: "WS_APPLICANT_OWNER" },
-        domesticType: connectionDetail?.domesticType || { i18nKey: "WS_DOMESTIC_TYPE_DOMESTIC", code: "INDIVIDUAL" },
-        departmentType: connectionDetail?.departmentType || { i18nKey: "WS_DEPARTMENT_TYPE_GOVERNMENT", code: "GOVERNMENT" },
-        institutionName: connectionDetail?.institutionName || "",
-        natureOfWork: connectionDetail?.natureOfWork || "",
-        orgDeptDocument: connectionDetail?.orgDeptDocument || "",
-        orgDeptDocumentName: connectionDetail?.orgDeptDocumentName || "",
-        addressType: initialAddressValue || "",
-        completeAddress: initialAddressValue || "",
-        authorizedRepresentativeName: connectionDetail?.authorizedRepresentativeName || "",
-        authorizedRepresentativeDesignation: connectionDetail?.authorizedRepresentativeDesignation || "",
-        authorizedRepresentativeMobileNumber: connectionDetail?.authorizedRepresentativeMobileNumber || "",
-      },
-    }
-  );
+  const {
+    control,
+    formState: localFormState,
+    watch,
+    setError: setLocalError,
+    clearErrors: clearLocalErrors,
+    setValue,
+    trigger,
+    getValues,
+  } = useForm({
+    defaultValues: {
+      serviceType:
+        connectionDetail?.serviceType &&
+        connectionDetail?.serviceType?.code !== "WATER" &&
+        connectionDetail?.serviceType?.i18nKey !== "WS_APPLICATION_TYPE_WATER"
+          ? connectionDetail.serviceType
+          : { code: "NEW_WATER_CONNECTION", i18nKey: "WS_APPLICATION_TYPE_NEW_WATER_CONNECTION", name: "Water Connection" },
+      categoryType: connectionDetail?.categoryType || { code: "DOMESTIC", i18nKey: "WS_CATEGORY_DOMESTIC" },
+      connectionType: connectionDetail?.connectionType || { code: "Metered", i18nKey: "WS_CONNECTIONTYPE_METERED", name: "Metered" },
+      temporaryType: connectionDetail?.temporaryType || { code: "Exhibition", i18nKey: "Exhibition" },
+      waterDemandType: connectionDetail?.waterDemandType || { code: "NON_BULK", i18nKey: "WS_WATER_DEMAND_NON_BULK" },
+      applicantType: connectionDetail?.applicantType || { code: "OWNER", i18nKey: "WS_APPLICANT_OWNER" },
+      domesticType: connectionDetail?.domesticType || { i18nKey: "WS_DOMESTIC_TYPE_DOMESTIC", code: "INDIVIDUAL" },
+      departmentType: connectionDetail?.departmentType || { i18nKey: "WS_DEPARTMENT_TYPE_GOVERNMENT", code: "GOVERNMENT" },
+      institutionName: connectionDetail?.institutionName || "",
+      natureOfWork: connectionDetail?.natureOfWork || "",
+      orgDeptDocument: connectionDetail?.orgDeptDocument || "",
+      orgDeptDocumentName: connectionDetail?.orgDeptDocumentName || "",
+      addressType: initialAddressValue || "",
+      completeAddress: initialAddressValue || "",
+      authorizedRepresentativeName: connectionDetail?.authorizedRepresentativeName || "",
+      authorizedRepresentativeDesignation: connectionDetail?.authorizedRepresentativeDesignation || "",
+      authorizedRepresentativeMobileNumber: connectionDetail?.authorizedRepresentativeMobileNumber || "",
+    },
+  });
   const formValue = watch();
   const { errors } = localFormState;
 
@@ -633,15 +627,12 @@ const ConnectionDetails = (_props) => {
             opt?.code === "NEW_WATER_CONNECTION" ||
             opt?.code === "WATER_CONNECTION" ||
             opt?.name?.toLowerCase() === "water connection" ||
-            t(opt?.i18nKey)?.toLowerCase() === "water connection"
+            t(opt?.i18nKey)?.toLowerCase() === "water connection",
         ) || applicationTypeList[0];
 
       const currentService = getValues("serviceType");
       const isDefault =
-        !currentService ||
-        currentService?.i18nKey === "WS_APPLICATION_TYPE_WATER" ||
-        currentService?.code === "WATER" ||
-        currentService === "Water";
+        !currentService || currentService?.i18nKey === "WS_APPLICATION_TYPE_WATER" || currentService?.code === "WATER" || currentService === "Water";
 
       if (waterOption && isDefault) {
         setValue("serviceType", waterOption);
@@ -802,11 +793,7 @@ const ConnectionDetails = (_props) => {
       <CollapsibleCardPage title={t("Connection Details")} defaultOpen={true}>
         <div className="formcomposer-section-grid">
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("Service Type")}
-              isMandatory={true}
-              infoText={t("WS_SERVICE_TYPE_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("Service Type")} isMandatory={true} infoText={t("WS_SERVICE_TYPE_INFO_MSG")} />
             <Controller
               control={control}
               name={"serviceType"}
@@ -933,11 +920,7 @@ const ConnectionDetails = (_props) => {
           />
         </LabelFieldPair> */}
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("Applicant Type")}
-              isMandatory={true}
-              infoText={t("WS_APPLICANT_TYPE_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("Applicant Type")} isMandatory={true} infoText={t("WS_APPLICANT_TYPE_INFO_MSG")} />
             <Controller
               control={control}
               name={"applicantType"}
@@ -963,11 +946,7 @@ const ConnectionDetails = (_props) => {
             />
           </LabelFieldPair>
           <LabelFieldPair>
-            <FieldLabelWithTooltip
-              label={t("WS_Billing_Address_Type")}
-              isMandatory={true}
-              infoText={t("WS_BILLING_ADDRESS_TYPE_INFO_MSG")}
-            />
+            <FieldLabelWithTooltip label={t("WS_Billing_Address_Type")} isMandatory={true} infoText={t("WS_BILLING_ADDRESS_TYPE_INFO_MSG")} />
             <div className="field">
               <Controller
                 control={control}
@@ -1194,11 +1173,7 @@ const ConnectionDetails = (_props) => {
         <CollapsibleCardPage title={t("WS_AUTHORIZED_REPRESENTATIVE_DETAILS")} defaultOpen={true}>
           <div className="formcomposer-section-grid">
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("Name")}
-                isMandatory={true}
-                infoText={t("WS_AUTH_REP_NAME_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("Name")} isMandatory={true} infoText={t("WS_AUTH_REP_NAME_INFO_MSG")} />
               <Controller
                 control={control}
                 name="authorizedRepresentativeName"
@@ -1236,11 +1211,7 @@ const ConnectionDetails = (_props) => {
               />
             </LabelFieldPair>
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("Designation")}
-                isMandatory={true}
-                infoText={t("WS_AUTH_REP_DESIGNATION_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("Designation")} isMandatory={true} infoText={t("WS_AUTH_REP_DESIGNATION_INFO_MSG")} />
               <Controller
                 control={control}
                 name="authorizedRepresentativeDesignation"
@@ -1285,11 +1256,7 @@ const ConnectionDetails = (_props) => {
             </LabelFieldPair>
 
             <LabelFieldPair>
-              <FieldLabelWithTooltip
-                label={t("CORE_COMMON_MOBILE_NUMBER")}
-                isMandatory={true}
-                infoText={t("WS_AUTH_REP_MOBILE_INFO_MSG")}
-              />
+              <FieldLabelWithTooltip label={t("CORE_COMMON_MOBILE_NUMBER")} isMandatory={true} infoText={t("WS_AUTH_REP_MOBILE_INFO_MSG")} />
               <div className="field">
                 <Controller
                   control={control}

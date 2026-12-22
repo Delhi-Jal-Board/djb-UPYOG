@@ -39,7 +39,7 @@ const ConnectionDetailsModal = ({
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
 
   const [config, setConfig] = useState({});

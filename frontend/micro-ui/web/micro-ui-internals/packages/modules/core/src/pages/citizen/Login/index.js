@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useHistory, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 
 // Helper to set user details in localStorage
@@ -20,7 +20,7 @@ const setUserDetail = (userObject, userType) => {
 };
 
 const Login = () => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
 
   const [user, setUser] = useState(null);
@@ -132,7 +132,7 @@ const Login = () => {
         redirectPath = "/digit-ui/employee/dss/landing/home";
       }
 
-      history.replace(redirectPath);
+      navigate(redirectPath);
     } catch (err) {
       console.error("Citizen session setup failed:", err);
       setError("Failed to setup user session");

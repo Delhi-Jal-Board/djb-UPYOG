@@ -4,42 +4,40 @@ import Timeline from "../../components/TLTimeline";
 
 const ReasonForTransfer = (props) => {
   const { t, config, onSelect, userType, formData, setError, clearErrors, errors } = props;
-
   const { data, isLoading } = Digit.Hooks.pt.useMDMS(Digit.ULBService.getStateId(), "PropertyTax", "ReasonForTransfer", {});
-
   const [menu, setMenu] = useState([]);
-
   useEffect(() => {
     if (data) {
-      let opt = data.PropertyTax.ReasonForTransfer.map((e) => ({ ...e, i18nKey: "PROPERTYTAX_REASONFORTRANSFER_" + e.code }));
+      let opt = data.PropertyTax.ReasonForTransfer.map((e) => ({
+        ...e,
+        i18nKey: "PROPERTYTAX_REASONFORTRANSFER_" + e.code,
+      }));
       setMenu(opt);
     }
   }, [data]);
-
   const [reasonForTransfer, setSelected] = useState(formData?.[config.key]?.reasonForTransfer);
-
   const goNext = () => {
-    onSelect(config.key, { ...formData?.[config.key], reasonForTransfer });
+    onSelect(config.key, {
+      ...formData?.[config.key],
+      reasonForTransfer,
+    });
   };
-
   const onSkip = () => {};
-
   useEffect(() => {
     if (userType === "employee") {
       if (!reasonForTransfer) {
-        setError(config.key, { type: "Required" });
+        setError(config.key, {
+          type: "Required",
+        });
       } else if (errors?.[config.key]) clearErrors(config.key);
       goNext();
     }
   }, [reasonForTransfer]);
-
   if (userType === "employee") {
     return (
       <React.Fragment>
         <LabelFieldPair>
-          <CardLabel style={{ fontWeight: "bold" }} className="card-label-smaller">
-            {t("PT_MUTATION_TRANSFER_REASON") + " *"}
-          </CardLabel>
+          <CardLabel className="card-label-smaller pt-reason-for-transfer-label-bold">{t("PT_MUTATION_TRANSFER_REASON") + " *"}</CardLabel>
           <div className="field">
             <Dropdown t={t} option={menu} optionKey={"i18nKey"} select={setSelected} selected={reasonForTransfer} />
           </div>
@@ -59,12 +57,15 @@ const ReasonForTransfer = (props) => {
             options={menu}
             onSelect={setSelected}
             selectedOption={reasonForTransfer}
-            optionCardStyles={{ maxHeight: "50vh", overflow: "auto", zIndex: 100 }}
+            optionCardStyles={{
+              maxHeight: "50vh",
+              overflow: "auto",
+              zIndex: 100,
+            }}
           />
         </div>
       </FormStep>
     </React.Fragment>
   );
 };
-
 export default ReasonForTransfer;

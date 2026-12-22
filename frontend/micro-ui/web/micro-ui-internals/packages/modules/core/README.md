@@ -1,10 +1,9 @@
-
 # digit-ui-module-core
 
 ## Install
 
 ```bash
-npm install --save @upyog/digit-ui-module-core
+npm install --save @djb25/digit-ui-module-core
 ```
 
 ## Limitation
@@ -22,7 +21,7 @@ frontend/micro-ui/web/package.json
 ```
 
 ```json
-"@upyog/digit-ui-module-core":"^1.5.0",
+"@djb25/digit-ui-module-core":"^1.5.0",
 ```
 
 then navigate to App.js
@@ -34,16 +33,12 @@ then navigate to App.js
 ```jsx
 /** add this import **/
 
-import { DigitUI } from "@upyog/digit-ui-module-core";
-
+import { DigitUI } from "@djb25/digit-ui-module-core";
 
 /** inside render Function add  the import for the component **/
 
-  ReactDOM.render(<DigitUI stateCode={stateCode} enabledModules={enabledModules} moduleReducers={moduleReducers} />, document.getElementById("root"));
-
+ReactDOM.render(<DigitUI stateCode={stateCode} enabledModules={enabledModules} moduleReducers={moduleReducers} />, document.getElementById("root"));
 ```
-
-
 
 ### Changelog
 
@@ -55,6 +50,6 @@ import { DigitUI } from "@upyog/digit-ui-module-core";
 
 - [Shivank-NIUA](https://github.com/ShivankShuklaa)
 
+### Published from UPYOG Frontend
 
-### Published from UPYOG Frontend 
 UPYOG Frontend Repo (https://github.com/upyog/UPYOG/tree/develop)

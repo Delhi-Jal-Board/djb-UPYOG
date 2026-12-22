@@ -1,6 +1,6 @@
 import React from "react";
 import { Hamburger, Calender } from "@djb25/digit-ui-react-components";
-// import { useHistory, useLocation } from "react-router-dom";
+// import { useNavigate, useLocation } from "react-router-dom";
 import ChangeCity from "../ChangeCity";
 import ChangeLanguage from "../ChangeLanguage";
 import CustomUserDropdown from "./CustomUserDropdown";
@@ -104,7 +104,7 @@ const TopBar = ({
 
   // const CitizenHomePageTenantId = Digit.ULBService.getCitizenCurrentTenant(true);
 
-  // let history = useHistory();
+  // let history = useNavigate();
   // const { pathname } = useLocation();
 
   // const conditionsToDisableNotificationCountTrigger = () => {
@@ -133,7 +133,7 @@ const TopBar = ({
   };
 
   // function onNotificationIconClick() {
-  //   history.push("/digit-ui/citizen/engagement/notifications");
+  //   navigate("/digit-ui/citizen/engagement/notifications");
   // }
 
   // const urlsToDisableNotificationIcon = (pathname) =>
@@ -161,7 +161,10 @@ const TopBar = ({
                 overflow: "hidden",
               }}
             >
-              <img src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png" alt="DJB Logo" />
+              <img
+                src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png"
+                alt="DJB Logo"
+              />
             </div>
             <div className="btx">
               <h1 style={{ fontFamily: "'Crimson Pro', serif", fontSize: "29px", fontWeight: "700", color: "#003366" }}>Delhi Jal Board</h1>
@@ -188,7 +191,7 @@ const TopBar = ({
                     userOptions={userOptions}
                     roleOptions={[]}
                     selectedRole={null}
-                    handleRoleChange={() => { }}
+                    handleRoleChange={() => {}}
                     profilePic={profilePic}
                     userName={userDetails?.info?.name || userDetails?.info?.userInfo?.name || "Citizen"}
                     userCode={userDetails?.info?.userName}
@@ -234,7 +237,10 @@ const TopBar = ({
               overflow: "hidden",
             }}
           >
-            <img src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png" alt="DJB Logo" />
+            <img
+              src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png"
+              alt="DJB Logo"
+            />
           </div>
           <div className="btx">
             <h1 style={{ fontFamily: "'Crimson Pro', serif", fontSize: "29px", fontWeight: "700", color: "#003366" }}>Delhi Jal Board</h1>

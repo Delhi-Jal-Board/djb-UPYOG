@@ -1,10 +1,10 @@
-import React,{ useEffect,useState } from 'react'
-import { useHistory, useParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import CitizenSurveyForm from "../../../components/Surveys/CitizenSurveyForm";
-import { useQueryClient } from "react-query";
-import { ActionBar, Card, SubmitBar, Menu,Loader } from "@djb25/digit-ui-react-components";
+import { useQueryClient } from "@tanstack/react-query";
+import { ActionBar, Card, SubmitBar, Menu, Loader } from "@djb25/digit-ui-react-components";
 import { format } from "date-fns";
-import SurveyResultsView from '../../../components/Surveys/ResultsView/SurveyResultsView';
+import SurveyResultsView from "../../../components/Surveys/ResultsView/SurveyResultsView";
 
 const isActive = (startDate, endDate) => {
   const currentDate = new Date().getTime();
@@ -14,20 +14,20 @@ const isActive = (startDate, endDate) => {
   return false;
 };
 
-const setSurveyQuestion = (surveyObj) =>{
+const setSurveyQuestion = (surveyObj) => {
   let questions = [];
-  surveyObj.attributes.map((element)=>{
+  surveyObj.attributes.map((element) => {
     questions.push({
-      questionStatement : element.code,
-      type : TypeAnswerEnum[element.additionalDetails.type],
-      required : element.required,
-      options : element?.additionalDetails?.options || ["NA"],
-      uuid : element.code,
-      surveyId : surveyObj.code
-    })
-  })
+      questionStatement: element.code,
+      type: TypeAnswerEnum[element.additionalDetails.type],
+      required: element.required,
+      options: element?.additionalDetails?.options || ["NA"],
+      uuid: element.code,
+      surveyId: surveyObj.code,
+    });
+  });
   return questions;
-}
+};
 
 const TypeAnswerEnum = {
   SHORT_ANSWER_TYPE: "Short Answer",
@@ -39,48 +39,48 @@ const TypeAnswerEnum = {
 };
 
 const SurveyResults = () => {
-    const tenantId = Digit.ULBService.getCurrentTenantId();
-    const params = useParams();
-    // const mutation = Digit.Hooks.survey.useShowResults();
-    const queryClient = useQueryClient();
-    const user = Digit.UserService.getUser();
+  const tenantId = Digit.ULBService.getCurrentTenantId();
+  const params = useParams();
+  // const mutation = Digit.Hooks.survey.useShowResults();
+  const queryClient = useQueryClient();
+  const user = Digit.UserService.getUser();
 
-    let ServiceDefinitionCriteria = {
-      tenantId: Digit.ULBService.getCurrentTenantId(),
-      code: [params.id],
-      module: ["engagement"]
-    }
+  let ServiceDefinitionCriteria = {
+    tenantId: Digit.ULBService.getCurrentTenantId(),
+    code: [params.id],
+    module: ["engagement"],
+  };
 
-    let ServiceCriteria = {
-      tenantId: Digit.ULBService.getCurrentTenantId(),
-      ids: [],
-      serviceDefIds: [],
-      referenceIds: [params.id],
-    }
-  
-    const { data: selecedSurveyresults } = Digit.Hooks.survey.useSelectedSurveySearch({ServiceCriteria},{})
-    if (selecedSurveyresults?.Service?.length){
-      let questions = []
-      selecedSurveyresults?.Service.map((element)=>{
-        element.attributes.map((ele)=>{
-          questions.push({
-            answer: typeof(JSON.parse(ele.value)) === "string" ? [JSON.parse(ele.value)] : JSON.parse(ele.value),
-            citizenId: element.accountId,
-            questionId: ele.attributeCode,
-            uuid: ele.id,
-            auditDetails: element.auditDetails
-          })
-        })
-        
-      })
-      selecedSurveyresults.answers = questions;
+  let ServiceCriteria = {
+    tenantId: Digit.ULBService.getCurrentTenantId(),
+    ids: [],
+    serviceDefIds: [],
+    referenceIds: [params.id],
+  };
 
-    }
-  
-    const { data: selecedSurveyData, isLoading } = Digit.Hooks.survey.useCfdefinitionsearchresult({ServiceDefinitionCriteria},{
+  const { data: selecedSurveyresults } = Digit.Hooks.survey.useSelectedSurveySearch({ ServiceCriteria }, {});
+  if (selecedSurveyresults?.Service?.length) {
+    let questions = [];
+    selecedSurveyresults?.Service.map((element) => {
+      element.attributes.map((ele) => {
+        questions.push({
+          answer: typeof JSON.parse(ele.value) === "string" ? [JSON.parse(ele.value)] : JSON.parse(ele.value),
+          citizenId: element.accountId,
+          questionId: ele.attributeCode,
+          uuid: ele.id,
+          auditDetails: element.auditDetails,
+        });
+      });
+    });
+    selecedSurveyresults.answers = questions;
+  }
+
+  const { data: selecedSurveyData, isLoading } = Digit.Hooks.survey.useCfdefinitionsearchresult(
+    { ServiceDefinitionCriteria },
+    {
       select: (data) => {
         const surveyObj = data?.ServiceDefinition?.[0];
-        return{
+        return {
           // uuid: surveyObj.code,
           title: surveyObj.code,
           description: surveyObj.additionalDetails.description,
@@ -88,26 +88,25 @@ const SurveyResults = () => {
           toDate: format(new Date(surveyObj.additionalDetails.endDate), "yyyy-MM-dd"),
           fromTime: format(new Date(surveyObj.additionalDetails.startDate), "hh:mm"),
           toTime: format(new Date(surveyObj.additionalDetails.endDate), "hh:mm"),
-          questions:setSurveyQuestion(surveyObj), 
-          status: isActive(surveyObj.additionalDetails.startDate,surveyObj.additionalDetails.endDate)?"ACTIVE":"INACTIVE",
-          answersCount:1,
-        }
-        
-      }
-    })
-    
+          questions: setSurveyQuestion(surveyObj),
+          status: isActive(surveyObj.additionalDetails.startDate, surveyObj.additionalDetails.endDate) ? "ACTIVE" : "INACTIVE",
+          answersCount: 1,
+        };
+      },
+    },
+  );
 
-    useEffect(() => {
-        // const onSuccess = () => {
-        // queryClient.clear();
-        // };
-        // mutation.mutate({
-        // surveyId:params.id
-        // }, {
-        // onSuccess,
-        // });
-    }, []);
-    
+  useEffect(() => {
+    // const onSuccess = () => {
+    // queryClient.clear();
+    // };
+    // mutation.mutate({
+    // surveyId:params.id
+    // }, {
+    // onSuccess,
+    // });
+  }, []);
+
   //   const { data: surveyData } = Digit.Hooks.survey.useSearch(
   //   { tenantIds: tenantId, uuid: params.id },
   //   {
@@ -137,14 +136,11 @@ const SurveyResults = () => {
   //   }
   // );
 
+  if (isLoading) return <Loader />;
 
-    if(isLoading) return <Loader />
-    
-    // else if(mutation.isLoading) return <Loader />
-    // //if(mutation.isError) return <div>An error occured...</div>
-    return <SurveyResultsView surveyInfo={selecedSurveyData} selecedSurveyresults={selecedSurveyresults} />
-    
-}
+  // else if(mutation.isLoading) return <Loader />
+  // //if(mutation.isError) return <div>An error occured...</div>
+  return <SurveyResultsView surveyInfo={selecedSurveyData} selecedSurveyresults={selecedSurveyresults} />;
+};
 
-export default SurveyResults
-
+export default SurveyResults;

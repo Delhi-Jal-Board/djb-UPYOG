@@ -33,24 +33,34 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
     owner: {},
     address: {},
     requestDetails: {},
-    dispatchDetails: {}
+    dispatchDetails: {},
   });
   const [showToast, setShowToast] = useState(null);
- const { data: vendorData } = Digit.Hooks.fsm.useVendorSearch({
+  const { data: vendorData } = Digit.Hooks.fsm.useVendorSearch({
     tenantId,
     filters: {
-      ...(getFirstAvailable(formData?.dispatchDetails?.fillingPoint?.id, formData?.dispatchDetails?.fillingPoint?.fillingPointId, formData?.dispatchDetails?.fillingPoint?.bookingId)
-        ? { fillingPointId: getFirstAvailable(formData?.dispatchDetails?.fillingPoint?.id, formData?.dispatchDetails?.fillingPoint?.fillingPointId, formData?.dispatchDetails?.fillingPoint?.bookingId) }
-        : {})
+      ...(getFirstAvailable(
+        formData?.dispatchDetails?.fillingPoint?.id,
+        formData?.dispatchDetails?.fillingPoint?.fillingPointId,
+        formData?.dispatchDetails?.fillingPoint?.bookingId,
+      )
+        ? {
+            fillingPointId: getFirstAvailable(
+              formData?.dispatchDetails?.fillingPoint?.id,
+              formData?.dispatchDetails?.fillingPoint?.fillingPointId,
+              formData?.dispatchDetails?.fillingPoint?.bookingId,
+            ),
+          }
+        : {}),
     },
     config: {
       enabled: !!getFirstAvailable(
         formData?.dispatchDetails?.fillingPoint?.id,
         formData?.dispatchDetails?.fillingPoint?.fillingPointId,
         formData?.dispatchDetails?.fillingPoint?.bookingId,
-        applicationData?.fillingPointId
+        applicationData?.fillingPointId,
       ),
-    }
+    },
   });
   // MDMS Data
   const { data: VehicleType } = Digit.Hooks.useCustomMDMS(stateId, "request-service", [{ name: "VehicleType" }], {
@@ -70,39 +80,43 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
   });
 
   // API Data
-  const { data: fixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI(
-    { tenantId, filters: { limit: 1000 } },
-    { enabled: true }
-  );
+  const { data: fixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI({ tenantId, filters: { limit: 1000 } }, { enabled: true });
 
-  const { data: fillingPointsData } = Digit.Hooks.wt.useFillPointSearch(
-    { tenantId, filters: { limit: 1000 } },
-    { enabled: true }
-  );
+  const { data: fillingPointsData } = Digit.Hooks.wt.useFillPointSearch({ tenantId, filters: { limit: 1000 } }, { enabled: true });
 
   // Mutation
   const mutation = Digit.Hooks.wt.useUpdateEmergencyBooking(tenantId);
 
   useEffect(() => {
     if (applicationData) {
-      const tankerTypeObj =
-        TankerType?.find((tt) => matchesAny(tt.code, [applicationData.tankerType])) ||
-        { code: applicationData.tankerType, i18nKey: applicationData.tankerType };
+      const tankerTypeObj = TankerType?.find((tt) => matchesAny(tt.code, [applicationData.tankerType])) || {
+        code: applicationData.tankerType,
+        i18nKey: applicationData.tankerType,
+      };
 
-      const tankerQtyOptionsLocal =
-        TankerDetails?.map((data) => ({ i18nKey: `${data.code}`, code: `${data.code}`, value: `${data.code}` })) || [];
-      const tankerQtyObj =
-        tankerQtyOptionsLocal.find((tq) => matchesAny(tq.code, [applicationData.tankerQuantity])) ||
-        { code: `${applicationData?.tankerQuantity || ""}`, i18nKey: `${applicationData?.tankerQuantity || ""}`, value: `${applicationData?.tankerQuantity || ""}` };
+      const tankerQtyOptionsLocal = TankerDetails?.map((data) => ({ i18nKey: `${data.code}`, code: `${data.code}`, value: `${data.code}` })) || [];
+      const tankerQtyObj = tankerQtyOptionsLocal.find((tq) => matchesAny(tq.code, [applicationData.tankerQuantity])) || {
+        code: `${applicationData?.tankerQuantity || ""}`,
+        i18nKey: `${applicationData?.tankerQuantity || ""}`,
+        value: `${applicationData?.tankerQuantity || ""}`,
+      };
 
-      const waterTypeObj =
-        WaterTypeData?.find((wt) => matchesAny(wt.code, [applicationData.waterType])) ||
-        { code: applicationData.waterType, i18nKey: applicationData.waterType };
+      const waterTypeObj = WaterTypeData?.find((wt) => matchesAny(wt.code, [applicationData.waterType])) || {
+        code: applicationData.waterType,
+        i18nKey: applicationData.waterType,
+      };
 
       const fixedPointById =
         fixedPointsData?.waterTankerBookingDetail?.find((fp) =>
           matchesAny(
-            getFirstAvailable(fp?.applicantDetail?.fixedPointId, fp?.fixedPointId, fp?.fixedPointCode, fp?.id, fp?.bookingId, fp?.applicantDetail?.applicantId),
+            getFirstAvailable(
+              fp?.applicantDetail?.fixedPointId,
+              fp?.fixedPointId,
+              fp?.fixedPointCode,
+              fp?.id,
+              fp?.bookingId,
+              fp?.applicantDetail?.applicantId,
+            ),
             [
               applicationData?.applicantDetail?.fixedPointId,
               applicationData?.fixedPointId,
@@ -110,21 +124,25 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
               applicationData?.applicantId,
               applicationData?.applicantDetail?.applicantId,
               applicationData?.bookingId,
-            ]
-          )
+            ],
+          ),
         ) || null;
 
       const fixedPointByApplicant =
-        fixedPointsData?.waterTankerBookingDetail?.find((fp) =>
-          matchesAny(fp?.applicantDetail?.applicantId, [applicationData?.applicantDetail?.applicantId, applicationData?.applicantId]) ||
-          matchesAny(fp?.applicantDetail?.mobileNumber, [applicationData?.applicantDetail?.mobileNumber])
+        fixedPointsData?.waterTankerBookingDetail?.find(
+          (fp) =>
+            matchesAny(fp?.applicantDetail?.applicantId, [applicationData?.applicantDetail?.applicantId, applicationData?.applicantId]) ||
+            matchesAny(fp?.applicantDetail?.mobileNumber, [applicationData?.applicantDetail?.mobileNumber]),
         ) || null;
 
       const fixedPointObj = fixedPointById || fixedPointByApplicant || "";
 
       const fillingPointObj =
         fillingPointsData?.fillingPoints?.find((fp) =>
-          matchesAny(getFirstAvailable(fp?.id, fp?.fillingPointId, fp?.bookingId), [applicationData?.fillingPointId, applicationData?.fillingpointId])
+          matchesAny(getFirstAvailable(fp?.id, fp?.fillingPointId, fp?.bookingId), [
+            applicationData?.fillingPointId,
+            applicationData?.fillingpointId,
+          ]),
         ) || {};
 
       const vendorList = vendorData?.vendor || [];
@@ -135,8 +153,10 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
             applicationData?.vendorDetail?.id,
             applicationData?.vendorDetail?.code,
             applicationData?.vendorDetail?.vendor_id,
-          ])
-        ) || applicationData?.vendorDetail || "";
+          ]),
+        ) ||
+        applicationData?.vendorDetail ||
+        "";
       const selectedVendor = selectedVendorBase
         ? { ...selectedVendorBase, name: selectedVendorBase?.name || selectedVendorBase?.vendor_id || "NA" }
         : "";
@@ -148,8 +168,10 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
             applicationData?.vehicleDetail?.id,
             applicationData?.vehicleDetail?.registrationNumber,
             applicationData?.vehicleDetail?.code,
-          ])
-        ) || applicationData?.vehicleDetail || "";
+          ]),
+        ) ||
+        applicationData?.vehicleDetail ||
+        "";
       const selectedVehicle = selectedVehicleBase
         ? { ...selectedVehicleBase, name: selectedVehicleBase?.registrationNumber || selectedVehicleBase?.type || "NA" }
         : "";
@@ -162,8 +184,10 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
             applicationData?.driverDetail?.uuid,
             applicationData?.driverDetail?.ownerId,
             applicationData?.driverDetail?.licenseNumber,
-          ])
-        ) || applicationData?.driverDetail || "";
+          ]),
+        ) ||
+        applicationData?.driverDetail ||
+        "";
 
       const waterQtyOptionsForType =
         VehicleType?.filter((data) => {
@@ -177,9 +201,11 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
           capacity: `${data.capacity}`,
         })) || [];
 
-      const waterQtyObj =
-        waterQtyOptionsForType.find((opt) => matchesAny(opt.code, [applicationData?.waterQuantity])) ||
-        { code: `${applicationData?.waterQuantity || ""}`, value: `${applicationData?.waterQuantity || ""}`, i18nKey: `${applicationData?.waterQuantity || ""}` };
+      const waterQtyObj = waterQtyOptionsForType.find((opt) => matchesAny(opt.code, [applicationData?.waterQuantity])) || {
+        code: `${applicationData?.waterQuantity || ""}`,
+        value: `${applicationData?.waterQuantity || ""}`,
+        i18nKey: `${applicationData?.waterQuantity || ""}`,
+      };
 
       setFormData({
         owner: {
@@ -187,7 +213,9 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
           mobileNumber: applicationData?.applicantDetail?.mobileNumber || "",
           alternateNumber: applicationData?.applicantDetail?.alternateNumber || "",
           emailId: applicationData?.applicantDetail?.emailId || "",
-          fixedPoint: fixedPointObj ? { ...fixedPointObj, name: fixedPointObj?.applicantDetail?.name || fixedPointObj?.applicantDetail?.fixedPointId || "NA" } : "",
+          fixedPoint: fixedPointObj
+            ? { ...fixedPointObj, name: fixedPointObj?.applicantDetail?.name || fixedPointObj?.applicantDetail?.fixedPointId || "NA" }
+            : "",
           applicantId: applicationData?.applicantDetail?.applicantId || "",
           gender: applicationData?.applicantDetail?.gender || null,
         },
@@ -216,7 +244,7 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
           deliveryDate: applicationData?.deliveryDate || "",
           deliveryTime: applicationData?.deliveryTime || "",
           fileStoreId: applicationData?.WTfileStoreId || null,
-          extraCharge: applicationData?.extraCharge === "Y"
+          extraCharge: applicationData?.extraCharge === "Y",
         },
         dispatchDetails: {
           fillingPoint: {
@@ -226,56 +254,62 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
           },
           vendor: selectedVendor,
           vehicle: selectedVehicle,
-          driver: selectedDriver
-        }
+          driver: selectedDriver,
+        },
       });
     }
   }, [applicationData, TankerType, TankerDetails, WaterTypeData, fixedPointsData, fillingPointsData, VehicleType]);
 
-  const fixedPointOptions = fixedPointsData?.waterTankerBookingDetail?.map(fp => ({
-    ...fp,
-    name: fp?.applicantDetail?.name || fp?.applicantDetail?.fixedPointId || "NA",
-  })) || [];
+  const fixedPointOptions =
+    fixedPointsData?.waterTankerBookingDetail?.map((fp) => ({
+      ...fp,
+      name: fp?.applicantDetail?.name || fp?.applicantDetail?.fixedPointId || "NA",
+    })) || [];
 
-  const fillingPointOptions = fillingPointsData?.fillingPoints?.map(fp => ({
-    ...fp,
-    name: fp?.fillingPointName || "NA",
-  })) || [];
+  const fillingPointOptions =
+    fillingPointsData?.fillingPoints?.map((fp) => ({
+      ...fp,
+      name: fp?.fillingPointName || "NA",
+    })) || [];
 
-  const vendorOptions = vendorData?.vendor?.map(v => ({
-    ...v,
-    name: v?.name || v?.vendor_id || "NA",
-  })) || [];
+  const vendorOptions =
+    vendorData?.vendor?.map((v) => ({
+      ...v,
+      name: v?.name || v?.vendor_id || "NA",
+    })) || [];
 
   let vehicleOptions = [];
   let driverOptions = [];
 
   if (formData?.dispatchDetails?.vendor && typeof formData?.dispatchDetails?.vendor === "object") {
-    vehicleOptions = formData?.dispatchDetails?.vendor.vehicles?.map(veh => ({
-      ...veh,
-      name: veh?.registrationNumber || veh?.type || "NA",
-    })) || [];
+    vehicleOptions =
+      formData?.dispatchDetails?.vendor.vehicles?.map((veh) => ({
+        ...veh,
+        name: veh?.registrationNumber || veh?.type || "NA",
+      })) || [];
 
-    driverOptions = formData?.dispatchDetails?.vendor.drivers?.map(drv => ({
-      ...drv,
-      name: drv?.name || drv?.licenseNumber || "NA",
-    })) || [];
+    driverOptions =
+      formData?.dispatchDetails?.vendor.drivers?.map((drv) => ({
+        ...drv,
+        name: drv?.name || drv?.licenseNumber || "NA",
+      })) || [];
   }
 
-  const waterTypeOptions = WaterTypeData?.map(data => ({ i18nKey: `${data.code}`, code: `${data.code}`, value: `${data.code}` })) || [];
-  const tankerTypeOptions = TankerType?.map(data => ({ i18nKey: `${data.i18nKey}`, code: `${data.code}`, value: `${data.value}` })) || [];
-  const tankerQtyOptions = TankerDetails?.map(data => ({ i18nKey: `${data.code}`, code: `${data.code}`, value: `${data.code}` })) || [];
+  const waterTypeOptions = WaterTypeData?.map((data) => ({ i18nKey: `${data.code}`, code: `${data.code}`, value: `${data.code}` })) || [];
+  const tankerTypeOptions = TankerType?.map((data) => ({ i18nKey: `${data.i18nKey}`, code: `${data.code}`, value: `${data.value}` })) || [];
+  const tankerQtyOptions = TankerDetails?.map((data) => ({ i18nKey: `${data.code}`, code: `${data.code}`, value: `${data.code}` })) || [];
 
-  const vehicleCapacityOptions = VehicleType?.filter((data) => {
-    const vType = data.vehicleType ? data.vehicleType.toLowerCase() : "";
-    const tType = formData?.requestDetails?.tankerType?.code ? formData.requestDetails.tankerType.code.toLowerCase() : "";
-    return vType === tType || vType.includes("tanker");
-  }).map((data) => ({
-    i18nKey: `${data.capacityName}`,
-    code: `${data.capacity}`,
-    value: `${data.capacity}`,
-    capacity: `${data.capacity}`,
-  })) || [];
+  const vehicleCapacityOptions =
+    VehicleType?.filter((data) => {
+      const vType = data.vehicleType ? data.vehicleType.toLowerCase() : "";
+      const tType = formData?.requestDetails?.tankerType?.code ? formData.requestDetails.tankerType.code.toLowerCase() : "";
+      return vType === tType || vType.includes("tanker");
+    }).map((data) => ({
+      i18nKey: `${data.capacityName}`,
+      code: `${data.capacity}`,
+      value: `${data.capacity}`,
+      capacity: `${data.capacity}`,
+    })) || [];
 
   const handleFixedPointSelect = (selected) => {
     if (selected && typeof selected === "object") {
@@ -306,7 +340,7 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
           ward: addr?.ward || "",
           zone: addr?.zone || "",
           constituency: addr?.constituency || "",
-        }
+        },
       });
     }
   };
@@ -319,8 +353,8 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
         fillingPoint: selected,
         vendor: "",
         vehicle: "",
-        driver: ""
-      }
+        driver: "",
+      },
     });
   };
 
@@ -331,8 +365,8 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
         ...formData.dispatchDetails,
         vendor: selected,
         vehicle: "",
-        driver: ""
-      }
+        driver: "",
+      },
     });
   };
 
@@ -350,7 +384,7 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
           label: error?.response?.data?.Errors?.[0]?.message || t("WT_APPLICATION_UPDATE_FAILED"),
         });
         setTimeout(() => setShowToast(null), 5000);
-      }
+      },
     });
   };
 
@@ -358,131 +392,240 @@ const WTEditApplicationModal = ({ t, applicationData, closeModal }) => {
 
   return (
     <React.Fragment>
-    <Modal
-      headerBarMain={<h1 className="heading-m">{t("WT_EDIT_APPLICATION_DETAILS")}</h1>}
-      headerBarEnd={<CloseBtn onClick={closeModal} />}
-      actionCancelLabel={t("CS_COMMON_CANCEL")}
-      actionCancelOnSubmit={closeModal}
-      actionSaveLabel={t("CS_COMMON_UPDATE")}
-      actionSaveOnSubmit={handleUpdate}
-    >
-      <Card style={{ maxHeight: "70vh", overflowY: "auto", padding: "20px" }}>
-        {/* Applicant Details */}
-        <div style={{ marginBottom: "24px" }}>
-          <h2 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px", color: "#0B0C10", borderBottom: "1px solid #e0e0e0", paddingBottom: "8px" }}>
-            {t("WT_APPLICANT_DETAILS")}
-          </h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-            <div style={{ flex: "1 1 100%" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_FIXED_POINT")}</CardLabel>
-              <Dropdown
-                selected={formData.owner.fixedPoint}
-                option={fixedPointOptions}
-                select={handleFixedPointSelect}
-                optionKey="name"
-                t={t}
-                placeholder={t("WT_SELECT_FIXED_POINT")}
-                disable={true}
-              />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_APPLICANT_NAME")}</CardLabel>
-              <TextInput value={formData.owner.applicantName} onChange={(e) => setFormData({ ...formData, owner: { ...formData.owner, applicantName: e.target.value } })} disable={true} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_MOBILE_NUMBER")}</CardLabel>
-              <MobileNumber value={formData.owner.mobileNumber} onChange={(val) => setFormData({ ...formData, owner: { ...formData.owner, mobileNumber: val } })} disable={true} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_ALT_MOBILE_NUMBER")}</CardLabel>
-              <MobileNumber value={formData.owner.alternateNumber} onChange={(val) => setFormData({ ...formData, owner: { ...formData.owner, alternateNumber: val } })} disable={true} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_EMAIL_ID")}</CardLabel>
-              <TextInput value={formData.owner.emailId} onChange={(e) => setFormData({ ...formData, owner: { ...formData.owner, emailId: e.target.value } })} disable={true} />
-            </div>
-          </div>
-        </div>
-
-        {/* Address Details */}
-        <div style={{ marginBottom: "24px" }}>
-          <h2 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px", color: "#0B0C10", borderBottom: "1px solid #e0e0e0", paddingBottom: "8px" }}>
-            {t("WT_ADDRESS_DETAILS")}
-          </h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-            {["houseNo", "streetName", "addressLine1", "addressLine2", "landmark", "pincode"].map(key => (
-              <div key={key} style={{ flex: "1 1 200px" }}>
-                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t(`WT_${key.toUpperCase()}`)}</CardLabel>
-                <TextInput value={formData.address[key]} onChange={(e) => setFormData({ ...formData, address: { ...formData.address, [key]: e.target.value } }) }  disable={true}/>
+      <Modal
+        headerBarMain={<h1 className="heading-m">{t("WT_EDIT_APPLICATION_DETAILS")}</h1>}
+        headerBarEnd={<CloseBtn onClick={closeModal} />}
+        actionCancelLabel={t("CS_COMMON_CANCEL")}
+        actionCancelOnSubmit={closeModal}
+        actionSaveLabel={t("CS_COMMON_UPDATE")}
+        actionSaveOnSubmit={handleUpdate}
+      >
+        <Card style={{ maxHeight: "70vh", overflowY: "auto", padding: "20px" }}>
+          {/* Applicant Details */}
+          <div style={{ marginBottom: "24px" }}>
+            <h2
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+                color: "#0B0C10",
+                borderBottom: "1px solid #e0e0e0",
+                paddingBottom: "8px",
+              }}
+            >
+              {t("WT_APPLICANT_DETAILS")}
+            </h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+              <div style={{ flex: "1 1 100%" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_FIXED_POINT")}</CardLabel>
+                <Dropdown
+                  selected={formData.owner.fixedPoint}
+                  option={fixedPointOptions}
+                  select={handleFixedPointSelect}
+                  optionKey="name"
+                  t={t}
+                  placeholder={t("WT_SELECT_FIXED_POINT")}
+                  disable={true}
+                />
               </div>
-            ))}
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_APPLICANT_NAME")}</CardLabel>
+                <TextInput
+                  value={formData.owner.applicantName}
+                  onChange={(e) => setFormData({ ...formData, owner: { ...formData.owner, applicantName: e.target.value } })}
+                  disable={true}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_MOBILE_NUMBER")}</CardLabel>
+                <MobileNumber
+                  value={formData.owner.mobileNumber}
+                  onChange={(val) => setFormData({ ...formData, owner: { ...formData.owner, mobileNumber: val } })}
+                  disable={true}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_ALT_MOBILE_NUMBER")}</CardLabel>
+                <MobileNumber
+                  value={formData.owner.alternateNumber}
+                  onChange={(val) => setFormData({ ...formData, owner: { ...formData.owner, alternateNumber: val } })}
+                  disable={true}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_EMAIL_ID")}</CardLabel>
+                <TextInput
+                  value={formData.owner.emailId}
+                  onChange={(e) => setFormData({ ...formData, owner: { ...formData.owner, emailId: e.target.value } })}
+                  disable={true}
+                />
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* Request Details */}
-        <div style={{ marginBottom: "24px" }}>
-          <h2 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px", color: "#0B0C10", borderBottom: "1px solid #e0e0e0", paddingBottom: "8px" }}>
-            {t("WT_REQUEST_DETAILS")}
-          </h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_TANKER_TYPE")}</CardLabel>
-              <Dropdown selected={formData.requestDetails.tankerType} option={tankerTypeOptions} select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, tankerType: val } })} optionKey="i18nKey" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_WATER_TYPE")}</CardLabel>
-              <Dropdown selected={formData.requestDetails.waterType} option={waterTypeOptions} select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, waterType: val } })} optionKey="i18nKey" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_TANKER_QUANTITY")}</CardLabel>
-              <Dropdown selected={formData.requestDetails.tankerQuantity} option={tankerQtyOptions} select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, tankerQuantity: val } })} optionKey="i18nKey" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_WATER_QUANTITY")}</CardLabel>
-              <Dropdown selected={formData.requestDetails.waterQuantity} option={vehicleCapacityOptions} select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, waterQuantity: val } })} optionKey="i18nKey" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DELIVERY_DATE")}</CardLabel>
-              <TextInput type="date" value={formData.requestDetails.deliveryDate} onChange={(e) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, deliveryDate: e.target.value } })} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DELIVERY_TIME")}</CardLabel>
-              <TextInput type="time" value={formData.requestDetails.deliveryTime} onChange={(e) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, deliveryTime: e.target.value } })} />
-            </div>
-            <div style={{ flex: "1 1 100%" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DESCRIPTION")}</CardLabel>
-              <TextArea value={formData.requestDetails.description} onChange={(e) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, description: e.target.value } })} />
+          {/* Address Details */}
+          <div style={{ marginBottom: "24px" }}>
+            <h2
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+                color: "#0B0C10",
+                borderBottom: "1px solid #e0e0e0",
+                paddingBottom: "8px",
+              }}
+            >
+              {t("WT_ADDRESS_DETAILS")}
+            </h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+              {["houseNo", "streetName", "addressLine1", "addressLine2", "landmark", "pincode"].map((key) => (
+                <div key={key} style={{ flex: "1 1 200px" }}>
+                  <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t(`WT_${key.toUpperCase()}`)}</CardLabel>
+                  <TextInput
+                    value={formData.address[key]}
+                    onChange={(e) => setFormData({ ...formData, address: { ...formData.address, [key]: e.target.value } })}
+                    disable={true}
+                  />
+                </div>
+              ))}
             </div>
           </div>
-        </div>
 
-        {/* Dispatch Details */}
-        <div style={{ marginBottom: "24px" }}>
-          <h2 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px", color: "#0B0C10", borderBottom: "1px solid #e0e0e0", paddingBottom: "8px" }}>
-            {t("WT_DISPATCH_DETAILS")}
-          </h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_FILLING_POINT")}</CardLabel>
-              <Dropdown selected={formData.dispatchDetails.fillingPoint} option={fillingPointOptions} select={handleFillingPointSelect} optionKey="name" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_VENDOR")}</CardLabel>
-              <Dropdown selected={formData.dispatchDetails.vendor} option={vendorOptions} select={handleVendorSelect} optionKey="name" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_VEHICLE")}</CardLabel>
-              <Dropdown selected={formData.dispatchDetails.vehicle} option={vehicleOptions} select={(val) => setFormData({ ...formData, dispatchDetails: { ...formData.dispatchDetails, vehicle: val } })} optionKey="name" t={t} />
-            </div>
-            <div style={{ flex: "1 1 200px" }}>
-              <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DRIVER")}</CardLabel>
-              <Dropdown selected={formData.dispatchDetails.driver} option={driverOptions} select={(val) => setFormData({ ...formData, dispatchDetails: { ...formData.dispatchDetails, driver: val } })} optionKey="name" t={t} />
+          {/* Request Details */}
+          <div style={{ marginBottom: "24px" }}>
+            <h2
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+                color: "#0B0C10",
+                borderBottom: "1px solid #e0e0e0",
+                paddingBottom: "8px",
+              }}
+            >
+              {t("WT_REQUEST_DETAILS")}
+            </h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_TANKER_TYPE")}</CardLabel>
+                <Dropdown
+                  selected={formData.requestDetails.tankerType}
+                  option={tankerTypeOptions}
+                  select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, tankerType: val } })}
+                  optionKey="i18nKey"
+                  t={t}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_WATER_TYPE")}</CardLabel>
+                <Dropdown
+                  selected={formData.requestDetails.waterType}
+                  option={waterTypeOptions}
+                  select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, waterType: val } })}
+                  optionKey="i18nKey"
+                  t={t}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_TANKER_QUANTITY")}</CardLabel>
+                <Dropdown
+                  selected={formData.requestDetails.tankerQuantity}
+                  option={tankerQtyOptions}
+                  select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, tankerQuantity: val } })}
+                  optionKey="i18nKey"
+                  t={t}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_WATER_QUANTITY")}</CardLabel>
+                <Dropdown
+                  selected={formData.requestDetails.waterQuantity}
+                  option={vehicleCapacityOptions}
+                  select={(val) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, waterQuantity: val } })}
+                  optionKey="i18nKey"
+                  t={t}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DELIVERY_DATE")}</CardLabel>
+                <TextInput
+                  type="date"
+                  value={formData.requestDetails.deliveryDate}
+                  onChange={(e) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, deliveryDate: e.target.value } })}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DELIVERY_TIME")}</CardLabel>
+                <TextInput
+                  type="time"
+                  value={formData.requestDetails.deliveryTime}
+                  onChange={(e) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, deliveryTime: e.target.value } })}
+                />
+              </div>
+              <div style={{ flex: "1 1 100%" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DESCRIPTION")}</CardLabel>
+                <TextArea
+                  value={formData.requestDetails.description}
+                  onChange={(e) => setFormData({ ...formData, requestDetails: { ...formData.requestDetails, description: e.target.value } })}
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </Card>
-    </Modal>
-    {showToast && <Toast error={showToast.isError} label={showToast.label} onClose={() => setShowToast(null)} />}
+
+          {/* Dispatch Details */}
+          <div style={{ marginBottom: "24px" }}>
+            <h2
+              style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                marginBottom: "16px",
+                color: "#0B0C10",
+                borderBottom: "1px solid #e0e0e0",
+                paddingBottom: "8px",
+              }}
+            >
+              {t("WT_DISPATCH_DETAILS")}
+            </h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_FILLING_POINT")}</CardLabel>
+                <Dropdown
+                  selected={formData.dispatchDetails.fillingPoint}
+                  option={fillingPointOptions}
+                  select={handleFillingPointSelect}
+                  optionKey="name"
+                  t={t}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_VENDOR")}</CardLabel>
+                <Dropdown selected={formData.dispatchDetails.vendor} option={vendorOptions} select={handleVendorSelect} optionKey="name" t={t} />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_VEHICLE")}</CardLabel>
+                <Dropdown
+                  selected={formData.dispatchDetails.vehicle}
+                  option={vehicleOptions}
+                  select={(val) => setFormData({ ...formData, dispatchDetails: { ...formData.dispatchDetails, vehicle: val } })}
+                  optionKey="name"
+                  t={t}
+                />
+              </div>
+              <div style={{ flex: "1 1 200px" }}>
+                <CardLabel style={{ fontWeight: "600", marginBottom: "4px", fontSize: "14px" }}>{t("WT_DRIVER")}</CardLabel>
+                <Dropdown
+                  selected={formData.dispatchDetails.driver}
+                  option={driverOptions}
+                  select={(val) => setFormData({ ...formData, dispatchDetails: { ...formData.dispatchDetails, driver: val } })}
+                  optionKey="name"
+                  t={t}
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+      </Modal>
+      {showToast && <Toast error={showToast.isError} label={showToast.label} onClose={() => setShowToast(null)} />}
     </React.Fragment>
   );
 };

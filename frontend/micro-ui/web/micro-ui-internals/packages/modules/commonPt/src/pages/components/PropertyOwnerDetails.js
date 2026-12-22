@@ -20,8 +20,9 @@ import React, { useState, useMemo, useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocation } from "react-router-dom";
 const getAddress = (address, t) => {
-  return `${address?.houseDoorNo ? `${address?.houseDoorNo}, ` : ""} ${address?.buildingColonyName ? `${address?.buildingColonyName}, ` : ""}${address?.landmarkName ? `${address?.landmarkName}, ` : ""
-    }${t(address?.locality.i18nkey)}, ${t(address?.cityCode.i18nKey)},${t(address?.pincode) ? `${address.pincode}` : " "}`;
+  return `${address?.houseDoorNo ? `${address?.houseDoorNo}, ` : ""} ${address?.buildingColonyName ? `${address?.buildingColonyName}, ` : ""}${
+    address?.landmarkName ? `${address?.landmarkName}, ` : ""
+  }${t(address?.locality.i18nkey)}, ${t(address?.cityCode.i18nKey)},${t(address?.pincode) ? `${address.pincode}` : " "}`;
 };
 
 const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formState, ownerIndex, setError, clearErrors, ...props }) => {
@@ -45,18 +46,6 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
   const initialLastName = initOwner?.lastName || (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "");
   const initialEmail = initOwner?.emailId || initOwner?.email || (isCitizen ? userInfo?.emailId || userInfo?.email || "" : "");
   const initialMobile = initOwner?.mobileNumber || (isCitizen ? userInfo?.mobileNumber || "" : "");
-  const getGenderDisplayKey = (code, name) => {
-    const upperCode = String(code || "").toUpperCase();
-    const key = `PT_COMMON_GENDER_${upperCode}`;
-    const trans = t(key);
-    if (trans && trans !== key) return key;
-    if (name) return name;
-    return upperCode
-      .replace(/_/g, " ")
-      .toLowerCase()
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-  };
-
   const initialGender =
     initOwner?.gender ||
     (isCitizen && userInfo?.gender
@@ -64,7 +53,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
           code: userInfo.gender.toUpperCase(),
           value: userInfo.gender.toUpperCase(),
           name: userInfo.gender,
-          i18nKey: getGenderDisplayKey(userInfo.gender),
+          i18nKey: `PT_COMMON_GENDER_${userInfo.gender.toUpperCase()}`,
         }
       : undefined);
 
@@ -81,9 +70,11 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
       mobileNumber: initialMobile,
       fatherOrHusbandName:
         (formData.owners && formData.owners[index] && formData.owners[index].fatherOrHusbandName) || formData?.owners?.fatherOrHusbandName || "NA",
-      relationship: (formData.owners && formData.owners[index] && formData.owners[index].relationship) || formData?.owners?.relationship || { code: "FATHER", name: "Father", i18nKey: "PT_RELATION_FATHER" },
+      relationship: (formData.owners && formData.owners[index] && formData.owners[index].relationship) ||
+        formData?.owners?.relationship || { code: "FATHER", name: "Father", i18nKey: "PT_RELATION_FATHER" },
       ownershipCategory: ownershipCategory,
-      ownerType: (formData.owners && formData.owners[index] && formData.owners[index]?.ownerType) || formData.owners?.ownerType || { code: "NONE", name: "None", i18nKey: "PT_OWNERSHIP_CATEGORY_NONE" },
+      ownerType: (formData.owners && formData.owners[index] && formData.owners[index]?.ownerType) ||
+        formData.owners?.ownerType || { code: "NONE", name: "None", i18nKey: "PT_OWNERSHIP_CATEGORY_NONE" },
       permanentAddress:
         (formData.owners && formData.owners[index] && formData.owners[index].permanentAddress) || formData?.owners?.permanentAddress || "NA",
       isCoresAddr: false,
@@ -104,11 +95,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
   let menu = [];
   Menu &&
     Menu.map((genderDetails) => {
-      menu.push({
-        i18nKey: getGenderDisplayKey(genderDetails.code, genderDetails.name),
-        code: `${genderDetails.code}`,
-        value: `${genderDetails.code}`,
-      });
+      menu.push({ i18nKey: `PT_COMMON_GENDER_${genderDetails.code}`, code: `${genderDetails.code}`, value: `${genderDetails.code}` });
     });
   if (!menu || menu.length === 0) {
     menu = [
@@ -195,7 +182,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
     setIsErrors(hasErrors);
     onSelect(
       config?.key,
-      ownerDetails.map((own) => ({ ...own, ownershipCategory: ownershipCategory }))
+      ownerDetails.map((own) => ({ ...own, ownershipCategory: ownershipCategory })),
     );
   }, [ownerDetails]);
 
@@ -214,7 +201,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
           return { ...owner, [filedName]: value };
         }
         return { ...owner };
-      })
+      }),
     );
   };
 
@@ -225,7 +212,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
           return { ...owner, ...fieldsToUpdate };
         }
         return { ...owner };
-      })
+      }),
     );
   };
 
@@ -234,7 +221,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
       (e) =>
         e.code === "INDIVIDUAL.SINGLEOWNER" ||
         e.code === "INDIVIDUAL.MULTIPLEOWNERS" ||
-        (e.code.split(".").length === 1 && e.code.includes("INSTITUTIONAL"))
+        (e.code.split(".").length === 1 && e.code.includes("INSTITUTIONAL")),
     )?.map((item) => ({
       ...item,
       i18nKey: `PT_OWNERSHIP_CATEGORY_${item.code.replaceAll(".", "_")}`,
@@ -271,11 +258,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
             <React.Fragment>
               <div className="formcomposer-section-grid">
                 <LabelFieldPair>
-                  <FieldLabelWithTooltip
-                    label={t("PT_FORM3_MOBILE_NUMBER")}
-                    isMandatory={true}
-                    infoText={t("PT_MOBILE_NUMBER_INFO_MSG")}
-                  />
+                  <FieldLabelWithTooltip label={t("PT_FORM3_MOBILE_NUMBER")} isMandatory={true} infoText={t("PT_MOBILE_NUMBER_INFO_MSG")} />
 
                   <div className="form-field">
                     <Controller
@@ -322,11 +305,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                 )}
 
                 <LabelFieldPair>
-                  <FieldLabelWithTooltip
-                    label={t("CORE_COMMON_FIRST_NAME")}
-                    isMandatory={true}
-                    infoText={t("CORE_COMMON_FIRST_NAME_INFO_MSG")}
-                  />
+                  <FieldLabelWithTooltip label={t("CORE_COMMON_FIRST_NAME")} isMandatory={true} infoText={t("CORE_COMMON_FIRST_NAME_INFO_MSG")} />
                   <div className="form-field">
                     <Controller
                       key={"firstName" + index}
@@ -366,11 +345,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                 )}
 
                 <LabelFieldPair>
-                  <FieldLabelWithTooltip
-                    label={t("CORE_COMMON_MIDDLE_NAME")}
-                    isMandatory={false}
-                    infoText={t("CORE_COMMON_MIDDLE_NAME_INFO_MSG")}
-                  />
+                  <FieldLabelWithTooltip label={t("CORE_COMMON_MIDDLE_NAME")} isMandatory={false} infoText={t("CORE_COMMON_MIDDLE_NAME_INFO_MSG")} />
                   <div className="form-field">
                     <Controller
                       key={"middleName" + index}
@@ -409,11 +384,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                 )}
 
                 <LabelFieldPair>
-                  <FieldLabelWithTooltip
-                    label={t("CORE_COMMON_LAST_NAME")}
-                    isMandatory={false}
-                    infoText={t("CORE_COMMON_LAST_NAME_INFO_MSG")}
-                  />
+                  <FieldLabelWithTooltip label={t("CORE_COMMON_LAST_NAME")} isMandatory={false} infoText={t("CORE_COMMON_LAST_NAME_INFO_MSG")} />
                   <div className="form-field">
                     <Controller
                       key={"lastName" + index}
@@ -452,11 +423,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                 )}
 
                 <LabelFieldPair>
-                  <FieldLabelWithTooltip
-                    label={t("CORE_COMMON_EMAIL_ID")}
-                    isMandatory={false}
-                    infoText={t("CORE_COMMON_EMAIL_INFO_MSG")}
-                  />
+                  <FieldLabelWithTooltip label={t("CORE_COMMON_EMAIL_ID")} isMandatory={false} infoText={t("CORE_COMMON_EMAIL_INFO_MSG")} />
                   <div className="form-field">
                     <Controller
                       key={"emailId" + index}
@@ -466,9 +433,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                       rules={{
                         validate: (value) => {
                           if (!value || typeof value !== "string" || value.trim() === "") return true;
-                          return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value.trim())
-                            ? true
-                            : t("CORE_COMMON_INVALID_EMAIL");
+                          return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value.trim()) ? true : t("CORE_COMMON_INVALID_EMAIL");
                         },
                       }}
                       render={({ value, onChange, onBlur }) => (
@@ -493,18 +458,15 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                   </div>
                 </LabelFieldPair>
                 {(errors?.["emailId" + index]?.message ||
-                  (owner?.emailId && typeof owner?.emailId === "string" && owner?.emailId.trim() !== "" && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(owner.emailId.trim()))) && (
-                  <CardLabelError style={errorStyle}>
-                    {errors?.["emailId" + index]?.message || t("CORE_COMMON_INVALID_EMAIL")}
-                  </CardLabelError>
+                  (owner?.emailId &&
+                    typeof owner?.emailId === "string" &&
+                    owner?.emailId.trim() !== "" &&
+                    !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(owner.emailId.trim()))) && (
+                  <CardLabelError style={errorStyle}>{errors?.["emailId" + index]?.message || t("CORE_COMMON_INVALID_EMAIL")}</CardLabelError>
                 )}
 
                 <LabelFieldPair>
-                  <FieldLabelWithTooltip
-                    label={t("PT_FORM3_GENDER")}
-                    isMandatory={true}
-                    infoText={t("PT_GENDER_INFO_MSG")}
-                  />
+                  <FieldLabelWithTooltip label={t("PT_FORM3_GENDER")} isMandatory={true} infoText={t("PT_GENDER_INFO_MSG")} />
                   <div className="form-field">
                     <Controller
                       key={"gender" + index}
@@ -519,7 +481,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           name={"gender" + index}
                           options={menu}
                           selectedOption={value}
-                          optionKey="i18nKey"
+                          optionKey="code"
                           onSelect={(value) => {
                             onChange(value);
                             updateState("gender", index, value);
@@ -540,7 +502,10 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
 
                 <div style={{ display: "none" }}>
                   <LabelFieldPair>
-                    <CardLabel>{`${t("PT_FORM3_GUARDIAN_NAME")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                    <CardLabel>
+                      {`${t("PT_FORM3_GUARDIAN_NAME")}`}
+                      <span className="check-page-link-button"> *</span>
+                    </CardLabel>
                     <div className="form-field">
                       <Controller
                         key={"fatherOrHusbandName" + index}
@@ -576,7 +541,10 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                   )}
 
                   <LabelFieldPair>
-                    <CardLabel>{`${t("PT_FORM3_RELATIONSHIP")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                    <CardLabel>
+                      {`${t("PT_FORM3_RELATIONSHIP")}`}
+                      <span className="check-page-link-button"> *</span>
+                    </CardLabel>
                     <div className="form-field">
                       <Controller
                         key={"relationship" + index}
@@ -610,7 +578,10 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                   )}
 
                   <LabelFieldPair>
-                    <CardLabel className="">{`${t("PT_SPECIAL_APPLICANT_CATEGORY")}`}<span className="check-page-link-button"> *</span></CardLabel>
+                    <CardLabel className="">
+                      {`${t("PT_SPECIAL_APPLICANT_CATEGORY")}`}
+                      <span className="check-page-link-button"> *</span>
+                    </CardLabel>
                     <div className="form-field">
                       <Controller
                         key={"ownerType" + index}

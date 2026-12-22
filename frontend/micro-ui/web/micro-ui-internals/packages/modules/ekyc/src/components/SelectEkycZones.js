@@ -113,11 +113,13 @@ const SelectEkycZones = ({ config, onSelect, t, formData, isMultiSelect = true, 
 
       {isMultiSelect && selectedZones.length > 0 && (
         <div className="selected-zones">
-          {selectedZones.filter(zone => zone && zone.code).map((zone) => (
-            <span key={zone.code} className="selected-zone-chip">
-              {t(zone.code)}
-            </span>
-          ))}
+          {selectedZones
+            .filter((zone) => zone && zone.code)
+            .map((zone) => (
+              <span key={zone.code} className="selected-zone-chip">
+                {t(zone.code)}
+              </span>
+            ))}
         </div>
       )}
     </LabelFieldPair>

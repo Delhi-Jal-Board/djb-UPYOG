@@ -46,8 +46,8 @@ const WTCard = () => {
     },
   });
 
-  const citizenInboxCount = isCitizenInboxLoading ? "-" : citizenInboxData?.totalCount ?? 0;
-  const fixedPointInboxCount = isFixedPointInboxLoading ? "-" : fixedPointInboxData?.totalCount ?? 0;
+  const citizenInboxCount = isCitizenInboxLoading ? "-" : (citizenInboxData?.totalCount ?? 0);
+  const fixedPointInboxCount = isFixedPointInboxLoading ? "-" : (fixedPointInboxData?.totalCount ?? 0);
 
   const links = [
     {

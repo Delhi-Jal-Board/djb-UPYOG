@@ -1,7 +1,7 @@
 import { Loader, Modal, FormComposer } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { configASSETApproverApplication } from "../config";
 
 const Heading = (props) => {
@@ -46,10 +46,10 @@ const ActionModal = ({
       roles: action?.roles?.[0]?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState }
+    { enabled: !action?.isTerminateState },
   );
 
-  const history = useHistory(); // Initialize useHistory
+  const navigate = useNavigate();
 
   const [config, setConfig] = useState({});
   const [defaultValues, setDefaultValues] = useState({});
@@ -74,7 +74,7 @@ const ActionModal = ({
 
   useEffect(() => {
     if (action?.state === "INITIATED") {
-      history.push(`/digit-ui/employee/asset/assetservice/edit/` + `${applicationData?.applicationNo}`);
+      navigate(`/digit-ui/employee/asset/assetservice/edit/` + `${applicationData?.applicationNo}`);
     } else {
       setConfig(
         configASSETApproverApplication({
@@ -87,7 +87,7 @@ const ActionModal = ({
           uploadedFile,
           setUploadedFile,
           businessService,
-        })
+        }),
       );
     }
   }, [action, approvers, uploadedFile]);

@@ -107,7 +107,11 @@ const TabListSkeleton = ({ rows = 3, withWrapper = false }) => {
   ));
 
   if (withWrapper) {
-    return <div className="compact-list" aria-hidden="true">{skeletonRows}</div>;
+    return (
+      <div className="compact-list" aria-hidden="true">
+        {skeletonRows}
+      </div>
+    );
   }
 
   return <React.Fragment>{skeletonRows}</React.Fragment>;
@@ -154,18 +158,18 @@ const NewsAndEvents = () => {
     tenantId,
     {},
     { eventTypes: "EVENTSONGROUND" },
-    { enabled: !!tenantId }
+    { enabled: !!tenantId },
   );
   const { isLoading: isDocsLoading, data: docsData } = Digit.Hooks.engagement.useDocSearch(
     { tenantIds: tenantId, offset: 0, limit: 50 },
-    { enabled: !!tenantId }
+    { enabled: !!tenantId },
   );
   const { isLoading: isSurveysLoading, data: surveysData } = Digit.Hooks.survey.useCfdefinitionsearch(
     {
       ServiceDefinitionCriteria: { tenantId, code: [], module: ["Engagement"] },
       Pagination: { limit: 50, offset: 0, offSet: 0, sortBy: "string", order: "asc" },
     },
-    { enabled: !!tenantId }
+    { enabled: !!tenantId },
   );
 
   const formatDate = (epoch, endEpoch) => {
@@ -192,8 +196,8 @@ const NewsAndEvents = () => {
     const surveyList = Array.isArray(surveysData?.ServiceDefinition)
       ? surveysData.ServiceDefinition
       : Array.isArray(surveysData?.serviceDefinition)
-      ? surveysData.serviceDefinition
-      : [];
+        ? surveysData.serviceDefinition
+        : [];
 
     const events = eventList
       .filter((e) => !e?.eventType || e.eventType === "EVENTSONGROUND")

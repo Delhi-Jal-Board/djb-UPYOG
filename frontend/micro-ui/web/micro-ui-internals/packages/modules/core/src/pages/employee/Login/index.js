@@ -1,13 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 // import { AppContainer } from "@djb25/digit-ui-react-components";
-import { Route, Switch, useRouteMatch } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { loginConfig } from "./config";
 import LoginComponent from "./login";
 
 const EmployeeLogin = () => {
   const { t } = useTranslation();
-  const { path } = useRouteMatch();
 
   const loginParams = loginConfig.map(
     (step) => {
@@ -17,15 +16,13 @@ const EmployeeLogin = () => {
       }
       return { ...step, texts };
     },
-    [loginConfig]
+    [loginConfig],
   );
 
   return (
-    <Switch>
-      <Route path={`${path}`} exact>
-        <LoginComponent config={loginParams[0]} t={t} />
-      </Route>
-    </Switch>
+    <Routes>
+      <Route path="*" element={<LoginComponent config={loginParams[0]} t={t} />} />
+    </Routes>
   );
 };
 

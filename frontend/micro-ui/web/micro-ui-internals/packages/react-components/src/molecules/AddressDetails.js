@@ -8,6 +8,7 @@ import FormStep from "./FormStep";
 import { useLocation } from "react-router-dom";
 import CardLabelError from "../atoms/CardLabelError";
 import Modal from "../hoc/Modal";
+import Button from "../atoms/Button";
 import LabelFieldPair from "../atoms/LabelFieldPair";
 import CardLabel from "../atoms/CardLabel";
 import { InfoBannerIcon } from "../atoms/svgindex";
@@ -61,8 +62,8 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
       }
     }
     return [...options].sort((a, b) => {
-      const labelA = a?.code || a?.name || "";
-      const labelB = b?.code || b?.name || "";
+      const labelA = a?.name || a?.code || "";
+      const labelB = b?.name || b?.code || "";
       return String(labelA).localeCompare(String(labelB), undefined, { numeric: true, sensitivity: "base" });
     });
   }, [props.floorOptions, ptServicesMastersData]);
@@ -791,7 +792,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      // alert("Geolocation not supported");
+      alert("Geolocation not supported");
       return;
     }
 
@@ -805,7 +806,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
       },
       (error) => {
         console.error(error);
-        // alert("Unable to fetch location");
+        alert("Unable to fetch location");
       }
     );
   };
@@ -827,29 +828,6 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
       setColonyMcdCategory((prev) => (prev === "" ? prev : ""));
     }
   }, [pincode, structuredLocalityData]);
-
-  const clearAddressFieldsOnPincodeChange = () => {
-    setLocality(null);
-    setSubLocality("");
-    setColonyMcdCategory("");
-    setstreetName("");
-    setHouseNo("");
-    setNoOfFloors("");
-    setTotalNoOfFloors("");
-    setAddressLine1("");
-    setAddressLine2("");
-    setLandmark("");
-    setLatitude("");
-    setLongitude("");
-    setAssembly("");
-    setZone("");
-    setBlock("");
-    setZro("");
-    setWardRemark("");
-    setActualAssembly("");
-    setActualZone("");
-    setActualWard("");
-  };
 
   return (
     <React.Fragment>
@@ -975,7 +953,12 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
               onChange={(e) => {
                 const newPin = e.target.value.replace(/\D/g, "").slice(0, 6);
                 if (newPin !== pincode) {
-                  clearAddressFieldsOnPincodeChange();
+                  setLocality(null);
+                  setAssembly("");
+                  setZone("");
+                  setBlock("");
+                  setAddressLine1("");
+                  // setAddressLine2("");
                 }
                 setPincode(newPin);
                 setShowPincodeSuggestions(true);
@@ -1012,9 +995,6 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                       className="cp profile-dropdown--item"
                       style={{ padding: "10px", borderBottom: "1px solid #eee", cursor: "pointer" }}
                       onClick={() => {
-                        if (p.code !== pincode) {
-                          clearAddressFieldsOnPincodeChange();
-                        }
                         setPincode(p.code);
                         setShowPincodeSuggestions(false);
                       }}
@@ -1089,14 +1069,13 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
               isRequired: true,
               pattern: "^[a-zA-Z0-9 ,\\-]+$",
               type: "text",
-              // title: t("SUB_LOCALITY_ERROR_MESSAGE"),
+              title: t("SUB_LOCALITY_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
         <LabelFieldPair>
           <FieldLabelWithTooltip
             label={t("COMMON_COLONY_MCD_CATEGORY")}
-            isMandatory={true}
             infoText={t("WS_COLONY_CATEGORY_INFO_MSG")}
           />
           <Dropdown
@@ -1132,7 +1111,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             validation={{
               pattern: "^[a-zA-Z0-9 ,\\-]+$",
               type: "text",
-              // title: t("STREET_NAME_ERROR_MESSAGE"),
+              title: t("STREET_NAME_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
@@ -1150,17 +1129,17 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             name="houseNo"
             value={houseNo}
             style={{ width: "100%" }}
-            placeholder={t("Address entry example like- D-7/200")}
+            placeholder={t("Address entry example like- D-7/200") || "Address entry example like- D-7/200"}
             onChange={(e) => {
               setHouseNo(e.target.value);
             }}
             disabled={disable}
             ValidationRequired={true}
             validation={{
-              isRequired: false,
+              isRequired: true,
               pattern: "^[a-zA-Z0-9 ,\\-/]+$",
               type: "text",
-              // title: t("HOUSE_NO_ERROR_MESSAGE"),
+              title: t("HOUSE_NO_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
@@ -1174,7 +1153,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             <div className="form-field" style={{ width: "100%" }}>
               <Dropdown
                 option={floorOptions}
-                optionKey="code"
+                optionKey="name"
                 selected={selectedFloor}
                 select={(val) => setNoOfFloors(val)}
                 t={t}
@@ -1206,10 +1185,10 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
               disabled={disable}
               ValidationRequired={true}
               validation={{
-                isRequired: false,
+                isRequired: true,
                 pattern: "^[0-9]+$",
                 type: "text",
-                // title: t("WS_TOTAL_FLOORS_ERROR_MESSAGE") || "Please enter valid number of floors",
+                title: t("WS_TOTAL_FLOORS_ERROR_MESSAGE") || "Please enter valid number of floors",
               }}
               maxlength={2}
               maxLength={2}
@@ -1302,10 +1281,10 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             disabled={disable}
             ValidationRequired={true}
             validation={{
-              isRequired: false,
+              isRequired: true,
               pattern: "^[a-zA-Z0-9 ,\\.\\-\\/]+$",
               type: "text",
-              // title: t("LANDMARK_ERROR_MESSAGE"),
+              title: t("LANDMARK_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
@@ -1332,7 +1311,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                 required: false,
                 pattern: "^-?[0-9]+(?:\\.[0-9]+)?$",
                 type: "number",
-                // title: t("SV_ADDRESS_PINCODE_INVALID"),
+                title: t("SV_ADDRESS_PINCODE_INVALID"),
               }}
               step="any"
               className="form-field"
@@ -1363,7 +1342,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                 required: false,
                 pattern: "^-?[0-9]+(?:\\.[0-9]+)?$",
                 type: "number",
-                // title: t("SV_ADDRESS_PINCODE_INVALID"),
+                title: t("SV_ADDRESS_PINCODE_INVALID"),
               }}
               step="any"
               className="form-field"
@@ -1441,29 +1420,17 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             <div>
               {!disable && (
                 <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                  <a
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
+                  <Button
+                    label={t("MAP ACTUAL LOCATION") || "Map Actual Location"}
+                    onButtonClick={() => {
                       setTempAssembly(actualAssembly);
                       setTempZone(actualZone);
                       setTempWard(actualWard);
                       setShowModal(true);
                     }}
-                    style={{
-                      color: "#000000",
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      fontWeight: "600",
-                    }}
-                  >
-                    {
-                      t("WS_MAP_ACTUAL_LOCATION_INFO_MSG") && t("WS_MAP_ACTUAL_LOCATION_INFO_MSG") !== "WS_MAP_ACTUAL_LOCATION_INFO_MSG"
-                        ? t("WS_MAP_ACTUAL_LOCATION_INFO_MSG")
-                        : "Click to update actual Assembly, Ward, and Zone if they differ from the auto-filled location."
-                    }
-                  </a>
-                  {/* <FieldLabelWithTooltip
+                    type="button"
+                  />
+                  <FieldLabelWithTooltip
                     label=""
                     style={{ margin: 0, width: "auto", gap: 0 }}
                     infoText={
@@ -1471,7 +1438,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                         ? t("WS_MAP_ACTUAL_LOCATION_INFO_MSG")
                         : "Click to update actual Assembly, Ward, and Zone if they differ from the auto-filled location."
                     }
-                  /> */}
+                  />
                 </div>
               )}
               {Boolean(

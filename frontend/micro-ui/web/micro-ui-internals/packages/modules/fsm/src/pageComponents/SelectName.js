@@ -3,7 +3,7 @@ import { LabelFieldPair, CardLabel, TextInput, CardLabelError, Dropdown } from "
 import { useLocation } from "react-router-dom";
 
 const SelectName = ({ t, config, onSelect, formData = {}, userType, register, errors }) => {
-    const stateId = Digit.ULBService.getStateId();
+  const stateId = Digit.ULBService.getStateId();
   const { data: GenderData, isLoading } = Digit.Hooks.fsm.useMDMS(stateId, "common-masters", "FSMGenderType");
   const { pathname: url } = useLocation();
   const editScreen = url.includes("/modify-application/");
@@ -24,7 +24,7 @@ const SelectName = ({ t, config, onSelect, formData = {}, userType, register, er
   }, [GenderData, isLoading]);
 
   const inputs = [
-        {
+    {
       label: "ES_NEW_APPLICATION_APPLICANT_NAME",
       type: "text",
       name: "applicantName",
@@ -65,9 +65,7 @@ const SelectName = ({ t, config, onSelect, formData = {}, userType, register, er
     onSelect(config.key, { ...formData[config.key], applicantGender: value.code });
   };
 
-  const visibleInputs = config?.fields?.length
-    ? inputs.filter((input) => config.fields.includes(input.name))
-    : inputs;
+  const visibleInputs = config?.fields?.length ? inputs.filter((input) => config.fields.includes(input.name)) : inputs;
 
   const renderInput = (input, index) => (
     <div key={index} style={{ width: "100%" }}>

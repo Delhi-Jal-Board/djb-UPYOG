@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Card, CustomButton, SubmitBar } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Background from "../../../components/Background";
 
 const LanguageSelection = () => {
   const { data: storeData, isLoading } = Digit.Hooks.useStore.getInitData();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const { languages, stateInfo } = storeData || {};
   const selectedLanguage = Digit.StoreData.getCurrentLanguage();
   const [selected, setselected] = useState(selectedLanguage);
@@ -19,7 +19,7 @@ const LanguageSelection = () => {
   // const pdfUrl = "https://pg-egov-assets.s3.ap-south-1.amazonaws.com/Upyog+Code+and+Copyright+License_v1.pdf";
 
   const handleSubmit = (event) => {
-    history.push("/digit-ui/employee/user/login");
+    navigate("/digit-ui/employee/user/login");
   };
 
   if (isLoading) return null;

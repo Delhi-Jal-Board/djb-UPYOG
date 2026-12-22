@@ -1,38 +1,44 @@
 import { Loader, LayoutWrapper } from "@djb25/digit-ui-react-components";
-import React ,{Fragment}from "react";
+import React, { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "react-query";
-import { Redirect, Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from "react-router-dom";
 // import { newConfig } from "../../../config/Create/config";
-import CreatePropertyForm from '../../pageComponents/createForm';
-import PropertyPreview from '../../pageComponents/PropertyPreview';
-import PTAcknowledgement from '../../pageComponents/PTAcknowledgement';
+import CreatePropertyForm from "../../pageComponents/createForm";
+import PropertyPreview from "../../pageComponents/PropertyPreview";
+import PTAcknowledgement from "../../pageComponents/PTAcknowledgement";
 
 const CreateProperty = ({ parentRoute, onSelect }) => {
   const queryClient = useQueryClient();
-  const match = useRouteMatch();
+  const match = useMatch(`${parentRoute}/*`);
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const history = useHistory();
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const stateId = Digit.ULBService.getStateId();
+
   let config = [];
+
   const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("PT_CREATE_PROPERTY", {});
+
   let { data: commonFields, isLoading } = Digit.Hooks.pt.useMDMS(stateId, "PropertyTax", "CommonFieldsConfig");
 
-  const search = useLocation().search;
-  const redirectUrl = new URLSearchParams(search).get('redirectToUrl') || new URLSearchParams(search).get('redirectUrl');
+  const search = location.search;
+
+  const redirectUrl = new URLSearchParams(search).get("redirectToUrl") || new URLSearchParams(search).get("redirectUrl");
+
+  const basePath = match?.pathnameBase || parentRoute;
 
   const createProperty = async (key, data) => {
-    history.push({
-      pathname: `${match.path}/save-property`,
-      search: search,
-      state: { property: data?.property }
+    navigate(`${basePath}/save-property${search}`, {
+      state: { property: data?.property },
     });
   };
 
   const onSuccess = () => {
     clearParams();
-    queryClient.invalidateQueries("PT_CREATE_PROPERTY");
+    queryClient.invalidateQueries({ queryKey: ["PT_CREATE_PROPERTY"] });
   };
 
   if (isLoading) {
@@ -40,21 +46,32 @@ const CreateProperty = ({ parentRoute, onSelect }) => {
   }
 
   return (
-    <Switch>
-      <Route exact path={`${match.path}`}>
-        <LayoutWrapper layoutClass="action">
-          <CreatePropertyForm onSelect={createProperty} value={params} userType={"citizen"} redirectUrl={redirectUrl} />
-        </LayoutWrapper>
-      </Route>
-      <Route exact path={`${match.path}/preview`}>
-        <LayoutWrapper layoutClass="action">
-          <PropertyPreview onSelect={createProperty} redirectUrl={redirectUrl} userType={"citizen"} onSuccess={onSuccess} />
-        </LayoutWrapper>
-      </Route>
-      <Route exact path={`${match.path}/save-property`}>
-        <PTAcknowledgement data={params} onSuccess={onSuccess} redirectUrl={redirectUrl} userType={"citizen"} />
-      </Route>
-    </Switch>
+    <Routes>
+      <Route
+        index
+        element={
+          <LayoutWrapper layoutClass="action">
+            <CreatePropertyForm onSelect={createProperty} value={params} userType={"citizen"} redirectUrl={redirectUrl} />
+          </LayoutWrapper>
+        }
+      />
+
+      <Route
+        path="preview"
+        element={
+          <LayoutWrapper layoutClass="action">
+            <PropertyPreview onSelect={createProperty} redirectUrl={redirectUrl} userType={"citizen"} onSuccess={onSuccess} />
+          </LayoutWrapper>
+        }
+      />
+
+      <Route
+        path="save-property"
+        element={<PTAcknowledgement data={params} onSuccess={onSuccess} redirectUrl={redirectUrl} userType={"citizen"} />}
+      />
+
+      <Route path="*" element={<Navigate to={basePath} replace />} />
+    </Routes>
   );
 };
 

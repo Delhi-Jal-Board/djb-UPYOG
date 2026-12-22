@@ -1,11 +1,10 @@
 import React, { useRef, useState } from "react";
 import { Card, CardText, TextInput, Toast } from "@djb25/digit-ui-react-components";
-import { useHistory, useLocation, useRouteMatch } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
-  const match = useRouteMatch();
   const stored = Digit.SessionStorage.get("WS_DISCONNECTION");
   const queryParams = new URLSearchParams(location.search);
   const isFromConnectionDetails = queryParams.get("from") === "connection-details";
@@ -36,14 +35,17 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
     setIsLoading(true);
     try {
       const currentTenant = Digit.ULBService.getCurrentTenantId();
-      const tenantId = currentTenant && currentTenant !== "dl" ? currentTenant : (Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || "dl.djb");
+      const tenantId =
+        currentTenant && currentTenant !== "dl" ? currentTenant : Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || "dl.djb";
       const params = { connectionNumber: trimmed, searchType: "CONNECTION", isConnectionSearch: true };
 
       const isEligibleConnection = (candidate) => {
         if (isReconnection) {
           return ["DISCONNECTION_EXECUTED", "CONNECTION_DISCONNECTED"].includes(candidate?.applicationStatus) || candidate?.isdisconnection === true;
         }
-        return ["CONNECTION_ACTIVATED", "ACTIVE", "Active"].includes(candidate?.applicationStatus) || ["ACTIVE", "Active"].includes(candidate?.status);
+        return (
+          ["CONNECTION_ACTIVATED", "ACTIVE", "Active"].includes(candidate?.applicationStatus) || ["ACTIVE", "Active"].includes(candidate?.status)
+        );
       };
 
       let detectedServiceType = "WATER";
@@ -60,7 +62,8 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
       if (!connection) {
         const swResponse = await Digit.WSService.search({ tenantId, filters: params, businessService: "SW" }).catch(() => null);
         const sewerageResponse = swResponse?.data || swResponse;
-        connection = sewerageResponse?.SewerageConnections?.find(isEligibleConnection) || (!isReconnection ? sewerageResponse?.SewerageConnections?.[0] : null);
+        connection =
+          sewerageResponse?.SewerageConnections?.find(isEligibleConnection) || (!isReconnection ? sewerageResponse?.SewerageConnections?.[0] : null);
         if (connection) {
           detectedServiceType = connection?.connectionNo?.includes("WS") || connection?.water === true ? "WATER" : "SEWERAGE";
         }
@@ -68,7 +71,10 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
 
       if (!connection) {
         setIsLoading(false);
-        setShowToast({ key: "error", message: isReconnection ? "Disconnected connection not found for the given K Number" : "Active connection not found for the given K Number" });
+        setShowToast({
+          key: "error",
+          message: isReconnection ? "Disconnected connection not found for the given K Number" : "Active connection not found for the given K Number",
+        });
         return;
       }
 
@@ -96,10 +102,10 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
           mobileNumber: fetchedMobileNumber,
           tenantId: "dl",
           type: "register",
-          userType: Digit.UserService.getType().toUpperCase()
-        }
+          userType: Digit.UserService.getType().toUpperCase(),
+        },
       };
-      
+
       await Digit.UserService.sendOtp(payload, "dl");
 
       // Persist connection data for the next step
@@ -124,7 +130,7 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
 
       setIsLoading(false);
       // Navigate to consumer-details
-      history.push(match.path.replace("k-number", "consumer-details"), { connection });
+      navigate(location.pathname.replace("k-number", "consumer-details"), { state: { connection } });
     } catch (err) {
       setIsLoading(false);
       setShowToast({ key: "error", message: err?.response?.data?.Errors?.[0]?.message || "Failed to search connection" });
@@ -138,17 +144,24 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
       <Card style={{ marginBottom: "20px", padding: isMobileView ? "12px" : "24px" }}>
         {/* Header */}
         <div style={{ display: "flex", alignItems: "center", marginBottom: "8px", gap: "10px" }}>
-          <div style={{
-            width: "36px", height: "36px", borderRadius: "50%",
-            backgroundColor: "#00497e", color: "#fff",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontWeight: "bold", fontSize: "16px", flexShrink: 0
-          }}>
+          <div
+            style={{
+              width: "36px",
+              height: "36px",
+              borderRadius: "50%",
+              backgroundColor: "#00497e",
+              color: "#fff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: "bold",
+              fontSize: "16px",
+              flexShrink: 0,
+            }}
+          >
             1
           </div>
-          <h2 style={{ fontSize: isMobileView ? "16px" : "20px", fontWeight: "700", margin: 0, color: "#0B0C0C" }}>
-            Connection Authentication
-          </h2>
+          <h2 style={{ fontSize: isMobileView ? "16px" : "20px", fontWeight: "700", margin: 0, color: "#0B0C0C" }}>Connection Authentication</h2>
         </div>
 
         <CardText style={{ fontSize: isMobileView ? "13px" : "14px", marginBottom: "20px", color: "#6C6C6C" }}>
@@ -156,13 +169,15 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
         </CardText>
 
         {/* Input Panel */}
-        <div style={{
-          padding: isMobileView ? "14px" : "20px",
-          backgroundColor: "#f9f9f9",
-          borderRadius: "8px",
-          borderLeft: "4px solid #00497e",
-          marginBottom: "8px"
-        }}>
+        <div
+          style={{
+            padding: isMobileView ? "14px" : "20px",
+            backgroundColor: "#f9f9f9",
+            borderRadius: "8px",
+            borderLeft: "4px solid #00497e",
+            marginBottom: "8px",
+          }}
+        >
           <div style={{ marginBottom: "16px" }}>
             <div style={{ fontWeight: "600", marginBottom: "8px", fontSize: isMobileView ? "13px" : "14px", color: "#0B0C0C" }}>
               K Number / Connection ID <span style={{ color: "#d4351c" }}>*</span>
@@ -170,7 +185,7 @@ const WSDisconnectionKNumber = ({ userType, flow = "disconnection" }) => {
             <TextInput
               value={kNumber}
               disabled={isFromConnectionDetails}
-              onChange={e => setKNumber(e.target.value)}
+              onChange={(e) => setKNumber(e.target.value)}
               placeholder="Enter K Number (e.g. WS/105/2020/0001)"
               style={{ width: "100%" }}
             />

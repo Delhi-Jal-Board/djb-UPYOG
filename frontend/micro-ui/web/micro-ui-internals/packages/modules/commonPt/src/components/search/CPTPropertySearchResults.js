@@ -1,17 +1,19 @@
 import { DetailsCard, Loader, Table } from "@djb25/digit-ui-react-components";
 import React, { memo, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const GetCell = (value) => <span className="cell-text">{value}</span>;
 
 const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchConfig, redirectToUrl }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { state } = useLocation();
   const search = useLocation().search;
   const urlPropertyId = new URLSearchParams(search).get("propertyId");
-  let urlParams = window.location.href.includes("&")? window.location.href.substring(window.location.href.indexOf("&")+1,window.location.href.length) : "";
-  
+
+  let urlParams = window.location.href.includes("&")
+    ? window.location.href.substring(window.location.href.indexOf("&") + 1, window.location.href.length)
+    : "";
+
   const [searchQuery, setSearchQuery] = useState({
     /* ...defaultValues,   to enable pagination */
     ...payload,
@@ -20,7 +22,12 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
   const { data, isLoading, error, isSuccess, billData } = Digit.Hooks.pt.usePropertySearchWithDue({
     tenantId,
     filters: searchQuery,
-    configs: { enabled: Object.keys(payload).length > 0 ? true : false, retry: false, retryOnMount: false, staleTime: Infinity },
+    configs: {
+      enabled: Object.keys(payload).length > 0 ? true : false,
+      retry: false,
+      retryOnMount: false,
+      staleTime: Infinity,
+    },
   });
 
   const columns = useMemo(
@@ -35,9 +42,9 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
                 <span
                   onClick={() => {
                     const userType = window.location.href.includes("/citizen/") ? "citizen" : "employee";
-                    history.push(
+                    navigate(
                       `/digit-ui/${userType}/commonpt/view-property?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}&redirectToUrl=${redirectToUrl}`,
-                      { ...state }
+                      { state: { ...state } }
                     );
                   }}
                 >
@@ -51,7 +58,13 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
       {
         Header: t("PT_COMMON_TABLE_COL_OWNER_NAME"),
         disableSortBy: true,
-        Cell: ({ row }) => GetCell(row.original.owners.sort((a,b)=>a.additionalDetails.ownerSequence-b.additionalDetails.ownerSequence).map( o => o.name ). join(",") || "" ),
+        Cell: ({ row }) =>
+          GetCell(
+            row.original.owners
+              .sort((a, b) => a.additionalDetails.ownerSequence - b.additionalDetails.ownerSequence)
+              .map((o) => o.name)
+              .join(",") || "",
+          ),
       },
 
       {
@@ -81,7 +94,13 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
                     <span
                       onClick={() => {
                         //sessionStorage.setItem("propertyDetailsBC",JSON.stringify({...state}))
-                        history.push(urlParams ? `${redirectToUrl}?${urlParams?.replace(urlPropertyId,row.original["propertyId"])}` : `${redirectToUrl}?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}`, { ...state });
+                        navigate(
+                          urlParams
+                            ? `${redirectToUrl}?${urlParams?.replace(urlPropertyId, row.original["propertyId"])}`
+                            : `${redirectToUrl}?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}`,
+                          { state: { ...state } },
+                        );
+
                         const scrollConst = redirectToUrl?.includes("employee/tl") ? 1600 : 300;
                         setTimeout(() => window.scrollTo(0, scrollConst), 400);
                       }}
@@ -93,9 +112,10 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
                       type="button"
                       onClick={() => {
                         const userType = window.location.href.includes("/citizen/") ? "citizen" : "employee";
-                        history.push(
+
+                        navigate(
                           `/digit-ui/${userType}/commonpt/view-property?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}&redirectToUrl=${redirectToUrl}`,
-                          { ...state }
+                          { state: { ...state } },
                         );
                       }}
                       style={{
@@ -115,8 +135,8 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
                       {t("CS_COMMON_VIEW") && t("CS_COMMON_VIEW") !== "CS_COMMON_VIEW"
                         ? t("CS_COMMON_VIEW")
                         : t("VIEW") && t("VIEW") !== "VIEW"
-                        ? t("VIEW")
-                        : "View"}
+                          ? t("VIEW")
+                          : "View"}
                     </button>
                   )}
                 </span>
@@ -128,19 +148,27 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
         },
       },
     ],
-    []
+    [],
   );
+
   let isMobile = window.Digit.Utils.browser.isMobile();
 
   if (isLoading) {
     showToast && setShowToast(null);
     return <Loader />;
   }
+
   if (error) {
-    !showToast && setShowToast({ error: true, label: error?.response?.data?.Errors?.[0]?.code || error });
+    !showToast &&
+      setShowToast({
+        error: true,
+        label: error?.response?.data?.Errors?.[0]?.code || error,
+      });
     return null;
   }
+
   const PTEmptyResultInbox = memo(Digit.ComponentRegistryService.getComponent("PTEmptyResultInbox"));
+
   const getData = (tableData = []) => {
     return tableData?.map((dataObj) => {
       const obj = {};
@@ -152,10 +180,12 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
   };
 
   const tableData = Object.values(data?.FormattedData || {}) || [];
+
   if (ptSearchConfig?.ptSearchCount && payload.locality && tableData && tableData.length > ptSearchConfig?.ptSearchCount) {
     !showToast && setShowToast({ error: true, label: "PT_MODIFY_SEARCH_CRITERIA" });
     return null;
   }
+
   return (
     <React.Fragment>
       {data?.Properties?.length === 0 ? (

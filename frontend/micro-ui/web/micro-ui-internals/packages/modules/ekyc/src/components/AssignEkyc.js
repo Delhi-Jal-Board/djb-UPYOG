@@ -70,7 +70,7 @@ const AssignEkyc = () => {
     ({ registerRef, searchFormState, controlSearchForm }) => (
       <SearchFormFieldsComponents {...{ registerRef, searchFormState, controlSearchForm }} searchType="mobile" className="search" />
     ),
-    []
+    [],
   );
 
   const tableOrderFormDefaultValues = {

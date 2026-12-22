@@ -1,5 +1,19 @@
-import React, { useEffect, useState } from "react";
-import { Card, BreakLine, CardSectionHeader, Header, MultiLink } from "@djb25/digit-ui-react-components";
+import React, { Fragment, useEffect, useMemo, useState } from "react";
+import {
+  Card,
+  CardLabelError,
+  CheckBox,
+  RadioButtons,
+  TextArea,
+  TextInput,
+  Loader,
+  CardHeader,
+  BreakLine,
+  CardLabel,
+  CardSectionHeader,
+  Header,
+  MultiLink,
+} from "@djb25/digit-ui-react-components";
 import { bindQuesWithAns } from "./bindquesansutil";
 import WhoHasResponded from "./WhoHasResponded";
 import SurveyDetailsView from "./SurveyDetailsView";
@@ -60,25 +74,25 @@ const displayResult = (ques, ans, type, resCount = 0, t) => {
         // <div className="surveyQuestion-wrapper">
         //     <span className="question-title">{quesStmt}</span>
         //     <header className=''>{`${resCount} Responses`}</header>
-        //     <Card style={{"backgroundColor":"#FAFAFA","margin":"0px"}}>
+        //     <Card className="custom-style">
         //     {ans?.map(el=> <span>{el}<BreakLine /></span>)}
         //     </Card>
         // </div>
         // <div>
         //     <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-        //     <header style={{"fontWeight":"bold"}}>{`${resCount} Responses`}</header>
-        //     <Card style={{"backgroundColor":"#FAFAFA","margin":"0px"}}>
+        //     <header className="custom-style">{`${resCount} Responses`}</header>
+        //     <Card className="custom-style">
         //     {ans?.map(el=> <p>{el}<BreakLine /></p>)}
         //     </Card>
         // </div>
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-          <header style={{ fontWeight: "bold" }}>{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
+          <header className="eng-engagement-docs-ulb-card">{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
           <div className="responses-container">
             {ans?.map((el) => (
               <div className="response-result responses-container-line">
                 {el}
-                <BreakLine style={{ marginTop: "10px" }} />
+                <BreakLine className="eng-survey-results-view-top-spacing" />
               </div>
             ))}
           </div>
@@ -86,9 +100,9 @@ const displayResult = (ques, ans, type, resCount = 0, t) => {
       );
     case "Date":
       return (
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-          <header style={{ fontWeight: "bold" }}>{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
+          <header className="eng-engagement-docs-ulb-card">{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
           {/* <div className="responses-container-date">
                             {ans?.map(el=> <div className='date-time'>{transformDate(el).date}</div>)}
                             </div> */}
@@ -105,9 +119,9 @@ const displayResult = (ques, ans, type, resCount = 0, t) => {
       );
     case "Time":
       return (
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-          <header style={{ fontWeight: "bold" }}>{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
+          <header className="eng-engagement-docs-ulb-card">{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
           {/* <div className='responses-container-date'>
                             {ans?.map(el=> <div className='date-time'><strong>{el}</strong></div>)}
                             </div> */}
@@ -122,6 +136,7 @@ const displayResult = (ques, ans, type, resCount = 0, t) => {
           </div>
         </div>
       );
+
     case "Paragraph":
       return (
         // <div className="surveyQuestion-wrapper">
@@ -129,14 +144,14 @@ const displayResult = (ques, ans, type, resCount = 0, t) => {
         //     <span className='text-3xl font-bold'>{`${resCount} Responses`}</span>
         //     {ans?.map(el=> <span>{el}</span>)}
         // </div>
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-          <header style={{ fontWeight: "bold" }}>{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
+          <header className="eng-engagement-docs-ulb-card">{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
           <div className="responses-container">
             {ans?.map((el) => (
               <div className="response-result responses-container-line">
                 {el}
-                <BreakLine style={{ marginTop: "10px" }} />
+                <BreakLine className="eng-survey-results-view-top-spacing" />
               </div>
             ))}
           </div>
@@ -151,27 +166,27 @@ const displayResult = (ques, ans, type, resCount = 0, t) => {
         // </div>
         // <div>
         //     <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-        //     <header style={{"fontWeight":"bold"}}>{`${resCount} Responses`}</header>
-        //     <Card style={{"backgroundColor":"#FAFAFA","margin":"0px"}}>
+        //     <header className="custom-style">{`${resCount} Responses`}</header>
+        //     <Card className="custom-style">
         //     {ans?.map(el=> <p>{el}<BreakLine /></p>)}
         //     </Card>
         // </div>
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-          <header style={{ fontWeight: "bold" }}>{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
+          <header className="eng-engagement-docs-ulb-card">{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
           {/* {ans?.map(el=> <p>{el}<BreakLine /></p>)} */}
-          <div className="responses-container" style={{ padding: "30px" }}>
+          <div className="responses-container eng-survey-results-view-container-padding">
             <CheckBoxChart data={ques} />
           </div>
         </div>
       );
     case "Multiple Choice":
       return (
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <CardSectionHeader>{ques.questionStatement}</CardSectionHeader>
-          <header style={{ fontWeight: "bold" }}>{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
+          <header className="eng-engagement-docs-ulb-card">{`${resCount} ${t("SURVEY_RESPONSES")}`}</header>
           {/* {ans?.map(el=> <p>{el}<BreakLine /></p>)} */}
-          <div className="responses-container" style={{ overflow: "-moz-hidden-unscrollable" }}>
+          <div className="responses-container eng-survey-results-view-wrapper">
             <McqChart data={ques} />
           </div>
         </div>
@@ -185,14 +200,15 @@ const SurveyResultsView = ({ surveyInfo, selecedSurveyresults }) => {
   const [userInfo, setUserInfo] = useState({});
   const tenant = Digit.ULBService.getCurrentTenantId();
   useEffect(() => {
-    (async () => {
+    const fetchData = async () => {
       if (selecedSurveyresults?.answers?.length) {
         const dp = bindQuesWithAns(surveyInfo?.questions, selecedSurveyresults.answers);
         setData(dp);
         const ue = await getUserData(selecedSurveyresults.answers, tenant.split(".")[0]);
         setUserInfo(ue);
       }
-    })();
+    };
+    fetchData();
   }, [selecedSurveyresults]);
 
   //    const dp = bindQuesWithAns(surveyInfo?.questions,responsesInfoMutation.data.answers);
@@ -223,10 +239,10 @@ const SurveyResultsView = ({ surveyInfo, selecedSurveyresults }) => {
               ? "NA"
               : filteredElement?.[0]?.answers?.[i]?.join()
             : filteredElement?.[0]?.answers?.[i] === "ul"
-            ? "NA"
-            : filteredElement?.[0]?.answers?.[i] === ""
-            ? "NA"
-            : filteredElement?.[0]?.answers?.[i];
+              ? "NA"
+              : filteredElement?.[0]?.answers?.[i] === ""
+                ? "NA"
+                : filteredElement?.[0]?.answers?.[i];
         sampleObj[qs] = ansToStore;
         sampleObj["TimeStamp"] = filteredElement?.[0]?.timeStamp;
       });
@@ -247,7 +263,7 @@ const SurveyResultsView = ({ surveyInfo, selecedSurveyresults }) => {
     <div className="custom-group-merge-container">
       <Header>{t("CS_COMMON_SURVEYS")}</Header>
       <MultiLink
-        style={{ marginTop: "-45px" }}
+        className="eng-survey-results-view-top-spacing-2"
         onHeadClick={() => handleReportDownload()}
         downloadBtnClassName={"employee-download-btn-className"}
         label={t("SURVEY_REPORT")}
@@ -255,7 +271,7 @@ const SurveyResultsView = ({ surveyInfo, selecedSurveyresults }) => {
       <Card>
         {/* display survey detail form
             display whoHasResponded component */}
-        <div style={{ margin: "30px" }}>
+        <div className="eng-survey-results-view-spacing">
           <SurveyDetailsView surveyTitle={surveyInfo.title} surveyDesc={surveyInfo.description} t={t} surveyId={surveyInfo.uuid} />
         </div>
         <WhoHasResponded t={t} userInfo={userInfo} />

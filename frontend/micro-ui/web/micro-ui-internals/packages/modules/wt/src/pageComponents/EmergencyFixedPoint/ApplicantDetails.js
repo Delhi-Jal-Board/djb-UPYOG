@@ -7,23 +7,23 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
   let validation = {};
   const [applicantName, setName] = useState(
     (user.type === "EMPLOYEE" ? "" : user?.name) ||
-    formData?.owner?.applicantName ||
-    formData?.infodetails?.existingDataSet?.owner?.applicantName ||
-    ""
+      formData?.owner?.applicantName ||
+      formData?.infodetails?.existingDataSet?.owner?.applicantName ||
+      "",
   );
   const [mobileNumber, setMobileNumber] = useState(
     (user.type === "EMPLOYEE" ? "" : user?.mobileNumber) ||
-    formData?.owner?.mobileNumber ||
-    formData?.infodetails?.existingDataSet?.owner?.mobileNumber ||
-    ""
+      formData?.owner?.mobileNumber ||
+      formData?.infodetails?.existingDataSet?.owner?.mobileNumber ||
+      "",
   );
   const [gender, setGender] = useState(formData?.owner?.gender || "");
   const [dateOfBirth, setDateofBirth] = useState(formData?.owner?.dateOfBirth || formData?.owner?.requestDetails?.applicantName || "");
   const [emailId, setEmail] = useState(
-    (user.type === "EMPLOYEE" ? "" : user?.emailId) || formData?.owner?.emailId || formData?.infodetails?.existingDataSet?.owner?.emailId || ""
+    (user.type === "EMPLOYEE" ? "" : user?.emailId) || formData?.owner?.emailId || formData?.infodetails?.existingDataSet?.owner?.emailId || "",
   );
   const [alternateNumber, setAltMobileNumber] = useState(
-    formData?.owner?.alternateNumber || formData?.infodetails?.existingDataSet?.owner?.alternateNumber || ""
+    formData?.owner?.alternateNumber || formData?.infodetails?.existingDataSet?.owner?.alternateNumber || "",
   );
   const [guardianName, setGuardian] = useState(formData?.owner?.guardianName || "");
   const [relationShipType, setRelationShipType] = useState(formData?.owner?.relationShipType || "");
@@ -77,7 +77,7 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
         // Silent update to parent params so AddressDetails picks it up immediately
         onSelect("multiple", {
           address: addressData,
-          silent: true
+          silent: true,
         });
       }
     } else {
@@ -86,19 +86,18 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
   };
 
   const [isExistingFixedPoint, setIsExistingFixedPoint] = useState(
-    formData?.owner?.isExistingFixedPoint || { code: "YES", name: "Yes", i18nKey: "YES" }
+    formData?.owner?.isExistingFixedPoint || { code: "YES", name: "Yes", i18nKey: "YES" },
   );
 
   const existingFixedPointOptions = [
     { code: "YES", name: "Yes", i18nKey: "YES" },
-    { code: "NO", name: "No", i18nKey: "NO" }
+    { code: "NO", name: "No", i18nKey: "NO" },
   ];
 
   const handleExistingFixedPointSelect = (selected) => {
     setIsExistingFixedPoint(selected);
     setFixedPoint("");
   };
-
 
   function setOwnerName(e) {
     setName(e.target.value);
@@ -128,16 +127,17 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
       tenantId,
       filters: {
         limit: 1000,
-        ...(debouncedSearchQuery ? { name: debouncedSearchQuery } : {})
+        ...(debouncedSearchQuery ? { name: debouncedSearchQuery } : {}),
       },
     },
-    { enabled: isExistingFixedPoint?.code === "YES" }
+    { enabled: isExistingFixedPoint?.code === "YES" },
   );
 
-  const fixedPointOptions = fixedPointsData?.waterTankerBookingDetail?.map(fp => ({
-    ...fp,
-    name: fp?.applicantDetail?.name || fp?.applicantDetail?.fixedPointId || "NA",
-  })) || [];
+  const fixedPointOptions =
+    fixedPointsData?.waterTankerBookingDetail?.map((fp) => ({
+      ...fp,
+      name: fp?.applicantDetail?.name || fp?.applicantDetail?.fixedPointId || "NA",
+    })) || [];
 
   const { data: applicantGender } = Digit.Hooks.useEnabledMDMS(Digit.ULBService.getStateId(), "common-masters", [{ name: "GenderType" }], {
     select: (data) => {
@@ -159,52 +159,43 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
     { name: "Father", code: "FATHER", i18nKey: "COMMON_FATHER" },
   ];
 
- const goNext = () => {
+  const goNext = () => {
+    let owner = formData.owner || {};
 
-  let owner = formData.owner || {};
+    let applicantDetails = {
+      ...owner,
+      applicantName:
+        isExistingFixedPoint?.code === "YES"
+          ? fixedPoint?.applicantDetail?.name || fixedPoint?.name || ""
+          : typeof fixedPoint === "string"
+            ? fixedPoint
+            : fixedPoint?.name || "",
 
-  let applicantDetails = {
-    ...owner,
-    applicantName:
-      isExistingFixedPoint?.code === "YES"
-        ? fixedPoint?.applicantDetail?.name || fixedPoint?.name || ""
-        : typeof fixedPoint === "string"
-          ? fixedPoint
-          : fixedPoint?.name || "",
+      mobileNumber: isExistingFixedPoint?.code === "YES" ? fixedPoint?.applicantDetail?.mobileNumber || mobileNumber || "" : mobileNumber || "",
 
-    mobileNumber:
-      isExistingFixedPoint?.code === "YES"
-        ? fixedPoint?.applicantDetail?.mobileNumber || mobileNumber || ""
-        : mobileNumber || "",
+      alternateNumber:
+        isExistingFixedPoint?.code === "YES" ? fixedPoint?.applicantDetail?.alternateNumber || alternateNumber || "" : alternateNumber || "",
 
-    alternateNumber:
-      isExistingFixedPoint?.code === "YES"
-        ? fixedPoint?.applicantDetail?.alternateNumber || alternateNumber || ""
-        : alternateNumber || "",
+      emailId: isExistingFixedPoint?.code === "YES" ? fixedPoint?.applicantDetail?.emailId || emailId || "" : emailId || "",
 
-    emailId:
-      isExistingFixedPoint?.code === "YES"
-        ? fixedPoint?.applicantDetail?.emailId || emailId || ""
-        : emailId || "",
+      gender,
+      dateOfBirth,
+      relationShipType,
+      guardianName,
+      fixedPoint,
+      isExistingFixedPoint,
+    };
 
-    gender,
-    dateOfBirth,
-    relationShipType,
-    guardianName,
-    fixedPoint,
-    isExistingFixedPoint,
+    if (autoPopulatedAddress) {
+      onSelect("multiple", {
+        owner: applicantDetails,
+        address: autoPopulatedAddress,
+        navigationKey: config.key,
+      });
+    } else {
+      onSelect(config.key, applicantDetails, false);
+    }
   };
-
-  if (autoPopulatedAddress) {
-    onSelect("multiple", {
-      owner: applicantDetails,
-      address: autoPopulatedAddress,
-      navigationKey: config.key,
-    });
-  } else {
-    onSelect(config.key, applicantDetails, false);
-  }
-};
 
   const normalizeForCompare = (val) => {
     if (val === null || val === undefined || val === "") return "";
@@ -280,7 +271,20 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
       lastSentValue.current = applicantDetails;
       onSelect(config.key, { ...applicantDetails, silent: true }, false);
     }
-  }, [fixedPoint, isExistingFixedPoint, mobileNumber, gender, dateOfBirth, alternateNumber, relationShipType, guardianName, emailId, onSelect, config.key, formData?.owner]);
+  }, [
+    fixedPoint,
+    isExistingFixedPoint,
+    mobileNumber,
+    gender,
+    dateOfBirth,
+    alternateNumber,
+    relationShipType,
+    guardianName,
+    emailId,
+    onSelect,
+    config.key,
+    formData?.owner,
+  ]);
 
   return (
     <React.Fragment>
@@ -317,9 +321,7 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
             />
           </div>
           <div className="form-field wns-search-field">
-            <CardLabel>
-              {`${t("Fixed Point/Delivery Point")}`}
-            </CardLabel>
+            <CardLabel>{`${t("Fixed Point/Delivery Point")}`}</CardLabel>
             {isExistingFixedPoint?.code === "YES" ? (
               <Dropdown
                 className="form-field"
@@ -387,8 +389,6 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
             />
           </div>
 
-
-
           {config?.additionaFields?.dateofBirth ? (
             <div className="form-field wns-search-field">
               <CardLabel>
@@ -455,9 +455,7 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
             </div>
           ) : null}
           <div className="form-field wns-search-field">
-            <CardLabel>
-              {`${t("COMMON_EMAIL_ID")}`}
-            </CardLabel>
+            <CardLabel>{`${t("COMMON_EMAIL_ID")}`}</CardLabel>
             <TextInput
               t={t}
               type={"email"}

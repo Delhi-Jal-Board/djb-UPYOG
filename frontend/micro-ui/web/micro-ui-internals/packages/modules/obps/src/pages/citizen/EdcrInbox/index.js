@@ -59,13 +59,11 @@ const Inbox = ({ parentRoute }) => {
   const formInitValue = useMemo(() => {
     const inboxFromhomePage = Digit.SessionStorage.get("EDCR_BACK");
     if (inboxFromhomePage === "IS_EDCR_BACK") {
-      return (
-        {
-          filterForm: filterFormDefaultValues,
-          searchForm: searchFormDefaultValues,
-          tableForm: tableOrderFormDefaultValues,
-        }
-      );
+      return {
+        filterForm: filterFormDefaultValues,
+        searchForm: searchFormDefaultValues,
+        tableForm: tableOrderFormDefaultValues,
+      };
     }
 
     return (
@@ -111,19 +109,21 @@ const Inbox = ({ parentRoute }) => {
     headerText: "ACTION_TEST_EDCR_SCRUTINY",
     links: [
       {
-        link: `/digit-ui/citizen/obps/edcrscrutiny/apply`,
+        link: `/upyog-ui/citizen/obps/edcrscrutiny/apply`,
         text: t("BPA_PLAN_SCRUTINY_FOR_NEW_CONSTRUCTION_LABEL"),
       },
       {
-        link: `/digit-ui/citizen/obps/edcrscrutiny/oc-apply`,
+        link: `/upyog-ui/citizen/obps/edcrscrutiny/oc-apply`,
         text: t("BPA_OC_PLAN_SCRUTINY_FOR_NEW_CONSTRUCTION_LABEL"),
       },
     ],
   };
 
   const SearchFormFields = useCallback(
-    ({ registerRef, searchFormState, searchFieldComponents }) => <SearchFormFieldsComponents {...{ registerRef, searchFormState, searchFieldComponents }} />,
-    []
+    ({ registerRef, searchFormState, searchFieldComponents, controlSearchForm }) => (
+      <SearchFormFieldsComponents {...{ registerRef, searchFormState, searchFieldComponents, controlSearchForm }} />
+    ),
+    [],
   );
 
   const FilterFormFields = useCallback(
@@ -139,7 +139,7 @@ const Inbox = ({ parentRoute }) => {
         }}
       />
     ),
-    [isInboxLoading]
+    [isInboxLoading],
   );
 
   const onSearchFormSubmit = (data) => {

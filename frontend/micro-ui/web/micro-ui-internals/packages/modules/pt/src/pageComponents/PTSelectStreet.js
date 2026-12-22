@@ -1,4 +1,4 @@
-import { CardLabel, FormStep, LabelFieldPair, TextInput ,CardLabelError} from "@djb25/digit-ui-react-components";
+import { CardLabel, FormStep, LabelFieldPair, TextInput, CardLabelError } from "@djb25/digit-ui-react-components";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -13,7 +13,7 @@ const PTSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
   const checkLocation = window.location.href.includes("tl/new-application") || window.location.href.includes("tl/renew-application-details");
   const isRenewal = window.location.href.includes("edit-application") || window.location.href.includes("tl/renew-application-details");
   const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
-  const [error, setErros]= useState(false)
+  const [error, setErros] = useState(false);
   let inputs;
   if (window.location.href.includes("tl")) {
     inputs = config.inputs;
@@ -25,11 +25,11 @@ const PTSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
         label: "PT_PROPERTY_ADDRESS_STREET_NAME",
         type: "text",
         name: "street",
-        isMandatory:true,
+        isMandatory: true,
         validation: {
           pattern: "[a-zA-Z0-9 !@#$%^&*()_+\-={};':\\\\|,.<>/?]{1,64}",
           // maxlength: 256,
-          required:true,
+          required: true,
           title: t("CORE_COMMON_STREET_INVALID"),
         },
       },
@@ -37,11 +37,11 @@ const PTSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
         label: "PT_PROPERTY_ADDRESS_HOUSE_NO",
         type: "text",
         name: "doorNo",
-        isMandatory:true,
+        isMandatory: true,
         validation: {
           pattern: "[a-zA-Z0-9 !@#$%^&*()_+\-={};':\\\\|,.<>/?]{1,64}",
           // maxlength: 256,
-          required:true,
+          required: true,
           title: t("CORE_COMMON_DOOR_INVALID"),
         },
       },
@@ -61,7 +61,7 @@ const PTSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
       };
       let maxLength = (value) => (maxlength ? (value?.length <= maxlength ? true : messages?.maxlength || `${name.toUpperCase()}_MAXLENGTH`) : true);
       let minLength = (value) => (minlength ? (value?.length >= minlength ? true : messages?.minlength || `${name.toUpperCase()}_MINLENGTH`) : true);
-      let required = (value) => (valReq ? (!value ? true : `${name.toUpperCase()}_REQUIRED` || messages?.required ) : true);
+      let required = (value) => (valReq ? (!value ? true : `${name.toUpperCase()}_REQUIRED` || messages?.required) : true);
       return { pattern, required, minLength, maxLength };
     }
     return {};
@@ -69,21 +69,16 @@ const PTSelectStreet = ({ t, config, onSelect, userType, formData, formState, se
   useEffect(() => {
     trigger();
   }, []);
-useEffect(() =>{
-console.log("dddddddddd",formData, setError, clearErrors,setLocalError)
-if(formData?.address?.doorNo !== "" &&formData?.address?.street !== "")
-{
-  //setError(config?.key, { type: errors })
-  setErros(false)
-  
-}
-else {
-  setErros(true)
-
-  
-}
-//setErros()
-},[formState])
+  useEffect(() => {
+    console.log("dddddddddd", formData, setError, clearErrors, setLocalError);
+    if (formData?.address?.doorNo !== "" && formData?.address?.street !== "") {
+      //setError(config?.key, { type: errors })
+      setErros(false);
+    } else {
+      setErros(true);
+    }
+    //setErros()
+  }, [formState]);
   useEffect(() => {
     if (userType === "employee") {
       if (Object.keys(errors).length && !_.isEqual(formState.errors[config.key]?.type || {}, errors)) setError(config.key, { type: errors });
@@ -101,23 +96,20 @@ else {
       trigger();
     }
   }, [formValue]);
-const setValueForm =(config,data)=>{
-  if(data?.doorNo && data?.street    )
-  {
-    onSelect(config, data)
-  }
-  else {
-    alert("please fill all values")
-  }
-  
-}
+  const setValueForm = (config, data) => {
+    if (data?.doorNo && data?.street) {
+      onSelect(config, data);
+    } else {
+      alert("please fill all values");
+    }
+  };
   if (userType === "employee") {
     return inputs?.map((input, index) => {
       return (
         <LabelFieldPair key={index}>
           <CardLabel className="card-label-smaller">
             {!checkLocation ? t(input.label) : `${t(input.label)}:`}
-            {config.isMandatory ? " * " : null}
+            {config.isMandatory ? <span className="check-page-link-button"> *</span> : null}
           </CardLabel>
           <div className="field">
             <Controller
@@ -130,44 +122,39 @@ const setValueForm =(config,data)=>{
                   return /^[a-zA-Z ]*$/i.test(value) ? true : t("PT_NAME_ERROR_MESSAGE");
                 },
               }}
-              render={(_props) => (
+              render={({ field }) => (
                 <TextInput
                   id={input.name}
                   key={input.name}
-                  value={_props.value}
+                  value={field.value}
                   onChange={(e) => {
                     setFocusIndex({ index });
-                    _props.onChange(e.target.value);
+                    field.onChange(e.target.value);
                   }}
-                  onBlur={_props.onBlur}
+                  onBlur={field.onBlur}
                   disable={isRenewal}
                   autoFocus={focusIndex?.index == index}
                   {...input.validation}
                 />
               )}
             />
-              {formData?.address?.[input?.name] == "" && (
-          <CardLabelError>Required</CardLabelError> 
-        )}
+            {formData?.address?.[input?.name] == "" && <CardLabelError>Required</CardLabelError>}
           </div>
-        
-         
         </LabelFieldPair>
-        
       );
     });
   }
   return (
     <React.Fragment>
-    {window.location.href.includes("/citizen") ? <Timeline currentStep={1}/> : null}
-    <FormStep
-      config={{ ...config, inputs }}
-      _defaultValues={{ street: formData?.address?.street, doorNo: formData?.address.doorNo }}
-      onSelect={(data) => setValueForm(config.key, data)}
-      //isDisabled={formData?.address?.street ? false : true}
-      //onSkip={onSkip}
-      t={t}
-    />
+      {window.location.href.includes("/citizen") ? <Timeline currentStep={1} /> : null}
+      <FormStep
+        config={{ ...config, inputs }}
+        _defaultValues={{ street: formData?.address?.street, doorNo: formData?.address.doorNo }}
+        onSelect={(data) => setValueForm(config.key, data)}
+        //isDisabled={formData?.address?.street ? false : true}
+        //onSkip={onSkip}
+        t={t}
+      />
     </React.Fragment>
   );
 };

@@ -25,7 +25,11 @@ const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) =>
   }
 
   const getStatusClass = (index, checkpoint) => {
-    const isTerminal = checkpoint?.state?.state === "CONNECTION_ACTIVATED" || checkpoint?.state?.applicationStatus === "CONNECTION_ACTIVATED" || checkpoint?.state?.status === "ACTIVE" || checkpoint?.state?.isTerminateState;
+    const isTerminal =
+      checkpoint?.state?.state === "CONNECTION_ACTIVATED" ||
+      checkpoint?.state?.applicationStatus === "CONNECTION_ACTIVATED" ||
+      checkpoint?.state?.status === "ACTIVE" ||
+      checkpoint?.state?.isTerminateState;
     if (index === 0 && !isTerminal) return "current2";
     return "completed2";
   };

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FSMService } from "../../services/elements/FSM";
 import { PTService } from "../../services/elements/PT";
 import { CHBServices } from "../../services/elements/CHB";
@@ -19,7 +19,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "acknowledgementIds",
     businessIdAliasForSearch: "acknowldgementNumber",
     fetchFilters: filterFunctions.PT,
-    _searchFn: () => PTService.search({ tenantId, filters }),
+    _searchFn: () => PTService.search({ tenantId, filters })
   },
   PTR: {
     services: ["ptr"],
@@ -27,7 +27,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNumber",
     businessIdAliasForSearch: "applicationNumber",
     fetchFilters: filterFunctions.PTR,
-    _searchFn: () => PTRService.search({ tenantId, filters }),
+    _searchFn: () => PTRService.search({ tenantId, filters })
   },
   ASSET: {
     services: ["asset-create"],
@@ -35,7 +35,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNo",
     businessIdAliasForSearch: "applicationNo",
     fetchFilters: filterFunctions.ASSET,
-    _searchFn: () => ASSETService.search({ tenantId, filters }),
+    _searchFn: () => ASSETService.search({ tenantId, filters })
   },
   FSM: {
     services: ["FSM"],
@@ -43,7 +43,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNos",
     businessIdAliasForSearch: "applicationNo",
     fetchFilters: filterFunctions.FSM,
-    _searchFn: () => FSMService.search(tenantId, filters),
+    _searchFn: () => FSMService.search(tenantId, filters)
   },
   SV: {
     services: ["street-vending"],
@@ -51,7 +51,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "applicationNo",
     businessIdAliasForSearch: "applicationNo",
     fetchFilters: filterFunctions.SV,
-    _searchFn: () => SVService.search({ tenantId, filters }),
+    _searchFn: () => SVService.search({ tenantId, filters })
   },
   EW: {
     services: ["ewst"],
@@ -59,7 +59,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "requestId",
     businessIdAliasForSearch: "requestId",
     fetchFilters: filterFunctions.EW,
-    _searchFn: () => EwService.search({ tenantId, filters }),
+    _searchFn: () => EwService.search({ tenantId, filters })
   },
   CHB: {
     services: ["booking-refund"],
@@ -67,7 +67,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "bookingNo",
     businessIdAliasForSearch: "bookingNo",
     fetchFilters: filterFunctions.CHB,
-    _searchFn: () => CHBServices.search({ tenantId, filters }),
+    _searchFn: () => CHBServices.search({ tenantId, filters })
   },
   WT: {
     services: ["watertanker"],
@@ -75,7 +75,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "bookingNo",
     businessIdAliasForSearch: "bookingNo",
     fetchFilters: filterFunctions.WT,
-    _searchFn: () => WTService.search({ tenantId, filters }),
+    _searchFn: () => WTService.search({ tenantId, filters })
   },
   MT: {
     services: ["mobileToilet"],
@@ -83,7 +83,7 @@ const inboxConfig = (tenantId, filters) => ({
     businessIdsParamForSearch: "bookingNo",
     businessIdAliasForSearch: "bookingNo",
     fetchFilters: filterFunctions.MT,
-    _searchFn: () => MTService.search({ tenantId, filters }),
+    _searchFn: () => MTService.search({ tenantId, filters })
   }
 });
 
@@ -91,14 +91,14 @@ const inboxConfig = (tenantId, filters) => ({
 const callMiddlewares = async (data, middlewares) => {
   let applyBreak = false;
   let itr = -1;
-  let _break = () => (applyBreak = true);
+  let _break = () => applyBreak = true;
   let _next = async (data) => {
     if (!applyBreak && ++itr < middlewares.length) {
       let key = Object.keys(middlewares[itr])[0];
       let nextMiddleware = middlewares[itr][key];
       let isAsync = nextMiddleware.constructor.name === "AsyncFunction";
-      if (isAsync) return await nextMiddleware(data, _break, _next);
-      else return nextMiddleware(data, _break, _next);
+      if (isAsync) return await nextMiddleware(data, _break, _next);else
+      return nextMiddleware(data, _break, _next);
     } else return data;
   };
   let ret = await _next(data);
@@ -111,13 +111,13 @@ const useNewInboxGeneral = ({ tenantId, ModuleCode, businessService, filters, mi
   const { fetchFilters, searchResponseKey, businessIdAliasForSearch, businessIdsParamForSearch } = inboxConfig()[ModuleCode];
   let { workflowFilters, searchFilters, limit, offset, sortBy, sortOrder, isDraftApplication } = fetchFilters(filters);
 
-  const query = useQuery(
-    ["INBOX", workflowFilters, searchFilters, ModuleCode, businessService, limit, offset, sortBy, sortOrder],
+  const query = useQuery({ queryKey:
+    ["INBOX", workflowFilters, searchFilters, ModuleCode, businessService, limit, offset, sortBy, sortOrder], queryFn:
     async () => {
       let inboxRes = { items: [], totalCount: 0, statusMap: [] };
       try {
         const res = await InboxGeneral.Search({
-          inbox: { tenantId, processSearchCriteria: workflowFilters, moduleSearchCriteria: { ...searchFilters, sortBy, sortOrder, isDraftApplication }, limit, offset },
+          inbox: { tenantId, processSearchCriteria: workflowFilters, moduleSearchCriteria: { ...searchFilters, sortBy, sortOrder, isDraftApplication }, limit, offset }
         });
         if (res && res.items) inboxRes = res;
       } catch (e) {
@@ -150,10 +150,10 @@ const useNewInboxGeneral = ({ tenantId, ModuleCode, businessService, filters, mi
                   ProcessInstance: {
                     businessId: wtItem.bookingNo,
                     state: {
-                      applicationStatus: wtItem.bookingStatus || "SCHEDULED",
+                      applicationStatus: wtItem.bookingStatus || "SCHEDULED"
                     },
-                    auditDetails: wtItem.auditDetails,
-                  },
+                    auditDetails: wtItem.auditDetails
+                  }
                 });
               }
             });
@@ -162,7 +162,7 @@ const useNewInboxGeneral = ({ tenantId, ModuleCode, businessService, filters, mi
               const sc = wtRes.statusCounts;
               inboxRes.statusMap = Object.keys(sc).map((st) => ({
                 applicationStatus: st.toUpperCase().replace(/\s+/g, "_"),
-                count: Number(sc[st]) || 0,
+                count: Number(sc[st]) || 0
               }));
               inboxRes.totalCount = Number(inboxRes.totalCount) || Number(wtRes?.count) || inboxRes.items.length;
             } else {
@@ -188,26 +188,26 @@ const useNewInboxGeneral = ({ tenantId, ModuleCode, businessService, filters, mi
       }
       return inboxRes;
     },
-    {
-      select: (data) => {
-        const { statusMap, totalCount, todayCount } = data;
-        client.setQueryData(`INBOX_STATUS_MAP_${ModuleCode}`, statusMap);
 
-        if (data?.items?.length) {
-          return data.items?.map((obj) => ({
-            searchData: obj.businessObject,
-            workflowData: obj.ProcessInstance,
-            statusMap,
-            totalCount,
-            todayCount: todayCount || 0,
-          }));
-        } else {
-          return [{ statusMap, totalCount, todayCount: todayCount || 0, dataEmpty: true }];
-        }
-      },
-      retry: false,
-      ...config,
-    }
+    select: (data) => {
+      const { statusMap, totalCount, todayCount } = data;
+      client.setQueryData(`INBOX_STATUS_MAP_${ModuleCode}`, statusMap);
+
+      if (data?.items?.length) {
+        return data.items?.map((obj) => ({
+          searchData: obj.businessObject,
+          workflowData: obj.ProcessInstance,
+          statusMap,
+          totalCount,
+          todayCount: todayCount || 0
+        }));
+      } else {
+        return [{ statusMap, totalCount, todayCount: todayCount || 0, dataEmpty: true }];
+      }
+    },
+    retry: false,
+    ...config }
+
   );
 
   return {
@@ -215,7 +215,7 @@ const useNewInboxGeneral = ({ tenantId, ModuleCode, businessService, filters, mi
     searchResponseKey,
     businessIdsParamForSearch,
     businessIdAliasForSearch,
-    searchFields: getSearchFields(true)[ModuleCode],
+    searchFields: getSearchFields(true)[ModuleCode]
   };
 };
 

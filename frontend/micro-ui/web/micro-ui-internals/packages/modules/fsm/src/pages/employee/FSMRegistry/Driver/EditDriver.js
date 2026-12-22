@@ -1,33 +1,41 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormComposer, Loader, Toast } from "@djb25/digit-ui-react-components";
-import { useHistory, useParams } from "react-router-dom";
-import { useQueryClient } from "react-query";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import DriverConfig from "../../configs/DriverConfig";
 
 const EditDriver = ({ parentUrl, parentRoute, heading }) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
-  let { id: dsoId } = useParams();
+  const { id: dsoId } = useParams();
+
   const [showToast, setShowToast] = useState(null);
   const [canSubmit, setSubmitValve] = useState(false);
   const [defaultValues, setDefaultValues] = useState({});
   const [driverDetails, setDriverDetails] = useState({});
+
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("FSM_MUTATION_HAPPENED", false);
   const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("FSM_ERROR_DATA", false);
   const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("FSM_MUTATION_SUCCESS_DATA", false);
 
-  const { data: driverData, isLoading: daoDataLoading, isSuccess: isDriverSuccess, error: driverError } = Digit.Hooks.fsm.useDriverDetails(
-    tenantId,
-    { ids: dsoId },
-    { staleTime: Infinity }
-  );
+  const {
+    data: driverData,
+    isLoading: daoDataLoading,
+    isSuccess: isDriverSuccess,
+    error: driverError,
+  } = Digit.Hooks.fsm.useDriverDetails(tenantId, { ids: dsoId }, { staleTime: Infinity });
 
-  const { isLoading: isLoading, isError: vendorCreateError, data: updateResponse, error: updateError, mutate } = Digit.Hooks.fsm.useDriverUpdate(
-    tenantId
-  );
+  const {
+    isLoading: isLoading,
+    isError: vendorCreateError,
+    data: updateResponse,
+    error: updateError,
+    mutate,
+  } = Digit.Hooks.fsm.useDriverUpdate(tenantId);
 
   useEffect(() => {
     setMutationHappened(false);
@@ -39,6 +47,7 @@ const EditDriver = ({ parentUrl, parentRoute, heading }) => {
     if (driverData && driverData[0]) {
       let driverDetails = driverData[0];
       setDriverDetails(driverDetails?.driverData);
+
       let values = {
         driverName: driverDetails?.driverData?.name,
         license: driverDetails?.driverData?.licenseNumber,
@@ -48,12 +57,12 @@ const EditDriver = ({ parentUrl, parentRoute, heading }) => {
         mobileNumber: driverDetails?.driverData?.owner?.mobileNumber || driverDetails?.driverData?.mobileNumber,
         additionalDetails: driverDetails?.driverData?.additionalDetails?.description,
       };
+
       setDefaultValues(values);
     }
   }, [driverData]);
 
   const { t } = useTranslation();
-  const history = useHistory();
 
   const Config = DriverConfig(t, true);
 
@@ -76,6 +85,7 @@ const EditDriver = ({ parentUrl, parentRoute, heading }) => {
     const dob = new Date(`${data.dob}`).getTime();
     const additionalDetails = data?.additionalDetails;
     const mobileNumber = data?.mobileNumber || driverDetails?.owner?.mobileNumber || driverDetails?.mobileNumber;
+
     const formData = {
       driver: {
         ...driverDetails,
@@ -92,6 +102,7 @@ const EditDriver = ({ parentUrl, parentRoute, heading }) => {
         },
       },
     };
+
     mutate(formData, {
       onError: (error, variables) => {
         setShowToast({ key: "error", action: error });
@@ -100,16 +111,20 @@ const EditDriver = ({ parentUrl, parentRoute, heading }) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "UPDATE_DRIVER" });
         setTimeout(closeToast, 5000);
-        queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
+
+        queryClient.invalidateQueries({
+          queryKey: ["FSM_DRIVER_SEARCH"],
+        });
+
         setTimeout(() => {
           closeToast();
-          history.push(`${parentRoute || "/digit-ui/employee/fsm"}/registry/driver-details/${dsoId}`);
+          navigate(`${parentRoute || "/digit-ui/employee/fsm"}/registry/driver-details/${dsoId}`);
         }, 5000);
       },
     });
   };
 
-  if (daoDataLoading || Object.keys(defaultValues).length == 0) {
+  if (daoDataLoading || Object.keys(defaultValues).length === 0) {
     return <Loader />;
   }
 
@@ -131,6 +146,7 @@ const EditDriver = ({ parentUrl, parentRoute, heading }) => {
           onFormValueChange={onFormValueChange}
           noBreakLine={true}
         />
+
         {showToast && (
           <Toast
             error={showToast.key === "error" ? true : false}

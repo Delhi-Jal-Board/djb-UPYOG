@@ -18,7 +18,7 @@ import {
   Banner,
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const initialChecklist = {
   inspectionDate: new Date().toISOString().split("T")[0],
@@ -118,7 +118,7 @@ const siteFeasibilityOptions = [
 
 const WSFieldInspection = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const printRef = useRef();
 
   const loggedInUser = Digit.UserService.getUser()?.info;
@@ -142,7 +142,7 @@ const WSFieldInspection = () => {
   const [checklist, setChecklist] = useState({
     ...initialChecklist,
     siteInspectorName: loggedInUser?.name || "",
-    inspectorEmployeeId: loggedInUser?.id ? String(loggedInUser.id) : (loggedInUser?.code || ""),
+    inspectorEmployeeId: loggedInUser?.id ? String(loggedInUser.id) : loggedInUser?.code || "",
   });
 
   const [uploadedDocuments, setUploadedDocuments] = useState([]);
@@ -189,7 +189,9 @@ const WSFieldInspection = () => {
 
       // 2. Fallback search by applicationNumber if not found by connectionNumber
       if (!connection) {
-        const appResponse = await Digit.WSService.search({ tenantId, filters: { applicationNumber: knoQuery }, businessService: "WS" }).catch(() => null);
+        const appResponse = await Digit.WSService.search({ tenantId, filters: { applicationNumber: knoQuery }, businessService: "WS" }).catch(
+          () => null,
+        );
         const appData = appResponse?.data || appResponse;
         if (appData?.WaterConnection && appData.WaterConnection.length > 0) {
           connection = appData.WaterConnection[0];
@@ -235,16 +237,18 @@ const WSFieldInspection = () => {
 
       const issuanceEpoch = addDetails.knoIssuanceDate || connection.dateEffectiveFrom || connection.auditDetails?.createdTime;
       const formattedIssuanceDate = issuanceEpoch
-        ? (Digit.DateUtils ? Digit.DateUtils.ConvertTimestampToDate(issuanceEpoch) : new Date(issuanceEpoch).toLocaleDateString("en-IN"))
+        ? Digit.DateUtils
+          ? Digit.DateUtils.ConvertTimestampToDate(issuanceEpoch)
+          : new Date(issuanceEpoch).toLocaleDateString("en-IN")
         : "NA";
 
       const plumberInfo = connection.plumberInfo?.[0];
-      const assignedPlumber = addDetails.assignedLicensedPlumber ||
+      const assignedPlumber =
+        addDetails.assignedLicensedPlumber ||
         (plumberInfo?.name ? `${plumberInfo.name}${plumberInfo.licenseNo ? ` (${plumberInfo.licenseNo})` : ""}` : "NA");
 
-      const formattedAddress = addr.addressLine1 ||
-        [addr.doorNo || addr.houseNo, addr.buildingName, addr.street, addr.locality?.name].filter(Boolean).join(", ") ||
-        "NA";
+      const formattedAddress =
+        addr.addressLine1 || [addr.doorNo || addr.houseNo, addr.buildingName, addr.street, addr.locality?.name].filter(Boolean).join(", ") || "NA";
 
       setConnectionDetails({
         kno: connection.connectionNo || knoQuery,
@@ -283,10 +287,11 @@ const WSFieldInspection = () => {
 
         // Plot Details
         plotNumber: addr.plotNo || propAddDetails.plotNo || addr.doorNo || "NA",
-        plotArea: property?.landArea ? String(property.landArea) : (addDetails.plotArea ? String(addDetails.plotArea) : "NA"),
+        plotArea: property?.landArea ? String(property.landArea) : addDetails.plotArea ? String(addDetails.plotArea) : "NA",
         plotAreaUnit: propAddDetails.plotAreaUnit || addDetails.plotAreaUnit || "NA",
-        numberOfFloors: property?.noOfFloors ? String(property.noOfFloors) : (addDetails.noOfFloors ? String(addDetails.noOfFloors) : "NA"),
-        coveredArea: propAddDetails.coveredArea || property?.superBuiltUpArea ? String(propAddDetails.coveredArea || property?.superBuiltUpArea) : "NA",
+        numberOfFloors: property?.noOfFloors ? String(property.noOfFloors) : addDetails.noOfFloors ? String(addDetails.noOfFloors) : "NA",
+        coveredArea:
+          propAddDetails.coveredArea || property?.superBuiltUpArea ? String(propAddDetails.coveredArea || property?.superBuiltUpArea) : "NA",
         roadWidth: addDetails.roadWidth || propAddDetails.roadWidth ? String(addDetails.roadWidth || propAddDetails.roadWidth) : "NA",
         propertyType: property?.propertyType || "NA",
         buildingStatus: propAddDetails.buildingStatus || addDetails.buildingStatus || "NA",
@@ -361,7 +366,7 @@ const WSFieldInspection = () => {
       setChecklist({
         ...initialChecklist,
         siteInspectorName: loggedInUser?.name || "",
-        inspectorEmployeeId: loggedInUser?.id ? String(loggedInUser.id) : (loggedInUser?.code || ""),
+        inspectorEmployeeId: loggedInUser?.id ? String(loggedInUser.id) : loggedInUser?.code || "",
       });
       setUploadedDocuments([]);
       setDeclaration({
@@ -707,19 +712,31 @@ const WSFieldInspection = () => {
     <div id="field-inspection-printable-document" className="field-inspection-print-view" ref={printRef}>
       {/* Official DJB Header */}
       <div className="print-header" style={{ textAlign: "center", borderBottom: "2px solid #003366", paddingBottom: "10px", marginBottom: "12px" }}>
-        <h1 style={{ fontSize: "16pt", fontWeight: "bold", margin: "0 0 4px 0", color: "#003366" }}>
-          DELHI JAL BOARD : GOVT. OF NCT OF DELHI
-        </h1>
-        <h2 style={{ fontSize: "12pt", fontWeight: "bold", margin: "0 0 4px 0", color: "#222" }}>
-          SITE INSPECTION REPORT – NEW WATER CONNECTION
-        </h2>
+        <h1 style={{ fontSize: "16pt", fontWeight: "bold", margin: "0 0 4px 0", color: "#003366" }}>DELHI JAL BOARD : GOVT. OF NCT OF DELHI</h1>
+        <h2 style={{ fontSize: "12pt", fontWeight: "bold", margin: "0 0 4px 0", color: "#222" }}>SITE INSPECTION REPORT – NEW WATER CONNECTION</h2>
         <div className="subtitle" style={{ fontSize: "9.5pt", color: "#555" }}>
           Post KNO Issuance | Physical Field Inspection Assessment Form
         </div>
-        <div className="meta-bar" style={{ display: "flex", justifyContent: "space-between", marginTop: "8px", fontSize: "9pt", borderTop: "1px solid #ddd", paddingTop: "4px" }}>
-          <span><strong>Application No:</strong> {connectionDetails.applicationNo || "NA"}</span>
-          <span><strong>KNO / Connection No:</strong> {connectionDetails.kno || connectionDetails.connectionNo || searchKno || "NA"}</span>
-          <span><strong>Report Date:</strong> {new Date().toLocaleDateString("en-IN")}</span>
+        <div
+          className="meta-bar"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginTop: "8px",
+            fontSize: "9pt",
+            borderTop: "1px solid #ddd",
+            paddingTop: "4px",
+          }}
+        >
+          <span>
+            <strong>Application No:</strong> {connectionDetails.applicationNo || "NA"}
+          </span>
+          <span>
+            <strong>KNO / Connection No:</strong> {connectionDetails.kno || connectionDetails.connectionNo || searchKno || "NA"}
+          </span>
+          <span>
+            <strong>Report Date:</strong> {new Date().toLocaleDateString("en-IN")}
+          </span>
         </div>
       </div>
 
@@ -729,9 +746,15 @@ const WSFieldInspection = () => {
         <table className="print-table">
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "18%" }}>Searched KNO:</td>
-              <td className="print-value" style={{ width: "32%" }}>{searchKno || connectionDetails.kno || "NA"}</td>
-              <td className="print-label" style={{ width: "18%" }}>Record Retrieval:</td>
+              <td className="print-label" style={{ width: "18%" }}>
+                Searched KNO:
+              </td>
+              <td className="print-value" style={{ width: "32%" }}>
+                {searchKno || connectionDetails.kno || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "18%" }}>
+                Record Retrieval:
+              </td>
               <td className="print-value" style={{ width: "32%" }}>
                 {dataLoaded ? "RECORD RETRIEVED FROM DJB DATABASE (VERIFIED)" : "MANUAL INSPECTION ENTRY"}
               </td>
@@ -746,12 +769,24 @@ const WSFieldInspection = () => {
         <table className="print-table">
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "16%" }}>KNO:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.kno || "NA"}</td>
-              <td className="print-label" style={{ width: "16%" }}>Application No:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.applicationNo || "NA"}</td>
-              <td className="print-label" style={{ width: "17%" }}>KNO Issuance Date:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.knoIssuanceDate || "NA"}</td>
+              <td className="print-label" style={{ width: "16%" }}>
+                KNO:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.kno || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Application No:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.applicationNo || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "17%" }}>
+                KNO Issuance Date:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.knoIssuanceDate || "NA"}
+              </td>
             </tr>
             <tr>
               <td className="print-label">Zone:</td>
@@ -779,10 +814,19 @@ const WSFieldInspection = () => {
         <table className="print-table">
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "16%" }}>Property Address:</td>
-              <td className="print-value" colSpan={3}>{connectionDetails.propertyAddress || "NA"}</td>
-              <td className="print-label" style={{ width: "17%" }}>City / PIN:</td>
-              <td className="print-value" style={{ width: "17%" }}>{`${connectionDetails.city || "Delhi"} - ${connectionDetails.pincode || "NA"}`}</td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Property Address:
+              </td>
+              <td className="print-value" colSpan={3}>
+                {connectionDetails.propertyAddress || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "17%" }}>
+                City / PIN:
+              </td>
+              <td
+                className="print-value"
+                style={{ width: "17%" }}
+              >{`${connectionDetails.city || "Delhi"} - ${connectionDetails.pincode || "NA"}`}</td>
             </tr>
             <tr>
               <td className="print-label">Locality:</td>
@@ -810,12 +854,24 @@ const WSFieldInspection = () => {
         <table className="print-table">
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "16%" }}>Consumer Name:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.consumerName || "NA"}</td>
-              <td className="print-label" style={{ width: "16%" }}>Mobile Number:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.mobileNumber || "NA"}</td>
-              <td className="print-label" style={{ width: "17%" }}>Email ID:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.emailId || "NA"}</td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Consumer Name:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.consumerName || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Mobile Number:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.mobileNumber || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "17%" }}>
+                Email ID:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.emailId || "NA"}
+              </td>
             </tr>
             <tr>
               <td className="print-label">Applicant Type:</td>
@@ -835,12 +891,24 @@ const WSFieldInspection = () => {
         <table className="print-table">
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "16%" }}>Plot Number:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.plotNumber || "NA"}</td>
-              <td className="print-label" style={{ width: "16%" }}>Plot Area:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.plotArea ? `${connectionDetails.plotArea} ${connectionDetails.plotAreaUnit || ""}` : "NA"}</td>
-              <td className="print-label" style={{ width: "17%" }}>No. of Floors:</td>
-              <td className="print-value" style={{ width: "17%" }}>{connectionDetails.numberOfFloors || "NA"}</td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Plot Number:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.plotNumber || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Plot Area:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.plotArea ? `${connectionDetails.plotArea} ${connectionDetails.plotAreaUnit || ""}` : "NA"}
+              </td>
+              <td className="print-label" style={{ width: "17%" }}>
+                No. of Floors:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {connectionDetails.numberOfFloors || "NA"}
+              </td>
             </tr>
             <tr>
               <td className="print-label">Covered Area:</td>
@@ -854,7 +922,9 @@ const WSFieldInspection = () => {
               <td className="print-label">Building Status:</td>
               <td className="print-value">{connectionDetails.buildingStatus || "NA"}</td>
               <td className="print-label">Existing Water Conn:</td>
-              <td className="print-value" colSpan={3}>{connectionDetails.existingWaterConnection || "NA"}</td>
+              <td className="print-value" colSpan={3}>
+                {connectionDetails.existingWaterConnection || "NA"}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -866,12 +936,24 @@ const WSFieldInspection = () => {
         <table className="print-table">
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "16%" }}>Inspection Date:</td>
-              <td className="print-value" style={{ width: "17%" }}>{checklist.inspectionDate || "NA"}</td>
-              <td className="print-label" style={{ width: "16%" }}>Inspection Time:</td>
-              <td className="print-value" style={{ width: "17%" }}>{checklist.inspectionTime || "NA"}</td>
-              <td className="print-label" style={{ width: "17%" }}>Inspector Name:</td>
-              <td className="print-value" style={{ width: "17%" }}>{checklist.siteInspectorName || "NA"}</td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Inspection Date:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {checklist.inspectionDate || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "16%" }}>
+                Inspection Time:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {checklist.inspectionTime || "NA"}
+              </td>
+              <td className="print-label" style={{ width: "17%" }}>
+                Inspector Name:
+              </td>
+              <td className="print-value" style={{ width: "17%" }}>
+                {checklist.siteInspectorName || "NA"}
+              </td>
             </tr>
             <tr>
               <td className="print-label">Inspector Emp ID:</td>
@@ -913,18 +995,30 @@ const WSFieldInspection = () => {
         <table className="print-table" style={{ marginTop: "6px" }}>
           <tbody>
             <tr>
-              <td className="print-label" style={{ width: "20%" }}>Site Accessibility:</td>
-              <td className="print-value" style={{ width: "30%" }}>{accessibilityValue}</td>
-              <td className="print-label" style={{ width: "25%" }}>Proposed Meter Location:</td>
-              <td className="print-value" style={{ width: "25%" }}>{meterLocValue}</td>
+              <td className="print-label" style={{ width: "20%" }}>
+                Site Accessibility:
+              </td>
+              <td className="print-value" style={{ width: "30%" }}>
+                {accessibilityValue}
+              </td>
+              <td className="print-label" style={{ width: "25%" }}>
+                Proposed Meter Location:
+              </td>
+              <td className="print-value" style={{ width: "25%" }}>
+                {meterLocValue}
+              </td>
             </tr>
             <tr>
               <td className="print-label">Site Feasibility Observed:</td>
-              <td className="print-value" colSpan={3} style={{ fontWeight: "bold" }}>{feasibilityValue}</td>
+              <td className="print-value" colSpan={3} style={{ fontWeight: "bold" }}>
+                {feasibilityValue}
+              </td>
             </tr>
             <tr>
               <td className="print-label">Inspector Observations / Remarks:</td>
-              <td className="print-value" colSpan={3} style={{ minHeight: "36px" }}>{checklist.siteInspectorRemarks || "None"}</td>
+              <td className="print-value" colSpan={3} style={{ minHeight: "36px" }}>
+                {checklist.siteInspectorRemarks || "None"}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -934,9 +1028,7 @@ const WSFieldInspection = () => {
       <div className="print-section print-avoid-break">
         <div className="print-section-header">7. SITE INSPECTION EVIDENCE / PHOTOGRAPHS</div>
         {uploadedDocuments.length === 0 ? (
-          <div style={{ padding: "6px 8px", fontStyle: "italic", fontSize: "9pt", border: "1px solid #ccc" }}>
-            No photographs attached.
-          </div>
+          <div style={{ padding: "6px 8px", fontStyle: "italic", fontSize: "9pt", border: "1px solid #ccc" }}>No photographs attached.</div>
         ) : (
           <table className="print-table">
             <thead>
@@ -964,8 +1056,19 @@ const WSFieldInspection = () => {
       {/* 8. Declaration & Signatures */}
       <div className="print-section print-avoid-break" style={{ marginTop: "8px" }}>
         <div className="print-section-header">8. DECLARATION & SIGNATURES</div>
-        <div style={{ padding: "6px 8px", fontSize: "9pt", lineHeight: "1.35", border: "1px solid #333", marginBottom: "12px", backgroundColor: "#fafafa" }}>
-          <strong>Declaration:</strong> I hereby declare that I have physically inspected the site and that the details, checklist responses, observations and photographs submitted in this inspection report are true and correct to the best of my knowledge. I understand that this report will be recorded against the respective KNO.
+        <div
+          style={{
+            padding: "6px 8px",
+            fontSize: "9pt",
+            lineHeight: "1.35",
+            border: "1px solid #333",
+            marginBottom: "12px",
+            backgroundColor: "#fafafa",
+          }}
+        >
+          <strong>Declaration:</strong> I hereby declare that I have physically inspected the site and that the details, checklist responses,
+          observations and photographs submitted in this inspection report are true and correct to the best of my knowledge. I understand that this
+          report will be recorded against the respective KNO.
           <div style={{ marginTop: "4px" }}>
             <strong>Declaration Status:</strong>{" "}
             {declaration.agreed ? (
@@ -1225,9 +1328,7 @@ const WSFieldInspection = () => {
               applicationNumber={submittedData?.connectionNo || connectionDetails.connectionNo}
               info={t("WS_CONNECTION_NO_LABEL")}
             />
-            <CardText>
-              {t("WS_SITE_INSPECTION_SUCCESS_NOTE")}
-            </CardText>
+            <CardText>{t("WS_SITE_INSPECTION_SUCCESS_NOTE")}</CardText>
             <ActionBar>
               <SubmitBar
                 label={t("WS_PRINT_FORM")}
@@ -1246,10 +1347,7 @@ const WSFieldInspection = () => {
                 }}
                 style={{ marginRight: "12px" }}
               />
-              <SubmitBar
-                label={t("CORE_COMMON_GO_TO_HOME")}
-                onSubmit={() => history.push("/digit-ui/employee/ws/water/inbox")}
-              />
+              <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} onSubmit={() => navigate("/digit-ui/employee/ws/water/inbox")} />
             </ActionBar>
           </Card>
         </div>
@@ -1351,14 +1449,13 @@ const WSFieldInspection = () => {
       {/* Interactive Screen View */}
       <div className="field-inspection-screen-view">
         <Header>{t("WS_SITE_INSPECTION_TITLE")}</Header>
-        <div style={{ color: "#505a5f", fontSize: "14px", marginTop: "-8px", marginBottom: "16px" }}>
-          {t("WS_SITE_INSPECTION_SUBTITLE")}
-        </div>
+        <div style={{ color: "#505a5f", fontSize: "14px", marginTop: "-8px", marginBottom: "16px" }}>{t("WS_SITE_INSPECTION_SUBTITLE")}</div>
 
         {/* Workflow Info Box */}
         <Card style={{ backgroundColor: "#fffbe6", border: "1px solid #ffe58f", marginBottom: "16px" }}>
           <CardText style={{ margin: 0, color: "#595959", fontSize: "14px", lineHeight: "1.5" }}>
-            <strong>Workflow:</strong> KNO issuance, property, consumer and plot details are fetched from the application record. The site inspector completes the checklist, uploads site photographs and submits the inspection report. No approval process is included.
+            <strong>Workflow:</strong> KNO issuance, property, consumer and plot details are fetched from the application record. The site inspector
+            completes the checklist, uploads site photographs and submits the inspection report. No approval process is included.
           </CardText>
         </Card>
 
@@ -1376,16 +1473,10 @@ const WSFieldInspection = () => {
                   placeholder={t("WS_ENTER_KNO_PLACEHOLDER")}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch(e)}
                 />
-                <SubmitBar
-                  label={isSearching ? t("COMMON_SEARCHING") : t("WS_FETCH_KNO_DETAILS")}
-                  onSubmit={handleSearch}
-                  disabled={isSearching}
-                />
+                <SubmitBar label={isSearching ? t("COMMON_SEARCHING") : t("WS_FETCH_KNO_DETAILS")} onSubmit={handleSearch} disabled={isSearching} />
               </div>
             </LabelFieldPair>
-            <CardSectionSubText style={{ marginTop: "4px", fontSize: "12px" }}>
-              {t("WS_SEARCH_KNO_HELPER")}
-            </CardSectionSubText>
+            <CardSectionSubText style={{ marginTop: "4px", fontSize: "12px" }}>{t("WS_SEARCH_KNO_HELPER")}</CardSectionSubText>
           </div>
         </Card>
 
@@ -1562,11 +1653,7 @@ const WSFieldInspection = () => {
           <div style={grid3Style}>
             <div>
               <CardLabel>{`${t("WS_INSPECTION_DATE_LABEL")} *`}</CardLabel>
-              <TextInput
-                type="date"
-                value={checklist.inspectionDate}
-                onChange={(e) => handleChecklistChange("inspectionDate", e.target.value)}
-              />
+              <TextInput type="date" value={checklist.inspectionDate} onChange={(e) => handleChecklistChange("inspectionDate", e.target.value)} />
             </div>
             <div>
               <CardLabel>{`${t("WS_INSPECTION_TIME_LABEL")} *`}</CardLabel>
@@ -1746,16 +1833,10 @@ const WSFieldInspection = () => {
               accept="image/*"
               onUpload={handleFileUpload}
               onDelete={() => setUploadedDocuments([])}
-              message={
-                uploadedDocuments.length > 0
-                  ? `${uploadedDocuments.length} ${t("CS_ACTION_FILEUPLOADED")}`
-                  : t("ES_NO_FILE_SELECTED_LABEL")
-              }
+              message={uploadedDocuments.length > 0 ? `${uploadedDocuments.length} ${t("CS_ACTION_FILEUPLOADED")}` : t("ES_NO_FILE_SELECTED_LABEL")}
               disabled={isUploading}
             />
-            <CardSectionSubText style={{ marginTop: "6px", fontSize: "12px" }}>
-              {t("WS_UPLOAD_EVIDENCE_HELPER")}
-            </CardSectionSubText>
+            <CardSectionSubText style={{ marginTop: "6px", fontSize: "12px" }}>{t("WS_UPLOAD_EVIDENCE_HELPER")}</CardSectionSubText>
 
             {/* List of uploaded photos with remove option */}
             {uploadedDocuments.length > 0 && (
@@ -1837,11 +1918,7 @@ const WSFieldInspection = () => {
             onSubmit={handleReset}
             style={{ backgroundColor: "#fff1f0", color: "#cf1322", border: "1px solid #ffa39e", marginRight: "12px" }}
           />
-          <SubmitBar
-            label={isSubmitting ? t("WS_SUBMITTING") : t("WS_SUBMIT_SITE_INSPECTION")}
-            onSubmit={handleSubmit}
-            disabled={isSubmitting}
-          />
+          <SubmitBar label={isSubmitting ? t("WS_SUBMITTING") : t("WS_SUBMIT_SITE_INSPECTION")} onSubmit={handleSubmit} disabled={isSubmitting} />
         </ActionBar>
       </div>
 

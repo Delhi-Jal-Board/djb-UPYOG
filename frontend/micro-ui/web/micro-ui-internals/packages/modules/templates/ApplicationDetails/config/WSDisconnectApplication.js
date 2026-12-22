@@ -12,13 +12,14 @@ export const configWSDisConnectApplication = ({
   setUploadedFile,
   assigneeLabel,
   businessService,
-  error
+  error,
 }) => {
-  let checkCondtions = true, isDatePickerDisplay = false;
-  if (action?.action?.includes("SEND_BACK") || action?.action == "APPROVE_FOR_DISCONNECTION" || action?.action == "RESUBMIT_APPLICATION") checkCondtions = false;
+  let checkCondtions = true,
+    isDatePickerDisplay = false;
+  if (action?.action?.includes("SEND_BACK") || action?.action == "APPROVE_FOR_DISCONNECTION" || action?.action == "RESUBMIT_APPLICATION")
+    checkCondtions = false;
   if (action.isTerminateState) checkCondtions = false;
   if (action?.action == "EXECUTE_DISCONNECTION" || action?.action == "DISCONNECTION_EXECUTED") isDatePickerDisplay = true;
-
 
   return {
     label: {
@@ -49,15 +50,17 @@ export const configWSDisConnectApplication = ({
             label: t("ES_FSM_ACTION_SERVICE_DATE"),
             isMandatory: isDatePickerDisplay ? true : false,
             type: "custom",
-            populators: isDatePickerDisplay ? {
-              name: "date",
-              validation: {
-                required: true,
-              },
-              // customProps: { max: Digit.Utils.date.getDate() },
-              defaultValue: Digit.Utils.date.getDate(),
-              component: (props, customProps) => <DatePicker onChange={props.onChange} date={props.value} {...customProps} />,
-            } : null,
+            populators: isDatePickerDisplay
+              ? {
+                  name: "date",
+                  validation: {
+                    required: true,
+                  },
+                  // customProps: { max: Digit.Utils.date.getDate() },
+                  defaultValue: Digit.Utils.date.getDate(),
+                  component: (props, customProps) => <DatePicker onChange={props.onChange} date={props.value} {...customProps} />,
+                }
+              : null,
           },
           {
             label: t("WF_COMMON_COMMENTS"),

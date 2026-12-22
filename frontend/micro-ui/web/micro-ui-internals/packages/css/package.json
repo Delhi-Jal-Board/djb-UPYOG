@@ -1,66 +1,43 @@
 {
   "name": "@djb25/digit-ui-css",
-  "version": "1.0.119",
+  "version": "1.0.118",
   "license": "MIT",
-  "main": "dist/index.css",
-  "author": "satyam",
+  "author": "Avinash",
+  "source": "src/index.scss",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "cssConfig": {
     "prefix": ""
   },
-  "scripts": {
-    "start": "gulp watch",
-    "watch": "gulp watch",
-    "build:prod": "NODE_ENV=production gulp build",
-    "prepublish": "yarn build:prod",
-    "deploy": "gulp && cp -R svg example && cp -R img example && gh-pages -d example"
-  },
-  "browserslist": [
-    "> 3%",
-    "last 2 versions"
-  ],
-  "style": "./dist/index.css",
   "dependencies": {
-    "gulp-sass": "^5.1.0",
-    "normalize.css": "8.0.1",
-    "postcss-scss": "3.0.5",
-    "tailwindcss": "1.9.6"
+    "normalize.css": "8.0.1"
   },
   "devDependencies": {
-    "autoprefixer": "10.4.14",
-    "cssnano": "4.1.11",
-    "gh-pages": "3.2.3",
-    "gulp": "4.0.2",
-    "gulp-clean": "0.4.0",
-    "gulp-clean-css": "4.3.0",
-    "gulp-livereload": "4.0.2",
-    "gulp-postcss": "9.0.1",
-    "gulp-rename": "2.0.0",
-    "gulp-touch-fd": "^2.0.0",
-    "postcss": "8.4.26",
-    "postcss-cli": "8.3.1",
+    "autoprefixer": "^10.5.0",
+    "cssnano": "^5.1.15",
+    "postcss": "^8.4.26",
+    "postcss-cli": "^10.1.0",
     "postcss-header": "2.0.0",
-    "postcss-import": "12.0.1",
+    "postcss-import": "^15.1.0",
+    "postcss-nested": "^6.2.0",
     "postcss-prefixer": "2.1.3",
-    "postcss-preset-env": "^7",
-    "postcss-scss": "3.0.5",
-    "sass": "1.26.11"
+    "postcss-preset-env": "^7.8.3",
+    "postcss-scss": "^4.0.9",
+    "sass": "^1.70.0",
+    "tailwindcss": "3.4.17"
   },
   "files": [
-    "dist/index.min.css",
-    "dist/index.css",
-    "svg/**/*.svg",
-    "img/**/*.png",
     "src/**/*.scss",
-    "src/**/*.css"
+    "src/**/*.css",
+    "svg/**/*.svg",
+    "img/**/*.png"
   ],
   "keywords": [
-    "digit",
-    "egov",
-    "dpg",
-    "digit-ui",
+    "upyog",
+    "nudm",
+    "niua",
+    "upyog-ui",
     "css"
   ]
 }

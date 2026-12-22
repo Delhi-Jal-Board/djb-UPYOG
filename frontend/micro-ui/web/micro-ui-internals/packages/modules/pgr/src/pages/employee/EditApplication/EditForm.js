@@ -1,29 +1,28 @@
-import React, { useState, useEffect, useMemo,Fragment  } from "react";
+import React, { useState, useEffect, useMemo, Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "react-redux";
-import { Dropdown, Loader,Header } from "@djb25/digit-ui-react-components";
-import { useRouteMatch, useHistory } from "react-router-dom";
-import { useQueryClient } from "react-query";
+import { Dropdown, Loader, Header } from "@djb25/digit-ui-react-components";
+
+import { useQueryClient } from "@tanstack/react-query";
 import { FormComposer } from "../../../components/FormComposer";
-import {updateComplaints} from "../../../redux/actions/index";
+import { updateComplaints } from "../../../redux/actions/index";
 
-
-const EditForm = ({ applicationData, details ,complaintDetails}) => {
+const EditForm = ({ applicationData, details, complaintDetails }) => {
   complaintDetails.workflow.action = "EDIT";
-  complaintDetails.workflow.assignes =  null;
+  complaintDetails.workflow.assignes = null;
   complaintDetails.workflow.comments = null;
-  complaintDetails.workflow.verificationDocuments= [];
-  console.log("complaintDetails_inside_edit",complaintDetails)
+  complaintDetails.workflow.verificationDocuments = [];
+  console.log("complaintDetails_inside_edit", complaintDetails);
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const [canSubmit, setSubmitValve] = useState(true);
   const cities = Digit.Hooks.pgr.useTenants();
   const getCities = () => cities?.filter((e) => e.code === Digit.ULBService.getCurrentTenantId()) || [];
   const [pincode, setPincode] = useState("");
-  const [complaintType, setComplaintType] = useState( {});
+  const [complaintType, setComplaintType] = useState({});
   const [subTypeMenu, setSubTypeMenu] = useState([]);
   const [subType, setSubType] = useState({});
-  const [priorityLevel, setPriorityLevel]=useState(("")||{})
+  const [priorityLevel, setPriorityLevel] = useState("" || {});
   const [selectedCity, setSelectedCity] = useState(getCities()[0] ? getCities()[0] : null);
   const { data: fetchedLocalities } = Digit.Hooks.useBoundaryLocalities(
     getCities()[0]?.code,
@@ -31,7 +30,7 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
     {
       enabled: !!getCities()[0],
     },
-    t
+    t,
   );
 
   const [localities, setLocalities] = useState(fetchedLocalities);
@@ -44,26 +43,24 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
   const serviceDefinitions = Digit.GetServiceDefinitions;
   const client = useQueryClient();
 
-  const  priorityMenu= 
-  [
+  const priorityMenu = [
     {
-      "name": "LOW",
-      "code": "LOW",
-      "active": true
+      name: "LOW",
+      code: "LOW",
+      active: true,
     },
     {
-      "name": "MEDIUM",
-      "code": "MEDIUM",
-      "active": true
+      name: "MEDIUM",
+      code: "MEDIUM",
+      active: true,
     },
     {
-      "name": "HIGH",
-      "code": "HIGH",
-      "active": true
-    }
-  ]
- 
- 
+      name: "HIGH",
+      code: "HIGH",
+      active: true,
+    },
+  ];
+
   useEffect(() => {
     setLocalities(fetchedLocalities);
   }, [fetchedLocalities]);
@@ -84,28 +81,27 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
       setPincodeNotValid(true);
     }
   }, [pincode]);
- 
-  
-  useEffect(()=>{ 
-        if(menu!=undefined){
-        const complaintValue= menu.filter(item=>item.name.toLocaleLowerCase()==details?.CS_ADDCOMPLAINT_COMPLAINT_TYPE.split("SERVICEDEFS.")[1].toLocaleLowerCase())[0];
-        selectedType(complaintValue);
-        }
 
-        const priorityValue=priorityMenu.filter(item=>item.name === applicationData?.priority)[0];
-        setPriorityLevel(priorityValue)
-
-        if(localities!==undefined){
-          const localityValue=localities.filter(item=>item.code===applicationData?.address?.locality?.code)[0];
-          setSelectedLocality(localityValue)
-        }             
-},[localities]) 
-
-
-  async function selectedPriorityLevel(value){
-        setPriorityLevel(value);
+  useEffect(() => {
+    if (menu != undefined) {
+      const complaintValue = menu.filter(
+        (item) => item.name.toLocaleLowerCase() == details?.CS_ADDCOMPLAINT_COMPLAINT_TYPE.split("SERVICEDEFS.")[1].toLocaleLowerCase(),
+      )[0];
+      selectedType(complaintValue);
     }
 
+    const priorityValue = priorityMenu.filter((item) => item.name === applicationData?.priority)[0];
+    setPriorityLevel(priorityValue);
+
+    if (localities !== undefined) {
+      const localityValue = localities.filter((item) => item.code === applicationData?.address?.locality?.code)[0];
+      setSelectedLocality(localityValue);
+    }
+  }, [localities]);
+
+  async function selectedPriorityLevel(value) {
+    setPriorityLevel(value);
+  }
 
   const isPincodeValid = () => !pincodeNotValid;
 
@@ -115,19 +111,22 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
         setSubType({ name: "" });
         setComplaintType(value);
         setSubTypeMenu([{ key: "Others", name: t("SERVICEDEFS.OTHERS") }]);
-        const subTypeMenuVal=[{ key: "Others", name: t("SERVICEDEFS.OTHERS") }];
-        const complaintSubValue= subTypeMenuVal.filter(item=>item.key.toLocaleLowerCase()==details?.CS_ADDCOMPLAINT_COMPLAINT_SUB_TYPE.split("SERVICEDEFS.")[1].toLocaleLowerCase())[0];
+        const subTypeMenuVal = [{ key: "Others", name: t("SERVICEDEFS.OTHERS") }];
+        const complaintSubValue = subTypeMenuVal.filter(
+          (item) => item.key.toLocaleLowerCase() == details?.CS_ADDCOMPLAINT_COMPLAINT_SUB_TYPE.split("SERVICEDEFS.")[1].toLocaleLowerCase(),
+        )[0];
         setSubType(complaintSubValue);
       } else {
         setSubType({ name: "" });
         setComplaintType(value);
         setSubTypeMenu(await serviceDefinitions.getSubMenu(tenantId, value, t));
-        const subTypeMenuVal=await serviceDefinitions.getSubMenu(tenantId, value, t)
-        const complaintSubValue= subTypeMenuVal.filter(item=>item.key.toLocaleLowerCase()==details?.CS_ADDCOMPLAINT_COMPLAINT_SUB_TYPE.split("SERVICEDEFS.")[1].toLocaleLowerCase())[0];
+        const subTypeMenuVal = await serviceDefinitions.getSubMenu(tenantId, value, t);
+        const complaintSubValue = subTypeMenuVal.filter(
+          (item) => item.key.toLocaleLowerCase() == details?.CS_ADDCOMPLAINT_COMPLAINT_SUB_TYPE.split("SERVICEDEFS.")[1].toLocaleLowerCase(),
+        )[0];
         setSubType(complaintSubValue);
       }
     }
-    
   }
 
   const config = [
@@ -140,12 +139,12 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           type: "text",
           populators: {
             name: "mobileNumber",
-            defaultValue:applicationData?.citizen?.mobileNumber,
-            disabled:true,
+            defaultValue: applicationData?.citizen?.mobileNumber,
+            disabled: true,
             //onChange: handleMobileNumber,
             validation: {
               required: true,
-              pattern: /^[6-9]\d{9}$/,  
+              pattern: /^[6-9]\d{9}$/,
             },
             componentInFront: <div className="employee-card-input employee-card-input--front">+91</div>,
             error: t("CORE_COMMON_MOBILE_ERROR"),
@@ -158,7 +157,7 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           populators: {
             name: "name",
             defaultValue: applicationData?.citizen?.name,
-            disabled:true,
+            disabled: true,
             //onChange: handleName,
             validation: {
               required: true,
@@ -174,7 +173,7 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           populators: {
             name: "emailId",
             defaultValue: applicationData?.citizen?.emailId,
-            disabled:true,
+            disabled: true,
             //onChange: handleEmail,
             validation: {
               //required: true,
@@ -192,27 +191,39 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           label: t("CS_COMPLAINT_DETAILS_COMPLAINT_TYPE"),
           isMandatory: true,
           type: "dropdown",
-          populators: <Dropdown disable={true} option={menu} optionKey="name" id="complaintType" selected={complaintType} 
-          //select={selectedType}  
-          />,
+          populators: (
+            <Dropdown
+              disable={true}
+              option={menu}
+              optionKey="name"
+              id="complaintType"
+              selected={complaintType}
+              //select={selectedType}
+            />
+          ),
         },
         {
           label: t("CS_COMPLAINT_DETAILS_COMPLAINT_SUBTYPE"),
           isMandatory: true,
           type: "dropdown",
           menu: { ...subTypeMenu },
-          populators: <Dropdown disable={true} option={subTypeMenu} optionKey="name" id="complaintSubType" selected={subType} 
-          //select={selectedSubType} 
-          />,
+          populators: (
+            <Dropdown
+              disable={true}
+              option={subTypeMenu}
+              optionKey="name"
+              id="complaintSubType"
+              selected={subType}
+              //select={selectedSubType}
+            />
+          ),
         },
         {
-          
-         label: t("CS_COMPLAINT_DETAILS_COMPLAINT_PRIORITY_LEVEL"),
-            isMandatory: true,
-            type: "dropdown",
-            populators: <Dropdown   option={priorityMenu} optionKey="name" id="priorityLevel" selected={priorityLevel} select={selectedPriorityLevel} />,
-          
-        }     
+          label: t("CS_COMPLAINT_DETAILS_COMPLAINT_PRIORITY_LEVEL"),
+          isMandatory: true,
+          type: "dropdown",
+          populators: <Dropdown option={priorityMenu} optionKey="name" id="priorityLevel" selected={priorityLevel} select={selectedPriorityLevel} />,
+        },
       ],
     },
     {
@@ -224,10 +235,10 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           populators: {
             name: "pincode",
             defaultValue: applicationData?.address?.pincode,
-            disabled:true,
+            disabled: true,
             validation: { pattern: /^[1-9][0-9]{5}$/, validate: isPincodeValid },
             error: t("CORE_COMMON_PINCODE_INVALID"),
-           // onChange: handlePincode,
+            // onChange: handlePincode,
           },
         },
         {
@@ -253,9 +264,15 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           type: "dropdown",
           isMandatory: true,
           populators: (
-            <Dropdown disable={true} selected={selectedLocality} optionKey="i18nkey" id="locality" option={localities} 
-            //select={selectLocality} 
-            t={t} />
+            <Dropdown
+              disable={true}
+              selected={selectedLocality}
+              optionKey="i18nkey"
+              id="locality"
+              option={localities}
+              //select={selectLocality}
+              t={t}
+            />
           ),
         },
         {
@@ -263,8 +280,8 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
           type: "textarea",
           populators: {
             name: "landmark",
-            value:applicationData?.address?.landmark,
-            disabled:true,
+            value: applicationData?.address?.landmark,
+            disabled: true,
             //onchange: handleLandmark,
           },
         },
@@ -276,30 +293,29 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
         {
           label: t("CS_COMPLAINT_DETAILS_ADDITIONAL_DETAILS"),
           type: "textarea",
-          isDisabled:true,
+          isDisabled: true,
           populators: {
             name: "description",
             value: applicationData?.description,
-            disabled:true,
-           // onChange: handleDescription,
+            disabled: true,
+            // onChange: handleDescription,
           },
         },
       ],
     },
   ];
-  function redirectToPage(redirectingUrl){
-    window.location.href=redirectingUrl;
+  function redirectToPage(redirectingUrl) {
+    window.location.href = redirectingUrl;
   }
 
   const onSubmit = async () => {
     delete complaintDetails.details;
-    complaintDetails.service.priority=priorityLevel.code;
+    complaintDetails.service.priority = priorityLevel.code;
     await dispatch(updateComplaints(complaintDetails));
     await client.refetchQueries(["fetchInboxData"]);
-    let redirectingUrl=window.location.href.split("modify")[0]+"response";
+    let redirectingUrl = window.location.href.split("modify")[0] + "response";
     redirectToPage(redirectingUrl);
   };
-  
 
   return (
     <FormComposer
@@ -312,5 +328,5 @@ const EditForm = ({ applicationData, details ,complaintDetails}) => {
       label={t("CS_UPDATE_COMPLAINT")}
     />
   );
-}
+};
 export default EditForm;

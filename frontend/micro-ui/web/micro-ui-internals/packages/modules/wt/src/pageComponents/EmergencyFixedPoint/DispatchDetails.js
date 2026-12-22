@@ -16,34 +16,44 @@ const EmergencyFixedPointDispatchDetails = ({ t, config, onSelect, formData }) =
       tenantId,
       filters: { limit: 1000 },
     },
-    { enabled: true }
+    { enabled: true },
   );
 
-  const fillingPointOptions = useMemo(() => fillingPointsData?.fillingPoints?.map(fp => ({
-    ...fp,
-    name: fp?.fillingPointName || "NA",
-  })) || [], [fillingPointsData]);
+  const fillingPointOptions = useMemo(
+    () =>
+      fillingPointsData?.fillingPoints?.map((fp) => ({
+        ...fp,
+        name: fp?.fillingPointName || "NA",
+      })) || [],
+    [fillingPointsData],
+  );
 
   // Fetch Vendors
   const { data: vendorData } = Digit.Hooks.fsm.useVendorSearch({
     tenantId,
     filters: {
-      ...(fillingPoint?.fillingPointId ? { fillingPointId: fillingPoint.id } : {})
+      ...(fillingPoint?.fillingPointId ? { fillingPointId: fillingPoint.id } : {}),
     },
-    config: { enabled: true }
+    config: { enabled: true },
   });
 
-  const vendorOptions = useMemo(() => vendorData?.vendor?.map(v => ({
-    ...v,
-    name: v?.name || v?.vendor_id || "NA",
-  })) || [], [vendorData]);
+  const vendorOptions = useMemo(
+    () =>
+      vendorData?.vendor?.map((v) => ({
+        ...v,
+        name: v?.name || v?.vendor_id || "NA",
+      })) || [],
+    [vendorData],
+  );
 
   const vehicleOptions = useMemo(() => {
     if (vendor && typeof vendor === "object") {
-      return vendor.vehicles?.map(veh => ({
-        ...veh,
-        name: veh?.registrationNumber || veh?.type || "NA",
-      })) || [];
+      return (
+        vendor.vehicles?.map((veh) => ({
+          ...veh,
+          name: veh?.registrationNumber || veh?.type || "NA",
+        })) || []
+      );
     }
     return [];
   }, [vendor]);
@@ -90,7 +100,7 @@ const EmergencyFixedPointDispatchDetails = ({ t, config, onSelect, formData }) =
     try {
       isDifferent = JSON.stringify(lastSentValue.current) !== JSON.stringify(dispatchDetails);
     } catch (e) {
-      isDifferent = Object.keys(dispatchDetails).some(k => lastSentValue.current?.[k] !== dispatchDetails[k]);
+      isDifferent = Object.keys(dispatchDetails).some((k) => lastSentValue.current?.[k] !== dispatchDetails[k]);
     }
     if (isDifferent) {
       lastSentValue.current = dispatchDetails;
@@ -151,13 +161,7 @@ const EmergencyFixedPointDispatchDetails = ({ t, config, onSelect, formData }) =
 
         <div className="form-field wns-search-field">
           <CardLabel>{`${t("WT_DRIVER", "Driver")}`}</CardLabel>
-          <TextInput
-            className="form-field"
-            value={driver?.name || driver || ""}
-            disabled={true}
-            t={t}
-            name="driver"
-          />
+          <TextInput className="form-field" value={driver?.name || driver || ""} disabled={true} t={t} name="driver" />
           {vehicle?.registrationNumber && vehicleSearchData && !vehicleSearchData?.vehicle?.[0]?.driverData && (
             <div style={{ marginTop: "10px", color: "red", fontSize: "14px" }}>
               {t("WT_DRIVER_NOT_MAPPED", "Please map the driver with the selected vehicle to proceed further - ")}

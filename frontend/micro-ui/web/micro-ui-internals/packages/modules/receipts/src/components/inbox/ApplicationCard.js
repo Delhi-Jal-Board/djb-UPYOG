@@ -17,9 +17,8 @@ export const ApplicationCard = ({
   sortParams,
   linkPrefix,
   removeParam,
-  defaultSearchParams
+  defaultSearchParams,
 }) => {
-
   const [type, setType] = useState(isSearch ? "SEARCH" : "");
   const [popup, setPopup] = useState(isSearch ? true : false);
   const [params, setParams] = useState(searchParams);
@@ -56,15 +55,14 @@ export const ApplicationCard = ({
     return <Loader />;
   }
 
-
   let result;
   if (!data || data?.length === 0) {
     result = (
-      <Card style={{ marginTop: 20 }}>
+      <Card className="rcpt-application-card-card">
         {t("CS_MYAPPLICATIONS_NO_APPLICATION")
           .split("\\n")
           .map((text, index) => (
-            <p key={index} style={{ textAlign: "center" }}>
+            <p key={index} className="rcpt-application-card-centered">
               {text}
             </p>
           ))}
@@ -75,7 +73,7 @@ export const ApplicationCard = ({
       <DetailsCard
         data={data}
         serviceRequestIdKey={serviceRequestIdKey}
-        linkPrefix={linkPrefix ? linkPrefix : DSO ? "/digit-ui/employee/fsm/application-details/" : "/digit-ui/employee/fsm/"}
+        linkPrefix={linkPrefix ? linkPrefix : DSO ? "/upyog-ui/employee/fsm/application-details/" : "/upyog-ui/employee/fsm/"}
       />
     );
   }

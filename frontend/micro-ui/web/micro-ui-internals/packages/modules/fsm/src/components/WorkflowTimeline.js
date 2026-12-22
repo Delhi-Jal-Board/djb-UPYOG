@@ -19,9 +19,7 @@ const ClockIcon = () => (
 const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) => {
   const { t } = useTranslation();
 
-  const timeline = workflowDetails?.data?.processInstances?.length > 0
-    ? workflowDetails?.data?.processInstances
-    : workflowDetails?.data?.timeline;
+  const timeline = workflowDetails?.data?.processInstances?.length > 0 ? workflowDetails?.data?.processInstances : workflowDetails?.data?.timeline;
 
   if (!timeline || timeline.length === 0) {
     return null;
@@ -30,11 +28,7 @@ const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) =>
   const getStatusClass = (index, checkpoint) => {
     const state = checkpoint?.state?.state || checkpoint?.status;
     const isTerminal =
-      checkpoint?.state?.isTerminateState ||
-      state === "COMPLETED" ||
-      state === "DISPOSED" ||
-      state === "CANCELED" ||
-      state === "REJECTED";
+      checkpoint?.state?.isTerminateState || state === "COMPLETED" || state === "DISPOSED" || state === "CANCELED" || state === "REJECTED";
     if (index === 0 && !isTerminal) return "current2";
     return "completed2";
   };
@@ -92,11 +86,7 @@ const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) =>
             t(`CS_COMMON_${stateCode}`) ||
             stateCode;
 
-          const statusTag =
-            t(`CS_COMMON_FSM_${appStatus}`) ||
-            t(`CS_COMMON_${appStatus}`) ||
-            t(`WF_${appStatus}`) ||
-            appStatus;
+          const statusTag = t(`CS_COMMON_FSM_${appStatus}`) || t(`CS_COMMON_${appStatus}`) || t(`WF_${appStatus}`) || appStatus;
 
           let comment = checkpoint?.comment;
           if (comment && comment.includes("~")) {
@@ -120,9 +110,7 @@ const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) =>
                 </div>
 
                 <div className="timeline-body2">
-                  <div className={`timeline-status-tag2 status-${statusClass}`}>
-                    {statusTag}
-                  </div>
+                  <div className={`timeline-status-tag2 status-${statusClass}`}>{statusTag}</div>
                   {comment && <div className="timeline-comment2">{comment}</div>}
                   {checkpoint?.numberOfTrips && (
                     <div className="timeline-comment2" style={{ marginTop: "4px" }}>

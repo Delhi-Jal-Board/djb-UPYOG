@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation, Route } from "react-router-dom";
-import { PrivateRoute, AppContainer, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper, NotFound } from "@djb25/digit-ui-react-components";
+import { Routes, useLocation, Route } from "react-router-dom";
+import { AppContainer, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper, NotFound } from "@djb25/digit-ui-react-components";
 import SearchVendor from "../../components/SearchVendor/Index";
 import SupervisorDetails from "../../components/RegisterSupervisor/SupervisorDetails";
 import SurveyorDetails from "../../components/RegisterSurveyor/SurveyorDetails";
@@ -19,7 +19,9 @@ import EditVendor from "../../components/RegisterVendor/EditVendor";
 const EmployeeApp = ({ path, url, userType }) => {
   const { t } = useTranslation();
   const location = useLocation();
+
   sessionStorage.removeItem("revalidateddone");
+
   // const isMobile = window.Digit.Utils.browser.isMobile();
 
   // const inboxInitialState = {
@@ -28,7 +30,6 @@ const EmployeeApp = ({ path, url, userType }) => {
   //     services: ["asset-create"],
   //     applicationStatus: [],
   //     locality: [],
-
   //   },
   // };
 
@@ -36,7 +37,7 @@ const EmployeeApp = ({ path, url, userType }) => {
   //   const { t } = useTranslation();
   //   const search = useLocation().search;
   //   const fromScreen = new URLSearchParams(search).get("from") || null;
-  //   const { from : fromScreen2 } = Digit.Hooks.useQueryParams();
+  //   const { from: fromScreen2 } = Digit.Hooks.useQueryParams();
   //   const crumbs = [
   //     {
   //       path: "/digit-ui/employee",
@@ -49,10 +50,17 @@ const EmployeeApp = ({ path, url, userType }) => {
   //       show: location.pathname.includes("asset/assetservice/inbox") ? false : false,
   //     },
   //   ];
-  //   return <BreadCrumb style={isMobile?{display:"flex"}:{margin: "0 0 4px", color:"#000000" }}  spanStyle={{maxWidth:"min-content"}} crumbs={crumbs} />;
-  // }
+  //   return (
+  //     <BreadCrumb
+  //       style={isMobile ? { display: "flex" } : { margin: "0 0 4px", color: "#000000" }}
+  //       spanStyle={{ maxWidth: "min-content" }}
+  //       crumbs={crumbs}
+  //     />
+  //   );
+  // };
 
-  //const Create = Digit?.ComponentRegistryService?.getComponent("VENDOREMPCreate");
+  // const Create = Digit?.ComponentRegistryService?.getComponent("VENDOREMPCreate");
+
   const AddDriver = Digit.ComponentRegistryService.getComponent("AddDriver");
   const AddVehicle = Digit.ComponentRegistryService.getComponent("AddVehicle");
   const DriverDetails = Digit.ComponentRegistryService.getComponent("DriverDetails");
@@ -65,7 +73,10 @@ const EmployeeApp = ({ path, url, userType }) => {
 
     let crumbs = [
       { icon: HomeIcon, path: "/digit-ui/employee" },
-      { label: t("TITLE_VENDOR_MANAGEMENT"), path: `/digit-ui/employee/vendor/search-vendor` },
+      {
+        label: t("TITLE_VENDOR_MANAGEMENT"),
+        path: `/digit-ui/employee/vendor/search-vendor`,
+      },
     ];
 
     if (pathname.includes("/registry/new-vendor")) {
@@ -86,21 +97,24 @@ const EmployeeApp = ({ path, url, userType }) => {
       crumbs.push({ label: t("VENDOR_ADDITIONAL_DETAILS") });
     } else if (pathname.includes("/registry/new-supervisor")) {
       crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_SUPERVISOR") });
-    // } else if (pathname.includes("/registry/supervisor-details") || pathname.includes("/registry/modify-supervisor/")) {
-    //   crumbs.push({ label: t("VENDOR_SUPERVISOR_DETAILS") });
+      // } else if (
+      //   pathname.includes("/registry/supervisor-details") ||
+      //   pathname.includes("/registry/modify-supervisor/")
+      // ) {
+      //   crumbs.push({ label: t("VENDOR_SUPERVISOR_DETAILS") });
     } else if (pathname.includes("/registry/new-surveyor")) {
       crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_SURVEYOR") });
     } else if (pathname.includes("/registry/surveyor-details") || pathname.includes("/registry/modify-surveyor/")) {
       crumbs.push({ label: t("VENDOR_SURVEYOR_DETAILS") });
     }
-    //  else if (pathname.includes("/role-management")) {
-    //   crumbs.push({ label: t("ES_TITLE_ROLE_MANAGEMENT", "Role Management") });
 
+    // else if (pathname.includes("/role-management")) {
+    //   crumbs.push({ label: t("ES_TITLE_ROLE_MANAGEMENT", "Role Management") });
     // }
 
     return crumbs;
   };
-  
+
   return (
     <AppContainer>
       <React.Fragment>
@@ -115,193 +129,205 @@ const EmployeeApp = ({ path, url, userType }) => {
             onLeftClick={() => window.history.back()}
             breadcrumbs={getDynamicBreadcrumbs()}
           />
-          <Switch>
+
+          <Routes>
             {/* {!isRes ?
-                <div style={isNewRegistration ? { marginLeft: "12px", display: "flex", alignItems: "center" } : { marginLeft: "-4px", display: "flex", alignItems: "center" }}>
-                  <BackButton location={location} />
-                  <span style={{ margin: "0 5px 16px", display: "inline-block" }}>|</span>
-                  <AssetBreadCrumbs location={location} />
-                </div>
-                : null}
-              <PrivateRoute exact path={`${path}/`} component={() => <ASSETLinks matchPath={path} userType={userType} />} /> */}
+              <div style={isNewRegistration ? { marginLeft: "12px", display: "flex", alignItems: "center" } : { marginLeft: "-4px", display: "flex", alignItems: "center" }}>
+                <BackButton location={location} />
+                <span style={{ margin: "0 5px 16px", display: "inline-block" }}>|</span>
+                <AssetBreadCrumbs location={location} />
+              </div>
+              : null}
+            */}
 
-            {/* <PrivateRoute path={`${path}/additional`} component={Create} /> */}
-            {/* <PrivateRoute path={`${path}/new-application`} component={(props) => <Create {...props} parentRoute={path} />} /> */}
-
-            <PrivateRoute
-              path={`${path}/search-vendor`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="normal">
-                  <SearchVendor {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/new-driver`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <AddDriver {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/new-vehicle`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <AddVehicle {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/additionaldetails`}
-              component={(props) => {
-                const isInfoPage = props.location.pathname.includes("/info");
-
-                return (
-                  <LayoutWrapper layoutClass={isInfoPage ? "action" : "normal"}>
-                    <VENDORCreate {...props} parentRoute={path} />
-                  </LayoutWrapper>
-                );
-              }}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/driver-details/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <DriverDetails {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-            <PrivateRoute
-              path={`${path}/registry/modify-driver/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <EditDriver {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/common-search/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="normal">
-                  <SearchApp {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/new-vendor`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <AddVendor {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/vendor-details/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <VendorDetails {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/modify-vendor/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <EditVendor {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            <PrivateRoute
-              path={`${path}/registry/vehicle-details/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <VehicleDetails {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-            <PrivateRoute
-              path={`${path}/registry/modify-vehicle/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <EditVehicle {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            />
-
-            {/* <PrivateRoute
-              path={`${path}/registry/new-supervisor`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <AddSupervisor {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
+            {/* <Route
+              path="*"
+              element={<ASSETLinks matchPath={path} userType={userType} />}
             /> */}
 
-            <PrivateRoute
-              path={`${path}/registry/supervisor-details/:id`}
-              component={(props) => (
+            {/* <Route
+              path="additional"
+              element={<Create />}
+            /> */}
+
+            {/* <Route
+              path="new-application"
+              element={<Create parentRoute={path} />}
+            /> */}
+
+            <Route
+              path="search-vendor"
+              element={
                 <LayoutWrapper layoutClass="normal">
-                  <SupervisorDetails {...props} parentRoute={path} />
+                  <SearchVendor parentRoute={path} />
                 </LayoutWrapper>
-              )}
+              }
             />
 
-            {/* <PrivateRoute
-              path={`${path}/registry/modify-supervisor/:id`}
-              component={(props) => (
+            <Route
+              path="registry/new-driver"
+              element={
                 <LayoutWrapper layoutClass="action">
-                  <EditSupervisor {...props} parentRoute={path} />
+                  <AddDriver parentRoute={path} />
                 </LayoutWrapper>
-              )}
-            /> */}
-
-            {/* <PrivateRoute
-              path={`${path}/registry/new-surveyor`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="action">
-                  <AddSurveyor {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
-            /> */}
-
-            <PrivateRoute
-              path={`${path}/registry/surveyor-details/:id`}
-              component={(props) => (
-                <LayoutWrapper layoutClass="normal">
-                  <SurveyorDetails {...props} parentRoute={path} />
-                </LayoutWrapper>
-              )}
+              }
             />
 
-            {/* <PrivateRoute
-              path={`${path}/registry/modify-surveyor/:id`}
-              component={(props) => (
+            <Route
+              path="registry/new-vehicle"
+              element={
                 <LayoutWrapper layoutClass="action">
-                  <EditSurveyor {...props} parentRoute={path} />
+                  <AddVehicle parentRoute={path} />
                 </LayoutWrapper>
-              )}
+              }
+            />
+
+            <Route
+              path="registry/additionaldetails/*"
+              element={
+                <LayoutWrapper layoutClass={location.pathname.includes("/info") ? "action" : "normal"}>
+                  <VENDORCreate parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/driver-details/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <DriverDetails parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/modify-driver/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <EditDriver parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="common-search/:id"
+              element={
+                <LayoutWrapper layoutClass="normal">
+                  <SearchApp parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/new-vendor"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <AddVendor parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/vendor-details/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <VendorDetails parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/modify-vendor/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <EditVendor parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/vehicle-details/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <VehicleDetails parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            <Route
+              path="registry/modify-vehicle/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <EditVehicle parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            {/* <Route
+              path="registry/new-supervisor"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <AddSupervisor parentRoute={path} />
+                </LayoutWrapper>
+              }
             /> */}
 
-            {/* <PrivateRoute
-              path={`${path}/role-management`}
-              component={(props) => (
+            <Route
+              path="registry/supervisor-details/:id"
+              element={
                 <LayoutWrapper layoutClass="normal">
-                  <RoleManagement {...props} parentRoute={path} />
+                  <SupervisorDetails parentRoute={path} />
                 </LayoutWrapper>
-              )}
+              }
+            />
+
+            {/* <Route
+              path="registry/modify-supervisor/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <EditSupervisor parentRoute={path} />
+                </LayoutWrapper>
+              }
             /> */}
-            <Route component={NotFound} />
-          </Switch>
+
+            {/* <Route
+              path="registry/new-surveyor"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <AddSurveyor parentRoute={path} />
+                </LayoutWrapper>
+              }
+            /> */}
+
+            <Route
+              path="registry/surveyor-details/:id"
+              element={
+                <LayoutWrapper layoutClass="normal">
+                  <SurveyorDetails parentRoute={path} />
+                </LayoutWrapper>
+              }
+            />
+
+            {/* <Route
+              path="registry/modify-surveyor/:id"
+              element={
+                <LayoutWrapper layoutClass="action">
+                  <EditSurveyor parentRoute={path} />
+                </LayoutWrapper>
+              }
+            /> */}
+
+            {/* <Route
+              path="role-management"
+              element={
+                <LayoutWrapper layoutClass="normal">
+                  <RoleManagement parentRoute={path} />
+                </LayoutWrapper>
+              }
+            /> */}
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
         </div>
       </React.Fragment>
     </AppContainer>

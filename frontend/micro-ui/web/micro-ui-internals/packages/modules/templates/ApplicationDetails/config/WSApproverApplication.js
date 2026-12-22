@@ -20,7 +20,8 @@ export const configWSApproverApplication = ({
   setOtherReasonText,
 }) => {
   let checkCondtions = true;
-  if (action?.action?.includes("SEND_BACK") || action?.action == "APPROVE_FOR_CONNECTION" || action?.action === "ACTIVATE_CONNECTION") checkCondtions = false;
+  if (action?.action?.includes("SEND_BACK") || action?.action == "APPROVE_FOR_CONNECTION" || action?.action === "ACTIVATE_CONNECTION")
+    checkCondtions = false;
   if (action.isTerminateState) checkCondtions = false;
 
   const reasonOptions = [
@@ -32,41 +33,41 @@ export const configWSApproverApplication = ({
 
   const commentsField = isReasonRequiredAction
     ? [
-      {
-        label: t("WF_REASON_LABEL") || t("Reason"),
-        isMandatory: false,
-        populators: (
-          <Dropdown
-            option={reasonOptions}
-            autoComplete="off"
-            optionKey="name"
-            id="mutationActionReason"
-            select={(val) => {
-              setSelectedReason(val);
-            }}
-            selected={selectedReason}
-            t={t}
-            placeholder={t("WF_SELECT_REASON_PLACEHOLDER") || "Select Reason"}
-          />
-        ),
-      },
-      {
-        label: t("WF_COMMON_COMMENTS") && t("WF_COMMON_COMMENTS") !== "WF_COMMON_COMMENTS" ? t("WF_COMMON_COMMENTS") : "Comments",
-        type: "textarea",
-        populators: {
-          name: "comments",
+        {
+          label: t("WF_REASON_LABEL") || t("Reason"),
+          isMandatory: false,
+          populators: (
+            <Dropdown
+              option={reasonOptions}
+              autoComplete="off"
+              optionKey="name"
+              id="mutationActionReason"
+              select={(val) => {
+                setSelectedReason(val);
+              }}
+              selected={selectedReason}
+              t={t}
+              placeholder={t("WF_SELECT_REASON_PLACEHOLDER") || "Select Reason"}
+            />
+          ),
         },
-      },
-    ]
+        {
+          label: t("WF_COMMON_COMMENTS") && t("WF_COMMON_COMMENTS") !== "WF_COMMON_COMMENTS" ? t("WF_COMMON_COMMENTS") : "Comments",
+          type: "textarea",
+          populators: {
+            name: "comments",
+          },
+        },
+      ]
     : [
-      {
-        label: t("WF_COMMON_COMMENTS") && t("WF_COMMON_COMMENTS") !== "WF_COMMON_COMMENTS" ? t("WF_COMMON_COMMENTS") : "Comments",
-        type: "textarea",
-        populators: {
-          name: "comments",
+        {
+          label: t("WF_COMMON_COMMENTS") && t("WF_COMMON_COMMENTS") !== "WF_COMMON_COMMENTS" ? t("WF_COMMON_COMMENTS") : "Comments",
+          type: "textarea",
+          populators: {
+            name: "comments",
+          },
         },
-      },
-    ];
+      ];
 
   const isActivate = action?.action === "ACTIVATE_CONNECTION";
   const isAmendment = businessService?.toUpperCase()?.includes("AMENDMENT");

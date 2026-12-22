@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 /**
  * Custom hook for executing an water Tanker search using React Query.
@@ -18,13 +18,15 @@ const useTankerSearchAPI = ({ tenantId, filters, auth }, config = {}) => {
     return data;
   };
 
-  const { isLoading, error, data, isSuccess,refetch } = useQuery(["wtSearchList", tenantId, filters, auth, config], () => Digit.WTService.search(args), {
-    
+  const queryKey = ["wtSearchList", tenantId, filters, auth];
+  const { isLoading, error, data, isSuccess, refetch } = useQuery({
+    queryKey,
+    queryFn: () => Digit.WTService.search(args),
     select: defaultSelect,
     ...config,
   });
 
-  return { isLoading, error, data, isSuccess,refetch, revalidate: () => client.invalidateQueries(["wtSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries({ queryKey }) };
 };
 
 export default useTankerSearchAPI;

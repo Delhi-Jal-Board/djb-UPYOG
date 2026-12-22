@@ -36,7 +36,14 @@ const Inbox = ({
     ? { limit: 100, offset: 0, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" }
     : { limit: pageSize, offset: pageOffset, sortBy: sortParams?.[0]?.id, sortOrder: sortParams?.[0]?.desc ? "DESC" : "ASC" };
 
-  const { isFetching, isLoading: hookLoading, searchResponseKey, data, searchFields, ...rest } = useNewInboxAPI
+  const {
+    isFetching,
+    isLoading: hookLoading,
+    searchResponseKey,
+    data,
+    searchFields,
+    ...rest
+  } = useNewInboxAPI
     ? Digit.Hooks.useNewInboxGeneral({
         tenantId,
         ModuleCode: moduleCode,
@@ -111,7 +118,7 @@ const Inbox = ({
     } else {
       return (
         <div>
-          {/* {isInbox && <Header>{t("ES_COMMON_INBOX")}</Header>} */}
+          {isInbox && <Header>{t("ES_COMMON_INBOX")}</Header>}
 
           <ASTDesktopInbox
             moduleCode={moduleCode}

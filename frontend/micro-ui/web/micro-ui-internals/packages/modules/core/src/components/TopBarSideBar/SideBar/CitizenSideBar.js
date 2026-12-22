@@ -1,7 +1,7 @@
 import { Loader, NavBar } from "@djb25/digit-ui-react-components";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SideBarMenu from "../../../config/sidebar-menu";
 import ChangeCity from "../../ChangeCity";
 import StaticCitizenSideBar from "./StaticCitizenSideBar";
@@ -34,14 +34,16 @@ const Profile = ({ info, stateName, t }) => {
   const [profilePic, setProfilePic] = React.useState(null);
   React.useEffect(() => {
     if (info?.photo) {
-      Digit.UploadServices.Filefetch([info.photo], Digit.ULBService.getStateId()).then((res) => {
-        if (res?.data?.fileStoreIds && res.data.fileStoreIds.length > 0) {
-          const url = res.data.fileStoreIds[0].url;
-          setProfilePic(url.split(",")[3] || Digit.Utils.getFileUrl(url));
-        }
-      }).catch(() => {
-        setProfilePic(info?.photo?.split(",")?.at(0));
-      });
+      Digit.UploadServices.Filefetch([info.photo], Digit.ULBService.getStateId())
+        .then((res) => {
+          if (res?.data?.fileStoreIds && res.data.fileStoreIds.length > 0) {
+            const url = res.data.fileStoreIds[0].url;
+            setProfilePic(url.split(",")[3] || Digit.Utils.getFileUrl(url));
+          }
+        })
+        .catch(() => {
+          setProfilePic(info?.photo?.split(",")?.at(0));
+        });
     } else {
       setProfilePic(null);
     }
@@ -50,12 +52,7 @@ const Profile = ({ info, stateName, t }) => {
     <div className="profile-section">
       <div className="imageloader imageloader-loaded">
         {profilePic ? (
-          <img
-            className="img-responsive img-circle img-Profile"
-            src={profilePic}
-            style={{ objectFit: "cover", objectPosition: "center" }}
-            alt=""
-          />
+          <img className="img-responsive img-circle img-Profile" src={profilePic} style={{ objectFit: "cover", objectPosition: "center" }} alt="" />
         ) : (
           <div
             className="img-responsive img-circle img-Profile"
@@ -115,7 +112,8 @@ export const CitizenSideBar = ({
   const [search, setSearch] = useState("");
 
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
+  const location = useLocation();
   const closeSidebar = () => {
     Digit.clikOusideFired = true;
     toggleSidebar(false);
@@ -125,24 +123,24 @@ export const CitizenSideBar = ({
   const tenantId = Digit.ULBService.getCitizenCurrentTenant();
   const showProfilePage = () => {
     const redirectUrl = isEmployee ? `${APPLICATION_PATH}/employee/user/profile` : `${APPLICATION_PATH}/citizen/user/profile`;
-    history.push(redirectUrl);
+    navigate(redirectUrl);
     closeSidebar();
   };
   const redirectToLoginPage = () => {
     // localStorage.clear();
     // sessionStorage.clear();
-    history.push(`${APPLICATION_PATH}/citizen/login`);
+    navigate(`${APPLICATION_PATH}/citizen/login`);
     closeSidebar();
   };
   const redirectToRegisterPage = () => {
-    history.push(`${APPLICATION_PATH}/citizen/register/mobile-number`);
+    navigate(`${APPLICATION_PATH}/citizen/register/mobile-number`);
     closeSidebar();
   };
   // Function to redirect the user to the EDCR scrutiny page
   const redirectToScrutinyPage = () => {
     // localStorage.clear();
     // sessionStorage.clear();
-    history.push(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny`);
+    navigate(`${APPLICATION_PATH}/citizen/core/edcr/scrutiny`);
   };
   if (islinkDataLoading || isLoading || !isFetched) {
     return <Loader />;
@@ -247,7 +245,7 @@ export const CitizenSideBar = ({
           icon: configEmployeeSideBar[keys[i]][0]?.leftIcon?.split?.(":")[1],
           populators: {
             onClick: () => {
-              history.push(configEmployeeSideBar[keys[i]][0]?.navigationURL);
+              navigate(configEmployeeSideBar[keys[i]][0]?.navigationURL);
               closeSidebar();
             },
           },
@@ -277,7 +275,7 @@ export const CitizenSideBar = ({
   }
 
   /*  URL with openlink wont have sidebar and actions    */
-  if (history.location.pathname.includes("/openlink")) {
+  if (location.pathname.includes("/openlink")) {
     profileItem = <span></span>;
     menuItems = menuItems.filter((ele) => ele.element === "LANGUAGE");
   }

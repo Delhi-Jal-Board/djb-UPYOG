@@ -1,11 +1,9 @@
-import { useQuery } from "react-query";
-import StoreData from "../services/molecules/StoreData";
+import { useQuery } from "@tanstack/react-query";
+import { StoreService } from "../services/molecules/Store/service";
 
-const useStore = {
-  getInitData: () =>
-    useQuery(["STORE_DATA"], () => StoreData.getInitData(), {
-      staleTime: Infinity,
-    }),
+export const getInitData = (stateCode, moduleCode) => {
+  return useQuery({
+    queryKey: ["initData", stateCode, moduleCode],
+    queryFn: () => StoreService.getInitData(stateCode, moduleCode),
+  });
 };
-
-export default useStore;

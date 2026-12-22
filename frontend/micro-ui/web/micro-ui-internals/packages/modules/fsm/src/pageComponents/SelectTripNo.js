@@ -11,7 +11,12 @@ const SelectTripNo = ({ config, formData, t, onSelect, userType }) => {
     Digit.ULBService.getCurrentTenantId() ||
     "dl.djb";
   const { data: tripNumberData, isLoading } = Digit.Hooks.fsm.useMDMS(stateId, "FSM", "TripNumber");
-  const { data: dsoData, isLoading: isDsoLoading, isSuccess: isDsoSuccess, error: dsoError } = Digit.Hooks.fsm.useDsoSearch(selectedCity, {
+  const {
+    data: dsoData,
+    isLoading: isDsoLoading,
+    isSuccess: isDsoSuccess,
+    error: dsoError,
+  } = Digit.Hooks.fsm.useDsoSearch(selectedCity, {
     limit: -1,
     status: "ACTIVE",
   });
@@ -57,7 +62,7 @@ const SelectTripNo = ({ config, formData, t, onSelect, userType }) => {
   useEffect(() => {
     if (!isLoading && tripNumberData) {
       const preFilledTripNumber = tripNumberData.filter(
-        (tripNumber) => tripNumber.code === (formData?.selectTripNo?.tripNo?.code || formData?.selectTripNo)
+        (tripNumber) => tripNumber.code === (formData?.selectTripNo?.tripNo?.code || formData?.selectTripNo),
       )[0];
       preFilledTripNumber ? setTripNo(preFilledTripNumber) : setTripNo(tripNumberData.find((i) => i.code === 1));
     }
@@ -66,10 +71,7 @@ const SelectTripNo = ({ config, formData, t, onSelect, userType }) => {
   useEffect(() => {
     if (!isLoading && vehicleMenu && vehicleMenu.length > 0) {
       const preFilledCapacity = vehicleMenu.filter((i) => i.capacity === formData?.selectTripNo?.vehicleCapacity?.capacity)[0];
-      let minCapacity = vehicleMenu.reduce(
-        (prev, current) => (prev?.capacity < current?.capacity ? prev : current),
-        vehicleMenu[0]
-      );
+      let minCapacity = vehicleMenu.reduce((prev, current) => (prev?.capacity < current?.capacity ? prev : current), vehicleMenu[0]);
       preFilledCapacity ? setVehicleCapacity(preFilledCapacity) : setVehicleCapacity(minCapacity);
     }
   }, [formData?.selectTripNo?.vehicleCapacity, vehicleMenu]);

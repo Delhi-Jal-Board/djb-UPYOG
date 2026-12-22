@@ -5,10 +5,6 @@ import { useTranslation } from "react-i18next";
 const InboxLinks = () => {
   const { t } = useTranslation();
 
-
-  
-
- 
   const GetLogo = () => (
     <div className="header">
       <span className="logo">
@@ -19,11 +15,11 @@ const InboxLinks = () => {
   );
 
   return (
-    // <Card style={{ paddingRight: 0, marginTop: 0 }} className="employeeCard filter inboxLinks">
+    // <Card className="employeeCard filter inboxLinks">
     <Card className="employeeCard filter inboxLinks">
       <div className="complaint-links-container">
         {GetLogo()}
-        {/* <div style={{ marginLeft: "unset", paddingLeft: "0px" }} className="body"> */}
+        {/* <div className="body"> */}
         {/* <div className="body">
           {links.map(({ link, text, hyperlink = false, roles = [] }, index) => {
             return (

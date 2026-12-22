@@ -251,10 +251,10 @@ const WSDocumentsEmployee = ({
 
   const [documents, setDocuments] = useState(() => {
     const initialDocs = removeDuplicateOtherDocuments(
-      userType === "citizen" ? formData?.documents?.documents || formData?.documents || [] : formData?.DocumentsRequired?.documents || []
+      userType === "citizen" ? formData?.documents?.documents || formData?.documents || [] : formData?.DocumentsRequired?.documents || [],
     );
     const hasDjbInDocs = initialDocs.some(
-      (d) => (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) && d?.fileStoreId
+      (d) => (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) && d?.fileStoreId,
     );
     const djbDocId = djbData?.document?.fileStoreId || (typeof djbData?.document === "string" ? djbData?.document : null);
     if (isDjbEmployee && !hasDjbInDocs && djbDocId) {
@@ -274,14 +274,18 @@ const WSDocumentsEmployee = ({
   const [enableSubmit, setEnableSubmit] = useState(true);
   const [error, setError] = useState(null);
   const hasRwhUploaded = documents?.some(
-    (item) => isRwhDocType(item) && item?.fileStoreId && (item?.documentUid || item?.documentNumber) && String(item?.documentUid || item?.documentNumber).trim()
+    (item) =>
+      isRwhDocType(item) &&
+      item?.fileStoreId &&
+      (item?.documentUid || item?.documentNumber) &&
+      String(item?.documentUid || item?.documentNumber).trim(),
   );
   const hasStpUploaded = documents?.some((item) => isStpDocType(item) && item?.fileStoreId);
   const wsDocsData = window.location.href.includes("modify")
     ? "ModifyConnectionDocuments"
     : window.location.href.includes("disconnection")
-    ? "DisconnectionDocuments"
-    : "NewWSDocuments";
+      ? "DisconnectionDocuments"
+      : "NewWSDocuments";
   let action = "create";
 
   const { pathname } = useLocation();
@@ -293,11 +297,7 @@ const WSDocumentsEmployee = ({
   const { isLoading, data: wsDocs } = Digit.Hooks.ws.WSSearchMdmsTypes.useWSServicesNewMasters(tenantId, wsDocsData);
 
   const stateId = Digit.ULBService.getStateId() || tenantId?.split(".")[0] || "dl";
-  const { data: preExistingDocsMdms } = Digit.Hooks.ws.useMDMS(
-    stateId,
-    "ws-services-masters",
-    ["PreExistingConstructionDocuments"]
-  );
+  const { data: preExistingDocsMdms } = Digit.Hooks.ws.useMDMS(stateId, "ws-services-masters", ["PreExistingConstructionDocuments"]);
 
   const preExistingDocOptions = React.useMemo(() => {
     const rawList =
@@ -326,33 +326,25 @@ const WSDocumentsEmployee = ({
   }, [preExistingDocsMdms, t]);
 
   const urlPropertyId =
-    new URLSearchParams(window.location.search).get("propertyId") ||
-    formData?.cpt?.details?.propertyId ||
-    formData?.cpt?.id ||
-    "";
+    new URLSearchParams(window.location.search).get("propertyId") || formData?.cpt?.details?.propertyId || formData?.cpt?.id || "";
   const { data: searchedPropertyData } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: urlPropertyId }, tenantId },
     {
       filters: { propertyIds: urlPropertyId },
       tenantId,
       enabled: Boolean(urlPropertyId && !formData?.cpt?.details?.additionalDetails?.isInfraChargesPaid),
-    }
+    },
   );
   const searchedProp = searchedPropertyData?.Properties?.[0];
 
-  const propAddDet =
-    formData?.waterConnection?.useDetails?.isInfraChargesPaid
-      ? formData?.waterConnection?.useDetails
-      : formData?.cpt?.details?.additionalDetails ||
-        searchedProp?.additionalDetails ||
-        formData?.waterConnection?.useDetails ||
-        formData?.additionalDetails ||
-        {};
-  const isInfraChargesPaid =
-    propAddDet?.isInfraChargesPaid ||
-    formData?.cpt?.details?.isInfraChargesPaid ||
-    searchedProp?.isInfraChargesPaid ||
-    null;
+  const propAddDet = formData?.waterConnection?.useDetails?.isInfraChargesPaid
+    ? formData?.waterConnection?.useDetails
+    : formData?.cpt?.details?.additionalDetails ||
+      searchedProp?.additionalDetails ||
+      formData?.waterConnection?.useDetails ||
+      formData?.additionalDetails ||
+      {};
+  const isInfraChargesPaid = propAddDet?.isInfraChargesPaid || formData?.cpt?.details?.isInfraChargesPaid || searchedProp?.isInfraChargesPaid || null;
   const isPreviousWaterConnectionExist =
     propAddDet?.isPreviousWaterConnectionExist ||
     formData?.cpt?.details?.isPreviousWaterConnectionExist ||
@@ -360,7 +352,7 @@ const WSDocumentsEmployee = ({
     null;
 
   const hasDjbEmployeeDoc = (documents || []).some(
-    (d) => (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) && (d?.fileStoreId || d?.file)
+    (d) => (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) && (d?.fileStoreId || d?.file),
   );
 
   const addEmployeeDocError = () => {
@@ -401,7 +393,7 @@ const WSDocumentsEmployee = ({
         removeEmployeeDocError();
         if (formSetValue && formData?.djbEmployee) {
           const djbItem = (documents || []).find(
-            (d) => (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) && (d?.fileStoreId || d?.file)
+            (d) => (d?.documentType === "OWNER.DJB_EMPLOYEE_ID" || d?.documentType?.includes("DJB_EMPLOYEE_ID")) && (d?.fileStoreId || d?.file),
           );
           const fsId = djbItem?.fileStoreId || djbItem?.file;
           if (fsId && formData?.djbEmployee?.document !== fsId) {
@@ -454,28 +446,28 @@ const WSDocumentsEmployee = ({
     wsDocs?.[wsDocsData]
       ?.filter((doc) => doc?.code !== "OWNER.APPLICANTPHOTO" && !doc?.code?.includes("APPLICANTPHOTO") && !doc?.code?.includes("PHOTO"))
       ?.map((doc) => {
-      const isDocRequired = isOtherDocument(doc?.code) ? false : doc.required;
-      let isRequired = false;
-      documents.map((data) => {
-        if (isDocRequired && data?.documentType.includes(doc.code)) {
-          const isIdOrOwn =
-            doc.code === "OWNER.IDENTITYPROOF" ||
-            doc.code === "OWNER.ADDRESSPROOF" ||
-            doc.code === "OWNER.OWNERSHIPPROOF" ||
-            doc.code?.includes("IDENTITY") ||
-            doc.code?.includes("ADDRESS") ||
-            doc.code?.includes("OWNERSHIP");
-          if (isIdOrOwn) {
-            if (data?.fileStoreId && data?.documentUid && String(data.documentUid).trim()) {
+        const isDocRequired = isOtherDocument(doc?.code) ? false : doc.required;
+        let isRequired = false;
+        documents.map((data) => {
+          if (isDocRequired && data?.documentType.includes(doc.code)) {
+            const isIdOrOwn =
+              doc.code === "OWNER.IDENTITYPROOF" ||
+              doc.code === "OWNER.ADDRESSPROOF" ||
+              doc.code === "OWNER.OWNERSHIPPROOF" ||
+              doc.code?.includes("IDENTITY") ||
+              doc.code?.includes("ADDRESS") ||
+              doc.code?.includes("OWNERSHIP");
+            if (isIdOrOwn) {
+              if (data?.fileStoreId && data?.documentUid && String(data.documentUid).trim()) {
+                isRequired = true;
+              }
+            } else if (data?.fileStoreId) {
               isRequired = true;
             }
-          } else if (data?.fileStoreId) {
-            isRequired = true;
           }
-        }
+        });
+        if (!isRequired && isDocRequired) count = count + 1;
       });
-      if (!isRequired && isDocRequired) count = count + 1;
-    });
     const rwhPending = !isTenant && isRwhMandatory && !hasRwhUploaded;
 
     if (isDjbEmployee && !hasDjbEmployeeDoc) {
@@ -522,65 +514,68 @@ const WSDocumentsEmployee = ({
   const innerContent = (
     <div className="formcomposer-section-grid ws-doc-upload">
       {wsDocs?.[wsDocsData]
-        ?.filter((document) => document?.code !== "OWNER.APPLICANTPHOTO" && !document?.code?.includes("APPLICANTPHOTO") && !document?.code?.includes("PHOTO"))
+        ?.filter(
+          (document) =>
+            document?.code !== "OWNER.APPLICANTPHOTO" && !document?.code?.includes("APPLICANTPHOTO") && !document?.code?.includes("PHOTO"),
+        )
         ?.map((document, index) => {
-        let modifiedDocument = { ...document };
-        const isOther = isOtherDocument(document?.code);
-        if (isOtherDocument(modifiedDocument.code)) {
-          modifiedDocument.required = false;
-        }
-        if (isOther && modifiedDocument.dropdownData) {
-          // Exclude STP options from Other Documents dropdown
-          modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => !isStpDocType(opt));
-          if (isTenant) {
-            modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
-              const code = opt.code || "";
-              const name = opt.name || "";
-              return code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner");
-            });
-            if (modifiedDocument.dropdownData.length === 0) {
-              modifiedDocument.dropdownData = [
-                {
-                  code: "OWNER.OTHERDOCUMENTS.NOC_FROM_OWNER",
-                  i18nKey: "OWNER_OTHERDOCUMENTS_NOC_FROM_OWNER",
-                  name: "NOC from Owner",
-                  active: true,
-                },
-              ];
-            }
-          } else {
-            modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
-              const code = opt.code || "";
-              const name = opt.name || "";
-              return !(code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner"));
-            });
+          let modifiedDocument = { ...document };
+          const isOther = isOtherDocument(document?.code);
+          if (isOtherDocument(modifiedDocument.code)) {
+            modifiedDocument.required = false;
           }
-        }
-        return (
-          <SelectDocument
-            key={index}
-            document={modifiedDocument}
-            action={action}
-            t={t}
-            id={`pt-document-${index}`}
-            error={error}
-            setError={setError}
-            setDocuments={setDocuments}
-            documents={documents}
-            formData={formData}
-            setFormError={setFormError}
-            clearFormErrors={clearFormErrors}
-            config={config}
-            formState={formState}
-            isOtherDocument={isOther}
-            isRwhMandatory={isRwhMandatory}
-            hasRwhUploaded={hasRwhUploaded}
-            isStpMandatory={isStpMandatory}
-            hasStpUploaded={hasStpUploaded}
-            isTenant={isTenant}
-          />
-        );
-      })}
+          if (isOther && modifiedDocument.dropdownData) {
+            // Exclude STP options from Other Documents dropdown
+            modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => !isStpDocType(opt));
+            if (isTenant) {
+              modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
+                const code = opt.code || "";
+                const name = opt.name || "";
+                return code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner");
+              });
+              if (modifiedDocument.dropdownData.length === 0) {
+                modifiedDocument.dropdownData = [
+                  {
+                    code: "OWNER.OTHERDOCUMENTS.NOC_FROM_OWNER",
+                    i18nKey: "OWNER_OTHERDOCUMENTS_NOC_FROM_OWNER",
+                    name: "NOC from Owner",
+                    active: true,
+                  },
+                ];
+              }
+            } else {
+              modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
+                const code = opt.code || "";
+                const name = opt.name || "";
+                return !(code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner"));
+              });
+            }
+          }
+          return (
+            <SelectDocument
+              key={index}
+              document={modifiedDocument}
+              action={action}
+              t={t}
+              id={`pt-document-${index}`}
+              error={error}
+              setError={setError}
+              setDocuments={setDocuments}
+              documents={documents}
+              formData={formData}
+              setFormError={setFormError}
+              clearFormErrors={clearFormErrors}
+              config={config}
+              formState={formState}
+              isOtherDocument={isOther}
+              isRwhMandatory={isRwhMandatory}
+              hasRwhUploaded={hasRwhUploaded}
+              isStpMandatory={isStpMandatory}
+              hasStpUploaded={hasStpUploaded}
+              isTenant={isTenant}
+            />
+          );
+        })}
       {isStpMandatory && (
         <SewerTreatmentPlantDocumentUpload
           t={t}
@@ -674,7 +669,8 @@ const WSDocumentsEmployee = ({
       >
         <span style={{ fontSize: "14px", color: "#d32f2f", fontWeight: "600" }}>
           ⚠️{" "}
-          {t("WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION") && t("WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION") !== "WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION"
+          {t("WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION") &&
+          t("WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION") !== "WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION"
             ? t("WS_RWH_CERTIFICATE_MANDATORY_INSTRUCTION")
             : "Rainwater Harvesting (RWH) Certificate is mandatory."}
         </span>
@@ -697,7 +693,8 @@ const WSDocumentsEmployee = ({
       >
         <span style={{ fontSize: "14px", color: "#d32f2f", fontWeight: "600" }}>
           ⚠️{" "}
-          {t("WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION") && t("WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION") !== "WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION"
+          {t("WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION") &&
+          t("WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION") !== "WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION"
             ? t("WS_STP_CERTIFICATE_MANDATORY_INSTRUCTION")
             : "Sewer Treatment Plant (STP) Certificate is mandatory to upload."}
         </span>
@@ -766,16 +763,7 @@ const WSDocumentsEmployee = ({
   );
 };
 
-function SewerTreatmentPlantDocumentUpload({
-  t,
-  documents,
-  setDocuments,
-  formData,
-  formSetValue,
-  tenantId,
-  isStpMandatory,
-  hasStpUploaded,
-}) {
+function SewerTreatmentPlantDocumentUpload({ t, documents, setDocuments, formData, formSetValue, tenantId, isStpMandatory, hasStpUploaded }) {
   const existingStpDoc = documents?.find((d) => isStpDocType(d));
   const initialFileId = existingStpDoc?.fileStoreId || null;
 
@@ -786,10 +774,7 @@ function SewerTreatmentPlantDocumentUpload({
   const [isFocused, setIsFocused] = useState(false);
   const [showUnmasked, setShowUnmasked] = useState(false);
   const [validityDate, setValidityDate] = useState(
-    existingStpDoc?.validityDate ||
-    existingStpDoc?.validityUpTo ||
-    existingStpDoc?.additionalDetails?.validityDate ||
-    ""
+    existingStpDoc?.validityDate || existingStpDoc?.validityUpTo || existingStpDoc?.additionalDetails?.validityDate || "",
   );
   const [errorUpload, setErrorUpload] = useState(null);
   const [showDocModal, setShowDocModal] = useState(false);
@@ -956,16 +941,8 @@ function SewerTreatmentPlantDocumentUpload({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={t("WS_STP_DOCUMENT_NO")}
-          isMandatory={false}
-          infoText={t("WS_STP_DOC_NO_INFO_MSG")}
-        />
-        <div
-          className="field"
-          style={{ position: "relative" }}
-        >
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_STP_DOCUMENT_NO")} isMandatory={false} infoText={t("WS_STP_DOC_NO_INFO_MSG")} />
+        <div className="field" style={{ position: "relative" }}>
           <TextInput
             type="text"
             value={showUnmasked ? documentUid : maskDocNumber(documentUid)}
@@ -994,12 +971,30 @@ function SewerTreatmentPlantDocumentUpload({
               }}
             >
               {showUnmasked ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
               ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
@@ -1016,9 +1011,7 @@ function SewerTreatmentPlantDocumentUpload({
           isMandatory={isStpMandatory}
           infoText={t("WS_UPLOAD_STP_DOC_INFO_MSG")}
         />
-        <div style={{ fontSize: "12px", color: "#555", marginTop: "-2px", marginBottom: "4px" }}>
-          {specs.uiMessage}
-        </div>
+        <div style={{ fontSize: "12px", color: "#555", marginTop: "-2px", marginBottom: "4px" }}>{specs.uiMessage}</div>
         <div className="field" style={{ display: "flex", gap: "10px", alignItems: "flex-start", width: "100%" }}>
           <div style={{ flex: 1 }}>
             <UploadFile
@@ -1117,7 +1110,11 @@ function SewerTreatmentPlantDocumentUpload({
       {showDocModal && (
         <Modal
           headerBarMain={<h3>{t("WS_VIEW_DOCUMENT")}</h3>}
-          headerBarEnd={<span style={{ cursor: "pointer", fontWeight: "bold", fontSize: "16px" }} onClick={() => setShowDocModal(false)}>✕</span>}
+          headerBarEnd={
+            <span style={{ cursor: "pointer", fontWeight: "bold", fontSize: "16px" }} onClick={() => setShowDocModal(false)}>
+              ✕
+            </span>
+          }
           actionCancelLabel={null}
           actionSaveLabel={null}
           hideSubmit={true}
@@ -1202,7 +1199,7 @@ function EmployeeIdDocumentUpload({ t, documents, setDocuments, formData, formSe
 
             setDocuments((prevDocs) => {
               const filtered = (prevDocs || []).filter(
-                (d) => d?.documentType !== "OWNER.DJB_EMPLOYEE_ID" && !d?.documentType?.includes("DJB_EMPLOYEE_ID")
+                (d) => d?.documentType !== "OWNER.DJB_EMPLOYEE_ID" && !d?.documentType?.includes("DJB_EMPLOYEE_ID"),
               );
               return [
                 ...filtered,
@@ -1266,7 +1263,7 @@ function EmployeeIdDocumentUpload({ t, documents, setDocuments, formData, formSe
     if (fileInput) fileInput.value = "";
 
     setDocuments((prevDocs) =>
-      (prevDocs || []).filter((d) => d?.documentType !== "OWNER.DJB_EMPLOYEE_ID" && !d?.documentType?.includes("DJB_EMPLOYEE_ID"))
+      (prevDocs || []).filter((d) => d?.documentType !== "OWNER.DJB_EMPLOYEE_ID" && !d?.documentType?.includes("DJB_EMPLOYEE_ID")),
     );
 
     if (formSetValue && formData?.djbEmployee) {
@@ -1434,10 +1431,10 @@ function SelectDocument({
     return filteredDocument
       ? { ...filteredDocument, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType?.replaceAll(".", "_") }
       : doc?.hasDropdown && Array.isArray(doc?.dropdownData) && doc?.dropdownData?.length > 0
-      ? doc?.dropdownData?.length === 1
-        ? doc?.dropdownData[0]
-        : {}
-      : doc;
+        ? doc?.dropdownData?.length === 1
+          ? doc?.dropdownData[0]
+          : {}
+        : doc;
   });
   const [file, setFile] = useState(null);
   const [uploadedFile, setUploadedFile] = useState(() => (isOther ? null : filteredDocument?.fileStoreId || null));
@@ -1472,14 +1469,14 @@ function SelectDocument({
 
   const isOtherDocumentsRemark = Boolean(
     isOther &&
-      selectedDocument &&
-      (selectedDocument?.code === "OWNER.OTHERDOCUMENTS.OTHER_DOCUMENTS" ||
-        selectedDocument?.code === "OWNER_OTHERDOCUMENTS_OTHER_DOCUMENTS" ||
-        selectedDocument?.i18nKey === "OWNER_OTHERDOCUMENTS_OTHER_DOCUMENTS" ||
-        selectedDocument?.code?.endsWith(".OTHER_DOCUMENTS") ||
-        selectedDocument?.code?.includes("OTHER_DOCUMENTS") ||
-        selectedDocument?.name?.toUpperCase()?.includes("OTHER DOCUMENT") ||
-        selectedDocument?.i18nKey?.includes("OTHER_DOCUMENTS"))
+    selectedDocument &&
+    (selectedDocument?.code === "OWNER.OTHERDOCUMENTS.OTHER_DOCUMENTS" ||
+      selectedDocument?.code === "OWNER_OTHERDOCUMENTS_OTHER_DOCUMENTS" ||
+      selectedDocument?.i18nKey === "OWNER_OTHERDOCUMENTS_OTHER_DOCUMENTS" ||
+      selectedDocument?.code?.endsWith(".OTHER_DOCUMENTS") ||
+      selectedDocument?.code?.includes("OTHER_DOCUMENTS") ||
+      selectedDocument?.name?.toUpperCase()?.includes("OTHER DOCUMENT") ||
+      selectedDocument?.i18nKey?.includes("OTHER_DOCUMENTS")),
   );
 
   const validateDocumentNumber = (value, docTypeCode, isReq, hasFile) => {
@@ -1585,14 +1582,14 @@ function SelectDocument({
         match
           ? { ...filteredDocument, ...match }
           : filteredDocument
-          ? { ...filteredDocument, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType?.replaceAll(".", "_") }
-          : isApplicantPhoto
-          ? { ...doc, code: doc?.code || "OWNER.APPLICANTPHOTO", i18nKey: "OWNER_APPLICANTPHOTO" }
-          : doc?.hasDropdown && Array.isArray(doc?.dropdownData) && doc?.dropdownData?.length > 0
-          ? doc?.dropdownData?.length === 1
-            ? doc?.dropdownData[0]
-            : {}
-          : doc
+            ? { ...filteredDocument, code: filteredDocument?.documentType, i18nKey: filteredDocument?.documentType?.replaceAll(".", "_") }
+            : isApplicantPhoto
+              ? { ...doc, code: doc?.code || "OWNER.APPLICANTPHOTO", i18nKey: "OWNER_APPLICANTPHOTO" }
+              : doc?.hasDropdown && Array.isArray(doc?.dropdownData) && doc?.dropdownData?.length > 0
+                ? doc?.dropdownData?.length === 1
+                  ? doc?.dropdownData[0]
+                  : {}
+                : doc,
       );
     }
   }, []);
@@ -1807,14 +1804,11 @@ function SelectDocument({
     const isPartiallyFilled = isApplicantPhoto
       ? false
       : isDocNumberMandatory
-      ? !uploadedFile || !selectedDocument?.code || isDocNumberMissing
-      : !isCompletelyEmpty && !(uploadedFile && selectedDocument?.code);
+        ? !uploadedFile || !selectedDocument?.code || isDocNumberMissing
+        : !isCompletelyEmpty && !(uploadedFile && selectedDocument?.code);
 
     const effectiveRequired =
-      (doc?.required && !hasOtherUploaded) ||
-      isPartiallyFilled ||
-      (isOther && isRwhMandatory && !hasRwhUploaded) ||
-      isDocNumberMandatory;
+      (doc?.required && !hasOtherUploaded) || isPartiallyFilled || (isOther && isRwhMandatory && !hasRwhUploaded) || isDocNumberMandatory;
     const err = validateDocumentNumber(documentUid, selectedDocument?.code, isDocNumberMandatory || effectiveRequired, !!uploadedFile);
 
     const validityMissing = showValidityDate && isRwhMandatory && uploadedFile && !validityDate;
@@ -1951,7 +1945,8 @@ function SelectDocument({
           />
           {!isTenant && isOther && isRwhMandatory && !hasRwhUploaded && !(uploadedFile && isRwhDocType(selectedDocument)) && (
             <div style={{ fontSize: "12px", color: "#d32f2f", marginTop: "4px" }}>
-              * {t("WS_RWH_CERTIFICATE_MANDATORY_MSG") && t("WS_RWH_CERTIFICATE_MANDATORY_MSG") !== "WS_RWH_CERTIFICATE_MANDATORY_MSG"
+              *{" "}
+              {t("WS_RWH_CERTIFICATE_MANDATORY_MSG") && t("WS_RWH_CERTIFICATE_MANDATORY_MSG") !== "WS_RWH_CERTIFICATE_MANDATORY_MSG"
                 ? t("WS_RWH_CERTIFICATE_MANDATORY_MSG")
                 : "Please upload the Rainwater Harvesting Certificate to proceed."}
             </div>
@@ -2014,16 +2009,16 @@ function SelectDocument({
                     upperCode.includes("AADHAAR") || upperCode.includes("AADHAR")
                       ? 12
                       : upperCode.includes("PAN")
-                      ? 10
-                      : upperCode.includes("VOTER") || upperCode.includes("VOTERID")
-                      ? 10
-                      : upperCode.includes("DRIVING") || upperCode.includes("DRVLC")
-                      ? 15
-                      : upperCode.includes("PASSPORT")
-                      ? 8
-                      : isOtherDocumentsRemark
-                      ? 256
-                      : 64;
+                        ? 10
+                        : upperCode.includes("VOTER") || upperCode.includes("VOTERID")
+                          ? 10
+                          : upperCode.includes("DRIVING") || upperCode.includes("DRVLC")
+                            ? 15
+                            : upperCode.includes("PASSPORT")
+                              ? 8
+                              : isOtherDocumentsRemark
+                                ? 256
+                                : 64;
                   if (val.length > maxLen) {
                     val = val.substring(0, maxLen);
                   }
@@ -2047,24 +2042,24 @@ function SelectDocument({
                 ...(isDocumentUidLocked
                   ? { backgroundColor: "#f0f0f0", cursor: "not-allowed", color: "#555" }
                   : docNumberError
-                  ? { border: "1px solid #d32f2f" }
-                  : {}),
+                    ? { border: "1px solid #d32f2f" }
+                    : {}),
                 paddingRight: documentUid && !isDocumentUidLocked ? "36px" : "12px",
               }}
               maxLength={
                 selectedDocument?.code?.toUpperCase().includes("AADHAAR") || selectedDocument?.code?.toUpperCase().includes("AADHAR")
                   ? 12
                   : selectedDocument?.code?.toUpperCase().includes("PAN")
-                  ? 10
-                  : selectedDocument?.code?.toUpperCase().includes("VOTER") || selectedDocument?.code?.toUpperCase().includes("VOTERID")
-                  ? 10
-                  : selectedDocument?.code?.toUpperCase().includes("DRIVING") || selectedDocument?.code?.toUpperCase().includes("DRVLC")
-                  ? 15
-                  : selectedDocument?.code?.toUpperCase().includes("PASSPORT")
-                  ? 8
-                  : isOtherDocumentsRemark
-                  ? 256
-                  : 64
+                    ? 10
+                    : selectedDocument?.code?.toUpperCase().includes("VOTER") || selectedDocument?.code?.toUpperCase().includes("VOTERID")
+                      ? 10
+                      : selectedDocument?.code?.toUpperCase().includes("DRIVING") || selectedDocument?.code?.toUpperCase().includes("DRVLC")
+                        ? 15
+                        : selectedDocument?.code?.toUpperCase().includes("PASSPORT")
+                          ? 8
+                          : isOtherDocumentsRemark
+                            ? 256
+                            : 64
               }
             />
             {documentUid && !isDocumentUidLocked && (
@@ -2084,12 +2079,30 @@ function SelectDocument({
                 }}
               >
                 {showUnmasked ? (
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
                   </svg>
                 ) : (
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                     <line x1="1" y1="1" x2="23" y2="23"></line>
                   </svg>
@@ -2297,15 +2310,15 @@ function SelectDocument({
         {(isOther
           ? otherUploadedDocuments
           : uploadedFile
-          ? [
-              {
-                fileStoreId: uploadedFile,
-                fileName: file?.name || filteredDocument?.fileName,
-                documentNumber: documentUid,
-                validityDate: validityDate,
-              },
-            ]
-          : []
+            ? [
+                {
+                  fileStoreId: uploadedFile,
+                  fileName: file?.name || filteredDocument?.fileName,
+                  documentNumber: documentUid,
+                  validityDate: validityDate,
+                },
+              ]
+            : []
         ).map((uploadedDocument, index) => (
           <div
             key={uploadedDocument.fileStoreId || index}
@@ -2316,8 +2329,8 @@ function SelectDocument({
                 ? t(
                     (uploadedDocument.documentName || uploadedDocument.i18nKey || uploadedDocument.documentType || documentDisplayName).replaceAll(
                       ".",
-                      "_"
-                    )
+                      "_",
+                    ),
                   )
                 : t("CS_COMMON_DOCUMENT")}
               {uploadedDocument.fileName ? ` - ${uploadedDocument.fileName}` : ""}
@@ -2533,9 +2546,7 @@ function PropertyConditionDocumentUpload({
     setDocumentNumber(val);
     if (uploadedFile) {
       setDocuments((prevDocs) =>
-        (prevDocs || []).map((d) =>
-          optionCodes.includes(d?.documentType) ? { ...d, documentUid: val, documentNumber: val } : d
-        )
+        (prevDocs || []).map((d) => (optionCodes.includes(d?.documentType) ? { ...d, documentUid: val, documentNumber: val } : d)),
       );
     }
   };
@@ -2543,9 +2554,7 @@ function PropertyConditionDocumentUpload({
   const handleDocTypeSelect = (opt) => {
     setSelectedDocType(opt);
     if (uploadedFile) {
-      setDocuments((prevDocs) =>
-        (prevDocs || []).map((d) => (optionCodes.includes(d?.documentType) ? { ...d, documentType: opt?.code } : d))
-      );
+      setDocuments((prevDocs) => (prevDocs || []).map((d) => (optionCodes.includes(d?.documentType) ? { ...d, documentType: opt?.code } : d)));
     }
   };
 
@@ -2601,12 +2610,7 @@ function PropertyConditionDocumentUpload({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <FieldLabelWithTooltip
-          style={{ margin: 0 }}
-          label={docNumberLabel}
-          isMandatory={false}
-          infoText={infoText}
-        />
+        <FieldLabelWithTooltip style={{ margin: 0 }} label={docNumberLabel} isMandatory={false} infoText={infoText} />
         <div className="field" style={{ position: "relative" }}>
           <TextInput
             t={t}
@@ -2636,12 +2640,30 @@ function PropertyConditionDocumentUpload({
               }}
             >
               {showUnmasked ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
               ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                   <line x1="1" y1="1" x2="23" y2="23"></line>
                 </svg>
@@ -2668,9 +2690,7 @@ function PropertyConditionDocumentUpload({
               removeTargetedFile={handleDelete}
               message={uploadedFile ? `1 ${t("CS_ACTION_FILEUPLOADED")}` : t("ES_NO_FILE_SELECTED_LABEL")}
               error={errorUpload}
-              uploadedFiles={
-                uploadedFile && !file ? [[fileName || uploadLabel, { fileStoreId: uploadedFile }]] : undefined
-              }
+              uploadedFiles={uploadedFile && !file ? [[fileName || uploadLabel, { fileStoreId: uploadedFile }]] : undefined}
             />
           </div>
         </div>
@@ -2749,7 +2769,7 @@ const CameraCaptureModal = ({ onCapture, onClose, t }) => {
           onCapture(file);
         },
         "image/jpeg",
-        0.7
+        0.7,
       );
     }
   };

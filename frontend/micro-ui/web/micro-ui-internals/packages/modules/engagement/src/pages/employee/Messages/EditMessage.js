@@ -1,37 +1,33 @@
 import { FormComposer, Header, Loader } from "@djb25/digit-ui-react-components";
-import { format } from 'date-fns';
-import React, { Fragment, useEffect, useMemo } from "react";
+import { format } from "date-fns";
+import React, { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { handleTodaysDate, isNestedArray, reduceDocsArray } from "../../../utils";
 import { config } from "../../../config/NewMessageConfig";
 
 const EditMessage = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = Digit.Hooks.useCustomNavigate();
   const { id: MessageId } = useParams();
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const { isLoading, data } = Digit.Hooks.events.useInbox(tenantId, {},
+  const queryClient = useQueryClient();
+  const updateEventMutation = Digit.Hooks.events.useUpdateEvent();
+  const { isLoading, data } = Digit.Hooks.events.useInbox(
+    tenantId,
+    {},
     {
       eventTypes: "BROADCAST",
-      ids: MessageId
+      ids: MessageId,
     },
     {
-      select: (data) => data?.events?.[0]
-    });
-  const [mutationHappened, setMutationHappened, clear] = Digit.Hooks.useSessionStorage("EMPLOYEE_MSG_MUTATION_HAPPENED", false);
-  const [errorInfo, setErrorInfo, clearError] = Digit.Hooks.useSessionStorage("EMPLOYEE_MSG_ERROR_DATA", false);
-  const [successData, setsuccessData, clearSuccessData] = Digit.Hooks.useSessionStorage("EMPLOYEE_MSG_MUTATION_SUCCESS_DATA", false);
-
-  useEffect(() => {
-    setMutationHappened(false);
-    clearSuccessData();
-    clearError();
-  }, []);
+      select: (data) => data?.events?.[0],
+    },
+  );
 
   const onSubmit = (formData) => {
     const { fromDate, toDate, description, name, documents } = formData;
-
 
     const finalDocuments = isNestedArray(documents) ? reduceDocsArray(documents) : documents;
 
@@ -49,42 +45,45 @@ const EditMessage = () => {
             documents: finalDocuments,
             fromDate: handleTodaysDate(`${fromDate}`),
             toDate: handleTodaysDate(`${toDate}`),
-          }
-        }
-      ]
-    }
-    history.push("/digit-ui/employee/engagement/messages/response?update=true", details)
-  }
+          },
+        },
+      ],
+    };
+    updateEventMutation.mutate(details, {
+      onSuccess: (responseData) => {
+        queryClient.clear();
+        navigate("/upyog-ui/employee/engagement/messages/response?update=true", { state: { isSuccess: true, data: responseData } });
+      },
+      onError: (error) => {
+        navigate("/upyog-ui/employee/engagement/messages/response?update=true", { state: { isSuccess: false, error } });
+      },
+    });
+  };
 
   const defaultValues = useMemo(() => {
-    const documents = data?.eventDetails?.documents
+    const documents = data?.eventDetails?.documents;
     return {
       name: data?.name,
       description: data?.description,
-      documents: documents?.map(e => [e.fileName, { file: { name: e.fileName, type: e.documentType }, fileStoreId: { fileStoreId: e.fileStoreId, tenantId } }]),
-      fromDate: data ? format(new Date(data?.eventDetails?.fromDate), 'yyyy-MM-dd') : null,
-      toDate: data ? format(new Date(data?.eventDetails?.toDate), 'yyyy-MM-dd') : null,
-    }
-  }, [data])
+      documents: documents?.map((e) => [
+        e.fileName,
+        { file: { name: e.fileName, type: e.documentType }, fileStoreId: { fileStoreId: e.fileStoreId, tenantId } },
+      ]),
+      fromDate: data ? format(new Date(data?.eventDetails?.fromDate), "yyyy-MM-dd") : null,
+      toDate: data ? format(new Date(data?.eventDetails?.toDate), "yyyy-MM-dd") : null,
+    };
+  }, [data]);
 
-  if (isLoading) {
-    return (
-      <Loader />
-    );
+  if (isLoading || updateEventMutation.isPending) {
+    return <Loader />;
   }
 
   return (
     <Fragment>
       <Header>{t("EDIT_NEW_PUBLIC_MESSAGE")}</Header>
-      <FormComposer
-        defaultValues={defaultValues}
-        config={config}
-        onSubmit={onSubmit}
-        label={t("ACTION_EDIT_MESSAGE")}
-      >
-      </FormComposer>
+      <FormComposer defaultValues={defaultValues} config={config} onSubmit={onSubmit} label={t("ACTION_EDIT_MESSAGE")}></FormComposer>
     </Fragment>
-  )
-}
+  );
+};
 
 export default EditMessage;

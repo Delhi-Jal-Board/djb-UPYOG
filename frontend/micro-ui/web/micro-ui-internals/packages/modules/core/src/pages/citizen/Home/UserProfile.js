@@ -22,7 +22,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState, Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import UploadDrawer from "./ImageUpload/UploadDrawer";
 // import { format } from "date-fns";
 import Address from "./AddressDetails";
@@ -51,7 +51,7 @@ const defaultImage =
   "L+RGKCddCGmatiPyPB/+ekO/M/q/7uvbt22kTt3zEnXPzCV13T3Gel4/6NduDu66xRvlPNkM1RjjxUdv+4WhGx6TftD19Q/dfzpwcHO+rE3fAAAAAElFTkSuQmCC";
 
 const UserProfile = ({ stateCode, userType, cityDetails }) => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const stateId = Digit.ULBService.getStateId();
   const tenant = Digit.ULBService.getCurrentTenantId();
@@ -163,19 +163,21 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
       });
 
       if (userDetails?.photo) {
-        getThumbnails([userDetails.photo], stateId).then((thumbnails) => {
-          if (thumbnails?.thumbs?.[0]) {
-            setProfileImg(thumbnails.thumbs[0]);
-          } else if (thumbnails?.images?.[0]) {
-            setProfileImg(thumbnails.images[0]);
-          } else {
+        getThumbnails([userDetails.photo], stateId)
+          .then((thumbnails) => {
+            if (thumbnails?.thumbs?.[0]) {
+              setProfileImg(thumbnails.thumbs[0]);
+            } else if (thumbnails?.images?.[0]) {
+              setProfileImg(thumbnails.images[0]);
+            } else {
+              const thumbs = userDetails?.photo?.split(",");
+              setProfileImg(thumbs?.at(0));
+            }
+          })
+          .catch(() => {
             const thumbs = userDetails?.photo?.split(",");
             setProfileImg(thumbs?.at(0));
-          }
-        }).catch(() => {
-          const thumbs = userDetails?.photo?.split(",");
-          setProfileImg(thumbs?.at(0));
-        });
+          });
       } else {
         setProfileImg("");
       }
@@ -527,7 +529,7 @@ const UserProfile = ({ stateCode, userType, cityDetails }) => {
         },
       },
     ],
-    [t]
+    [t],
   );
 
   if (loading) return <Loader />;

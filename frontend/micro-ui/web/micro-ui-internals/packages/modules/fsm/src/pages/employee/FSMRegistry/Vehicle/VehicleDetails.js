@@ -19,14 +19,15 @@ import {
   AddIcon,
 } from "@djb25/digit-ui-react-components";
 
-import { useQueryClient } from "react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { useHistory, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ConfirmationBox from "../../../../components/Confirmation";
 
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
 };
+
 const Close = () => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF">
     <path d="M0 0h24v24H0V0z" fill="none" />
@@ -45,10 +46,10 @@ const CloseBtn = (props) => {
 const VehicleDetails = (props) => {
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const registryRoute = `${props.parentRoute || "/digit-ui/employee/fsm"}/registry`;
   const queryClient = useQueryClient();
-  let { id: vehicleNumber } = useParams();
+  const { id: vehicleNumber } = useParams();
 
   const [displayMenu, setDisplayMenu] = useState(false);
   const [selectedAction, setSelectedAction] = useState(null);
@@ -58,11 +59,13 @@ const VehicleDetails = (props) => {
   const [selectedOption, setSelectedOption] = useState({});
   const [vehicleId, setVehicleId] = useState(null);
 
-  const { data: vehicleData, isLoading: isLoading, isSuccess: isVehicleSuccess, error: vehicleError, refetch } = Digit.Hooks.fsm.useVehicleDetails(
-    tenantId,
-    { registrationNumber: vehicleNumber },
-    { staleTime: Infinity }
-  );
+  const {
+    data: vehicleData,
+    isLoading: isLoading,
+    isSuccess: isVehicleSuccess,
+    error: vehicleError,
+    refetch,
+  } = Digit.Hooks.fsm.useVehicleDetails(tenantId, { registrationNumber: vehicleNumber }, { staleTime: Infinity });
 
   useEffect(() => {
     if (!isLoading && vehicleData) {
@@ -70,11 +73,12 @@ const VehicleDetails = (props) => {
     }
   }, [vehicleData, isLoading]);
 
-  const { data: vendorData, isLoading: isVendorDataLoading, isSuccess: isVendorDataSuccess, error: vendorDataError } = Digit.Hooks.fsm.useDsoSearch(
-    tenantId,
-    { sortBy: "name", sortOrder: "ASC", status: "ACTIVE" },
-    {}
-  );
+  const {
+    data: vendorData,
+    isLoading: isVendorDataLoading,
+    isSuccess: isVendorDataSuccess,
+    error: vendorDataError,
+  } = Digit.Hooks.fsm.useDsoSearch(tenantId, { sortBy: "name", sortOrder: "ASC", status: "ACTIVE" }, {});
 
   const {
     isLoading: isUpdateLoading,
@@ -116,13 +120,13 @@ const VehicleDetails = (props) => {
       case "DELETE_VENDOR":
         return setShowModal(true);
       case "EDIT":
-        return history.push(`${registryRoute}/modify-vehicle/${vehicleNumber}`);
+        return navigate(`${registryRoute}/modify-vehicle/${vehicleNumber}`);
       case "HOME":
-        return history.push(`${registryRoute}?selectedTabs=VEHICLE`);
+        return navigate(`${registryRoute}?selectedTabs=VEHICLE`);
       default:
         break;
     }
-  }, [selectedAction]);
+  }, [selectedAction, navigate, registryRoute, vehicleNumber]);
 
   const closeToast = () => {
     setShowToast(null);
@@ -159,10 +163,10 @@ const VehicleDetails = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "DELETE_VEHICLE" });
-        queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["FSM_VEICLES_SEARCH"] });
         setTimeout(() => {
           closeToast();
-          history.push(registryRoute);
+          navigate(registryRoute);
         }, 5000);
       },
     });
@@ -195,7 +199,7 @@ const VehicleDetails = (props) => {
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "DELETE_VENDOR" });
-        queryClient.invalidateQueries("FSM_VENDOR_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["FSM_VENDOR_SEARCH"] });
         refetch();
         setTimeout(closeToast, 5000);
       },
@@ -223,7 +227,7 @@ const VehicleDetails = (props) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "ADD_VENDOR" });
         refetch();
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         setTimeout(closeToast, 5000);
       },
     });
@@ -251,7 +255,7 @@ const VehicleDetails = (props) => {
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "EDIT_VENDOR" });
         refetch();
-        queryClient.invalidateQueries("DSO_SEARCH");
+        queryClient.invalidateQueries({ queryKey: ["DSO_SEARCH"] });
         setTimeout(closeToast, 5000);
       },
     });
@@ -313,17 +317,29 @@ const VehicleDetails = (props) => {
                         <div className="additional-value" style={{ color: "#a82227", display: "flex", gap: "20px", alignItems: "center" }}>
                           {t(value.value) || "N/A"}
                           {value.value === "ES_FSM_REGISTRY_DETAILS_ADD_VENDOR" && (
-                            <span className="add-details-link hover-button" onClick={() => onActionSelect("ADD_VENDOR")} style={{ cursor: "pointer" }}>
+                            <span
+                              className="add-details-link hover-button"
+                              onClick={() => onActionSelect("ADD_VENDOR")}
+                              style={{ cursor: "pointer" }}
+                            >
                               <AddIcon className="" fill="#a82227" />
                             </span>
                           )}
                           {value.value !== "ES_FSM_REGISTRY_DETAILS_ADD_VENDOR" && (
-                            <div className="add-details-link hover-button" onClick={() => onActionSelect("EDIT_VENDOR")} style={{ cursor: "pointer" }}>
+                            <div
+                              className="add-details-link hover-button"
+                              onClick={() => onActionSelect("EDIT_VENDOR")}
+                              style={{ cursor: "pointer" }}
+                            >
                               <EditIcon />
                             </div>
                           )}
                           {value.value !== "ES_FSM_REGISTRY_DETAILS_ADD_VENDOR" && (
-                            <div className="add-details-link hover-button" onClick={() => onActionSelect("DELETE_VENDOR")} style={{ cursor: "pointer" }}>
+                            <div
+                              className="add-details-link hover-button"
+                              onClick={() => onActionSelect("DELETE_VENDOR")}
+                              style={{ cursor: "pointer" }}
+                            >
                               <DeleteIcon className="delete" fill="#a82227" />
                             </div>
                           )}
@@ -332,9 +348,7 @@ const VehicleDetails = (props) => {
                     ) : (
                       <React.Fragment key={index}>
                         <div className="additional-label">{t(value.title)}</div>
-                        <div className="additional-value">
-                          {t(value.value) || "N/A"}
-                        </div>
+                        <div className="additional-value">{t(value.value) || "N/A"}</div>
                       </React.Fragment>
                     );
                   })}

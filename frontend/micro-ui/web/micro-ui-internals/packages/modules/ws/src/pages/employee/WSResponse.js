@@ -3,13 +3,13 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import getPDFData from "../../utils/getWSAcknowledgementData";
 import getModifyPDFData from "../../utils/getWsAckDataForModifyPdfs";
-import { useHistory } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import * as func from "../../utils";
 
 const WSResponse = (props) => {
   const { t } = useTranslation();
   const tenantId = Digit.ULBService.getCurrentTenantId();
-  const history = useHistory();
+  const navigate = useNavigate();
   let filters = func.getQueryStringParams(location.search);
   const [waterApplicationData, setWaterApplicationData] = useState({});
   const [sewerageApplicationData, setSewerageApplicationData] = useState({});
@@ -18,22 +18,16 @@ const WSResponse = (props) => {
   const hasSewerageApp = !!filters?.applicationNumber1;
 
   // Fix: 5th arg is userInfo, 6th is config — pass config correctly
-  const { isLoading: waterLoading, isError: waterError, data: waterApplicationDetails } = Digit.Hooks.ws.useWSDetailsPage(
-    t,
-    tenantId,
-    filters?.applicationNumber,
-    "WATER",
-    {},
-    { enabled: hasWaterApp }
-  );
-  const { isLoading: sewerageLoading, isError: sewerageError, data: sewerageApplicationDetails } = Digit.Hooks.ws.useWSDetailsPage(
-    t,
-    tenantId,
-    filters?.applicationNumber1,
-    "SEWERAGE",
-    {},
-    { enabled: hasSewerageApp }
-  );
+  const {
+    isLoading: waterLoading,
+    isError: waterError,
+    data: waterApplicationDetails,
+  } = Digit.Hooks.ws.useWSDetailsPage(t, tenantId, filters?.applicationNumber, "WATER", {}, { enabled: hasWaterApp });
+  const {
+    isLoading: sewerageLoading,
+    isError: sewerageError,
+    data: sewerageApplicationDetails,
+  } = Digit.Hooks.ws.useWSDetailsPage(t, tenantId, filters?.applicationNumber1, "SEWERAGE", {}, { enabled: hasSewerageApp });
 
   useEffect(() => {
     setWaterApplicationData(waterApplicationDetails);
@@ -71,7 +65,7 @@ const WSResponse = (props) => {
     },
     {
       enabled: waterApplicationData?.applicationData?.applicationType?.includes("MODIFY_") ? true : false,
-    }
+    },
   );
 
   const { data: oldDataSew } = Digit.Hooks.ws.useOldValue(
@@ -82,7 +76,7 @@ const WSResponse = (props) => {
     },
     {
       enabled: sewerageApplicationData?.applicationData?.applicationType?.includes("MODIFY_") ? true : false,
-    }
+    },
   );
 
   const oldApplicationWater = oldDataWater?.WaterConnection?.[oldDataWater?.WaterConnection?.length - 1];
@@ -105,7 +99,7 @@ const WSResponse = (props) => {
         { ...waterApplicationData?.propertyDetails },
         tenantInfo,
         t,
-        oldApplicationWater
+        oldApplicationWater,
       );
       PDFdata.then((ress) => Digit.Utils.pdf.generateModifyPdf(ress));
       return;
@@ -123,7 +117,7 @@ const WSResponse = (props) => {
         { ...sewerageApplicationData?.propertyDetails },
         tenantInfo,
         t,
-        oldApplicationSew
+        oldApplicationSew,
       );
       PDFdata.then((ress) => Digit.Utils.pdf.generateModifyPdf(ress));
       return;
@@ -150,7 +144,7 @@ const WSResponse = (props) => {
 
   const onSubmit = () => {
     let isEmployee = window.location.href.includes("/employee");
-    history.push(isEmployee ? `/digit-ui/employee` : `/digit-ui/citizen`);
+    navigate(isEmployee ? `/digit-ui/employee` : `/digit-ui/citizen`);
   };
 
   if (isLoading) {
@@ -160,17 +154,17 @@ const WSResponse = (props) => {
   const bannerMessage = !isSuccess
     ? t("WS_APPLICATION_SUBMIT_FAILED_LABEL")
     : isConnectionActivated
-    ? t("WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL") &&
-      t("WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL") !== "WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL"
-      ? t("WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL")
-      : "Connection Activated Successfully"
-    : t("WS_APPLICATION_SUBMITTED_SUCCESSFULLY_LABEL");
+      ? t("WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL") &&
+        t("WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL") !== "WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL"
+        ? t("WS_CONNECTION_ACTIVATED_SUCCESSFULLY_LABEL")
+        : "Connection Activated Successfully"
+      : t("WS_APPLICATION_SUBMITTED_SUCCESSFULLY_LABEL");
 
   const bannerInfo = connectionNo
     ? t("WS_ACK_COMMON_CONNECTION_NO") || "Connection No"
     : isSuccess && filters?.applicationNumber
-    ? t("WS_WATER_APPLICATION_NUMBER_LABEL")
-    : "";
+      ? t("WS_WATER_APPLICATION_NUMBER_LABEL")
+      : "";
 
   const bannerAppNumber = connectionNo || (isSuccess ? filters?.applicationNumber : undefined);
 
@@ -178,8 +172,8 @@ const WSResponse = (props) => {
     connectionNo && filters?.applicationNumber
       ? t("WS_WATER_APPLICATION_NUMBER_LABEL") || "Application No"
       : isSuccess && filters?.applicationNumber1
-      ? t("WS_SEWERAGE_APPLICATION_NUMBER_LABEL")
-      : "";
+        ? t("WS_SEWERAGE_APPLICATION_NUMBER_LABEL")
+        : "";
 
   const bannerAppNumberOne =
     connectionNo && filters?.applicationNumber ? filters?.applicationNumber : isSuccess ? filters?.applicationNumber1 : undefined;
@@ -274,17 +268,21 @@ const WSResponse = (props) => {
                         waterApplicationData?.propertyDetails?.owners?.map((o) => o.name).join(",");
                       let isDisconnectFlow = waterApplicationData?.applicationData?.applicationNo?.includes("DC");
                       if (isEmployee) {
-                        history.push({
-                          pathname: `/digit-ui/employee/payment/collect/${businessService}/${encodeURIComponent(consumerCodeOriginal)}/${tenantId}`,
-                          search: `?tenantId=${tenantId}&consumerCode=${consumerCodeOriginal}&ISWSAPP&applicationNumber=${consumerCodeOriginal}`,
-                          state: {},
-                        });
+                        navigate(
+                          {
+                            pathname: `/digit-ui/employee/payment/collect/${businessService}/${encodeURIComponent(consumerCodeOriginal)}/${tenantId}`,
+                            search: `?tenantId=${tenantId}&consumerCode=${consumerCodeOriginal}&ISWSAPP&applicationNumber=${consumerCodeOriginal}`,
+                          },
+                          { state: {} },
+                        );
                       } else {
-                        history.push({
-                          pathname: `/digit-ui/citizen/payment/my-bills/${businessService}/${consumerCode}`,
-                          search: `?workflow=WNS&tenantId=${tenantId}&ConsumerName=${consumerName}&isDisoconnectFlow=${isDisconnectFlow}&consumerCode=${consumerCodeOriginal}`,
-                          state: {},
-                        });
+                        navigate(
+                          {
+                            pathname: `/digit-ui/citizen/payment/my-bills/${businessService}/${consumerCode}`,
+                            search: `?workflow=WNS&tenantId=${tenantId}&ConsumerName=${consumerName}&isDisoconnectFlow=${isDisconnectFlow}&consumerCode=${consumerCodeOriginal}`,
+                          },
+                          { state: {} },
+                        );
                       }
                     }}
                   />
@@ -307,17 +305,21 @@ const WSResponse = (props) => {
                         sewerageApplicationData?.propertyDetails?.owners?.map((o) => o.name).join(",");
                       let isDisconnectFlow = sewerageApplicationData?.applicationData?.applicationNo?.includes("DC");
                       if (isEmployee) {
-                        history.push({
-                          pathname: `/digit-ui/employee/payment/collect/${businessService}/${encodeURIComponent(consumerCodeOriginal)}/${tenantId}`,
-                          search: `?tenantId=${tenantId}&consumerCode=${consumerCodeOriginal}&ISWSAPP&applicationNumber=${consumerCodeOriginal}`,
-                          state: {},
-                        });
+                        navigate(
+                          {
+                            pathname: `/digit-ui/employee/payment/collect/${businessService}/${encodeURIComponent(consumerCodeOriginal)}/${tenantId}`,
+                            search: `?tenantId=${tenantId}&consumerCode=${consumerCodeOriginal}&ISWSAPP&applicationNumber=${consumerCodeOriginal}`,
+                          },
+                          { state: {} },
+                        );
                       } else {
-                        history.push({
-                          pathname: `/digit-ui/citizen/payment/my-bills/${businessService}/${consumerCode}`,
-                          search: `?workflow=WNS&tenantId=${tenantId}&ConsumerName=${consumerName}&isDisoconnectFlow=${isDisconnectFlow}&consumerCode=${consumerCodeOriginal}`,
-                          state: {},
-                        });
+                        navigate(
+                          {
+                            pathname: `/digit-ui/citizen/payment/my-bills/${businessService}/${consumerCode}`,
+                            search: `?workflow=WNS&tenantId=${tenantId}&ConsumerName=${consumerName}&isDisoconnectFlow=${isDisconnectFlow}&consumerCode=${consumerCodeOriginal}`,
+                          },
+                          { state: {} },
+                        );
                       }
                     }}
                   />

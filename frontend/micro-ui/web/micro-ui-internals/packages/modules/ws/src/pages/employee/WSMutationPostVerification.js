@@ -28,7 +28,7 @@ const WSMutationPostVerification = () => {
     mutationApp?.applicationNo,
     detectedServiceType,
     loggedInUser?.info,
-    { enabled: !!mutationApp?.applicationNo }
+    { enabled: !!mutationApp?.applicationNo },
   );
 
   const feeSection = wsFullDetails?.applicationDetails?.find((s) => s?.title === "WS_TASK_DETAILS_FEE_ESTIMATE") || null;
@@ -86,11 +86,7 @@ const WSMutationPostVerification = () => {
   };
 
   const isMutationRecord = (c) =>
-    Boolean(
-      c?.applicationType?.includes("MUTATION") ||
-        c?.applicationStatus?.includes("MUTATION") ||
-        c?.additionalDetails?.reasonForNameChange
-    );
+    Boolean(c?.applicationType?.includes("MUTATION") || c?.applicationStatus?.includes("MUTATION") || c?.additionalDetails?.reasonForNameChange);
 
   const handleSearch = async (e) => {
     if (e?.preventDefault) e.preventDefault();
@@ -196,9 +192,7 @@ const WSMutationPostVerification = () => {
       }
 
       // Fetch file URLs for documents array
-      const fileIds = (foundConn.documents || [])
-        .filter((d) => d?.fileStoreId && d?.status !== "INACTIVE")
-        .map((d) => d.fileStoreId);
+      const fileIds = (foundConn.documents || []).filter((d) => d?.fileStoreId && d?.status !== "INACTIVE").map((d) => d.fileStoreId);
       if (fileIds.length > 0) {
         const stateId = Digit.ULBService.getStateId();
         const fileRes = await Digit.UploadServices.Filefetch(fileIds, stateId).catch(() => null);
@@ -282,20 +276,13 @@ const WSMutationPostVerification = () => {
       addDetails?.ownerName ||
       effectivePropertyData?.owners?.[0]?.name ||
       mutationApp?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
-      mutationApp?.connectionHolders?.[0]?.name
+      mutationApp?.connectionHolders?.[0]?.name,
   );
   const registeredMobile = getMaskedPhone(
-    addDetails?.ownerContactNumber ||
-      effectivePropertyData?.owners?.[0]?.mobileNumber ||
-      addDetails?.ownerMobileNumber ||
-      mutationApp?.mobileNumber
+    addDetails?.ownerContactNumber || effectivePropertyData?.owners?.[0]?.mobileNumber || addDetails?.ownerMobileNumber || mutationApp?.mobileNumber,
   );
   const meterNo = getMaskedMeter(mutationApp?.meterId || addDetails?.meterNo || addDetails?.meterId);
-  const propertyAddress =
-    addDetails?.completeAddress ||
-    addDetails?.addressType ||
-    func.getAddress?.(effectivePropertyData?.address, t) ||
-    t("NA");
+  const propertyAddress = addDetails?.completeAddress || addDetails?.addressType || func.getAddress?.(effectivePropertyData?.address, t) || t("NA");
 
   const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
   const isValidDocNum = (val, d) =>
@@ -409,9 +396,7 @@ const WSMutationPostVerification = () => {
             </div>
             <div style={rowStyle}>
               <div style={labelStyle}>{t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL", "Gender")}</div>
-              <div style={valueStyle}>
-                {transfereeHolder?.gender ? t(`GENDER_${transfereeHolder.gender}`, transfereeHolder.gender) : t("NA")}
-              </div>
+              <div style={valueStyle}>{transfereeHolder?.gender ? t(`GENDER_${transfereeHolder.gender}`, transfereeHolder.gender) : t("NA")}</div>
             </div>
             <div style={rowStyle}>
               <div style={labelStyle}>{t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation")}</div>
@@ -437,8 +422,8 @@ const WSMutationPostVerification = () => {
                 const rawNum = isValidDocNum(doc?.documentNumber, doc)
                   ? doc.documentNumber.trim()
                   : isValidDocNum(doc?.documentUid, doc)
-                  ? doc.documentUid.trim()
-                  : "";
+                    ? doc.documentUid.trim()
+                    : "";
                 const fileUrl = docUrls[doc.fileStoreId]?.split(",")?.[0] || "";
 
                 return (
@@ -452,7 +437,14 @@ const WSMutationPostVerification = () => {
                           href={fileUrl}
                           target="_blank"
                           rel="noreferrer"
-                          style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "#f47738", textDecoration: "none", fontWeight: "600" }}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            color: "#f47738",
+                            textDecoration: "none",
+                            fontWeight: "600",
+                          }}
                         >
                           <PDFSvg />
                           <span>{t("CS_COMMON_VIEW", "View")}</span>
@@ -471,12 +463,30 @@ const WSMutationPostVerification = () => {
                               style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F" }}
                             >
                               {unmaskedDocs[idx] ? (
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
                                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                                   <circle cx="12" cy="12" r="3" />
                                 </svg>
                               ) : (
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
                                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                                   <line x1="1" y1="1" x2="23" y2="23" />
                                 </svg>
@@ -494,11 +504,7 @@ const WSMutationPostVerification = () => {
 
           {/* Verify Action */}
           <div style={{ marginTop: "28px", display: "flex", justifyContent: "flex-end", gap: "12px", alignItems: "center" }}>
-            {isVerifiedSuccess && (
-              <span style={{ color: "#28a745", fontWeight: "600", fontSize: "14px" }}>
-                ✓ {t("Verified Successfully")}
-              </span>
-            )}
+            {isVerifiedSuccess && <span style={{ color: "#28a745", fontWeight: "600", fontSize: "14px" }}>✓ {t("Verified Successfully")}</span>}
             <SubmitBar
               label={isVerifying ? t("Verifying...") : isVerifiedSuccess ? t("Verified") : t("Verify")}
               onSubmit={handleVerify}

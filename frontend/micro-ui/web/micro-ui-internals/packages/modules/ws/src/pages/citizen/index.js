@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation, Route } from "react-router-dom";
+import { Routes, useLocation, Route } from "react-router-dom";
 import { PrivateRoute, BackButton, LayoutWrapper, ModuleHeader, ArrowLeft, AppContainer } from "@djb25/digit-ui-react-components";
 import TestAcknowledgment from "./TestAcknowledgment";
 import { WSMyApplications } from "./WSMyApplications";
@@ -36,11 +36,11 @@ const App = ({ path }) => {
 
   const { data: wsData } = window.Digit.Hooks.ws.useMyApplicationSearch(
     { filters: { tenantId, mobileNumber: userMobileNumber } },
-    { filters: { tenantId, mobileNumber: userMobileNumber }, enabled: isMyApps }
+    { filters: { tenantId, mobileNumber: userMobileNumber }, enabled: isMyApps },
   );
   const { data: swData } = window.Digit.Hooks.ws.useMyApplicationSearch(
     { filters: { tenantId, mobileNumber: userMobileNumber }, BusinessService: "SW" },
-    { filters: { tenantId, mobileNumber: userMobileNumber }, enabled: isMyApps }
+    { filters: { tenantId, mobileNumber: userMobileNumber }, enabled: isMyApps },
   );
 
   let wsCount = wsData?.WaterConnection?.filter((ob) => ob?.applicationType !== "MODIFY_WATER_CONNECTION")?.length || 0;
@@ -111,7 +111,10 @@ const App = ({ path }) => {
     {
       path: "/digit-ui/citizen/ws/my-applications",
       label: `${t("CS_HOME_MY_APPLICATIONS")} ${totalAppsCount ? `(${totalAppsCount})` : ""}`,
-      show: location.pathname.includes("/my-applications") || location.pathname.includes("/connection/application") || location.pathname.includes("/edit-application"),
+      show:
+        location.pathname.includes("/my-applications") ||
+        location.pathname.includes("/connection/application") ||
+        location.pathname.includes("/edit-application"),
     },
     {
       path: "/digit-ui/citizen/ws/my-connections",
@@ -138,7 +141,9 @@ const App = ({ path }) => {
       show: location.pathname.includes("/old-application"),
     },
     {
-      path: sessionStorage.getItem("ApplicationNoState") ? `/digit-ui/citizen/ws/connection/application/${sessionStorage.getItem("ApplicationNoState")}` : location.pathname,
+      path: sessionStorage.getItem("ApplicationNoState")
+        ? `/digit-ui/citizen/ws/connection/application/${sessionStorage.getItem("ApplicationNoState")}`
+        : location.pathname,
       label: t("WS_APPLICATION_DETAILS_HEADER"),
       show: location.pathname.includes("/connection/application") || location.pathname.includes("/edit-application"),
     },
@@ -218,82 +223,255 @@ const App = ({ path }) => {
   const WSActivateConnection = Digit?.ComponentRegistryService?.getComponent("WSActivateConnection");
   const WSApplicationBillAmendment = Digit?.ComponentRegistryService?.getComponent("WSApplicationBillAmendment") || ApplicationBillAmendment;
   const WSRequiredDocuments = Digit?.ComponentRegistryService?.getComponent("WSRequiredDocuments") || RequiredDocuments;
-  const WSApplicationDetailsBillAmendment = Digit?.ComponentRegistryService?.getComponent("WSApplicationDetailsBillAmendment") || ApplicationDetailsBillAmendment;
+  const WSApplicationDetailsBillAmendment =
+    Digit?.ComponentRegistryService?.getComponent("WSApplicationDetailsBillAmendment") || ApplicationDetailsBillAmendment;
   return (
     <React.Fragment>
-      <Switch>
-        <AppContainer>
-          <div className="ground-container employee-app-container form-container">
-            <ModuleHeader
-              leftContent={
-                <React.Fragment>
-                  <ArrowLeft className="icon" />
-                  {t("CS_COMMON_BACK")}
-                </React.Fragment>
-              }
-              onLeftClick={() => window.history.back()}
-              breadcrumbs={getDynamicBreadcrumbs()}
-            />
-            <div className="employee-form">
-              <div className="employee-form-content">
-                <Switch>
-                  <PrivateRoute path={`${path}/create-application`} component={WSInfoPage} />
-                  <PrivateRoute path={`${path}/disconnect-application`} component={WSDisconnection} />
-                  <PrivateRoute path={`${path}/execute-disconnection`} component={WSExecuteDisconnection} />
-                  <PrivateRoute
-                    path={`${path}/activate-connection`}
-                    component={() => (
+      <AppContainer>
+        <div className="ground-container employee-app-container form-container">
+          <ModuleHeader
+            leftContent={
+              <React.Fragment>
+                <ArrowLeft className="icon" />
+                {t("CS_COMMON_BACK")}
+              </React.Fragment>
+            }
+            onLeftClick={() => window.history.back()}
+            breadcrumbs={getDynamicBreadcrumbs()}
+          />
+          <div className="employee-form">
+            <div className="employee-form-content">
+              <Routes>
+                <Route
+                  path="create-application/*"
+                  element={
+                    <PrivateRoute>
+                      <WSInfoPage />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="disconnect-application/*"
+                  element={
+                    <PrivateRoute>
+                      <WSDisconnection />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="execute-disconnection/*"
+                  element={
+                    <PrivateRoute>
+                      <WSExecuteDisconnection />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="activate-connection/*"
+                  element={
+                    <PrivateRoute>
                       <LayoutWrapper layoutClass="action">
                         <WSActivateConnection />
                       </LayoutWrapper>
-                    )}
-                  />
-                  <PrivateRoute path={`${path}/restore-application`} component={WSRestoration} />
-                  <PrivateRoute path={`${path}/disconnect-acknowledge`} component={WSDisconnectAcknowledgement} />
-                  <PrivateRoute path={`${path}/restoration-acknowledge`} component={WSRestorationAcknowledgement} />
-                  <PrivateRoute path={`${path}/resubmit-disconnect-application`} component={WSReSubmitDisconnectionApplication} />
-                  <Route path={`${path}/search`} component={WSSearchConnectionComponent} />
-                  <PrivateRoute path={`${path}/my-bills`} component={WNSMyBillsComponent} />
-                  <Route path={`${path}/search-results`} component={WSSearchResultsComponent} />
-                  <Route path={`${path}/test-acknowledgment`} component={TestAcknowledgment} />
-                  <PrivateRoute path={`${path}/my-payments`} component={WSMyPayments} />
-                  <PrivateRoute path={`${path}/my-applications`} component={WSMyApplications} />
-                  <PrivateRoute path={`${path}/my-connections`} component={WSMyConnections} />
-                  <PrivateRoute path={`${path}/connection/application/:acknowledgementIds`} component={WSCitizenApplicationDetails} />
-                  <PrivateRoute path={`${path}/connection/additional/:acknowledgementIds`} component={WSAdditionalDetails} />
-                  <PrivateRoute path={`${path}/connection/details/:acknowledgementIds`} component={WSCitizenConnectionDetails} />
-                  <PrivateRoute
-                    path={`${path}/consumption/details`}
-                    component={() => (
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="restore-application/*"
+                  element={
+                    <PrivateRoute>
+                      <WSRestoration />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="disconnect-acknowledge"
+                  element={
+                    <PrivateRoute>
+                      <WSDisconnectAcknowledgement />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="restoration-acknowledge"
+                  element={
+                    <PrivateRoute>
+                      <WSRestorationAcknowledgement />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="resubmit-disconnect-application/*"
+                  element={
+                    <PrivateRoute>
+                      <WSReSubmitDisconnectionApplication />
+                    </PrivateRoute>
+                  }
+                />
+                <Route path="search/*" element={<WSSearchConnectionComponent />} />
+                <Route
+                  path="my-bills/*"
+                  element={
+                    <PrivateRoute>
+                      <WNSMyBillsComponent />
+                    </PrivateRoute>
+                  }
+                />
+                <Route path="search-results/*" element={<WSSearchResultsComponent />} />
+                <Route path="test-acknowledgment" element={<TestAcknowledgment />} />
+                <Route
+                  path="my-payments/*"
+                  element={
+                    <PrivateRoute>
+                      <WSMyPayments />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="my-applications/*"
+                  element={
+                    <PrivateRoute>
+                      <WSMyApplications />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="my-connections/*"
+                  element={
+                    <PrivateRoute>
+                      <WSMyConnections />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="connection/application/:acknowledgementIds"
+                  element={
+                    <PrivateRoute>
+                      <WSCitizenApplicationDetails />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="connection/additional/:acknowledgementIds"
+                  element={
+                    <PrivateRoute>
+                      <WSAdditionalDetails />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="connection/details/:acknowledgementIds"
+                  element={
+                    <PrivateRoute>
+                      <WSCitizenConnectionDetails />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="consumption/details"
+                  element={
+                    <PrivateRoute>
                       <LayoutWrapper layoutClass="action">
                         <WSCitizenConsumptionDetails />
                       </LayoutWrapper>
-                    )}
-                  />
-                  <PrivateRoute path={`${path}/edit-application/:tenantId`} component={WSCitizenEditApplication} />
-                  <PrivateRoute path={`${path}/modify-connection/:tenantId`} component={WSCitizenEditApplication} />
-                  <PrivateRoute
-                    path={`${path}/old-application`}
-                    component={() => (
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="edit-application/:tenantId/*"
+                  element={
+                    <PrivateRoute>
+                      <WSCitizenEditApplication />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="modify-connection/:tenantId/*"
+                  element={
+                    <PrivateRoute>
+                      <WSCitizenEditApplication />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="old-application"
+                  element={
+                    <PrivateRoute>
                       <LayoutWrapper layoutClass="action">
                         <WSOLDApplication />
                       </LayoutWrapper>
-                    )}
-                  />
-                  <PrivateRoute path={`${path}/info`} component={WSInfoPage} />
-                  <PrivateRoute path={`${path}/ws-response`} component={WSResponse} />
-                  <PrivateRoute path={`${path}/mutation-application`} component={WSMutationApplication} />
-                  <PrivateRoute exact path={`${path}/bill-amendment/application-details`} component={(props) => <WSApplicationDetailsBillAmendment {...props} path={path} />} />
-                  <PrivateRoute exact path={`${path}/bill-amendment`} component={(props) => <WSApplicationBillAmendment {...props} path={path} />} />
-                  <PrivateRoute path={`${path}/required-documents`} component={(props) => <WSRequiredDocuments {...props} path={path} />} />
-                  <PrivateRoute path={`${path}/response`} component={(props) => <Response {...props} path={path} />} />
-                  <PrivateRoute path={`${path}/response-bill-amend`} component={(props) => <ResponseBillAmend {...props} path={path} />} />
-                </Switch>
-              </div>
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="info"
+                  element={
+                    <PrivateRoute>
+                      <WSInfoPage />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="ws-response"
+                  element={
+                    <PrivateRoute>
+                      <WSResponse />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="mutation-application/*"
+                  element={
+                    <PrivateRoute>
+                      <WSMutationApplication />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="bill-amendment/application-details"
+                  element={
+                    <PrivateRoute>
+                      <WSApplicationDetailsBillAmendment path={path} />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="bill-amendment"
+                  element={
+                    <PrivateRoute>
+                      <WSApplicationBillAmendment path={path} />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="required-documents"
+                  element={
+                    <PrivateRoute>
+                      <WSRequiredDocuments path={path} />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="response"
+                  element={
+                    <PrivateRoute>
+                      <Response path={path} />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="response-bill-amend"
+                  element={
+                    <PrivateRoute>
+                      <ResponseBillAmend path={path} />
+                    </PrivateRoute>
+                  }
+                />
+              </Routes>
             </div>
           </div>
-        </AppContainer>
-      </Switch>
+        </div>
+      </AppContainer>
     </React.Fragment>
   );
 };

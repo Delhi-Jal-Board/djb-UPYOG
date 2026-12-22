@@ -18,7 +18,7 @@ import {
 } from "@djb25/digit-ui-react-components";
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useHistory } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 //import PropertyDocument from "../../pageComponents/PropertyDocument";
 import WSWFApplicationTimeline from "../../pageComponents/WSWFApplicationTimeline";
 import WSDocument from "../../pageComponents/WSDocument";
@@ -76,7 +76,7 @@ const getCleanDocNumber = (candidates, doc) => {
 
 const WSApplicationDetails = () => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const menuRef = useRef();
   const user = Digit.UserService.getUser();
   const userMobileNumber = user?.info?.userName?.match(/^[0-9]{10}$/) ? user?.info?.userName : user?.info?.mobileNumber;
@@ -151,7 +151,7 @@ const WSApplicationDetails = () => {
   let filter1 = { tenantId: tenantId, applicationNumber: applicationNobyData };
   const { isLoading, isError, error, data, revalidate } = Digit.Hooks.ws.useMyApplicationSearch(
     { filters: filter1, BusinessService: applicationNobyData?.includes("SW") ? "SW" : "WS" },
-    { filters: filter1, privacy: Digit.Utils.getPrivacyObject() }
+    { filters: filter1, privacy: Digit.Utils.getPrivacyObject() },
   );
   const [showDisconnectionModal, setShowDisconnectionModal] = useState(false);
   const [showConnectionModal, setShowConnectionModal] = useState(false);
@@ -174,13 +174,13 @@ const WSApplicationDetails = () => {
   });
   const isMutation = Boolean(
     data?.WaterConnection?.[0]?.applicationType?.includes("MUTATION") ||
-      data?.SewerageConnections?.[0]?.applicationType?.includes("MUTATION") ||
-      data?.WaterConnection?.[0]?.applicationStatus?.includes("MUTATION") ||
-      data?.SewerageConnections?.[0]?.applicationStatus?.includes("MUTATION") ||
-      data?.WaterConnection?.[0]?.additionalDetails?.reasonForNameChange ||
-      data?.SewerageConnections?.[0]?.additionalDetails?.reasonForNameChange ||
-      data?.WaterConnection?.[0]?.additionalDetails?.relationshipWithExistingConsumer ||
-      data?.SewerageConnections?.[0]?.additionalDetails?.relationshipWithExistingConsumer
+    data?.SewerageConnections?.[0]?.applicationType?.includes("MUTATION") ||
+    data?.WaterConnection?.[0]?.applicationStatus?.includes("MUTATION") ||
+    data?.SewerageConnections?.[0]?.applicationStatus?.includes("MUTATION") ||
+    data?.WaterConnection?.[0]?.additionalDetails?.reasonForNameChange ||
+    data?.SewerageConnections?.[0]?.additionalDetails?.reasonForNameChange ||
+    data?.WaterConnection?.[0]?.additionalDetails?.relationshipWithExistingConsumer ||
+    data?.SewerageConnections?.[0]?.additionalDetails?.relationshipWithExistingConsumer,
   );
   const isReconnection =
     data?.WaterConnection?.[0]?.applicationType?.includes("RECONNECT") ||
@@ -193,32 +193,37 @@ const WSApplicationDetails = () => {
         ? applicationNobyData?.includes("DC")
           ? "SW.DISCONNECTION"
           : isReconnection
-          ? "SWReconnection"
-          : isMutation
-          ? "SW.MUTATION"
-          : "SW.ONE_TIME_FEE"
+            ? "SWReconnection"
+            : isMutation
+              ? "SW.MUTATION"
+              : "SW.ONE_TIME_FEE"
         : applicationNobyData?.includes("DC")
-        ? "WS.DISCONNECTION"
-        : isReconnection
-        ? "WSReconnection"
-        : isMutation
-        ? "WS.MUTATION"
-        : "WS.ONE_TIME_FEE",
+          ? "WS.DISCONNECTION"
+          : isReconnection
+            ? "WSReconnection"
+            : isMutation
+              ? "WS.MUTATION"
+              : "WS.ONE_TIME_FEE",
       ...fetchBillParams,
       tenantId: tenantId,
     },
     {
       enabled: data?.WaterConnection?.[0]?.applicationNo || data?.SewerageConnections?.[0]?.applicationNo ? true : false,
       retry: false,
-    }
+    },
   );
 
   const propertyId = data?.WaterConnection?.[0]?.propertyId || data?.SewerageConnections?.[0]?.propertyId;
   const propertyTenantId = data?.WaterConnection?.[0]?.tenantId || data?.SewerageConnections?.[0]?.tenantId || tenantId;
 
-  const { isLoading: isPTLoading, isError: isPTError, error: PTerror, data: PTData } = Digit.Hooks.pt.usePropertySearch(
+  const {
+    isLoading: isPTLoading,
+    isError: isPTError,
+    error: PTerror,
+    data: PTData,
+  } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId: propertyTenantId },
-    { filters: { propertyIds: propertyId }, tenantId: propertyTenantId, enabled: !!propertyId, privacy: Digit.Utils.getPrivacyObject() }
+    { filters: { propertyIds: propertyId }, tenantId: propertyTenantId, enabled: !!propertyId, privacy: Digit.Utils.getPrivacyObject() },
   );
 
   const applicationData = data?.WaterConnection?.[0] || data?.SewerageConnections?.[0];
@@ -531,7 +536,7 @@ const WSApplicationDetails = () => {
     tenantId,
     applicationNobyData,
     applicationNobyData?.includes("SW") ? "SEWERAGE" : "WATER",
-    user
+    user,
   );
 
   const feeEstimationSection = appDetailsData?.applicationDetails?.find((section) => section?.title === "WS_TASK_DETAILS_FEE_ESTIMATE");
@@ -539,14 +544,14 @@ const WSApplicationDetails = () => {
   if (feeEstimationSection && feeEstimationSection.additionalDetails) {
     const isPropUpdated = Boolean(
       feeEstimationSection.additionalDetails.isPropUpdated ||
-        feeEstimationSection.additionalDetails.hasAdditionalInfraCharge ||
-        feeEstimationSection.additionalDetails.values?.some(
-          (v) => v?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || v?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE"
-        ) ||
-        feeEstimationSection.additionalDetails.data?.taxHeadEstimates?.some((t) => t?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE") ||
-        feeEstimationSection.additionalDetails.data?.billDetails?.[0]?.billAccountDetails?.some(
-          (t) => t?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE"
-        )
+      feeEstimationSection.additionalDetails.hasAdditionalInfraCharge ||
+      feeEstimationSection.additionalDetails.values?.some(
+        (v) => v?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || v?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE",
+      ) ||
+      feeEstimationSection.additionalDetails.data?.taxHeadEstimates?.some((t) => t?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE") ||
+      feeEstimationSection.additionalDetails.data?.billDetails?.[0]?.billAccountDetails?.some(
+        (t) => t?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE",
+      ),
     );
 
     if (isPropUpdated) {
@@ -605,7 +610,7 @@ const WSApplicationDetails = () => {
     let response = await Digit.WSService.WSDisconnectionNotice(
       data?.WaterConnection?.[0]?.tenantId || data?.SewerageConnections?.[0]?.tenantId,
       details,
-      key
+      key,
     );
     const fileStore = await Digit.PaymentService.printReciept(data?.WaterConnection?.[0]?.tenantId || data?.SewerageConnections?.[0]?.tenantId, {
       fileStoreIds: response.filestoreIds[0],
@@ -628,13 +633,13 @@ const WSApplicationDetails = () => {
       ? isReconnection
         ? "WSReconnection"
         : isMutation
-        ? "WS.MUTATION"
-        : "WS.ONE_TIME_FEE"
+          ? "WS.MUTATION"
+          : "WS.ONE_TIME_FEE"
       : isReconnection
-      ? "SWReconnection"
-      : isMutation
-      ? "SW.MUTATION"
-      : "SW.ONE_TIME_FEE";
+        ? "SWReconnection"
+        : isMutation
+          ? "SW.MUTATION"
+          : "SW.ONE_TIME_FEE";
     const payments = await Digit.PaymentService.getReciept(tenantId, key, {
       consumerCodes: data?.WaterConnection?.[0] ? data?.WaterConnection?.[0]?.applicationNo : data?.SewerageConnections?.[0]?.applicationNo,
     });
@@ -737,7 +742,6 @@ const WSApplicationDetails = () => {
       // dowloadOptions = [applicationDownloadObject];
       break;
     case "PENDING_APPROVAL_FOR_CONNECTION":
-    case "PENDING_FOR_PAYMENT":
     case "PENDING_FOR_INFRA_PAYMENT_ZRO":
     case "PENDING_FOR_INFRA_PAYMENT_EE":
       downloadOptions = downloadOptions.concat(applicationDownloadObject, wsEstimateDownloadObject);
@@ -749,7 +753,7 @@ const WSApplicationDetails = () => {
         sanctionDownloadObject,
         wsEstimateDownloadObject,
         applicationDownloadObject,
-        receiptApplicationFeeDownloadObject
+        receiptApplicationFeeDownloadObject,
       );
       break;
     case "REJECTED":
@@ -903,8 +907,8 @@ const WSApplicationDetails = () => {
                       data?.WaterConnection?.[0]?.disconnectionReason != null
                         ? data?.WaterConnection?.[0]?.disconnectionReason
                         : data?.SewerageConnections?.[0]?.disconnectionReason != null
-                        ? data?.SewerageConnections?.[0]?.disconnectionReason
-                        : t("NA")
+                          ? data?.SewerageConnections?.[0]?.disconnectionReason
+                          : t("NA")
                     }
                     textStyle={{ wordBreak: "break-word" }}
                   />
@@ -933,8 +937,8 @@ const WSApplicationDetails = () => {
                 const appt = isDisconnectionApp
                   ? targetApp?.additionalDetails?.disconnectionAppointment || localAppointment
                   : isBulkConnection(targetApp)
-                  ? targetApp?.additionalDetails?.connectionAppointment || localConnectionAppointment
-                  : null;
+                    ? targetApp?.additionalDetails?.connectionAppointment || localConnectionAppointment
+                    : null;
                 if (!appt) return null;
 
                 const formatTimeSlot = (startEpoch, endEpoch) => {
@@ -952,8 +956,8 @@ const WSApplicationDetails = () => {
                   appt.requestType === "RESCHEDULE"
                     ? t("Reschedule Existing Appointment")
                     : appt.requestType === "SCHEDULE"
-                    ? t(isDisconnectionApp ? "Schedule New Disconnection" : "Schedule New Connection")
-                    : appt.requestType || t("NA");
+                      ? t(isDisconnectionApp ? "Schedule New Disconnection" : "Schedule New Connection")
+                      : appt.requestType || t("NA");
 
                 return (
                   <React.Fragment>
@@ -1009,8 +1013,8 @@ const WSApplicationDetails = () => {
                       label={t("WS_APPLICANT_TYPE")}
                       text={`${t(
                         checkForNA(
-                          connectionDetails?.applicantType?.i18nKey || connectionDetails?.applicantType?.code || connectionDetails?.applicantType
-                        )
+                          connectionDetails?.applicantType?.i18nKey || connectionDetails?.applicantType?.code || connectionDetails?.applicantType,
+                        ),
                       )}`}
                     />
                     {(() => {
@@ -1045,18 +1049,18 @@ const WSApplicationDetails = () => {
                               ? connectionDetails.addressType.code === "PERMANENT"
                                 ? "Permanent"
                                 : connectionDetails.addressType.code === "CORRESPONDENCE"
-                                ? "Correspondence"
-                                : connectionDetails.addressType.code
+                                  ? "Correspondence"
+                                  : connectionDetails.addressType.code
                               : null) ||
                             (typeof connectionDetails?.addressType === "string"
                               ? connectionDetails.addressType === "PERMANENT"
                                 ? "Permanent"
                                 : connectionDetails.addressType === "CORRESPONDENCE"
-                                ? "Correspondence"
-                                : connectionDetails.addressType
+                                  ? "Correspondence"
+                                  : connectionDetails.addressType
                               : null) ||
-                            applicationData?.additionalDetails?.addressType
-                        )
+                            applicationData?.additionalDetails?.addressType,
+                        ),
                       )}`}
                     />
                     {(() => {
@@ -1105,8 +1109,8 @@ const WSApplicationDetails = () => {
                             checkForNA(
                               connectionDetails?.departmentType?.i18nKey ||
                                 connectionDetails?.departmentType?.code ||
-                                connectionDetails?.departmentType
-                            )
+                                connectionDetails?.departmentType,
+                            ),
                           )}`}
                         />
                         <Row label={t("WS_ORGANIZATION_DEPARTMENT_NAME")} text={`${t(checkForNA(connectionDetails?.institutionName))}`} />
@@ -1187,7 +1191,7 @@ const WSApplicationDetails = () => {
                           label={t("WS_OWN_DETAIL_GENDER_LABEL")}
                           text={t(
                             data?.WaterConnection?.[0]?.connectionHolders?.[0]?.gender ||
-                              data?.SewerageConnections?.[0]?.connectionHolders?.[0]?.gender
+                              data?.SewerageConnections?.[0]?.connectionHolders?.[0]?.gender,
                           )}
                           textStyle={{ whiteSpace: "pre" }}
                           privacy={{
@@ -1385,7 +1389,7 @@ const WSApplicationDetails = () => {
                         label={t("WS_OWN_DETAIL_OWN_NAME_LABEL")}
                         text={
                           PTData?.Properties?.[0]?.owners.sort(
-                            (a, b) => a?.additionalDetails?.ownerSequence - b?.additionalDetails?.ownerSequence
+                            (a, b) => a?.additionalDetails?.ownerSequence - b?.additionalDetails?.ownerSequence,
                           )?.[0]?.name
                         }
                         textStyle={{ whiteSpace: "pre" }}
@@ -1439,9 +1443,7 @@ const WSApplicationDetails = () => {
                 /> */}
                     <Row
                       label={t("COMMON_ADDRESS_TYPE")}
-                      text={`${t(
-                        checkForNA(propertyAddress?.addressType?.i18nKey || propertyAddress?.addressType?.code || propertyAddress?.addressType)
-                      )}`}
+                      text={`${t(checkForNA(propertyAddress?.addressType?.i18nKey || propertyAddress?.addressType?.code || propertyAddress?.addressType))}`}
                     />
                     <Row
                       label={t("CORE_COMMON_PROFILE_CITY")}
@@ -1449,8 +1451,8 @@ const WSApplicationDetails = () => {
                         checkForNA(
                           (propertyAddress?.city?.name || propertyAddress?.city?.code || propertyAddress?.city) === "dl.djb"
                             ? "Delhi"
-                            : propertyAddress?.city?.name || propertyAddress?.city?.code || propertyAddress?.city
-                        )
+                            : propertyAddress?.city?.name || propertyAddress?.city?.code || propertyAddress?.city,
+                        ),
                       )}`}
                     />
                     <Row label={t("PINCODE")} text={`${t(checkForNA(propertyAddress?.pincode || propertyAddress?.pinCode))}`} />
@@ -1460,9 +1462,7 @@ const WSApplicationDetails = () => {
                     />
                     <Row
                       label={t("SubLocality")}
-                      text={`${t(
-                        checkForNA(propertyAddress?.subLocality?.name || propertyAddress?.subLocality?.code || propertyAddress?.subLocality)
-                      )}`}
+                      text={`${t(checkForNA(propertyAddress?.subLocality?.name || propertyAddress?.subLocality?.code || propertyAddress?.subLocality))}`}
                     />
                     <Row label={t("COMMON_COLONY_MCD_CATEGORY")} text={`${t(checkForNA(propertyAddress?.colonyMcdCategory))}`} />
                     <Row label={t("STREET_NAME")} text={`${t(checkForNA(propertyAddress?.streetName || propertyAddress?.street))}`} />
@@ -1493,8 +1493,8 @@ const WSApplicationDetails = () => {
                           propertyAddress?.assembly?.name ||
                             propertyAddress?.assembly?.code ||
                             propertyAddress?.assembly ||
-                            additionalDetails?.assembly
-                        )
+                            additionalDetails?.assembly,
+                        ),
                       )}`}
                     />
 
@@ -1508,14 +1508,14 @@ const WSApplicationDetails = () => {
                             propertyAddress?.ward?.name ||
                             propertyAddress?.ward?.code ||
                             propertyAddress?.ward ||
-                            additionalDetails?.ward
-                        )
+                            additionalDetails?.ward,
+                        ),
                       )}`}
                     />
                     <Row
                       label={t("COMMON_ZONE")}
                       text={`${t(
-                        checkForNA(propertyAddress?.zone?.name || propertyAddress?.zone?.code || propertyAddress?.zone || additionalDetails?.zone)
+                        checkForNA(propertyAddress?.zone?.name || propertyAddress?.zone?.code || propertyAddress?.zone || additionalDetails?.zone),
                       )}`}
                     />
 
@@ -1571,8 +1571,8 @@ const WSApplicationDetails = () => {
                             useDetails?.categoryType ||
                             useDetails?.WaterConnectionUsageType?.i18nKey ||
                             useDetails?.WaterConnectionUsageType?.code ||
-                            useDetails?.WaterConnectionUsageType
-                        )
+                            useDetails?.WaterConnectionUsageType,
+                        ),
                       )}`}
                     />
                     <Row
@@ -1588,8 +1588,8 @@ const WSApplicationDetails = () => {
                             useDetails?.propertyCategory?.name ||
                             useDetails?.propertyCategory?.code ||
                             useDetails?.propertyCategory ||
-                            applicationData?.property?.usageCategory
-                        )
+                            applicationData?.property?.usageCategory,
+                        ),
                       )}`}
                     />
                     <Row
@@ -1604,8 +1604,8 @@ const WSApplicationDetails = () => {
                             useDetails?.propertyType?.i18nKey ||
                             useDetails?.propertyType?.name ||
                             useDetails?.propertyType?.code ||
-                            useDetails?.propertyType
-                        )
+                            useDetails?.propertyType,
+                        ),
                       )}`}
                     />
                     <Row
@@ -1625,9 +1625,9 @@ const WSApplicationDetails = () => {
                               useDetails?.noOfFloors?.i18nKey ||
                               useDetails?.noOfFloors?.code ||
                               useDetails?.noOfFloors ||
-                              useDetails?.numberOfFloors
-                          )
-                        )
+                              useDetails?.numberOfFloors,
+                          ),
+                        ),
                       )}`}
                     />
                     <Row
@@ -1639,11 +1639,11 @@ const WSApplicationDetails = () => {
                             propertyAdditionalDetails?.plotArea !== ""
                             ? propertyAdditionalDetails.plotArea
                             : PTData?.Properties?.[0]?.landArea !== undefined &&
-                              PTData?.Properties?.[0]?.landArea !== null &&
-                              PTData?.Properties?.[0]?.landArea !== ""
-                            ? PTData.Properties[0].landArea
-                            : useDetails?.plotArea
-                        )
+                                PTData?.Properties?.[0]?.landArea !== null &&
+                                PTData?.Properties?.[0]?.landArea !== ""
+                              ? PTData.Properties[0].landArea
+                              : useDetails?.plotArea,
+                        ),
                       )}`}
                     />
                     <Row
@@ -1655,11 +1655,11 @@ const WSApplicationDetails = () => {
                             propertyAdditionalDetails?.builtUpArea !== ""
                             ? propertyAdditionalDetails.builtUpArea
                             : PTData?.Properties?.[0]?.superBuiltUpArea !== undefined &&
-                              PTData?.Properties?.[0]?.superBuiltUpArea !== null &&
-                              PTData?.Properties?.[0]?.superBuiltUpArea !== ""
-                            ? PTData.Properties[0].superBuiltUpArea
-                            : useDetails?.builtUpArea
-                        )
+                                PTData?.Properties?.[0]?.superBuiltUpArea !== null &&
+                                PTData?.Properties?.[0]?.superBuiltUpArea !== ""
+                              ? PTData.Properties[0].superBuiltUpArea
+                              : useDetails?.builtUpArea,
+                        ),
                       )}`}
                     />
                     <Row
@@ -1671,11 +1671,11 @@ const WSApplicationDetails = () => {
                             propertyAdditionalDetails?.heightOfTheBuilding !== ""
                             ? propertyAdditionalDetails.heightOfTheBuilding
                             : PTData?.Properties?.[0]?.heightOfTheBuilding !== undefined &&
-                              PTData?.Properties?.[0]?.heightOfTheBuilding !== null &&
-                              PTData?.Properties?.[0]?.heightOfTheBuilding !== ""
-                            ? PTData.Properties[0].heightOfTheBuilding
-                            : useDetails?.heightOfTheBuilding
-                        )
+                                PTData?.Properties?.[0]?.heightOfTheBuilding !== null &&
+                                PTData?.Properties?.[0]?.heightOfTheBuilding !== ""
+                              ? PTData.Properties[0].heightOfTheBuilding
+                              : useDetails?.heightOfTheBuilding,
+                        ),
                       )}`}
                     />
                     <Row
@@ -1701,8 +1701,8 @@ const WSApplicationDetails = () => {
                             useDetails?.constructionYear?.i18nKey ||
                             useDetails?.constructionYear?.code ||
                             useDetails?.constructionYear ||
-                            useDetails?.yearOfConstruction
-                        )
+                            useDetails?.yearOfConstruction,
+                        ),
                       )}`}
                     />
                     {(() => {
@@ -1719,7 +1719,7 @@ const WSApplicationDetails = () => {
                           applicationData?.additionalDetails?.propertyCategory ||
                           applicationData?.property?.propertyType?.propertyCategory ||
                           applicationData?.property?.usageCategory ||
-                          ""
+                          "",
                       )
                         .toUpperCase()
                         .includes("RESIDENTIAL");
@@ -1729,30 +1729,30 @@ const WSApplicationDetails = () => {
                         propertyAdditionalDetails?.numberOfDwellingUnits !== ""
                           ? propertyAdditionalDetails.numberOfDwellingUnits
                           : propertyAdditionalDetails?.NumberofDwellingUnits !== undefined &&
-                            propertyAdditionalDetails?.NumberofDwellingUnits !== null &&
-                            propertyAdditionalDetails?.NumberofDwellingUnits !== ""
-                          ? propertyAdditionalDetails.NumberofDwellingUnits
-                          : propertyAdditionalDetails?.noOfDwellingUnits !== undefined &&
-                            propertyAdditionalDetails?.noOfDwellingUnits !== null &&
-                            propertyAdditionalDetails?.noOfDwellingUnits !== ""
-                          ? propertyAdditionalDetails.noOfDwellingUnits
-                          : PTData?.Properties?.[0]?.numberOfDwellingUnits !== undefined &&
-                            PTData?.Properties?.[0]?.numberOfDwellingUnits !== null &&
-                            PTData?.Properties?.[0]?.numberOfDwellingUnits !== ""
-                          ? PTData.Properties[0].numberOfDwellingUnits
-                          : PTData?.Properties?.[0]?.noOfDwellingUnits !== undefined &&
-                            PTData?.Properties?.[0]?.noOfDwellingUnits !== null &&
-                            PTData?.Properties?.[0]?.noOfDwellingUnits !== ""
-                          ? PTData.Properties[0].noOfDwellingUnits
-                          : useDetails?.NumberofDwellingUnits !== undefined &&
-                            useDetails?.NumberofDwellingUnits !== null &&
-                            useDetails?.NumberofDwellingUnits !== ""
-                          ? useDetails.NumberofDwellingUnits
-                          : useDetails?.noOfDwellingUnits !== undefined &&
-                            useDetails?.noOfDwellingUnits !== null &&
-                            useDetails?.noOfDwellingUnits !== ""
-                          ? useDetails.noOfDwellingUnits
-                          : useDetails?.numberOfDwellingUnits;
+                              propertyAdditionalDetails?.NumberofDwellingUnits !== null &&
+                              propertyAdditionalDetails?.NumberofDwellingUnits !== ""
+                            ? propertyAdditionalDetails.NumberofDwellingUnits
+                            : propertyAdditionalDetails?.noOfDwellingUnits !== undefined &&
+                                propertyAdditionalDetails?.noOfDwellingUnits !== null &&
+                                propertyAdditionalDetails?.noOfDwellingUnits !== ""
+                              ? propertyAdditionalDetails.noOfDwellingUnits
+                              : PTData?.Properties?.[0]?.numberOfDwellingUnits !== undefined &&
+                                  PTData?.Properties?.[0]?.numberOfDwellingUnits !== null &&
+                                  PTData?.Properties?.[0]?.numberOfDwellingUnits !== ""
+                                ? PTData.Properties[0].numberOfDwellingUnits
+                                : PTData?.Properties?.[0]?.noOfDwellingUnits !== undefined &&
+                                    PTData?.Properties?.[0]?.noOfDwellingUnits !== null &&
+                                    PTData?.Properties?.[0]?.noOfDwellingUnits !== ""
+                                  ? PTData.Properties[0].noOfDwellingUnits
+                                  : useDetails?.NumberofDwellingUnits !== undefined &&
+                                      useDetails?.NumberofDwellingUnits !== null &&
+                                      useDetails?.NumberofDwellingUnits !== ""
+                                    ? useDetails.NumberofDwellingUnits
+                                    : useDetails?.noOfDwellingUnits !== undefined &&
+                                        useDetails?.noOfDwellingUnits !== null &&
+                                        useDetails?.noOfDwellingUnits !== ""
+                                      ? useDetails.noOfDwellingUnits
+                                      : useDetails?.numberOfDwellingUnits;
                       if (!isRes || duVal === undefined || duVal === null || duVal === "" || duVal === "NA" || duVal === "N/A") {
                         return null;
                       }
@@ -1760,10 +1760,10 @@ const WSApplicationDetails = () => {
                     })()}
                     {Boolean(
                       propertyAdditionalDetails?.numberOfRooms ||
-                        propertyAdditionalDetails?.NumberofRooms ||
-                        PTData?.Properties?.[0]?.numberOfRooms ||
-                        useDetails?.NumberofRooms ||
-                        useDetails?.numberOfRooms
+                      propertyAdditionalDetails?.NumberofRooms ||
+                      PTData?.Properties?.[0]?.numberOfRooms ||
+                      useDetails?.NumberofRooms ||
+                      useDetails?.numberOfRooms,
                     ) && (
                       <Row
                         label={t("WS_NUMBER_OF_ROOMS")}
@@ -1773,16 +1773,16 @@ const WSApplicationDetails = () => {
                               propertyAdditionalDetails?.NumberofRooms ||
                               PTData?.Properties?.[0]?.numberOfRooms ||
                               useDetails?.NumberofRooms ||
-                              useDetails?.numberOfRooms
-                          )
+                              useDetails?.numberOfRooms,
+                          ),
                         )}`}
                       />
                     )}
                     {Boolean(
                       propertyAdditionalDetails?.numberOfBeds ||
-                        propertyAdditionalDetails?.hospitalBeds ||
-                        PTData?.Properties?.[0]?.numberOfBeds ||
-                        useDetails?.numberOfBeds
+                      propertyAdditionalDetails?.hospitalBeds ||
+                      PTData?.Properties?.[0]?.numberOfBeds ||
+                      useDetails?.numberOfBeds,
                     ) && (
                       <Row
                         label={t("WS_NUMBER_OF_BEDS")}
@@ -1791,20 +1791,20 @@ const WSApplicationDetails = () => {
                             propertyAdditionalDetails?.numberOfBeds ||
                               propertyAdditionalDetails?.hospitalBeds ||
                               PTData?.Properties?.[0]?.numberOfBeds ||
-                              useDetails?.numberOfBeds
-                          )
+                              useDetails?.numberOfBeds,
+                          ),
                         )}`}
                       />
                     )}
                     {Boolean(
-                      propertyAdditionalDetails?.numberOfStudents || PTData?.Properties?.[0]?.numberOfStudents || useDetails?.numberOfStudents
+                      propertyAdditionalDetails?.numberOfStudents || PTData?.Properties?.[0]?.numberOfStudents || useDetails?.numberOfStudents,
                     ) && (
                       <Row
                         label={t("WS_NUMBER_OF_STUDENTS")}
                         text={`${t(
                           checkForNA(
-                            propertyAdditionalDetails?.numberOfStudents || PTData?.Properties?.[0]?.numberOfStudents || useDetails?.numberOfStudents
-                          )
+                            propertyAdditionalDetails?.numberOfStudents || PTData?.Properties?.[0]?.numberOfStudents || useDetails?.numberOfStudents,
+                          ),
                         )}`}
                       />
                     )}
@@ -1817,7 +1817,7 @@ const WSApplicationDetails = () => {
                         useDetails?.questionAnswers ||
                         applicationData?.additionalDetails?.questions ||
                         applicationData?.additionalDetails?.questionAnswers ||
-                        applicationData?.property?.additionalDetails?.questions
+                        applicationData?.property?.additionalDetails?.questions,
                     )
                       ? propertyAdditionalDetails?.questions ||
                         propertyAdditionalDetails?.questionAnswers ||
@@ -1849,13 +1849,13 @@ const WSApplicationDetails = () => {
                         directTrans && directTrans !== trimmedQ
                           ? directTrans
                           : snakeTrans && snakeTrans !== snakeKey
-                          ? snakeTrans
-                          : trimmedQ
-                              .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-                              .replace(/[_-]+/g, " ")
-                              .replace(/\s+/g, " ")
-                              .trim()
-                              .replace(/\b\w/g, (c) => c.toUpperCase());
+                            ? snakeTrans
+                            : trimmedQ
+                                .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+                                .replace(/[_-]+/g, " ")
+                                .replace(/\s+/g, " ")
+                                .trim()
+                                .replace(/\b\w/g, (c) => c.toUpperCase());
                       return <Row key={`question_${idx}`} label={displayLabel} text={`${t(checkForNA(aText))}`} />;
                     })}
                     {(() => {
@@ -1901,7 +1901,7 @@ const WSApplicationDetails = () => {
                         useDetails?.propertyCategory?.code ||
                         useDetails?.propertyCategory?.name ||
                         useDetails?.propertyCategory ||
-                        ""
+                        "",
                     )
                       .toUpperCase()
                       .trim();
@@ -2009,10 +2009,19 @@ const WSApplicationDetails = () => {
                     );
                   })()}
 
-                  <CardHeader styles={{ fontSize: "28px" }}>{t("WS_RAIN_WATER_HARVESTING_INFORMATION")}</CardHeader>
+                  <CardHeader styles={{ fontSize: "28px" }}>
+                    {t("WS_RAIN_WATER_HARVESTING_INFORMATION") && t("WS_RAIN_WATER_HARVESTING_INFORMATION") !== "WS_RAIN_WATER_HARVESTING_INFORMATION"
+                      ? t("WS_RAIN_WATER_HARVESTING_INFORMATION")
+                      : "Rain Water Harvesting Information"}
+                  </CardHeader>
                   <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
                     <Row
-                      label={t("WS_RAIN_WATER_HARVESTING_INFORMATION")}
+                      label={
+                        t("WS_RAIN_WATER_HARVESTING_INFORMATION") &&
+                        t("WS_RAIN_WATER_HARVESTING_INFORMATION") !== "WS_RAIN_WATER_HARVESTING_INFORMATION"
+                          ? t("WS_RAIN_WATER_HARVESTING_INFORMATION")
+                          : "Rain Water Harvesting Information"
+                      }
                       text={`${
                         connectionDetails?.hasRainWaterHarvestingCertificate || connectionDetails?.isRainwaterHarvesting
                           ? t("CORE_COMMON_YES")
@@ -2068,7 +2077,7 @@ const WSApplicationDetails = () => {
                           rwhDoc?.additionalDetails?.documentUid,
                           connectionDetails?.rainWaterHarvestingDocumentNumber,
                         ],
-                        rwhDoc
+                        rwhDoc,
                       );
                       const isRwhUnmasked = !!unmaskedDocNums["rwh"];
                       return (
@@ -2216,7 +2225,7 @@ const WSApplicationDetails = () => {
                           connectionDetails?.sewerTreatmentPlantDocumentNumber,
                           connectionDetails?.otherDocumentNumber,
                         ],
-                        stpDoc
+                        stpDoc,
                       );
                       const isStpUnmasked = !!unmaskedDocNums["stp"];
                       return (
@@ -2313,9 +2322,8 @@ const WSApplicationDetails = () => {
                                 <td style={{ padding: "12px 8px" }}>{checkForNA(dueItem?.totalAmount)}</td>
                                 <td style={{ padding: "12px 8px" }}>{checkForNA(dueItem?.remarks)}</td>
                                 <td style={{ padding: "12px 8px" }}>
-                                  {Number(dueItem?.dueAmount) > 0 || Number(dueItem?.totalAmount) > 0 ? //   <Link // <span className="link">
-                                  //     to={{
-                                  //       pathname: `/digit-ui/citizen/payment/collect/${
+                                  {Number(dueItem?.dueAmount) > 0 ||
+                                  Number(dueItem?.totalAmount) > 0 ? //       pathname: `/digit-ui/citizen/payment/collect/${ //     to={{ //   <Link // <span className="link">
                                   //         applicationData?.serviceType === "WATER" || applicationData?.applicationType?.includes("WATER") ? "WS" : "SW"
                                   //       }/${dueItem?.kno?.replaceAll("/", "+")}`,
                                   //       search: `?workflow=WNS&tenantId=${applicationData?.tenantId}&ConsumerName=${dueItem?.fullName}&consumerCode=${dueItem?.kno}`,
@@ -2471,8 +2479,8 @@ const WSApplicationDetails = () => {
                                     connData?.meterInstallationDate
                                       ? convertEpochToDate(connData?.meterInstallationDate)
                                       : connData?.additionalDetails?.meterInstallationDate
-                                      ? convertEpochToDate(connData?.additionalDetails?.meterInstallationDate)
-                                      : t("NA")
+                                        ? convertEpochToDate(connData?.additionalDetails?.meterInstallationDate)
+                                        : t("NA")
                                   }
                                 />
                                 <Row
@@ -2484,11 +2492,11 @@ const WSApplicationDetails = () => {
                                     connData?.additionalDetails?.initialMeterReading !== "null"
                                       ? String(connData?.additionalDetails?.initialMeterReading)
                                       : connData?.initialMeterReading !== undefined &&
-                                        connData?.initialMeterReading !== null &&
-                                        connData?.initialMeterReading !== "" &&
-                                        connData?.initialMeterReading !== "null"
-                                      ? String(connData?.initialMeterReading)
-                                      : "0"
+                                          connData?.initialMeterReading !== null &&
+                                          connData?.initialMeterReading !== "" &&
+                                          connData?.initialMeterReading !== "null"
+                                        ? String(connData?.initialMeterReading)
+                                        : "0"
                                   }
                                 />
                               </React.Fragment>
@@ -2502,8 +2510,8 @@ const WSApplicationDetails = () => {
                             connData?.connectionExecutionDate
                               ? convertEpochToDate(connData?.connectionExecutionDate)
                               : connData?.additionalDetails?.connectionExecutionDate
-                              ? convertEpochToDate(connData?.additionalDetails?.connectionExecutionDate)
-                              : t("NA")
+                                ? convertEpochToDate(connData?.additionalDetails?.connectionExecutionDate)
+                                : t("NA")
                           }
                         />
                         {(connData?.comment || connData?.comments || connData?.additionalDetails?.comments) && (
@@ -2588,7 +2596,7 @@ const WSApplicationDetails = () => {
                           additionalDetails?.ownerName ||
                           PTData?.Properties?.[0]?.owners?.[0]?.name ||
                           applicationData?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
-                          applicationData?.connectionHolders?.[0]?.name
+                          applicationData?.connectionHolders?.[0]?.name,
                       )}
                     />
                     <Row
@@ -2597,7 +2605,7 @@ const WSApplicationDetails = () => {
                         additionalDetails?.ownerContactNumber ||
                           PTData?.Properties?.[0]?.owners?.[0]?.mobileNumber ||
                           additionalDetails?.ownerMobileNumber ||
-                          applicationData?.mobileNumber
+                          applicationData?.mobileNumber,
                       )}
                     />
                     <Row
@@ -2809,17 +2817,19 @@ const WSApplicationDetails = () => {
                         paymentDetails?.data?.Bill?.[0]?.businessService ||
                         (applicationNobyData?.includes("SW") ? "SW.ONE_TIME_FEE" : "WS.ONE_TIME_FEE");
                       const cCode = paymentDetails?.data?.Bill?.[0]?.consumerCode || applicationNobyData;
-                      history.push({
-                        pathname: `/digit-ui/citizen/payment/collect/${bService}/${stringReplaceAll(cCode, "/", "+")}`,
-                        search: `?workflow=WNS&tenantId=${
-                          data?.WaterConnection?.[0]?.tenantId || data?.SewerageConnections?.[0]?.tenantId
-                        }&ConsumerName=${
-                          data?.WaterConnection?.[0]?.connectionHolders?.map((owner) => owner.name).join(",") ||
-                          data?.SewerageConnections?.[0]?.connectionHolders?.map((owner) => owner.name).join(",") ||
-                          PTData?.Properties?.[0]?.owners?.map((owner) => owner.name).join(",")
-                        }&isDisoconnectFlow=${applicationNobyData?.includes("DC") ? true : false}&consumerCode=${cCode}`,
-                        state: { fromApplicationDetails: true },
-                      });
+                      navigate(
+                        {
+                          pathname: `/digit-ui/citizen/payment/collect/${bService}/${stringReplaceAll(cCode, "/", "+")}`,
+                          search: `?workflow=WNS&tenantId=${
+                            data?.WaterConnection?.[0]?.tenantId || data?.SewerageConnections?.[0]?.tenantId
+                          }&ConsumerName=${
+                            data?.WaterConnection?.[0]?.connectionHolders?.map((owner) => owner.name).join(",") ||
+                            data?.SewerageConnections?.[0]?.connectionHolders?.map((owner) => owner.name).join(",") ||
+                            PTData?.Properties?.[0]?.owners?.map((owner) => owner.name).join(",")
+                          }&isDisoconnectFlow=${applicationNobyData?.includes("DC") ? true : false}&consumerCode=${cCode}`,
+                        },
+                        { state: { fromApplicationDetails: true } },
+                      );
                     }}
                   />
                 </div>
@@ -2922,7 +2932,7 @@ const WSApplicationDetails = () => {
                               },
                               documents: data?.WaterConnection?.[0]?.documents,
                             },
-                          }
+                          },
                     )}
                   />
                 </Link>
@@ -2933,8 +2943,8 @@ const WSApplicationDetails = () => {
                 const appt = isDisconnectionApp
                   ? targetApp?.additionalDetails?.disconnectionAppointment || localAppointment
                   : isBulkConnection(targetApp)
-                  ? targetApp?.additionalDetails?.connectionAppointment || localConnectionAppointment
-                  : null;
+                    ? targetApp?.additionalDetails?.connectionAppointment || localConnectionAppointment
+                    : null;
                 if (!appt || (appt.status !== "SCHEDULED" && !appt.isConfirmed)) return null;
 
                 const fmt = (ep) =>
@@ -3071,16 +3081,18 @@ const WSApplicationDetails = () => {
                             onClick={() => {
                               if (isMeterDisabled) return;
                               const currentAction = isPendingMeter ? "ENTER_METER_DETAILS" : "ACTIVATE_CONNECTION";
-                              history.push({
-                                pathname: `/digit-ui/citizen/ws/activate-connection`,
-                                search: `?applicationNumber=${
-                                  data?.WaterConnection?.[0]?.applicationNo || data?.SewerageConnections?.[0]?.applicationNo
-                                }&service=${data?.WaterConnection?.[0] ? "WATER" : "SEWERAGE"}&action=${currentAction}`,
-                                state: {
-                                  applicationData: data?.WaterConnection?.[0] || data?.SewerageConnections?.[0],
-                                  action: currentAction,
+                              navigate(
+                                {
+                                  pathname: `/digit-ui/citizen/ws/activate-connection`,
+                                  search: `?applicationNumber=${data?.WaterConnection?.[0]?.applicationNo || data?.SewerageConnections?.[0]?.applicationNo}&service=${data?.WaterConnection?.[0] ? "WATER" : "SEWERAGE"}&action=${currentAction}`,
                                 },
-                              });
+                                {
+                                  state: {
+                                    applicationData: data?.WaterConnection?.[0] || data?.SewerageConnections?.[0],
+                                    action: currentAction,
+                                  },
+                                },
+                              );
                             }}
                           >
                             {isPendingMeter ? t("CS_PENDING_FOR_METER_INSTALLATION") : t("WS_ACTIVATE_CONNECTION")}
