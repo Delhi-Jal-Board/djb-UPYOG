@@ -32,12 +32,12 @@ import { CHBModule, CHBLinks, CHBComponents } from "@djb25/digit-ui-module-chb";
 import { ADSModule, ADSLinks, ADSComponents } from "@djb25/digit-ui-module-ads";
 import { WTModule, WTLinks, WTComponents } from "@djb25/digit-ui-module-wt";
 import { VENDORComponents, VENDORLinks, VENDORModule } from "@djb25/digit-ui-module-vendor";
-import { PGRAIComponents, PGRAILinks, PGRAIModule } from "@upyog/upyog-ui-module-pgrai";
-import { ASSETV2Components, ASSETV2Links, ASSETV2Module } from "@nudmcdgnpm/upyog-ui-module-asset-v2";
-import { GISComponents, GISLinks, GISModule } from "@nudmcdgnpm/upyog-ui-module-gis";
-import { ESTComponents, ESTLinks, ESTModule } from "@nudmcdgnpm/upyog-ui-module-est";
-import { initNDCComponents, NDCReducers } from "@nudmcdgnpm/upyog-ui-module-ndc";
-import { GCModule, GCComponents } from "@nudmcdgnpm/upyog-ui-module-gc";
+// import { PGRAIComponents, PGRAILinks, PGRAIModule } from "@upyog/upyog-ui-module-pgrai";
+// import { ASSETV2Components, ASSETV2Links, ASSETV2Module } from "@nudmcdgnpm/upyog-ui-module-asset-v2";
+// import { GISComponents, GISLinks, GISModule } from "@nudmcdgnpm/upyog-ui-module-gis";
+// import { ESTComponents, ESTLinks, ESTModule } from "@nudmcdgnpm/upyog-ui-module-est";
+// import { initNDCComponents, NDCReducers } from "@nudmcdgnpm/upyog-ui-module-ndc";
+// import { GCModule, GCComponents } from "@nudmcdgnpm/upyog-ui-module-gc";
 import { FinanceModule, FinanceComponents } from "@djb25/digit-ui-module-finance";
 import { initReportsComponents } from "@djb25/digit-ui-module-reports";
 import { initEkycComponents, EkycModule } from "@djb25/digit-ui-module-ekyc";
@@ -126,20 +126,20 @@ window.Digit.ComponentRegistryService.setupRegistry({
   VENDORModule,
   VENDORLinks,
   ...VENDORComponents,
-  PGRAIModule,
-  PGRAILinks,
-  ...PGRAIComponents,
-  ...ASSETV2Components,
-  ASSETV2Links,
-  ASSETV2Module,
-  GISLinks,
-  GISModule,
-  ...GISComponents,
-  ESTModule,
-  ESTLinks,
-  ...ESTComponents,
-  ...GCComponents,
-  GCModule,
+  // PGRAIModule,
+  // PGRAILinks,
+  // ...PGRAIComponents,
+  // ...ASSETV2Components,
+  // ASSETV2Links,
+  // ASSETV2Module,
+  // GISLinks,
+  // GISModule,
+  // ...GISComponents,
+  // ESTModule,
+  // ESTLinks,
+  // ...ESTComponents,
+  // ...GCComponents,
+  // GCModule,
   FinanceModule,
   ...FinanceComponents,
 });
@@ -160,13 +160,13 @@ initWSComponents();
 initPTComponents();
 initCommonPTComponents();
 initBillsComponents();
-initNDCComponents();
+// initNDCComponents();
 initReportsComponents();
 // initCustomisationComponents();
 
 const moduleReducers = (initData) => ({
   pgr: PGRReducers(initData),
-  ndc: NDCReducers(initData),
+  // ndc: NDCReducers(initData),
   challan: ChallanReducers(initData),
 });
 

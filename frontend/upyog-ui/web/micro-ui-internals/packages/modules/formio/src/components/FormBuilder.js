@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { FormBuilder } from '@formio/react';
-import { Formio } from 'formiojs';
+import { Formio } from "@formio/js";
 import { useTranslation } from "react-i18next";
 import { getFormioAPIBaseURL, formioAPIFetch } from '../utils/apiConfig';
 import {
