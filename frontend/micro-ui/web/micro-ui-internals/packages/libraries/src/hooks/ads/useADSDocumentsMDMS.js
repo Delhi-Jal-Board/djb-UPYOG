@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 const useADSDocumentsMDMS = (tenantId, moduleCode, type, config = {}) => {
 
   const useADSDocumentsRequiredScreen = () => {
-    return useQuery({ queryKey: "ADS_DOCUMENT_REQ_SCREEN", queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
+    return useQuery({ queryKey: ["ADS_DOCUMENT_REQ_SCREEN"], queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
   };
 
 

@@ -21,7 +21,7 @@ const useOBPSDocumentSearch = ({ application }, config = {}, Code, index, isNOC 
   }
   const filesArray = newDocs.map((value) => value?.fileStoreId);
   const { isLoading, error, data } = useQuery({ queryKey: [`obpsDocuments-1`, filesArray], queryFn: () => Digit.UploadServices.Filefetch(filesArray, tenant) });
-  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries([`obpsDocuments-1`, filesArray]) };
+  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries({ queryKey: [`obpsDocuments-1`, filesArray] }) };
 };
 
 export default useOBPSDocumentSearch;

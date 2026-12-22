@@ -8,12 +8,12 @@ export const useADSCreateAPI = (tenantId, type = true) => {
     // Return mutation for create or update based on the 'type' parameter
   if (type) {
    
-    return useMutation((data) => 
-      ADSServices.create(data, tenantId));
+    return useMutation({ mutationFn: (data) => 
+      ADSServices.create(data, tenantId) });
     
   } 
   else {
-    return useMutation((data) => ADSServices.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => ADSServices.update(data, tenantId) });
   }
 };
 

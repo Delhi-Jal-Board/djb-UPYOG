@@ -22,6 +22,6 @@ export const useBPAREGgetbill = ({ tenantId, businessService, ...filters }, conf
     isError,
     data,
     status,
-    revalidate: () => queryClient.invalidateQueries(["billsForBuisnessService", businessService])
+    revalidate: () => queryClient.invalidateQueries({ queryKey: ["billsForBuisnessService", businessService] })
   };
 };

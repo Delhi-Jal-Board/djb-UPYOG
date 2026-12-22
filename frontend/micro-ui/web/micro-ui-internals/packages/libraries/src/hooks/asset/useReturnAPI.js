@@ -5,10 +5,10 @@ import { ASSETService } from"../../services/elements/ASSET"
 
 export const useReturnAPI = (tenantId, type = true) => {
   if (type) {
-    return useMutation((data) => ASSETService.return_asset(data, tenantId));
+    return useMutation({ mutationFn: (data) => ASSETService.return_asset(data, tenantId) });
   } 
   else {
-    return useMutation((data) => ASSETService.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => ASSETService.update(data, tenantId) });
   }
 };
 

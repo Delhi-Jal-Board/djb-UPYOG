@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FSMService } from "../../services/elements/FSM";
 
 const useSupervisorCreate = (tenantId) => {
-  return useMutation((data) => SupervisorCreateActions(data, tenantId));
+  return useMutation({ mutationFn: (data) => SupervisorCreateActions(data, tenantId) });
 };
 
 const SupervisorCreateActions = async (data, tenantId) => {

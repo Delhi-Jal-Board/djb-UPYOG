@@ -3,19 +3,19 @@ import { useQuery } from "@tanstack/react-query";
 
 const useTradeLicenseMDMS = (tenantId, moduleCode, type, filter, config = {}) => {
   const useTLDocuments = () => {
-    return useQuery({ queryKey: "TL_DOCUMENTS", queryFn: () => MdmsServiceV2.getTLDocumentRequiredScreen(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["TL_DOCUMENTS"], queryFn: () => MdmsServiceV2.getTLDocumentRequiredScreen(tenantId, moduleCode, type), ...config });
   };
   const useStructureType = () => {
-    return useQuery({ queryKey: "TL_STRUCTURE_TYPE", queryFn: () => MdmsServiceV2.getTLStructureType(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["TL_STRUCTURE_TYPE"], queryFn: () => MdmsServiceV2.getTLStructureType(tenantId, moduleCode, type), ...config });
   };
   const useTradeUnitsData = () => {
-    return useQuery({ queryKey: "TL_TRADE_UNITS", queryFn: () => MdmsServiceV2.getTradeUnitsData(tenantId, moduleCode, type, filter), ...config });
+    return useQuery({ queryKey: ["TL_TRADE_UNITS"], queryFn: () => MdmsServiceV2.getTradeUnitsData(tenantId, moduleCode, type, filter), ...config });
   };
   const useTradeOwnerShipCategory = () => {
-    return useQuery({ queryKey: "TL_TRADE_OWNERSHIP_CATEGORY", queryFn: () => MdmsServiceV2.GetTradeOwnerShipCategory(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["TL_TRADE_OWNERSHIP_CATEGORY"], queryFn: () => MdmsServiceV2.GetTradeOwnerShipCategory(tenantId, moduleCode, type), ...config });
   };
   const useTradeOwnershipSubType = () => {
-    return useQuery({ queryKey: "TL_TRADE_OWNERSHIP_CATEGORY", queryFn: () => MdmsServiceV2.GetTradeOwnerShipCategory(tenantId, moduleCode, type),
+    return useQuery({ queryKey: ["TL_TRADE_OWNERSHIP_CATEGORY"], queryFn: () => MdmsServiceV2.GetTradeOwnerShipCategory(tenantId, moduleCode, type),
       select: (data) => {
         const { "common-masters": { OwnerShipCategory: categoryData } = {} } = data;
         const filteredSubtypesData = categoryData.filter((e) => e.code.includes(filter.keyToSearchOwnershipSubtype)).map((e) => ({ ...e, i18nKey: `COMMON_MASTERS_OWNERSHIPCATEGORY_${e.code.replaceAll(".", "_")}` }));
@@ -26,7 +26,7 @@ const useTradeLicenseMDMS = (tenantId, moduleCode, type, filter, config = {}) =>
   };
 
   const useOwnerTypeWithSubtypes = () => {
-    return useQuery({ queryKey: "TL_TRADE_OWNERSSHIP_TYPE", queryFn: () => MdmsServiceV2.GetTradeOwnerShipCategory(tenantId, moduleCode, type),
+    return useQuery({ queryKey: ["TL_TRADE_OWNERSSHIP_TYPE"], queryFn: () => MdmsServiceV2.GetTradeOwnerShipCategory(tenantId, moduleCode, type),
       select: (data) => {
         const { "common-masters": { OwnerShipCategory: categoryData } = {} } = data;
         let OwnerShipCategory = {};
@@ -94,10 +94,10 @@ const useTradeLicenseMDMS = (tenantId, moduleCode, type, filter, config = {}) =>
     );
   };
   const useTLAccessoriesType = () => {
-    return useQuery({ queryKey: "TL_TRADE_ACCESSORY_CATEGORY", queryFn: () => MdmsServiceV2.getTLAccessoriesType(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["TL_TRADE_ACCESSORY_CATEGORY"], queryFn: () => MdmsServiceV2.getTLAccessoriesType(tenantId, moduleCode, type), ...config });
   };
   const useTLFinancialYear = () => {
-    return useQuery({ queryKey: "TL_TRADE_FINANCIAL_YEAR", queryFn: () => MdmsServiceV2.getTLFinancialYear(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["TL_TRADE_FINANCIAL_YEAR"], queryFn: () => MdmsServiceV2.getTLFinancialYear(tenantId, moduleCode, type), ...config });
   };
   const _default = () => {
     return useQuery({ queryKey: [tenantId, moduleCode, type], queryFn: () => MdmsServiceV2.getMultipleTypes(tenantId, moduleCode, type), ...config });

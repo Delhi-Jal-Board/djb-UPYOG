@@ -24,12 +24,12 @@ export const useChbCreateAPI = (tenantId, type = true) => {
   
   if (type) {
    
-    return useMutation((data) => 
-      CHBServices.create(data, tenantId));
+    return useMutation({ mutationFn: (data) => 
+      CHBServices.create(data, tenantId) });
     
   } 
   else {
-    return useMutation((data) => CHBServices.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => CHBServices.update(data, tenantId) });
   }
 };
 

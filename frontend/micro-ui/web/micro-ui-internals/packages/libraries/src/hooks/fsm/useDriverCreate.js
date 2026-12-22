@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FSMService } from "../../services/elements/FSM";
 
 const useDriverCreate = (tenantId) => {
-  return useMutation((vendorData) => DriverCreateActions(vendorData, tenantId));
+  return useMutation({ mutationFn: (vendorData) => DriverCreateActions(vendorData, tenantId) });
 };
 
 const DriverCreateActions = async (vendorData, tenantId) => {

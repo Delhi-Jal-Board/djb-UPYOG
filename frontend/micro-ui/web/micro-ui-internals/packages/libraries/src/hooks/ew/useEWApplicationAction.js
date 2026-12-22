@@ -20,7 +20,7 @@ import ApplicationUpdateActionsEW from "../../services/molecules/EW/ApplicationU
  * });
  */
 const useEWApplicationAction = (tenantId) => {
-  return useMutation((applicationData) => ApplicationUpdateActionsEW(applicationData, tenantId));
+  return useMutation({ mutationFn: (applicationData) => ApplicationUpdateActionsEW(applicationData, tenantId) });
 };
 
 export default useEWApplicationAction;

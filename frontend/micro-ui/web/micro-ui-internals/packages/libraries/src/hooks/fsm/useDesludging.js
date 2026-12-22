@@ -2,7 +2,7 @@ import { FileDesludging } from "../../services/molecules/FSM/FileDesludging";
 import { useQuery, useMutation } from "@tanstack/react-query";
 
 const useDesludging = (tenantId, config = {}) => {
-  return useMutation((data) => FileDesludging.create(tenantId, data));
+  return useMutation({ mutationFn: (data) => FileDesludging.create(tenantId, data) });
 };
 
 export default useDesludging;

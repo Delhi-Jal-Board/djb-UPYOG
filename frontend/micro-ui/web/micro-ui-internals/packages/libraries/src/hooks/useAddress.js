@@ -13,14 +13,14 @@ const useAddress = (details, tenantId, config = {}) => {
   // 🔹 CREATE Address
   const createAddress = useMutation({ mutationFn: (payload) => AddressService.create(payload, tenantId),
     onSuccess: () => {
-      queryClient.invalidateQueries(["address"]);
+      queryClient.invalidateQueries({ queryKey: ["address"] });
     } }
   );
 
   // 🔹 UPDATE Address
   const updateAddress = useMutation({ mutationFn: (payload) => AddressService.update(payload, tenantId),
     onSuccess: () => {
-      queryClient.invalidateQueries(["address"]);
+      queryClient.invalidateQueries({ queryKey: ["address"] });
     } }
   );
 

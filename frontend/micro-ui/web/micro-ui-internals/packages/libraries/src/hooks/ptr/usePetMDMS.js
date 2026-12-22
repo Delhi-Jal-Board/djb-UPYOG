@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 const usePetMDMS = (tenantId, moduleCode, type, config = {}) => {
 
   const usePetDocumentsRequiredScreen = () => {
-    return useQuery({ queryKey: "PT_DOCUMENT_REQ_SCREEN", queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
+    return useQuery({ queryKey: ["PT_DOCUMENT_REQ_SCREEN"], queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
   };
 
   const _default = () => {

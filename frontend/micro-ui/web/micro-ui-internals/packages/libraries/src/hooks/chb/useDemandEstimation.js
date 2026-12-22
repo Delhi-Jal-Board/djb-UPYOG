@@ -23,12 +23,12 @@ const useDemandEstimation =  (tenantId, type = true) => {
   
   if (type) {
    
-    return useMutation((data) => 
-      CHBServices.estimateCreate(data, tenantId));
+    return useMutation({ mutationFn: (data) => 
+      CHBServices.estimateCreate(data, tenantId) });
     
   } 
   else {
-    return useMutation((data) => CHBServices.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => CHBServices.update(data, tenantId) });
   }
 };
 export default useDemandEstimation;

@@ -36,7 +36,7 @@ const useChbDocumentSearch = ({ application }, config = {}, Code, index) => {
   });
   const filesArray = newDocs.map((value) => value?.fileStoreId);
   const { isLoading, error, data } = useQuery({ queryKey: [`chbDocuments-${bookingId}`, filesArray], queryFn: () => Digit.UploadServices.Filefetch(filesArray, tenant) });
-  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries([`chbDocuments-${bookingId}`, filesArray]) };
+  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries({ queryKey: [`chbDocuments-${bookingId}`, filesArray] }) };
 
 };
 export default useChbDocumentSearch;

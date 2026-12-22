@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 
 const UseAssessmentCreateUlb = (tenantId, config = {}) => {
   console.log("Using AssessmentCreateUlb",tenantId)
-  return useMutation((data) => PTService.assessmentCreateUlb(data, tenantId));
+  return useMutation({ mutationFn: (data) => PTService.assessmentCreateUlb(data, tenantId) });
 };
 
 export default UseAssessmentCreateUlb;

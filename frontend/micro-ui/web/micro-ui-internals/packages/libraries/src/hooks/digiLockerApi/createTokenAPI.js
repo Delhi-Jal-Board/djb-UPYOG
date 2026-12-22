@@ -4,8 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 
 const createTokenAPI = (type) => {
 
-  return useMutation((data) => {
-    DigiLockerService.token(data)});
+  return useMutation({ mutationFn: (data) => {
+    DigiLockerService.token(data)} });
  }
 
 export default createTokenAPI;

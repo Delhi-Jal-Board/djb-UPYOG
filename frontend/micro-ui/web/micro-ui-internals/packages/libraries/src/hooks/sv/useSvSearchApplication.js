@@ -19,7 +19,7 @@ const useSvSearchApplication = ({ tenantId, filters, auth, searchedFrom = "" }, 
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries(["streetVendingSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries({ queryKey: ["streetVendingSearchList", tenantId, filters, auth] }) };
 };
 
 export default useSvSearchApplication;

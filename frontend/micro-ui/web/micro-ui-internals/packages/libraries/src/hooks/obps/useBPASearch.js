@@ -67,7 +67,7 @@ const useBPASearch = (tenantId, filters = {}, config = {}) => {
           processInstanceArray = processInstanceArray.filter((record) => record.moduleName.includes("bpa-services"));
         }
         return combineResponse(response?.BPA, processInstanceArray);
-      }, ...config }), revalidate: () => client.removeQueries(['BPA_SEARCH', tenantId, filters]) };
+      }, ...config }), revalidate: () => client.removeQueries({ queryKey: ['BPA_SEARCH', tenantId, filters] }) };
 };
 
 export default useBPASearch;

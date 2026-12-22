@@ -13,7 +13,7 @@ const useReceiptsMDMS = (tenantId, type, config = {}) => {
         };
       })] || [];
     }
-    return { isLoading, error, data, revalidate: () => client.invalidateQueries(["RECEIPTS_SERVICES", tenantId]) };
+    return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["RECEIPTS_SERVICES", tenantId] }) };
   };
 
   const useCancelReceiptReason = () => {
@@ -27,7 +27,7 @@ const useReceiptsMDMS = (tenantId, type, config = {}) => {
         };
       })] || [];
     }
-    return { isLoading, error, data, revalidate: () => client.invalidateQueries(["RECEIPTS_CANCEL_REASON", tenantId]) };
+    return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["RECEIPTS_CANCEL_REASON", tenantId] }) };
   };
   const useCancelReceiptStatus = () => {
     const { isLoading, error, data } = useQuery({ queryKey: ["RECEIPTS_CANCEL_STATUS", tenantId], queryFn: () => MdmsService.getReceiptStatus(tenantId, 'common-masters'), ...config });
@@ -40,7 +40,7 @@ const useReceiptsMDMS = (tenantId, type, config = {}) => {
         };
       })] || [];
     }
-    return { isLoading, error, data, revalidate: () => client.invalidateQueries(["RECEIPTS_CANCEL_STATUS", tenantId]) };
+    return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["RECEIPTS_CANCEL_STATUS", tenantId] }) };
   };
   const useCancelReceiptReasonAndStatus = () => {
     const { isLoading, error, data } = useQuery({ queryKey: ["RECEIPTS_CANCEL_REASON_STATUS", tenantId], queryFn: () => MdmsService.getCancelReceiptReasonAndStatus(tenantId, 'common-masters'), ...config });
@@ -63,7 +63,7 @@ const useReceiptsMDMS = (tenantId, type, config = {}) => {
       }
 
     }
-    return { isLoading, error, data, revalidate: () => client.invalidateQueries(["RECEIPTS_CANCEL_REASON_STATUS", tenantId]) };
+    return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["RECEIPTS_CANCEL_REASON_STATUS", tenantId] }) };
   };
 
   switch (type) {

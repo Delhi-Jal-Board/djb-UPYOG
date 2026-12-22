@@ -17,12 +17,12 @@ export const useCreate = (tenantId, type = true) => {
     // Return mutation for create or update based on the 'type' parameter
   if (type) {
    
-    return useMutation((data) => 
-      PGRAIService.create(data, tenantId));
+    return useMutation({ mutationFn: (data) => 
+      PGRAIService.create(data, tenantId) });
     
   } 
   else {
-    return useMutation((data) => PGRAIService.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => PGRAIService.update(data, tenantId) });
   }
 };
 

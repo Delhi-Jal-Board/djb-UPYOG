@@ -3,7 +3,7 @@ import { MdmsService } from "../../services/elements/MDMS";
 
 const useDssMDMS = (tenantId, moduleCode, type, config) => {
   const useDssDashboard = () => {
-    return useQuery({ queryKey: "DSS_DASHBOARD", queryFn: () => MdmsService.getDssDashboard(tenantId, moduleCode), ...config });
+    return useQuery({ queryKey: ["DSS_DASHBOARD"], queryFn: () => MdmsService.getDssDashboard(tenantId, moduleCode), ...config });
   };
   const _default = () => {
     return useQuery({ queryKey: [tenantId, moduleCode, type], queryFn: () => MdmsService.getMultipleTypes(tenantId, moduleCode, type), ...config });

@@ -7,12 +7,12 @@ const useADSSlotSearch =  (tenantId, type = true) => {
    // Return mutation for create based on the 'type' parameter
   if (type) {
    
-    return useMutation((data) => 
-      ADSServices.slot_search(data, tenantId));
+    return useMutation({ mutationFn: (data) => 
+      ADSServices.slot_search(data, tenantId) });
     
   } 
   else {
-    return useMutation((data) => ADSServices.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => ADSServices.update(data, tenantId) });
   }
 };
 export default useADSSlotSearch;

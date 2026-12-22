@@ -21,10 +21,10 @@ const updateAPI = async (data, tenantId) => {
 
 const useObpsAPI = (tenantId, type = false) => {
   if (type) {
-    return useMutation((data) => updateNOCAPI(data, tenantId));
+    return useMutation({ mutationFn: (data) => updateNOCAPI(data, tenantId) });
   } 
   else {
-    return useMutation((data) => updateAPI(data, tenantId));
+    return useMutation({ mutationFn: (data) => updateAPI(data, tenantId) });
   }
 };
 

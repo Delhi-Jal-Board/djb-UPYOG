@@ -173,7 +173,7 @@ const useEvents = ({ tenantId, variant, config = {} }) => useQuery({ queryKey:
   ...config }
 );
 
-const useClearNotifications = () => useMutation(({ tenantId }) => Digit.EventsServices.ClearNotification({ tenantId }));
+const useClearNotifications = () => useMutation({ mutationFn: ({ tenantId }) => Digit.EventsServices.ClearNotification({ tenantId }) });
 
 const useNotificationCount = ({ tenantId, config = {} }) => useQuery({ queryKey:
   ["NOTIFICATION_COUNT", tenantId], queryFn:

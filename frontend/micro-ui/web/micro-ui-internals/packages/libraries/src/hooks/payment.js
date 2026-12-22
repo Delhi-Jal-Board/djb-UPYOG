@@ -20,7 +20,7 @@ export const useFetchCitizenBillsForBuissnessService = ({ businessService, ...fi
       isError: false,
       data: null,
       status: 'skipped',
-      revalidate: () => queryClient.invalidateQueries(["citizenBillsForBuisnessService", businessService])
+      revalidate: () => queryClient.invalidateQueries({ queryKey: ["citizenBillsForBuisnessService", businessService] })
     };
   }
 
@@ -39,7 +39,7 @@ export const useFetchCitizenBillsForBuissnessService = ({ businessService, ...fi
     isError,
     data,
     status,
-    revalidate: () => queryClient.invalidateQueries(["citizenBillsForBuisnessService", businessService])
+    revalidate: () => queryClient.invalidateQueries({ queryKey: ["citizenBillsForBuisnessService", businessService] })
   };
 };
 
@@ -64,7 +64,7 @@ export const useFetchBillsForBuissnessService = ({ tenantId, businessService, ..
     isError,
     data,
     status,
-    revalidate: () => queryClient.invalidateQueries(["billsForBuisnessService", businessService])
+    revalidate: () => queryClient.invalidateQueries({ queryKey: ["billsForBuisnessService", businessService] })
   };
 };
 
@@ -111,7 +111,7 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
 
   return {
     ...queryData,
-    revalidate: () => queryClient.invalidateQueries(["paymentFetchDetails", tenantId, consumerCode, businessService])
+    revalidate: () => queryClient.invalidateQueries({ queryKey: ["paymentFetchDetails", tenantId, consumerCode, businessService] })
   };
 };
 

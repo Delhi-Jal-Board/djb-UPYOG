@@ -9,12 +9,12 @@ const useADSDemandEstimation =  (tenantId, type = true) => {
   
   if (type) {
    
-    return useMutation((data) => 
-      ADSServices.estimateCreate(data, tenantId));
+    return useMutation({ mutationFn: (data) => 
+      ADSServices.estimateCreate(data, tenantId) });
     
   } 
   else {
-    return useMutation((data) => ADSServices.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => ADSServices.update(data, tenantId) });
   }
 };
 export default useADSDemandEstimation;

@@ -21,7 +21,7 @@ const useMyPropertyPayments = ({ tenantId, filters, searchedFrom = "" }, config 
   );
   let updatedData = getOwnerForPayments(config?.propertyData, data);
 
-  return { isLoading, error, data, revalidate: () => client.invalidateQueries(["paymentpropertySearchList", tenantId, filters]) };
+  return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["paymentpropertySearchList", tenantId, filters] }) };
 
 };
 

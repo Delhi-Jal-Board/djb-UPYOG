@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 const useCreateSurveysDef = (filters, config) => {
   console.log("useCreateSurveysDef");
 
-  return useMutation((filters) => Surveys.createSurvey(filters));
+  return useMutation({ mutationFn: (filters) => Surveys.createSurvey(filters) });
 };
 
 export default useCreateSurveysDef;

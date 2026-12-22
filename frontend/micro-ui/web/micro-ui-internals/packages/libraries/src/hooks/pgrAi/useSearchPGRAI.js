@@ -54,7 +54,7 @@ const useSearchPGRAI = ({ tenantId, filters, auth = true }, config = {}) => {
     isLoading,
     error,
     data: data || { ServiceWrappers: [], complaintsResolved: 0, averageResolutionTime: 0, complaintTypes: 0 },
-    revalidate: () => client.invalidateQueries(["searchPGRAI", tenantId, filters, auth])
+    revalidate: () => client.invalidateQueries({ queryKey: ["searchPGRAI", tenantId, filters, auth] })
   };
 };
 

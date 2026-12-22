@@ -55,7 +55,7 @@ export const useTLSearchApplication = (params, config = {}, t) => {
       }));
     } }
   );
-  return { ...result, revalidate: () => client.invalidateQueries(["TL_APPLICATIONS_LIST", params]) };
+  return { ...result, revalidate: () => client.invalidateQueries({ queryKey: ["TL_APPLICATIONS_LIST", params] }) };
 };
 
 export const useTLApplicationDetails = (params, config) => {
@@ -75,7 +75,7 @@ export const useTLApplicationDetails = (params, config) => {
     //   }))
     // }
   });
-  return { ...result, revalidate: () => client.invalidateQueries(["TL_APPLICATION_DETAILS", params]) };
+  return { ...result, revalidate: () => client.invalidateQueries({ queryKey: ["TL_APPLICATION_DETAILS", params] }) };
 };
 
 export default useTLSearchApplication;

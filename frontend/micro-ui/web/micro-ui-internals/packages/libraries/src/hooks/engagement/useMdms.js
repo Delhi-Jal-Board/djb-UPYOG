@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 export const useEngagementMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
   const useDocumentCategory = () => {
-    return useQuery({ queryKey: type, queryFn: () => MdmsService.getDataByCriteria(tenantId, getGeneralCriteria(tenantId, moduleCode, type), moduleCode), ...config });
+    return useQuery({ queryKey: [type], queryFn: () => MdmsService.getDataByCriteria(tenantId, getGeneralCriteria(tenantId, moduleCode, type), moduleCode), ...config });
   };
 
   const _default = () => {

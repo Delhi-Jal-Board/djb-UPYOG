@@ -20,7 +20,7 @@ const useDocumentSearch = (documents = [], config = {}) => {
       });
     },
     ...config });
-  return { isLoading, error, data: { pdfFiles: data }, revalidate: () => client.invalidateQueries([filesArray.join('')]) };
+  return { isLoading, error, data: { pdfFiles: data }, revalidate: () => client.invalidateQueries({ queryKey: [filesArray.join('')] }) };
 };
 
 /**

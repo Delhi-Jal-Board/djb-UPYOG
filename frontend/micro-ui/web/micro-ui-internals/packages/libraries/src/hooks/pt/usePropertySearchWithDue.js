@@ -65,8 +65,8 @@ const usePropertySearchWithDue = ({ tenantId, filters, auth = true, configs }) =
     billData,
     isSuccess,
     revalidate: () => {
-      client.invalidateQueries(["propertySearchBillList", tenantId, filters, auth]);
-      client.invalidateQueries(["propertySearchList", tenantId, filters, auth]);
+      client.invalidateQueries({ queryKey: ["propertySearchBillList", tenantId, filters, auth] });
+      client.invalidateQueries({ queryKey: ["propertySearchList", tenantId, filters, auth] });
     }
   };
 };

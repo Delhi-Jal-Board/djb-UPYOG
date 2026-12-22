@@ -4,7 +4,7 @@ import ApplicationUpdateActionsPTR from "../../services/molecules/PTR/Applicatio
 
 const usePTRApplicationAction = (tenantId) => {
   
-  return useMutation((applicationData) => ApplicationUpdateActionsPTR(applicationData, tenantId));
+  return useMutation({ mutationFn: (applicationData) => ApplicationUpdateActionsPTR(applicationData, tenantId) });
 };
 
 // console.log("hjdfhj", applicationData)

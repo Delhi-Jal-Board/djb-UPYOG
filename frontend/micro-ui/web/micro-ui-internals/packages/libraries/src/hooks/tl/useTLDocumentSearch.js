@@ -17,7 +17,7 @@ const useTLDocumentSearch = (data1 = {}, config = {}) => {
   //   data1.value.owners.documents["ProofOfOwnership"].fileStoreId,
   // ];
   const { isLoading, error, data } = useQuery({ queryKey: [`tlDocuments-${1}`, filesArray], queryFn: () => Digit.UploadServices.Filefetch(filesArray, tenant) });
-  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries([`tlDocuments-${1}`, filesArray]) };
+  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries({ queryKey: [`tlDocuments-${1}`, filesArray] }) };
 };
 
 export default useTLDocumentSearch;

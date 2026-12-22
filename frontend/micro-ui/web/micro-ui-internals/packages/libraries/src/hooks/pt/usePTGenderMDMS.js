@@ -4,7 +4,7 @@ import { MdmsServiceV2 } from "../../services/elements/MDMSV2";
 
 const usePTGenderMDMS = (tenantId, moduleCode, type, config = {}) => {
   const usePTGenders = () => {
-    return useQuery({ queryKey: "PT_FORM_GENDER_DETAILS", queryFn: () => MdmsServiceV2.PTGenderType(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["PT_FORM_GENDER_DETAILS"], queryFn: () => MdmsServiceV2.PTGenderType(tenantId, moduleCode, type), ...config });
   };
 
 
