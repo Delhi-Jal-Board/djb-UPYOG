@@ -21,17 +21,24 @@ const useFSMInbox = (tenantId, filters, config = {}, overRideUUID = false) => {
     limit,
     offset,
   }
+  const selectFn = React.useCallback(
+    (data) => ({
+      totalCount: data.totalCount,
+      nearingSlaCount: data.nearingSlaCount,
+      statuses: data.statusMap,
+      table: tableData(data),
+    }),
+    [],
+  );
+
   const appList = useInbox({
-    tenantId, filters: _filters, config: {
-      select: (data) => ({
-        totalCount: data.totalCount,
-        nearingSlaCount: data.nearingSlaCount,
-        statuses: data.statusMap,
-        table: tableData(data)
-      }),
-      ...config
-    }
-  })
+    tenantId,
+    filters: _filters,
+    config: {
+      select: selectFn,
+      ...config,
+    },
+  });
   if (filters?.uuid?.code === "ASSIGNED_TO_ME" && !overRideUUID) {
     return {
       data: {
