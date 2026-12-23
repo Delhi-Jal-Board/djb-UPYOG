@@ -33,6 +33,17 @@ const ViewProperty = () => {
 
   const handleContinueWithNewApplication = () => {
     const prop = applicationDetails?.applicationData || state?.property;
+    const propId = propertyId || prop?.propertyId || prop?.id;
+
+    if (redirectToUrl?.includes("/fsm/") || window.location.pathname.includes("/fsm/") || state?.fromFsm) {
+      navigate("/digit-ui/citizen/fsm/new-application/apply", {
+        state: {
+          property: prop,
+          propertyId: propId,
+        },
+      });
+      return;
+    }
     const waterDetails = prop?.waterConnectionDetails || prop?.additionalDetails?.waterConnectionDetails || state?.waterConnectionDetails;
 
     if (waterDetails && waterDetails.canApply === false) {
@@ -41,7 +52,7 @@ const ViewProperty = () => {
       return;
     }
 
-    const propId = propertyId || prop?.propertyId || prop?.id;
+    // const propId = propertyId || prop?.propertyId || prop?.id;
     const mobileNo = prop?.owners?.[0]?.mobileNumber || state?.mobileNumber;
     const targetUrl = `/digit-ui/citizen/ws/info?hasProperty=YES&propertyId=${propId || ""}`;
 

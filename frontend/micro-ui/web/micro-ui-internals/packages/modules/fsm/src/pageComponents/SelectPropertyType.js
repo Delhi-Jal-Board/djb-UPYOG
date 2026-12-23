@@ -20,40 +20,41 @@ const SelectPropertyType = ({ config, onSelect, t, userType, formData, isInline 
   } catch (e) {
     property = null;
   }
-  const rawUsageType = property?.propertyDetails?.usageCategory || property?.usageCategory || formData?.cptsearchresults?.usageCategory;
-  const usageType = typeof rawUsageType === "string" ? rawUsageType.split(".")[0] : rawUsageType;
+  const rawUsageType =
+    formData?.cpt?.details?.usageCategory ||
+    property?.propertyDetails?.usageCategory ||
+    property?.usageCategory ||
+    formData?.cptsearchresults?.usageCategory;
+  const usageType = typeof rawUsageType === "string" ? rawUsageType.split(".")[0].toUpperCase() : rawUsageType;
   const [propertyType, setPropertyType] = useState(formData?.propertyType || "");
   useEffect(() => {
     if (userType === "employee" && property && propertyTypesData.data) {
-      let propertyType = [];
-
-      propertyType = propertyTypesData?.data.filter((city) => {
-        return city.code == formData?.propertyType;
+      const matched = propertyTypesData?.data.filter((city) => {
+        const target = typeof formData?.propertyType === "string" ? formData.propertyType.toUpperCase() : formData?.propertyType;
+        return city.code?.toUpperCase() === target;
       });
-      console.log("SSSSSS", propertyType, propertyTypesData);
-      if (propertyType.length > 0) {
-        onSelect(config.key, propertyType[0].code);
-        setPropertyType(propertyType[0]);
+      if (matched.length > 0) {
+        onSelect(config.key, matched[0].code);
+        setPropertyType(matched[0]);
       }
     }
     if (property) {
-      console.log("property", property, propertyTypesData);
-      if (
-        property?.propertyDetails?.usageCategory == "COMMERCIAL" ||
-        property?.propertyDetails?.usageCategory == "RESIDENTIAL" ||
-        property?.propertyDetails?.usageCategory == "INSTITUTIONAL"
-      ) {
+      if (usageType === "COMMERCIAL" || usageType === "RESIDENTIAL" || usageType === "INSTITUTIONAL") {
         setPropertyType(usageType);
       }
     }
   }, [propertyTypesData.isLoading]);
   useEffect(() => {
     if (!propertyTypesData.isLoading && propertyTypesData.data) {
-      const targetCode = usageType || formData?.propertyType?.code || formData?.propertyType;
+      const rawTarget = formData?.propertyType?.code || formData?.propertyType || usageType;
+      const targetCode = typeof rawTarget === "string" ? rawTarget.toUpperCase() : rawTarget;
       if (targetCode) {
-        const preFilledPropertyType = propertyTypesData.data.find((pt) => pt.code === targetCode);
+        const preFilledPropertyType = propertyTypesData.data.find((pt) => pt.code?.toUpperCase() === targetCode);
         if (preFilledPropertyType !== undefined) {
           setPropertyType(preFilledPropertyType);
+          if (userType === "employee" && formData?.propertyType !== preFilledPropertyType.code) {
+            onSelect(config.key, preFilledPropertyType.code);
+          }
         }
       }
     }

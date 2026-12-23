@@ -15,6 +15,13 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   } catch (e) {
     property = null;
   }
+  const getAddrVal = (addr, fieldName) => {
+    if (!addr) return "";
+    if (fieldName === "doorNo") return addr.doorNo || addr.houseNo || addr.plotNo || "";
+    if (fieldName === "street") return addr.street || addr.streetName || "";
+    return addr[fieldName] || "";
+  };
+
   const {
     control,
     formState: localFormState,
@@ -24,7 +31,12 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
     setValue,
     getValues,
     trigger,
-  } = useForm();
+  } = useForm({
+    defaultValues: {
+      street: getAddrVal(formData?.cpt?.details?.address, "street") || formData?.address?.street || getAddrVal(property?.propertyDetails?.address, "street") || "",
+      doorNo: getAddrVal(formData?.cpt?.details?.address, "doorNo") || formData?.address?.doorNo || getAddrVal(property?.propertyDetails?.address, "doorNo") || "",
+    },
+  });
   const formValue = watch();
   const { errors } = localFormState;
   const checkLocation =
@@ -92,11 +104,13 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   };
 
   useEffect(() => {
-    if (window.location.href.includes("employee/fsm/") && formData?.cpt?.details) {
-      setValue("doorNo", formData?.cpt?.details?.address?.doorNo);
-      setValue("street", formData?.cpt?.details?.address?.street);
+    if (window.location.href.includes("/fsm/") && formData?.cpt?.details) {
+      const doorVal = getAddrVal(formData?.cpt?.details?.address, "doorNo");
+      const streetVal = getAddrVal(formData?.cpt?.details?.address, "street");
+      if (doorVal) setValue("doorNo", doorVal);
+      if (streetVal) setValue("street", streetVal);
     }
-  }, [formData]);
+  }, [formData?.cpt?.details]);
 
   useEffect(() => {
     trigger();
@@ -128,14 +142,15 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
   useEffect(() => {
     if (formData?.cpt?.details && window.location.href.includes("fsm")) {
       inputs?.map((input) => {
-        if (getValues(input.name) !== formData?.cpt?.details?.address?.[input.name]) {
+        const cptVal = getAddrVal(formData?.cpt?.details?.address, input.name);
+        if (getValues(input.name) !== cptVal) {
           setValue(
             input.name,
-            formData?.cpt?.details?.address?.[input.name] === null || formData?.cpt?.details?.address?.[input.name] === ""
+            cptVal === null || cptVal === ""
               ? formData?.address?.[input.name]
                 ? formData?.address?.[input.name]
                 : ""
-              : formData?.cpt?.details?.address?.[input.name],
+              : cptVal,
           );
         }
       });
@@ -162,17 +177,17 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
               defaultValue={formData?.cpt?.details?.address?.[input?.name] || formData?.address?.[input.name]}
               name={input.name}
               rules={{ validate: convertValidationToRules(input) }}
-              render={(_props) => (
+              render={({ field }) => (
                 <div style={{ display: "flex", alignItems: "baseline", marginRight: "unset" }}>
                   <TextInput
                     id={input.name}
                     key={input.name}
-                    value={_props.value}
+                    value={field.value || ""}
                     onChange={(e) => {
                       setFocusIndex({ index });
-                      _props.onChange(e.target.value);
+                      field.onChange(e.target.value);
                     }}
-                    onBlur={_props.onBlur}
+                    onBlur={field.onBlur}
                     // disable={isRenewal}
                     disable={formData?.cpt?.details?.address?.[input.name] ? true : false}
                     autoFocus={focusIndex?.index == index}
@@ -181,10 +196,10 @@ const FSMSelectStreet = ({ t, config, onSelect, userType, formData, formState, s
                   <div style={{ marginRight: "-50px", marginLeft: "10px" }}>
                     <WrapUnMaskComponent
                       unmaskField={(e) => {
-                        _props.onChange(e);
+                        field.onChange(e);
                       }}
                       iseyevisible={
-                        (_props.value ? _props.value?.includes("*") : formData?.cpt?.details?.address?.[input.name]?.includes("*")) ? true : false
+                        (field.value ? field.value?.includes("*") : formData?.cpt?.details?.address?.[input.name]?.includes("*")) ? true : false
                       }
                       privacy={{
                         uuid: formData?.cpt?.details?.owners?.[0]?.uuid,

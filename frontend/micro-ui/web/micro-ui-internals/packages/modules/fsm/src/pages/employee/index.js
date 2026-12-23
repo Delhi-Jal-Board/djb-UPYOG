@@ -342,7 +342,27 @@ const EmployeeApp = ({ path, url, userType }) => {
           />
 
           <Route
+            path="inbox/application-details/:id"
+            element={renderWithAccess(
+              permissions.canViewApplication,
+              <LayoutWrapper layoutClass="action">
+                <EmployeeApplicationDetails parentRoute={path} userType="EMPLOYEE" />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
             path="dso-application-details/:id"
+            element={renderWithAccess(
+              permissions.canAccessDso,
+              <LayoutWrapper layoutClass="action">
+                <EmployeeApplicationDetails parentRoute={path} userType="DSO" />
+              </LayoutWrapper>,
+            )}
+          />
+
+          <Route
+            path="inbox/dso-application-details/:id"
             element={renderWithAccess(
               permissions.canAccessDso,
               <LayoutWrapper layoutClass="action">
@@ -388,6 +408,7 @@ const EmployeeApp = ({ path, url, userType }) => {
               </LayoutWrapper>,
             )}
           />
+
 
           <Route
             path="search"
@@ -525,7 +546,6 @@ const EmployeeApp = ({ path, url, userType }) => {
               </LayoutWrapper>,
             )}
           />
-
           <Route
             path="fstp-fsm-request/:id"
             element={renderWithAccess(
@@ -545,7 +565,6 @@ const EmployeeApp = ({ path, url, userType }) => {
               </LayoutWrapper>,
             )}
           />
-
           <Route
             path="fstp/new-vehicle-entry/:id"
             element={renderWithAccess(
