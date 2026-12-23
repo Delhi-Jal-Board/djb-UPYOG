@@ -27,9 +27,9 @@ const EmployeePayment = ({ stateCode, cityCode, moduleCode }) => {
   return (
     <React.Fragment>
       <p className="breadcrumb cmn-index-spacing-3">
-        <Link to={"/upyog-ui/employee"}>{t("ES_COMMON_HOME")}</Link>
-        {isFsm ? <Link to={"/upyog-ui/employee/fsm/home"}>/ {t("ES_TITLE_FSM")} </Link> : null}
-        {isFsm ? <Link to={"/upyog-ui/employee/fsm/inbox"}>/ {t("ES_TITLE_INBOX")}</Link> : null}/ {link}
+        <Link to={"/digit-ui/employee"}>{t("ES_COMMON_HOME")}</Link>
+        {isFsm ? <Link to={"/digit-ui/employee/fsm/home"}>/ {t("ES_TITLE_FSM")} </Link> : null}
+        {isFsm ? <Link to={"/digit-ui/employee/fsm/inbox"}>/ {t("ES_TITLE_INBOX")}</Link> : null}/ {link}
       </p>
       <Routes>
         <Route path="collect/:businessService/:consumerCode/*" element={<CollectPayment {...commonProps} basePath={currentPath} />} />

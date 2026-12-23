@@ -1,4 +1,4 @@
-import { AppContainer, BackButton, PrivateRoute } from "@djb25/digit-ui-react-components";
+import { AppContainer, ModuleHeader, ArrowLeft, HomeIcon, PrivateRoute } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { Route, Routes } from "react-router-dom";
 import Inbox from "../../pages/citizen/SearchBill/Inbox";
@@ -10,20 +10,40 @@ const App = () => {
   const inboxInitialState = {
     searchParams: {},
   };
+  const breadcrumbs = [
+    { path: "/digit-ui/citizen", icon: HomeIcon },
+    { path: "/digit-ui/citizen/bills-home", label: t("ACTION_TEST_BILLGENIE") || "Bill Genie" },
+    { label: t("ABG_SEARCH_BILL_COMMON_HEADER") || "Search Bill" },
+  ];
   return (
     <span className={"bill-citizen"}>
       <AppContainer>
-        <BackButton>Back</BackButton>
-        <Routes>
-          <Route
-            path={`/billSearch`}
-            element={
-              <PrivateRoute>
-                <Inbox filterComponent="CITIZEN_SEARCH_FILTER" initialStates={inboxInitialState} isInbox={true} />
-              </PrivateRoute>
+        <div className="ground-container employee-app-container form-container">
+          <ModuleHeader
+            leftContent={
+              <React.Fragment>
+                <ArrowLeft className="icon" />
+                {t("CS_COMMON_BACK")}
+              </React.Fragment>
             }
+            onLeftClick={() => window.history.back()}
+            breadcrumbs={breadcrumbs}
           />
-        </Routes>
+          <div className="employee-form">
+            <div className="employee-form-content">
+              <Routes>
+                <Route
+                  path="billSearch"
+                  element={
+                    <PrivateRoute>
+                      <Inbox filterComponent="CITIZEN_SEARCH_FILTER" initialStates={inboxInitialState} isInbox={true} />
+                    </PrivateRoute>
+                  }
+                />
+              </Routes>
+            </div>
+          </div>
+        </div>
       </AppContainer>
     </span>
   );

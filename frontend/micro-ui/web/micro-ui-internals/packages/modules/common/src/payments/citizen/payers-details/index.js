@@ -161,7 +161,7 @@ const SelectPaymentType = (props) => {
     if (wrkflow === "WNS") {
       let billPayerName = sessionStorage.getItem("payerName");
       navigate(
-        `/upyog-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=WNS&consumerCode=${stringReplaceAll(consumerCode, "+", "/")}`,
+        `/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=WNS&consumerCode=${stringReplaceAll(consumerCode, "+", "/")}`,
         {
           paymentAmount: paymentAmt,
           tenantId: billDetails.tenantId,
@@ -177,7 +177,7 @@ const SelectPaymentType = (props) => {
         },
       );
     } else {
-      navigate(`/upyog-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
+      navigate(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
         paymentAmount: paymentAmt,
         tenantId: billDetails.tenantId,
         name: paymentType?.code !== optionSecound?.code ? bill?.payerName : userInfo ? payersActiveName : payersName,

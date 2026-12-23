@@ -1,14 +1,14 @@
-import { Loader } from "@djb25/digit-ui-react-components";
+import { Loader, ModuleHeader, ArrowLeft, HomeIcon, AppContainer } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useParams, useLocation, Route, Routes } from "react-router-dom";
 import { BillList } from "../bills/routes/my-bills/my-bills";
 import BillDetails from "./routes/bill-details/bill-details";
 import { useTranslation } from "react-i18next";
-import { BackButton } from "@djb25/digit-ui-react-components";
 
 export const MyBills = ({ stateCode }) => {
+  const { t } = useTranslation();
   const { businessService } = useParams();
-  const { tenantId: _tenantId, isDisoconnectFlow } = Digit.Hooks.useQueryParams();
+  const { tenantId: _tenantId, isDisoconnectFlow, workflow } = Digit.Hooks.useQueryParams();
 
   const { isLoading: storeLoading, data: store } = Digit.Services.useStore({
     stateCode,
@@ -23,7 +23,7 @@ export const MyBills = ({ stateCode }) => {
   const { tenantId } = Digit.UserService.getUser()?.info || location?.state || { tenantId: _tenantId } || {};
 
   if (!tenantId && !location?.state?.fromSearchResults) {
-    navigate(`/upyog-ui/citizen/login`, { replace: true, state: { from: url } });
+    navigate(`/digit-ui/citizen/login`, { replace: true, state: { from: url } });
   }
 
   const { isLoading, data } = Digit.Hooks.useFetchCitizenBillsForBuissnessService(
@@ -62,14 +62,42 @@ export const MyBills = ({ stateCode }) => {
     return <Loader />;
   }
 
+  const isBillDetails = Boolean(businessService && location.pathname.split(`/my-bills/${businessService}/`)[1]);
+  const isWns = workflow === "WNS" || businessService?.startsWith("WS") || businessService?.startsWith("SW");
+  const breadcrumbs = [
+    { path: "/digit-ui/citizen", icon: HomeIcon },
+    ...(isWns
+      ? [
+          { path: "/digit-ui/citizen/ws-home", label: t("ACTION_TEST_WATER_AND_SEWERAGE") || "Water and Sewerage" },
+          { path: "/digit-ui/citizen/ws/my-applications", label: t("CS_HOME_MY_APPLICATIONS") || "My Applications" },
+        ]
+      : []),
+    { label: isBillDetails ? t("CS_PAYMENT_BILL_DETAILS") || "Bill Details" : t("CS_PAYMENT_MY_BILLS") || "My Bills" },
+  ];
+
   return (
-    <React.Fragment>
-      <BackButton />
-      <Routes>
-        {/* index route = exactly /upyog-ui/citizen/payment/my-bills */}
-        <Route index element={<BillList billsList={billsList} paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
-        <Route path=":consumerCode" element={<BillDetails paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
-      </Routes>
-    </React.Fragment>
+    <AppContainer>
+      <div className="ground-container employee-app-container form-container">
+        <ModuleHeader
+          leftContent={
+            <React.Fragment>
+              <ArrowLeft className="icon" />
+              {t("CS_COMMON_BACK")}
+            </React.Fragment>
+          }
+          onLeftClick={() => window.history.back()}
+          breadcrumbs={breadcrumbs}
+        />
+        <div className="employee-form">
+          <div className="employee-form-content">
+            <Routes>
+              {/* index route = exactly /digit-ui/citizen/payment/my-bills */}
+              <Route index element={<BillList billsList={billsList} paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
+              <Route path=":consumerCode" element={<BillDetails paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
+            </Routes>
+          </div>
+        </div>
+      </div>
+    </AppContainer>
   );
 };

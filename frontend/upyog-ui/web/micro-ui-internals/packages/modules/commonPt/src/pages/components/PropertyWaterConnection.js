@@ -1082,7 +1082,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
   return (
     <React.Fragment>
       <CollapsibleCardPage
-        title={t("WS_PROPERTY_AND_WATER_CONNECTION_USE_DETAILS") + (config?.isAutomaticFill ? " " + t("(Automatic Fill by Property)") : "")}
+        title={t("WS_PROPERTY_AND_WATER_CONNECTION_USE_DETAILS")}
         defaultOpen={config?.isAutomaticFill ? false : true}
         style={props.style}
       >

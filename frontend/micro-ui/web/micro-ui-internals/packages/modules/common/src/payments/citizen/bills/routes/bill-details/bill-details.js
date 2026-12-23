@@ -44,7 +44,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
     { data: { uuid: [Useruuid] } },
     { recordId: Useruuid, plainRequestFields: ["mobileNumber"] },
     {
-      enabled: Useruuid ? true : false,
+      enabled: Boolean(Useruuid && userInfo?.access_token && data?.Bill?.[0]?.mobileNumber?.includes("*")),
       cacheTime: 100,
     },
   ];
@@ -122,7 +122,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
   if (authorization === "true" && !userInfo?.access_token) {
     localStorage.clear();
     sessionStorage.clear();
-    window.location.href = `/upyog-ui/citizen/login?from=${encodeURIComponent(pathname + search)}`;
+    window.location.href = `/digit-ui/citizen/login?from=${encodeURIComponent(pathname + search)}`;
   }
   useEffect(() => {
     window.scroll({ top: 0, behavior: "smooth" });
@@ -162,7 +162,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
     let paymentAmount =
       businessService === "FSM.TRIP_CHARGES" ? getFSMPaymentAmount() : paymentType === t("CS_PAYMENT_FULL_AMOUNT") ? getTotal() : amount;
     if (window.location.href.includes("mcollect")) {
-      navigate(`/upyog-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=mcollect`, {
+      navigate(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=mcollect`, {
         state: {
           paymentAmount,
           tenantId: billDetails.tenantId,
@@ -170,7 +170,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
       });
     } else if (wrkflow === "WNS") {
       navigate(
-        `/upyog-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}?workflow=WNS&ConsumerName=${ConsumerName}`,
+        `/digit-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}?workflow=WNS&ConsumerName=${ConsumerName}`,
         {
           state: {
             paymentAmount,
@@ -181,7 +181,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
         },
       );
     } else if (businessService === "PT") {
-      navigate(`/upyog-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}`, {
+      navigate(`/digit-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}`, {
         state: {
           paymentAmount,
           tenantId: billDetails.tenantId,
@@ -190,7 +190,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
         },
       });
     } else if (timerEnabledForBusinessService(businessService)) {
-      navigate(`/upyog-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
+      navigate(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
         state: {
           paymentAmount,
           tenantId: billDetails.tenantId,
@@ -200,7 +200,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
         },
       });
     } else {
-      navigate(`/upyog-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
+      navigate(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
         state: { paymentAmount, tenantId: billDetails.tenantId, propertyId: propertyId },
       });
     }

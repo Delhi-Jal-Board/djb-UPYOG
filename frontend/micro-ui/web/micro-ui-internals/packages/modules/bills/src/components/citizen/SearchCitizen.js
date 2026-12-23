@@ -118,7 +118,7 @@ const SearchCitizen = ({ onSearch, type, onClose, searchFields, searchParams, is
                       <Label>{t(input.label)}</Label>
                       {!input.type ? (
                         <Controller
-                          render={(props) => {
+                          render={({ field }) => {
                             return (
                               <div className="field-container">
                                 {input?.componentInFront ? (
@@ -128,8 +128,10 @@ const SearchCitizen = ({ onSearch, type, onClose, searchFields, searchParams, is
                                 ) : null}
                                 <TextInput
                                   {...input}
-                                  value={input.name === "mobileNumber" ? mobileNumber : form[input.name]}
-                                  inputRef={register()}
+                                  value={input.name === "mobileNumber" ? mobileNumber : field.value ?? form[input.name]}
+                                  onChange={field.onChange}
+                                  onBlur={field.onBlur}
+                                  inputRef={field.ref}
                                   watch={watch}
                                   shouldUpdate={true}
                                   disabled={input.name === "mobileNumber"}
@@ -143,7 +145,7 @@ const SearchCitizen = ({ onSearch, type, onClose, searchFields, searchParams, is
                         />
                       ) : (
                         <Controller
-                          render={(props) => {
+                          render={({ field: props }) => {
                             const Comp = fieldComponents?.[input.type];
                             return <Comp onChange={props.onChange} value={props.value} />;
                           }}

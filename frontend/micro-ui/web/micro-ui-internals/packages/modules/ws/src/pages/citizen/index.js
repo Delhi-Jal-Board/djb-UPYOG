@@ -344,7 +344,7 @@ const App = ({ path }) => {
                   }
                 />
                 <Route
-                  path="connection/application/:acknowledgementIds"
+                  path="connection/application/*"
                   element={
                     <PrivateRoute>
                       <WSCitizenApplicationDetails />
@@ -352,7 +352,7 @@ const App = ({ path }) => {
                   }
                 />
                 <Route
-                  path="connection/additional/:acknowledgementIds"
+                  path="connection/additional/*"
                   element={
                     <PrivateRoute>
                       <WSAdditionalDetails />
@@ -360,7 +360,7 @@ const App = ({ path }) => {
                   }
                 />
                 <Route
-                  path="connection/details/:acknowledgementIds"
+                  path="connection/details/*"
                   element={
                     <PrivateRoute>
                       <WSCitizenConnectionDetails />

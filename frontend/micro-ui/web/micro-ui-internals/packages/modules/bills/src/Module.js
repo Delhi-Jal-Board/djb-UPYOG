@@ -39,7 +39,7 @@ export const BillsLinks = ({ matchPath }) => {
 
   const links = [
     {
-      link: `/billSearch`,
+      link: `${matchPath}/billSearch`,
       i18nKey: t("ABG_SEARCH_BILL_COMMON_HEADER"),
     },
   ];
