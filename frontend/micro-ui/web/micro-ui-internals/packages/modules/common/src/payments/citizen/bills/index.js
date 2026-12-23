@@ -1,5 +1,5 @@
-import { Loader, ModuleHeader, ArrowLeft, HomeIcon, AppContainer } from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
+import { Loader, HomeIcon } from "@djb25/digit-ui-react-components";
 import { useParams, useLocation, Route, Routes } from "react-router-dom";
 import { BillList } from "../bills/routes/my-bills/my-bills";
 import BillDetails from "./routes/bill-details/bill-details";
@@ -26,7 +26,7 @@ export const MyBills = ({ stateCode }) => {
 
   const { isLoading, data } = Digit.Hooks.useFetchCitizenBillsForBuissnessService(
     { businessService },
-    { refetchOnMount: true, enabled: !location?.state?.fromSearchResults }
+    { refetchOnMount: true, enabled: !location?.state?.fromSearchResults },
   );
   const { isLoading: mdmsLoading, data: mdmsBillingData } = Digit.Hooks.useGetPaymentRulesForBusinessServices(tenantId);
 
@@ -34,13 +34,17 @@ export const MyBills = ({ stateCode }) => {
 
   const getPaymentRestrictionDetails = () => {
     const payRestrictiondetails = mdmsBillingData?.MdmsRes?.BillingService?.BusinessService;
-    let updatedBussinessService = ((businessService === "WS" || businessService === "SW") && isDisoconnectFlow === "true") ? "DISCONNECT" : businessService;
-    if (payRestrictiondetails?.length) return payRestrictiondetails.filter((e) => e.code == updatedBussinessService)?.[0]||{
-      isAdvanceAllowed: false,
-      isVoucherCreationEnabled: true,
-      minAmountPayable: 100,
-      partPaymentAllowed: false,
-    };
+    let updatedBussinessService =
+      (businessService === "WS" || businessService === "SW") && isDisoconnectFlow === "true" ? "DISCONNECT" : businessService;
+    if (payRestrictiondetails?.length)
+      return (
+        payRestrictiondetails.filter((e) => e.code == updatedBussinessService)?.[0] || {
+          isAdvanceAllowed: false,
+          isVoucherCreationEnabled: true,
+          minAmountPayable: 100,
+          partPaymentAllowed: false,
+        }
+      );
     else
       return {
         // isAdvanceAllowed: false,
@@ -70,28 +74,14 @@ export const MyBills = ({ stateCode }) => {
   ];
 
   return (
-    <AppContainer>
-      <div className="ground-container employee-app-container form-container">
-        <ModuleHeader
-          leftContent={
-            <React.Fragment>
-              <ArrowLeft className="icon" />
-              {t("CS_COMMON_BACK")}
-            </React.Fragment>
-          }
-          onLeftClick={() => window.history.back()}
-          breadcrumbs={breadcrumbs}
-        />
-        <div className="employee-form">
-          <div className="employee-form-content">
-            <Routes>
-              {/* index route = exactly /digit-ui/citizen/payment/my-bills */}
-              <Route index element={<BillList billsList={billsList} paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
-              <Route path=":consumerCode" element={<BillDetails paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
-            </Routes>
-          </div>
-        </div>
+    <div className="employee-form">
+      <div className="employee-form-content">
+        <Routes>
+          {/* index route = exactly /digit-ui/citizen/payment/my-bills */}
+          <Route index element={<BillList billsList={billsList} paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
+          <Route path=":consumerCode" element={<BillDetails paymentRules={getPaymentRestrictionDetails()} businessService={businessService} />} />
+        </Routes>
       </div>
-    </AppContainer>
+    </div>
   );
 };
