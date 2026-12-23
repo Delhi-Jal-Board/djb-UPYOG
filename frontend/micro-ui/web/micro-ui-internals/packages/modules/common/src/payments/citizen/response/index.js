@@ -1,5 +1,5 @@
 import { Banner, Card, CardText, Loader, Row, StatusTable, SubmitBar, DownloadPrefixIcon, ModuleHeader, ArrowLeft, HomeIcon, AppContainer } from "@djb25/digit-ui-react-components";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -1158,7 +1158,7 @@ export const convertEpochToDate = (dateEpoch) => {
           </Link>
         </div>
       )}
-      {business_service === BUSINESS_SERVICES.EST && (
+      {business_service === "EST" && (
         <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>

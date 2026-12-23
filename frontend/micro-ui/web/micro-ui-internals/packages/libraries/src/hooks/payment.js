@@ -115,13 +115,25 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
   };
 };
 
+const paymentUpdatePromiseCache = new Map();
+
 export const usePaymentUpdate = ({ egId, tenantId }, businessService, config) => {
   const getPaymentData = async (egId, tenantId) => {
-    const transaction = await Digit.PaymentService.updateCitizenReciept(egId, tenantId);
-    const payments = await Digit.PaymentService.getReciept(transaction.Transaction[0].tenantId, businessService, {
-      consumerCodes: transaction.Transaction[0].consumerCode
-    });
-    return { payments, applicationNo: transaction.Transaction[0].consumerCode, txnStatus: transaction.Transaction[0].txnStatus };
+    const cacheKey = `${egId}_${tenantId || ""}_${businessService || ""}`;
+    if (!paymentUpdatePromiseCache.has(cacheKey)) {
+      const promise = (async () => {
+        const transaction = await Digit.PaymentService.updateCitizenReciept(egId, tenantId);
+        const payments = await Digit.PaymentService.getReciept(transaction.Transaction[0].tenantId, businessService, {
+          consumerCodes: transaction.Transaction[0].consumerCode,
+        });
+        return { payments, applicationNo: transaction.Transaction[0].consumerCode, txnStatus: transaction.Transaction[0].txnStatus };
+      })().catch((err) => {
+        paymentUpdatePromiseCache.delete(cacheKey);
+        throw err;
+      });
+      paymentUpdatePromiseCache.set(cacheKey, promise);
+    }
+    return paymentUpdatePromiseCache.get(cacheKey);
   };
 
   return useQuery({ queryKey: ["paymentUpdate", egId], queryFn: () => getPaymentData(egId, tenantId), ...config });
