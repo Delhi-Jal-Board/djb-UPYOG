@@ -57,7 +57,7 @@ const WrapUnMaskComponent = React.memo(({ privacy = {}, value, unmaskField, ...r
       revalidate();
       setPrivacyState(false);
     };
-  });
+  }, []);
   if (isLoading) {
     return !unmaskField ? (
       <Loader />

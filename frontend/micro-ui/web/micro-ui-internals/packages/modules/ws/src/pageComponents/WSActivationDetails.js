@@ -63,9 +63,13 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
     connectionExecutionDate: initialData?.connectionExecutionDate || appData?.connectionExecutionDate || "",
   });
 
+  const lastSentRef = React.useRef(null);
+  const hasUserEditedRef = React.useRef(false);
+
   React.useEffect(() => {
+    if (hasUserEditedRef.current) return;
     const actData = Array.isArray(formData?.activationDetails) ? formData?.activationDetails?.[0] : formData?.activationDetails;
-    if (actData) {
+    if (actData && !_.isEqual(actData, lastSentRef.current)) {
       setActivationDetails((prev) => {
         const nextState = {
           meterMake: actData.meterMake !== undefined ? findMeterMake(actData.meterMake) : prev.meterMake,
@@ -95,14 +99,15 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
     if (meterMakeOptions && meterMakeOptions.length > 0 && activationDetails.meterMake) {
       const current = activationDetails.meterMake;
       const matched = meterMakeOptions.find((m) => m.code === (current?.code || current) || m.name === (current?.name || current));
-      if (matched && matched !== current) {
+      if (matched && !_.isEqual(matched, current)) {
         setActivationDetails((prev) => ({ ...prev, meterMake: matched }));
       }
     }
   }, [meterMakeOptions]);
 
   React.useEffect(() => {
-    if (onSelect && config?.key) {
+    if (onSelect && config?.key && !_.isEqual(lastSentRef.current, activationDetails)) {
+      lastSentRef.current = activationDetails;
       onSelect(config.key, [activationDetails]);
     }
   }, [activationDetails]);
@@ -120,7 +125,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             option={meterMakeOptions}
             placeholder={t("WS_METER_MAKE_PLACEHOLDER")}
             select={(val) => {
-              setActivationDetails({ ...activationDetails, meterMake: val });
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, meterMake: val }));
             }}
             optionKey="name"
             t={t}
@@ -140,7 +146,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             placeholder={t("WS_METER_NO_PLACEHOLDER")}
             onChange={(ev) => {
               const val = ev.target.value;
-              setActivationDetails({ ...activationDetails, meterNo: val, meterId: val });
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, meterNo: val, meterId: val }));
             }}
           />
         </div>
@@ -162,7 +169,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             placeholder={t("WS_METER_SIZE_PLACEHOLDER")}
             onChange={(ev) => {
               const val = ev.target.value;
-              setActivationDetails({ ...activationDetails, meterSize: val });
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, meterSize: val }));
             }}
           />
         </div>
@@ -184,7 +192,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             placeholder={t("WS_FERRULE_SIZE_PLACEHOLDER")}
             onChange={(ev) => {
               const val = ev.target.value;
-              setActivationDetails({ ...activationDetails, ferruleSize: val });
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, ferruleSize: val }));
             }}
           />
         </div>
@@ -203,7 +212,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             date={activationDetails.meterInstallationDate}
             placeholder={t("WS_METER_INSTALLATION_DATE_PLACEHOLDER")}
             onChange={(date) => {
-              setActivationDetails({ ...activationDetails, meterInstallationDate: date });
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, meterInstallationDate: date }));
             }}
           />
         </div>
@@ -231,7 +241,9 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             }
             placeholder={t("WS_INIT_METER_READING_PLACEHOLDER")}
             onChange={(ev) => {
-              setActivationDetails({ ...activationDetails, meterInitialReading: ev.target.value });
+              const val = ev.target.value;
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, meterInitialReading: val }));
             }}
           />
         </div>
@@ -245,7 +257,8 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             date={activationDetails.connectionExecutionDate}
             placeholder={t("WS_CONN_EXEC_DATE_PLACEHOLDER")}
             onChange={(date) => {
-              setActivationDetails({ ...activationDetails, connectionExecutionDate: date });
+              hasUserEditedRef.current = true;
+              setActivationDetails((prev) => ({ ...prev, connectionExecutionDate: date }));
             }}
           />
         </div>

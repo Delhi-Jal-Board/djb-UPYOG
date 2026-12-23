@@ -1,16 +1,54 @@
-import { Banner, Card, CardText, Loader, Row, StatusTable, SubmitBar, DownloadPrefixIcon } from "@djb25/digit-ui-react-components";
+import { Banner, Card, CardText, Loader, Row, StatusTable, SubmitBar, DownloadPrefixIcon, ModuleHeader, ArrowLeft, HomeIcon, AppContainer } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
-export const SuccessfulPayment = (props)=>{
-  if(localStorage.getItem("BillPaymentEnabled")!=="true"){
+export const SuccessfulPayment = (props) => {
+  const { t } = useTranslation();
+  const params = new URLSearchParams(window.location.search);
+  const hasTxnId = params.get("eg_pg_txnid");
+  const { businessService } = useParams();
+  const isWns = params.get("workflow") === "WNS" || businessService?.startsWith("WS") || businessService?.startsWith("SW");
+  if (localStorage.getItem("BillPaymentEnabled") !== "true" && !hasTxnId) {
     window.history.forward();
-   return null;
- }
- return <WrapPaymentComponent {...props}/>
-}
+    return null;
+  }
+  const breadcrumbs = [
+    { path: "/digit-ui/citizen", icon: HomeIcon },
+    ...(isWns
+      ? [
+          { path: "/digit-ui/citizen/ws-home", label: t("ACTION_TEST_WATER_AND_SEWERAGE") || "Water and Sewerage" },
+          { path: "/digit-ui/citizen/ws/my-applications", label: t("CS_HOME_MY_APPLICATIONS") || "My Applications" },
+          { label: t("CS_PAYMENT_BILL_DETAILS") || "Bill Details" },
+          { label: t("PAYMENT_CS_PAYERS_DETAILS") || "Payers Details" },
+          { label: t("CS_COMMON_PAYMENT") || "Payment" },
+        ]
+      : []),
+    { label: t("CS_PAYMENT_SUCCESSFUL") || "Payment Successful" },
+  ];
+  return (
+    <AppContainer>
+      <div className="ground-container employee-app-container form-container">
+        <ModuleHeader
+          leftContent={
+            <React.Fragment>
+              <ArrowLeft className="icon" />
+              {t("CS_COMMON_BACK")}
+            </React.Fragment>
+          }
+          onLeftClick={() => window.history.back()}
+          breadcrumbs={breadcrumbs}
+        />
+        <div className="employee-form">
+          <div className="employee-form-content">
+            <WrapPaymentComponent {...props} />
+          </div>
+        </div>
+      </div>
+    </AppContainer>
+  );
+};
 
 export const convertEpochToDate = (dateEpoch) => {
   // Returning NA in else case because new Date(null) returns Current date from calender
@@ -1112,6 +1150,13 @@ export const convertEpochToDate = (dateEpoch) => {
         <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} className="cmn-index-top-spacing-5" />
         </Link>
+      )}
+      {(business_service?.startsWith("WS") || business_service?.startsWith("SW")) && (
+        <div style={{ marginTop: "12px" }}>
+          <Link to={`/digit-ui/citizen`}>
+            <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
+          </Link>
+        </div>
       )}
       {business_service === BUSINESS_SERVICES.EST && (
         <Link to={`/digit-ui/citizen`}>
