@@ -81,12 +81,24 @@ const GetConnectionDetails = () => {
   else commonPayInfo = commonPayDetails && commonPayDetails.filter((item) => item.code === "DEFAULT");
   // const receiptKey = commonPayInfo?.receiptKey || "consolidatedreceipt";
 
-  useEffect(async () => {
-    let businessService = serviceType === "WATER" ? "WS" : "SW";
-    const res = await Digit.PaymentService.searchAmendment(tenantId, { consumerCode: applicationNumber, businessService });
+  useEffect(() => {
+    const fetchAmendments = async () => {
+      try {
+        const businessService = serviceType === "WATER" ? "WS" : "SW";
 
-    setBilldata(res.Amendments);
-  }, []);
+        const res = await Digit.PaymentService.searchAmendment(tenantId, {
+          consumerCode: applicationNumber,
+          businessService,
+        });
+
+        setBilldata(res?.Amendments || []);
+      } catch (error) {
+        console.error("Failed to fetch amendments:", error);
+      }
+    };
+
+    fetchAmendments();
+  }, [tenantId, applicationNumber, serviceType]);
 
   const downloadConnectionDetails = async () => {
     const tenantInfo = applicationDetails?.applicationData?.tenantId;

@@ -32,15 +32,6 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
   });
 
   useEffect(() => {
-    register("offset", 0);
-    register("limit", 10);
-    register("sortBy", "commencementDate");
-    register("sortOrder", "DESC");
-    register("sortOrder", "DESC");
-    register("isConnectionSearch", true);
-  }, [register]);
-
-  useEffect(() => {
     clearSessionFormData();
     setSessionFormData({});
     setSessionBillFormData({});
@@ -231,6 +222,28 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
     [],
   );
 
+  const mobileNumberRegistration = register("mobileNumber", {
+    minLength: {
+      value: 10,
+      message: t("CORE_COMMON_MOBILE_ERROR"),
+    },
+    maxLength: {
+      value: 10,
+      message: t("CORE_COMMON_MOBILE_ERROR"),
+    },
+    pattern: {
+      value: /^[6789][0-9]{9}$/,
+      message: t("CORE_COMMON_MOBILE_ERROR"),
+    },
+  });
+
+  const applicationNumberRegistration = register("applicationNumber", {
+    pattern: {
+      value: /^[a-zA-Z0-9/_-]*$/,
+      message: t("ERR_INVALID_APPLICATION_NO"),
+    },
+  });
+
   return (
     <div className="employee-wrapper">
       {/* <Header styles={{ fontSize: "32px" }}>{businessService === "WS" ? t("WS_WATER_SEARCH_APPLICATION_SUB_HEADER") : t("WS_SEWERAGE_SEARCH_APPLICATION_SUB_HEADER")}</Header> */}
@@ -251,12 +264,10 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
                 <div className="search-field-wrapper">
                   <label>{t("WS_MOBILE_NUMBER")}</label>
                   <MobileNumber
-                    name="mobileNumber"
-                    inputRef={register({
-                      minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                      maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                      pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
-                    })}
+                    name={mobileNumberRegistration.name}
+                    inputRef={mobileNumberRegistration.ref}
+                    onChange={mobileNumberRegistration.onChange}
+                    onBlur={mobileNumberRegistration.onBlur}
                     type="number"
                     maxlength={10}
                   />
@@ -264,13 +275,10 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
                 <div className="search-field-wrapper">
                   <label>{t("WS_ACK_COMMON_APP_NO_LABEL")}</label>
                   <TextInput
-                    name="applicationNumber"
-                    inputRef={register({
-                      pattern: {
-                        value: /^[a-zA-Z0-9-_/]*$/,
-                        message: t("ERR_INVALID_APPLICATION_NO"),
-                      },
-                    })}
+                    name={applicationNumberRegistration.name}
+                    inputRef={applicationNumberRegistration.ref}
+                    onChange={applicationNumberRegistration.onChange}
+                    onBlur={applicationNumberRegistration.onBlur}
                   />
                 </div>
               </div>

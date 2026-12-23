@@ -123,6 +123,9 @@ const SearchBillAmendment = () => {
     [t, tenantId],
   );
 
+  const amendmentIdRegistration = register("amendmentId");
+  const consumerCodeRegistration = register("consumerCode");
+
   return (
     <div className="employee-wrapper" style={{ padding: "16px" }}>
       <Header styles={{ fontSize: "32px", marginBottom: "16px" }}>{t("WS_SEARCH_BILL_AMENDMENT_APPLICATION")}</Header>
@@ -132,11 +135,23 @@ const SearchBillAmendment = () => {
           <div className="djb-responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
             <div>
               <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>{t("WS_ACK_COMMON_APP_NO_LABEL")}</CardLabel>
-              <TextInput name="amendmentId" inputRef={register()} placeholder={t("WS_SEARCH_APP_NO_PLACEHOLDER")} />
+              <TextInput
+                name={amendmentIdRegistration.name}
+                inputRef={amendmentIdRegistration.ref}
+                onChange={amendmentIdRegistration.onChange}
+                onBlur={amendmentIdRegistration.onBlur}
+                placeholder={t("WS_SEARCH_APP_NO_PLACEHOLDER")}
+              />
             </div>
             <div>
               <CardLabel style={{ fontWeight: "600", marginBottom: "8px" }}>{t("WS_MYCONNECTIONS_CONSUMER_NO")}</CardLabel>
-              <TextInput name="consumerCode" inputRef={register()} placeholder={t("WS_SEARCH_CONSUMER_NO_PLACEHOLDER")} />
+              <TextInput
+                name={consumerCodeRegistration.name}
+                inputRef={consumerCodeRegistration.ref}
+                onChange={consumerCodeRegistration.onChange}
+                onBlur={consumerCodeRegistration.onBlur}
+                placeholder={t("WS_SEARCH_CONSUMER_NO_PLACEHOLDER")}
+              />
             </div>
           </div>
 

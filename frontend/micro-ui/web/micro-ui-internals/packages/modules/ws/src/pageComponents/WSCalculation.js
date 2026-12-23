@@ -466,6 +466,34 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
     });
   };
 
+  const plotAreaRegistration = register("useDetails.plotArea", {
+  pattern: {
+    value: DECIMAL_PATTERN,
+    message: t("ERR_INVALID_DECIMAL"),
+  },
+});
+
+const builtUpAreaRegistration = register("useDetails.builtUpArea", {
+  pattern: {
+    value: DECIMAL_PATTERN,
+    message: t("ERR_INVALID_DECIMAL"),
+  },
+  validate: (value) => {
+    const plot = parseFloat(formValue?.useDetails?.plotArea);
+    const built = parseFloat(value);
+
+    if (!isNaN(plot) && !isNaN(built) && plot < built) {
+      return (
+        t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") ||
+        t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA") ||
+        "Plot area should always be more than or equal to built up area."
+      );
+    }
+
+    return true;
+  },
+});
+
   const RenderCalculationDetails = ({ data }) => {
     if (!data) return null;
     const calc = data.Calculation?.[0];
@@ -890,11 +918,10 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
               />
               <div className="form-field">
                 <TextInput
-                  t={t}
-                  inputRef={register({
-                    pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
-                  })}
-                  name="useDetails.plotArea"
+                  name={plotAreaRegistration.name}
+                  inputRef={plotAreaRegistration.ref}
+                  onChange={plotAreaRegistration.onChange}
+                  onBlur={plotAreaRegistration.onBlur}
                 />
               </div>
             </LabelFieldPair>
@@ -911,22 +938,10 @@ const WSCalculation = ({ config, onSelect, formData, formState, setError, clearE
                 <div className="form-field">
                   <TextInput
                     t={t}
-                    inputRef={register({
-                      pattern: { value: DECIMAL_PATTERN, message: t("ERR_INVALID_DECIMAL") },
-                      validate: (value) => {
-                        const plot = parseFloat(formValue?.useDetails?.plotArea);
-                        const built = parseFloat(value);
-                        if (!isNaN(plot) && !isNaN(built) && plot < built) {
-                          return (
-                            t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") ||
-                            t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA") ||
-                            "Plot area should always be more than or equal to built up area."
-                          );
-                        }
-                        return true;
-                      },
-                    })}
-                    name="useDetails.builtUpArea"
+                    name={builtUpAreaRegistration.name}
+                    inputRef={builtUpAreaRegistration.ref}
+                    onChange={builtUpAreaRegistration.onChange}
+                    onBlur={builtUpAreaRegistration.onBlur}
                   />
                 </div>
               </LabelFieldPair>

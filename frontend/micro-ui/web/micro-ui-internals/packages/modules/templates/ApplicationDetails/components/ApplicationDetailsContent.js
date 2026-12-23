@@ -534,37 +534,62 @@ function ApplicationDetailsContent({
             {/* Here Render the table for adjustment amount details detail.isTable is true for that table*/}
 
             {detail?.isTable && (
-              <table style={{ tableLayout: "fixed", width: "100%", borderCollapse: "collapse", border: "1px solid black" }}>
-                <tr style={{ textAlign: "left" }}>
-                  {detail?.headers.map((header, index) => (
-                    <th style={{ padding: "10px", paddingLeft: "5px", border: "1px solid black" }} key={index}>
-                      {t(header)}
-                    </th>
-                  ))}
-                </tr>
+              <table
+                style={{
+                  tableLayout: "fixed",
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  border: "1px solid black",
+                }}
+              >
+                <thead>
+                  <tr style={{ textAlign: "left" }}>
+                    {detail?.headers?.map((header, index) => (
+                      <th
+                        style={{
+                          padding: "10px",
+                          paddingLeft: "5px",
+                          border: "1px solid black",
+                        }}
+                        key={index}
+                      >
+                        {t(header)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
 
-                {detail?.tableRows.map((row, index) => {
-                  // if (index === detail?.tableRows.length - 1) {
-                  //   return <>
-                  //     <hr style={{ width: "1200px", marginTop: "15px" }} className="underline" />
-                  //     <tr>
-                  //       {row.map(element => <td style={{ textAlign: "left" }}>{t(element)}</td>)}
-                  //     </tr>
-                  //   </>
-                  // }
-                  return (
+                <tbody>
+                  {detail?.tableRows?.map((row, index) => (
                     <tr key={index}>
                       {row.map((element, idx) =>
                         Array.isArray(element) && element.length > 1 && detail.isMaintenance === true ? (
-                          <td style={{ paddingTop: "20px", textAlign: "left", border: "1px solid black", verticalAlign: "middle" }} key={idx}>
-                            <div style={{ display: "flex", flexWrap: "nowrap", gap: "5px" }}>
+                          <td
+                            key={idx}
+                            style={{
+                              paddingTop: "20px",
+                              textAlign: "left",
+                              border: "1px solid black",
+                              verticalAlign: "middle",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                flexWrap: "nowrap",
+                                gap: "5px",
+                              }}
+                            >
                               {element.map((file, fileIndex) => (
-                                // eslint-disable-next-line jsx-a11y/anchor-is-valid
                                 <a
-                                  key={fileIndex} // Ensure each <a> tag has a unique key
+                                  key={fileIndex}
                                   onClick={() => openFilePDF(file.fileStoreId)}
                                   rel="noopener noreferrer"
-                                  style={{ marginRight: "5px", display: "inline-block", cursor: "pointer" }}
+                                  style={{
+                                    marginRight: "5px",
+                                    display: "inline-block",
+                                    cursor: "pointer",
+                                  }}
                                 >
                                   <PDFSvg style={{ width: "25px", height: "25px" }} />
                                 </a>
@@ -572,31 +597,32 @@ function ApplicationDetailsContent({
                             </div>
                           </td>
                         ) : (
-                          <td key={idx} style={{ paddingTop: "20px", textAlign: "left", border: "1px solid black", verticalAlign: "middle" }}>
+                          <td
+                            key={idx}
+                            style={{
+                              paddingTop: "20px",
+                              textAlign: "left",
+                              border: "1px solid black",
+                              verticalAlign: "middle",
+                            }}
+                          >
                             {element && element.editButton === true ? (
-                              <span style={{ display: "inline-flex", gap: "10px", alignItems: "center" }}>
-                                <Link
-                                  to={{
-                                    pathname: `/digit-ui/employee/asset/assetservice/maintenance-edit/${applicationNo}`,
-                                    state: { data: element.data },
-                                  }}
-                                >
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  gap: "10px",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <Link to={`/digit-ui/employee/asset/assetservice/maintenance-edit/${applicationNo}`} state={{ data: element.data }}>
                                   <button>
-                                    {" "}
-                                    <EditIcon />{" "}
+                                    <EditIcon />
                                   </button>
                                 </Link>
-                                {/* <div onClick={() => handleEdit("view", element.data)} style={{ cursor: "pointer" }}>
-                                  <ViewsIcon />
-                                </div> */}
 
-                                <div key={index} onClick={() => handleViewClick(element.data)} style={{ cursor: "pointer" }}>
+                                <div onClick={() => handleViewClick(element.data)} style={{ cursor: "pointer" }}>
                                   <ViewsIcon />
                                 </div>
-
-                                {/* <Link to={`/maintenance/view/${row.id}`} style={{ marginRight: "10px" }}>
-                                  <DeleteIcon />
-                                </Link> */}
                               </span>
                             ) : (
                               t(element)
@@ -605,8 +631,8 @@ function ApplicationDetailsContent({
                         ),
                       )}
                     </tr>
-                  );
-                })}
+                  ))}
+                </tbody>
               </table>
             )}
             <StatusTable style={getTableStyles()}>

@@ -260,7 +260,7 @@ const SupervisorDetails = (props) => {
   };
 
   const handleReview = (id) => {
-    navigate(`/digit-ui/${userType}/ekyc/assign/surveyor-details/${id}`);
+    navigate(`/digit-ui/${userType}/vendor/registry/surveyor-details/${id}`);
   };
 
   return (

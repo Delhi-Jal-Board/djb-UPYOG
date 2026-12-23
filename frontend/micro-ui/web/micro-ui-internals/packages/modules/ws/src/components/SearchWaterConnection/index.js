@@ -65,14 +65,14 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
     },
   });
 
-  useEffect(() => {
-    register("offset", 0);
-    register("limit", 10);
-    register("sortBy", "commencementDate");
-    register("searchType", "CONNECTION");
-    register("sortOrder", "DESC");
-    register("propertyId", "");
-  }, [register]);
+  // useEffect(() => {
+  //   register("offset", 0);
+  //   register("limit", 10);
+  //   register("sortBy", "commencementDate");
+  //   register("searchType", "CONNECTION");
+  //   register("sortOrder", "DESC");
+  //   register("propertyId", "");
+  // }, [register]);
 
   const onSort = useCallback((args) => {
     if (args.length === 0) return;
@@ -360,6 +360,28 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
     }
   };
 
+  const connectionNumberRegistration = register("connectionNumber", {
+    pattern: {
+      value: /^[a-zA-Z0-9/-]*$/,
+      message: t("ERR_INVALID_CONSUMER_NO"),
+    },
+  });
+
+  const mobileNumberRegistration = register("mobileNumber", {
+    minLength: {
+      value: 10,
+      message: t("CORE_COMMON_MOBILE_ERROR"),
+    },
+    maxLength: {
+      value: 10,
+      message: t("CORE_COMMON_MOBILE_ERROR"),
+    },
+    pattern: {
+      value: /^[6789][0-9]{9}$/,
+      message: t("CORE_COMMON_MOBILE_ERROR"),
+    },
+  });
+
   return (
     <React.Fragment>
       <div className="employee-wrapper">
@@ -383,12 +405,10 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
                     <div className="search-field-wrapper">
                       <label>{t("WS_MOBILE_NUMBER")}</label>
                       <MobileNumber
-                        name="mobileNumber"
-                        inputRef={register({
-                          minLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                          maxLength: { value: 10, message: t("CORE_COMMON_MOBILE_ERROR") },
-                          pattern: { value: /[6789][0-9]{9}/, message: t("CORE_COMMON_MOBILE_ERROR") },
-                        })}
+                        name={mobileNumberRegistration.name}
+                        inputRef={mobileNumberRegistration.ref}
+                        onChange={mobileNumberRegistration.onChange}
+                        onBlur={mobileNumberRegistration.onBlur}
                         type="number"
                         maxlength={10}
                       />
@@ -398,13 +418,10 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
                     <div className="search-field-wrapper">
                       <label>{t("WS_MYCONNECTIONS_CONSUMER_NO")}</label>
                       <TextInput
-                        name="connectionNumber"
-                        inputRef={register({
-                          pattern: {
-                            value: /^[a-zA-Z0-9/-]*$/,
-                            message: t("ERR_INVALID_CONSUMER_NO"),
-                          },
-                        })}
+                        name={connectionNumberRegistration.name}
+                        inputRef={connectionNumberRegistration.ref}
+                        onChange={connectionNumberRegistration.onChange}
+                        onBlur={connectionNumberRegistration.onBlur}
                       />
                     </div>
                   </div>
