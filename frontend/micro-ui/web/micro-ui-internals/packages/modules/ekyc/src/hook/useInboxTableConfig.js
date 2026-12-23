@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
 import { useHistory } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 const useInboxTableConfig = ({
-  parentRoute,
   onPageSizeChange,
   formState,
   totalCount,
@@ -11,28 +10,27 @@ const useInboxTableConfig = ({
   dispatch,
   checkPathName,
   onSortingByData,
-  tenantId,
   inboxStyles = {},
   tableStyle = {},
 }) => {
   const { t } = useTranslation();
+
+  const toTitleCase = (str) => {
+    if (!str) return "";
+    return String(str)
+      .toLowerCase()
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  };
   const history = useHistory();
-  const [selectedKno, setSelectedKno] = useState("");
-  const { data: reviewData, getReview } = Digit.Hooks.ekyc.useEkycAPI("review", tenantId);
+
   const handleReview = (kno) => {
-    setSelectedKno(kno);
-    getReview({ kno });
+    history.push(`/digit-ui/${userType}/ekyc/review/${kno}`);
   };
 
   const limit = formState?.tableForm?.limit || 10;
   const offset = formState?.tableForm?.offset || 0;
-
-  React.useEffect(() => {
-    if (reviewData) {
-      history.push("/digit-ui/employee/ekyc/review", { kNumber: selectedKno, aadhaarData: reviewData?.aadhaarData, reviewData });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewData]);
+  const userType = Digit.SessionStorage.get("User")?.info?.type?.toLowerCase() || "citizen";
 
   const tableColumnConfig = [
     {
@@ -42,11 +40,7 @@ const useInboxTableConfig = ({
       Cell: ({ row }) => {
         const kno = row.original?.kno || row.original?.applicationNumber || "NA";
         return (
-          <span
-            className="ekyc-application-link"
-            style={{ color: "#add8f7", cursor: "pointer", fontWeight: "bold" }}
-            onClick={() => handleReview(kno)}
-          >
+          <span className="link" onClick={() => handleReview(kno)}>
             {kno}
           </span>
         );
@@ -55,43 +49,38 @@ const useInboxTableConfig = ({
     {
       Header: t("EKYC_CITIZEN_NAME"),
       accessor: "citizenName",
-      Cell: ({ row }) => <span>{row.original?.citizenName || "NA"}</span>,
+      Cell: ({ row }) => <span>{toTitleCase(row.original?.citizenName) || "NA"}</span>,
+    },
+    // {
+    //   Header: t("EKYC_STATUS"),
+    //   accessor: "actionStatus",
+    //   Cell: ({ row }) => {
+    //     const status = (row.original?.status || "DEFAULT").toUpperCase();
+    //     return <span className={`ekyc-status-tag ${status}`}>{toTitleCase(row.original?.status || "DEFAULT")}</span>;
+    //   },
+    // },
+    {
+      Header: t("SUBMITTED_AT") || "Submitted At",
+      accessor: "submittedAt",
+      Cell: ({ value }) => (value ? Digit.DateUtils.ConvertEpochToDate(value) : "-"),
     },
     {
-      Header: t("EKYC_STATUS"),
-      accessor: "actionStatus",
-      Cell: ({ row }) => {
-        const status = row.original?.status || "DEFAULT";
-        return <span className={`ekyc-status-tag ${status}`}>{t(`${status}`)}</span>;
-      },
+      Header: t("ASSIGNED_AT") || "Assigned At",
+      accessor: "assignedAt",
+      Cell: ({ value }) => (value ? Digit.DateUtils.ConvertEpochToDate(value) : "-"),
     },
     {
-      Header: t("EKYC_ACTION"),
-      accessor: "status",
+      Header: t("EKYC_EKYC_STATUS"),
+      accessor: "ekycStatus",
       Cell: ({ row }) => {
-        const kno = row.original?.kno || row.original?.applicationNumber || "NA";
-        return (
-          <span
-            className="ekyc-application-link"
-            style={{ color: "#add8f7", cursor: "pointer", fontWeight: "bold" }}
-            onClick={() => handleReview(kno)}
-          >
-            {t("EKYC_REVIEW")}
-          </span>
-        );
+        const raw = row.original?.ekycStatus || row.original?.ekycstatus || "NA";
+        const ekycStatus = raw.toUpperCase();
+        return <span className={`ekyc-status-tag ${ekycStatus}`}>{toTitleCase(raw)}</span>;
       },
     },
   ];
 
   return {
-    getCellProps: (cellInfo) => {
-      return {
-        style: {
-          padding: "8px",
-          fontSize: "12px",
-        },
-      };
-    },
     disableSort: false,
     autoSort: false,
     manualPagination: true,
@@ -101,13 +90,13 @@ const useInboxTableConfig = ({
     onNextPage: () =>
       dispatch({
         action: "mutateTableForm",
-        data: { ...formState.tableForm, offset: parseInt(formState.tableForm?.offset) + parseInt(formState.tableForm?.limit) },
+        data: { ...formState.tableForm, offset: parseInt(formState.tableForm?.offset) + limit },
         checkPathName,
       }),
     onPrevPage: () =>
       dispatch({
         action: "mutateTableForm",
-        data: { ...formState.tableForm, offset: parseInt(formState.tableForm?.offset) - parseInt(formState.tableForm?.limit) },
+        data: { ...formState.tableForm, offset: parseInt(formState.tableForm?.offset) - limit },
         checkPathName,
       }),
     pageSizeLimit: limit,
@@ -118,7 +107,7 @@ const useInboxTableConfig = ({
     onLastPage: () =>
       dispatch({
         action: "mutateTableForm",
-        data: { ...formState.tableForm, offset: Math.ceil(totalCount / 10) * 10 - parseInt(formState.tableForm?.limit) },
+        data: { ...formState.tableForm, offset: Math.max(0, Math.floor((totalCount - 1) / limit) * limit) },
         checkPathName,
       }),
     onFirstPage: () => dispatch({ action: "mutateTableForm", data: { ...formState.tableForm, offset: 0 }, checkPathName }),

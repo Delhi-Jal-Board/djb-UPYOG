@@ -71,10 +71,11 @@ export const WTModule = ({ stateCode, userType, tenants }) => {
 
 export const WTLinks = ({ matchPath, userType }) => {
   const { t } = useTranslation();
-  const [params, setParams, clearParams] = Digit.Hooks.useSessionStorage("WT", {});
+  const [, , clearParams] = Digit.Hooks.useSessionStorage("WT", {});
 
   useEffect(() => {
     clearParams();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const links = [

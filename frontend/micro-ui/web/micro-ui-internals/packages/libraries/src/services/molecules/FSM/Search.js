@@ -6,16 +6,17 @@ import { getPropertyTypeLocale, getPropertySubtypeLocale, getVehicleType } from 
 
 const displayPitDimension = (pitDeminsion) => {
   const result = [];
-  if (pitDeminsion.length) {
+  if (!pitDeminsion) return "";
+  if (pitDeminsion?.length) {
     result.push(`${pitDeminsion.length}m`);
   }
-  if (pitDeminsion.width) {
+  if (pitDeminsion?.width) {
     result.push(`${pitDeminsion.width}m`);
   }
-  if (pitDeminsion.diameter) {
+  if (pitDeminsion?.diameter) {
     result.push(`${pitDeminsion.diameter}m`);
   }
-  if (pitDeminsion.height) {
+  if (pitDeminsion?.height) {
     result.push(`${pitDeminsion.height}m`);
   }
   return result.join(" x ");
@@ -50,11 +51,15 @@ export const Search = {
     const response = await Search.application(tenantId, filter);
     let receivedPayment = response?.additionalDetails?.receivedPayment;
     if (response?.dsoId) {
-      const dsoFilters = { ids: response.dsoId, vehicleIds: response?.vehicleId };
-      [dsoDetails] = await DsoDetails(tenantId, dsoFilters);
+      try {
+        const dsoResult = await DsoDetails(tenantId, { ids: response.dsoId });
+        dsoDetails = dsoResult?.[0] || {};
 
-      if (response?.vehicleId) {
-        vehicle = dsoDetails.vehicles.find((vehicle) => vehicle.id === response.vehicleId);
+        if (response?.vehicleId && Array.isArray(dsoDetails?.vehicles)) {
+          vehicle = dsoDetails.vehicles.find((veh) => veh.id === response.vehicleId) || {};
+        }
+      } catch (err) {
+        console.warn("Failed to load DSO details:", err);
       }
     }
 

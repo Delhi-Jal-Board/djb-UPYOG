@@ -1,0 +1,131 @@
+.ekyc-status-error-msg {
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-top: 24px;
+  font-size: 0.875rem;
+}
+
+.ekyc-status-results-card {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  .ekyc-status-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eaecf0;
+
+    h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+
+    p {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: #6b7280;
+    }
+  }
+
+  .ekyc-status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+    white-space: nowrap;
+    background: #fef3c7;
+    color: #92400e;
+
+    &.approved,
+    &.verified,
+    &.completed {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    &.rejected,
+    &.failed {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    &.submitted,
+    &.in_progress {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+  }
+
+  .ekyc-status-table-wrapper {
+    padding: 12px 0;
+
+    .data-table {
+      width: 100%;
+
+      .row {
+        display: grid;
+        grid-template-columns: minmax(160px, 35%) 1fr;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 12px;
+        border-bottom: 1px solid #f0f1f3;
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        .row-content {
+          font-size: 14px;
+          font-weight: 500;
+          color: #667085;
+        }
+
+        .value {
+          font-size: 14px;
+          font-weight: 600;
+          color: #344054;
+          overflow-wrap: anywhere;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .ekyc-status-results-card {
+    padding: 16px;
+
+    .ekyc-status-card-header {
+      align-items: flex-start;
+
+      h3 {
+        font-size: 18px;
+      }
+    }
+
+    .ekyc-status-table-wrapper {
+      .data-table {
+        .row {
+          grid-template-columns: 1fr;
+          gap: 6px;
+          padding: 14px 8px;
+
+          .value {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@ import java.util.List;
 import org.egov.pt.models.Document;
 import org.egov.pt.models.OwnerInfo;
 import org.egov.pt.models.Property;
+import org.egov.pt.models.WaterConnectionDetails;
 import org.egov.pt.util.PTConstants;
 import org.egov.tracer.model.CustomException;
 import org.javers.core.Javers;
@@ -19,7 +20,6 @@ import org.javers.core.diff.Diff;
 import org.javers.core.diff.ListCompareAlgorithm;
 import org.javers.core.diff.changetype.NewObject;
 import org.javers.core.diff.changetype.ValueChange;
-import org.javers.core.diff.custom.BigDecimalComparatorWithFixedEquals;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -147,9 +147,9 @@ public class DiffService {
 			if (javersForMutation == null)
 				javersForMutation = JaversBuilder.javers()
 						.withListCompareAlgorithm(ListCompareAlgorithm.AS_SET)
-						.registerValue(BigDecimal.class, new BigDecimalComparatorWithFixedEquals())
 						.registerIgnoredClass(OwnerInfo.class)
-						.registerIgnoredClass(Document.class).build();
+						.registerIgnoredClass(Document.class)
+						.registerIgnoredClass(WaterConnectionDetails.class).build();
 			
 			javersLocal = javersForMutation;
 			break;
@@ -158,7 +158,8 @@ public class DiffService {
 			if (javers == null)
 				javers = JaversBuilder.javers()
 						.withListCompareAlgorithm(ListCompareAlgorithm.AS_SET)
-						.registerValue(BigDecimal.class, new BigDecimalComparatorWithFixedEquals()).build();
+						.registerIgnoredClass(WaterConnectionDetails.class)
+						.build();
 			javersLocal = javers;
 		}
 

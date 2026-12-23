@@ -61,4 +61,10 @@ public class Calculation {
 	
 	@JsonProperty("connectionNo")
 	private String connectionNo;
+	
+	@JsonProperty("calculationDetail")
+    private CalculationDetail calculationDetail;
+
+	@JsonProperty("infrastructureChargeAdjustment")
+	private BigDecimal infrastructureChargeAdjustment;
 }

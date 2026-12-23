@@ -1,7 +1,8 @@
 import PropTypes from "prop-types";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { ArrowDown } from "./svgindex";
+import { useTranslation } from "react-i18next";
 
 const TextField = (props) => {
   const {
@@ -84,7 +85,7 @@ const TextField = (props) => {
   return (
     <input
       ref={inputRef}
-      className={`employee-select-wrap--elipses ${disable && "disabled"}`}
+      className={disable ? "disabled" : ""}
       type="text"
       value={value}
       onChange={inputChange}
@@ -114,18 +115,65 @@ const translateDummy = (text) => {
 };
 
 const Dropdown = (props) => {
-  const user_type = Digit.SessionStorage.get("userType");
   const [dropdownStatus, setDropdownStatus] = useState(false);
   const [selectedOption, setSelectedOption] = useState(props.selected ? props.selected : null);
   const [filterVal, setFilterVal] = useState("");
   const [forceSet, setforceSet] = useState(0);
   const [optionIndex, setOptionIndex] = useState(-1);
   const [openUpward, setOpenUpward] = useState(false);
-  const [dropdownStyles, setDropdownStyles] = useState({});
+  const [dropdownStyles, setDropdownStyles] = useState({
+    position: "absolute",
+    top: "-9999px",
+    left: "-9999px",
+    visibility: "hidden",
+  });
   const triggerRef = useRef(null);
+  const inputRef = useRef(null);
   const dropdownRef = useRef(null);
+  const rafRef = useRef(null);
   const hasCustomSelector = !!props.customSelector;
-  const t = props.t || translateDummy;
+  const { t: i18nT } = useTranslation();
+  const t = props.t || i18nT || translateDummy;
+
+  const getOptionLabel = useCallback(
+    (opt) => {
+      if (opt === null || opt === undefined) return "";
+      if (typeof opt !== "object") {
+        const trans = t(opt);
+        return String(trans !== undefined && trans !== null ? trans : opt);
+      }
+      const key = props.optionKey;
+      let rawVal;
+      if (key && opt[key] !== undefined && opt[key] !== null) {
+        rawVal = opt[key];
+      } else if (opt.name !== undefined && opt.name !== null) {
+        rawVal = opt.name;
+      } else if (opt.i18nKey !== undefined && opt.i18nKey !== null) {
+        rawVal = opt.i18nKey;
+      } else if (opt.code !== undefined && opt.code !== null) {
+        rawVal = opt.code;
+      } else if (opt.value !== undefined && opt.value !== null) {
+        rawVal = opt.value;
+      } else {
+        rawVal = "";
+      }
+      const trans = t(rawVal);
+      return String(trans !== undefined && trans !== null ? trans : rawVal);
+    },
+    [props.optionKey, t]
+  );
+
+  const sortedOptions = useMemo(() => {
+    if (!props.option || !Array.isArray(props.option)) return [];
+    if (props.disableSort) return props.option;
+    return [...props.option].sort((a, b) => {
+      const labelA = getOptionLabel(a);
+      const labelB = getOptionLabel(b);
+      if (!labelA && labelB) return 1;
+      if (labelA && !labelB) return -1;
+      return labelA.localeCompare(labelB, undefined, { numeric: true, sensitivity: "base" });
+    });
+  }, [props.option, props.disableSort, getOptionLabel]);
 
   useEffect(() => {
     setSelectedOption(props.selected);
@@ -139,34 +187,62 @@ const Dropdown = (props) => {
     }
   }, [props.isBPAREG, props.option, selectedOption]);
 
+  const computeDropdownPosition = useCallback(() => {
+    const triggerEl = triggerRef.current;
+    const dropdownEl = dropdownRef.current;
+    if (!triggerEl || !dropdownEl) return;
+
+    const triggerRect = triggerEl.getBoundingClientRect();
+    const dropdownRect = dropdownEl.getBoundingClientRect();
+    if (!triggerRect || !dropdownRect) return;
+
+    const width = triggerRect.width;
+    const spaceBelow = window.innerHeight - triggerRect.bottom;
+    const spaceAbove = triggerRect.top;
+    const openUp = spaceBelow < dropdownRect.height && spaceAbove > spaceBelow;
+    const top = openUp ? triggerRect.top + window.scrollY - dropdownRect.height : triggerRect.bottom + window.scrollY;
+
+    setOpenUpward(openUp);
+    setDropdownStyles({
+      position: "absolute",
+      top: `${top}px`,
+      left: `${triggerRect.left + window.scrollX}px`,
+      width: `${width}px`,
+      minWidth: `${width}px`,
+      zIndex: 10000000,
+      visibility: "visible",
+    });
+  }, []);
+
   const updateDropdownPosition = useCallback(() => {
     if (!triggerRef.current || !dropdownRef.current) return;
 
-    window.requestAnimationFrame(() => {
-      const triggerRect = triggerRef.current.getBoundingClientRect();
-      const dropdownRect = dropdownRef.current.getBoundingClientRect();
-      const width = triggerRect.width;
-      const spaceBelow = window.innerHeight - triggerRect.bottom;
-      const spaceAbove = triggerRect.top;
-      const openUp = spaceBelow < dropdownRect.height && spaceAbove > spaceBelow;
-      const top = openUp ? triggerRect.top + window.scrollY - dropdownRect.height : triggerRect.bottom + window.scrollY;
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+    }
 
-      setOpenUpward(openUp);
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      computeDropdownPosition();
+    });
+  }, [computeDropdownPosition]);
+
+  useLayoutEffect(() => {
+    if (!dropdownStatus) {
       setDropdownStyles({
         position: "absolute",
-        top: `${top}px`,
-        left: `${triggerRect.left + window.scrollX}px`,
-        width: `${width}px`,
-        minWidth: `${width}px`,
-        zIndex: 100000,
+        top: "-9999px",
+        left: "-9999px",
+        visibility: "hidden",
       });
-    });
-  }, []);
+      return;
+    }
+    computeDropdownPosition();
+  }, [dropdownStatus, computeDropdownPosition]);
 
   useEffect(() => {
     if (!dropdownStatus) return;
 
-    updateDropdownPosition();
     const handleScrollOrResize = () => updateDropdownPosition();
 
     window.addEventListener("resize", handleScrollOrResize);
@@ -174,6 +250,10 @@ const Dropdown = (props) => {
     window.addEventListener("scroll", handleScrollOrResize, true);
 
     return () => {
+      if (rafRef.current) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       window.removeEventListener("resize", handleScrollOrResize);
       window.removeEventListener("orientationchange", handleScrollOrResize);
       window.removeEventListener("scroll", handleScrollOrResize, true);
@@ -202,6 +282,10 @@ const Dropdown = (props) => {
     }
   }, [dropdownStatus]);
 
+  useEffect(() => {
+    setOptionIndex(0);
+  }, [filterVal]);
+
   const openDropdown = () => {
     if (props.disable) return;
     setDropdownStatus(true);
@@ -213,29 +297,58 @@ const Dropdown = (props) => {
     props?.onBlur?.();
   };
 
-  const onSelect = useCallback((val) => {
-    if (val !== selectedOption || props.allowMultiselect) {
-      props.select(val);
-      setSelectedOption(val);
-      setDropdownStatus(false);
-    } else {
-      setSelectedOption(val);
-      setforceSet((prev) => prev + 1);
-    }
-  }, [selectedOption, props.allowMultiselect, props.select]);
+  const onSelect = useCallback(
+    (val) => {
+      if (val !== selectedOption || props.allowMultiselect) {
+        props.select(val);
+        setSelectedOption(val);
+        setDropdownStatus(false);
+      } else {
+        setSelectedOption(val);
+        setforceSet((prev) => prev + 1);
+      }
+    },
+    [selectedOption, props.allowMultiselect, props.select]
+  );
+
+  const onSearchRef = useRef(props.onSearch);
+  onSearchRef.current = props.onSearch;
 
   const setFilter = useCallback((val) => {
     setFilterVal(val);
+    if (onSearchRef.current) {
+      onSearchRef.current(val);
+    }
   }, []);
 
-  const filteredOption = useMemo(() => 
-    (props.option && props.option.filter((option) => t(option[props.optionKey])?.toUpperCase()?.indexOf(filterVal?.toUpperCase()) > -1)) || [],
-    [props.option, props.optionKey, filterVal, t]
-  );
+  const filteredOption = useMemo(() => {
+    if (!sortedOptions || sortedOptions.length === 0) return [];
+    if (!filterVal || !filterVal.trim()) return sortedOptions;
+    const filterUpper = filterVal.trim().toUpperCase();
+    return sortedOptions.filter((option) => {
+      const label = getOptionLabel(option);
+      if (label && label.toUpperCase().indexOf(filterUpper) > -1) return true;
+      if (typeof option === "object" && option !== null) {
+        if (props.optionKey && option[props.optionKey] && String(option[props.optionKey]).toUpperCase().indexOf(filterUpper) > -1) {
+          return true;
+        }
+        if (option.code && String(option.code).toUpperCase().indexOf(filterUpper) > -1) {
+          return true;
+        }
+        if (option.name && String(option.name).toUpperCase().indexOf(filterUpper) > -1) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }, [sortedOptions, filterVal, getOptionLabel, props.optionKey]);
 
-  const selectOption = useCallback((ind) => {
-    onSelect(filteredOption[ind]);
-  }, [filteredOption, onSelect]);
+  const selectOption = useCallback(
+    (ind) => {
+      onSelect(filteredOption[ind]);
+    },
+    [filteredOption, onSelect]
+  );
 
   const dropdownContent = (
     <div
@@ -269,9 +382,9 @@ const Dropdown = (props) => {
           >
             {option.icon && <span className="icon"> {option.icon} </span>}
             {props.isPropertyAssess ? (
-              <div>{props.t ? props.t(option[props.optionKey]) : option[props.optionKey]}</div>
+              <div>{getOptionLabel(option)}</div>
             ) : (
-              <span>{props.t ? props.t(option[props.optionKey]) : option[props.optionKey]}</span>
+              <span>{getOptionLabel(option)}</span>
             )}
           </div>
         ))
@@ -284,15 +397,11 @@ const Dropdown = (props) => {
   );
 
   return (
-    <div
-      className={`${user_type === "employee" ? "employee-select-wrap" : "select-wrap"} ${props?.className ? props?.className : ""}`}
-      style={{ ...props.style }}
-      ref={triggerRef}
-    >
+    <div className={`employee-select-wrap ${props?.className ? props?.className : ""}`} style={{ ...props.style }} ref={triggerRef}>
       {hasCustomSelector && (
         <div className={props.showArrow ? "cp flex-right column-gap-5" : "cp"} onClick={dropdownSwitch}>
           {props.customSelector}
-          {props.showArrow && <ArrowDown onClick={dropdownSwitch} className={props.disable && "disabled"} />}
+          {props.showArrow && <ArrowDown onClick={dropdownSwitch} className={props.disable ? "disabled" : ""} />}
         </div>
       )}
       {!hasCustomSelector && (
@@ -309,13 +418,9 @@ const Dropdown = (props) => {
             keepNull={props.keepNull}
             selectedVal={
               selectedOption
-                ? props.t
-                  ? props.isMultiSelectEmp
-                    ? `${selectedOption} ${t("BPA_SELECTED_TEXT")}`
-                    : t(props.optionKey ? selectedOption[props.optionKey] : selectedOption)
-                  : props.optionKey
-                    ? selectedOption[props.optionKey]
-                    : selectedOption
+                ? props.isMultiSelectEmp
+                  ? `${selectedOption} ${t("BPA_SELECTED_TEXT")}`
+                  : getOptionLabel(selectedOption)
                 : null
             }
             filterVal={filterVal}
@@ -327,11 +432,11 @@ const Dropdown = (props) => {
             autoFocus={props.autoFocus}
             placeholder={props.placeholder}
             onBlur={props?.onBlur}
-            inputRef={triggerRef}
+            inputRef={inputRef}
             closeOnBlur={false}
             onClick={openDropdown}
           />
-          <ArrowDown onClick={dropdownSwitch} className="cp" disable={props.disable} />
+          <ArrowDown onClick={dropdownSwitch} className="cp" disable={props.disable} color={dropdownStatus ? "#a1a1aa" : "#e5e5e7"} />
         </div>
       )}
       {dropdownStatus && ReactDOM.createPortal(dropdownContent, document.body)}
@@ -350,6 +455,7 @@ Dropdown.propTypes = {
   t: PropTypes.func,
   isSearchable: PropTypes.bool,
   searchPlaceholder: PropTypes.string,
+  disableSort: PropTypes.bool,
 };
 
 Dropdown.defaultProps = {

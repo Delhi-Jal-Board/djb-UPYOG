@@ -1,4 +1,5 @@
 import { WTService } from "../../elements/WT";
+import { FSMService } from "../../elements/FSM";
 import React from "react";
 
 /**
@@ -16,34 +17,33 @@ export const WTSearch = {
     return response;
   },
 
-
+  
   application: async (tenantId, filters = {}) => {
     const response = await WTService.search({ tenantId, filters });
     return response.waterTankerBookingDetail[0];
   },
-  BookingDetails: ({ waterTankerBookingDetail: response, t }) => {
+  BookingDetails: ({ waterTankerBookingDetail: response, vendorDetails, vehicleDetails, driverDetails, t }) => {
 
     let immediateRequired = (response?.extraCharge) ? "YES" : "NO"
     return [
       {
-        title: "WT_BOOKING_NO",
-        asSectionHeader: true,
-        values: [
-          { title: "WT_BOOKING_NO", value: response?.bookingNo || t("CS_NA") },
-          { title: "WT_BOOKING_STATUS", value: response?.bookingStatus || t("CS_NA") },
-          { title: "WT_APPLICATION_DATE", value: response?.applicationDate ? Digit.DateUtils.ConvertEpochToDate(response?.applicationDate) : t("CS_NA") },
-          { title: "WT_PAYMENT_DATE", value: response?.paymentDate ? Digit.DateUtils.ConvertEpochToDate(response?.paymentDate) : t("CS_NA") }
+        title: "WT_BOOKING_NO", 
+        values:[
+          {title: "WT_BOOKING_NO", value: response?.bookingNo || t("CS_NA")},
+          {title: "WT_BOOKING_STATUS", value: response?.bookingStatus || t("CS_NA")},
+          {title: "WT_APPLICATION_DATE", value: response?.applicationDate ? Digit.DateUtils.ConvertEpochToDate(response?.applicationDate) : t("CS_NA")},
+          {title: "WT_PAYMENT_DATE", value: response?.paymentDate ? Digit.DateUtils.ConvertEpochToDate(response?.paymentDate) : t("CS_NA")}
         ]
       },
       {
-        title: "WT_APPLICANT_DETAILS",
+        title: window.location.href.includes("fixed-point") ? "WT_FIXED_POINT_DETAILS" : "WT_APPLICANT_DETAILS",
 
         asSectionHeader: true,
         values: [
-          { title: "WT_APPLICANT_NAME", value: response?.applicantDetail?.name || t("CS_NA") },
-          { title: "WT_MOBILE_NUMBER", value: response?.applicantDetail?.mobileNumber || t("CS_NA") },
-          { title: "WT_ALT_MOBILE_NUMBER", value: response?.applicantDetail?.alternateNumber || t("CS_NA") },
-          { title: "WT_EMAIL_ID", value: response?.applicantDetail?.emailId || t("CS_NA") }
+          { title: "WT_APPLICANT_NAME", value: response?.applicantDetail?.name || t("CS_NA")},
+          { title: "WT_MOBILE_NUMBER", value: response?.applicantDetail?.mobileNumber || t("CS_NA")},
+          { title: "WT_ALT_MOBILE_NUMBER", value: response?.applicantDetail?.alternateNumber || t("CS_NA")}, 
+          { title: "WT_EMAIL_ID", value: response?.applicantDetail?.emailId || t("CS_NA")}
         ],
       },
       {
@@ -66,41 +66,14 @@ export const WTSearch = {
         title: "WT_REQUEST_DETAILS",
         asSectionHeader: true,
         values: [
-          { title: "WT_TANKER_TYPE", value: response?.tankerType || t("CS_NA") },
-          { title: "WT_WATER_TYPE", value: response?.waterType || t("CS_NA") },
-          { title: "WT_TANKER_QUANTITY", value: response?.tankerQuantity || t("CS_NA") },
-          { title: "WT_WATER_QUANTITY", value: response?.waterQuantity || t("CS_NA") },
-          { title: "WT_DELIVERY_DATE", value: response?.deliveryDate || t("CS_NA") },
-          { title: "WT_DELIVERY_TIME", value: response?.deliveryTime?.replace(":", "h ") + "m" || t("CS_NA") },
-          { title: "WT_DESCRIPTION", value: response?.description || t("CS_NA") },
-          { title: "WT_IMMEDIATE", value: immediateRequired || t("CS_NA") },
-        ],
-      },
-      {
-        title: "WT_VENDOR_DETAILS",
-        asSectionHeader: true,
-        values: [
-          { title: "WT_VENDOR_NAME", value: t("CS_NA") },
-          { title: "WT_MOBILE_NUMBER", value: t("CS_NA") },
-          { title: "WT_ALT_MOBILE_NUMBER", value: t("CS_NA") },
-          { title: "WT_EMAIL_ID", value: t("CS_NA") }
-        ],
-      },
-      {
-        title: "WT_DRIVER_DETAILS",
-        asSectionHeader: true,
-        values: [
-          { title: "WT_DRIVER_NAME", value: t("CS_NA") },
-          { title: "WT_MOBILE_NUMBER", value: t("CS_NA") },
-          { title: "WT_ALT_MOBILE_NUMBER", value: t("CS_NA") },
-          { title: "WT_EMAIL_ID", value: t("CS_NA") }
-        ],
-      },
-      {
-        title: "WT_VEHICLE_DETAILS",
-        asSectionHeader: true,
-        values: [
-          { title: "WT_FILLING_POINTS", value: t("CS_NA") }
+          { title: "WT_TANKER_TYPE", value: response?.tankerType || t("CS_NA")},
+          { title: "WT_WATER_TYPE", value: response?.waterType || t("CS_NA")},
+          { title: "WT_TANKER_QUANTITY", value: response?.tankerQuantity || t("CS_NA")},
+          { title: "WT_WATER_QUANTITY", value: response?.waterQuantity || t("CS_NA")},
+          { title: "WT_DELIVERY_DATE", value: response?.deliveryDate || t("CS_NA")},
+          { title: "WT_DELIVERY_TIME", value: response?.deliveryTime?.replace(":", "h ") + "m" || t("CS_NA")},
+          { title: "WT_DESCRIPTION", value: response?.description || t("CS_NA")},
+          { title: "WT_IMMEDIATE", value:immediateRequired || t("CS_NA")},
         ],
       },
     ];
@@ -109,11 +82,32 @@ export const WTSearch = {
     const filter = { BookingNo, ...args };
     const response = await WTSearch.application(tenantId, filter);
 
+    let vendorDetails = null;
+    let vehicleDetails = null;
+    let driverDetails = null;
+
+    try {
+      if (response?.vendorId) {
+        const vendorRes = await FSMService.vendorSearch(tenantId, { ids: response.vendorId });
+        vendorDetails = vendorRes?.vendor?.[0] || null;
+      }
+      if (response?.vehicleId) {
+        const vehicleRes = await FSMService.vehiclesSearch(tenantId, { ids: response.vehicleId });
+        vehicleDetails = vehicleRes?.vehicle?.[0] || null;
+      }
+      if (response?.driverId) {
+        const driverRes = await FSMService.driverSearch(tenantId, { ownerIds: response.driverId });
+        driverDetails = driverRes?.driver?.[0] || null;
+      }
+    } catch (e) {
+      console.error("Error fetching WT vendor/vehicle/driver details", e);
+    }
+
     return {
       tenantId: response.tenantId,
-      applicationDetails: WTSearch.BookingDetails({ waterTankerBookingDetail: response, t }),
+      applicationDetails: WTSearch.BookingDetails({ waterTankerBookingDetail: response, vendorDetails, vehicleDetails, driverDetails, t }),
       applicationData: response,
-      transformToAppDetailsForEmployee: WTSearch.BookingDetails
+      transformToAppDetailsForEmployee: (params) => WTSearch.BookingDetails({ ...params, vendorDetails, vehicleDetails, driverDetails })
     };
   },
 };

@@ -4,11 +4,14 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import javax.validation.Valid;
 
+import jakarta.validation.Valid;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.pt.config.PropertyConfiguration;
+import org.egov.pt.models.Address;
+import org.egov.pt.models.AuditDetails;
 import org.egov.pt.models.OwnerInfo;
+import org.egov.pt.models.Plot;
 import org.egov.pt.models.Property;
 import org.egov.pt.models.PropertyCriteria;
 import org.egov.pt.models.collection.BillDetail;
@@ -93,10 +96,11 @@ public class PropertyService {
 	 * @return List of properties successfully created
 	 */
 	public Property createProperty(PropertyRequest request) {
+		System.out.println("######## CREATE PROPERTY HIT ########");
 
 		propertyValidator.validateCreateRequest(request);
 		enrichmentService.enrichCreateRequest(request);
-		String tenantId = request.getProperty().getTenantId();
+		createOrReusePlot(request);
 		userService.createUser(request);
 		if (config.getIsWorkflowEnabled()
 				&& !request.getProperty().getCreationReason().equals(CreationReason.DATA_UPLOAD)) {
@@ -251,6 +255,7 @@ public class PropertyService {
 
 		String tenantId = request.getProperty().getTenantId();
 		propertyValidator.validateRequestForUpdate(request, propertyFromSearch);
+		updateOrReusePlot(request, propertyFromSearch);
 		if (CreationReason.CREATE.equals(request.getProperty().getCreationReason())) {
 			userService.createUser(request);
 		} else if (request.getProperty().getSource().toString().equals("WS")
@@ -498,7 +503,11 @@ public class PropertyService {
 		if (!criteria.getIsRequestForDuplicatePropertyValidation() && (criteria.getDoorNo() != null || criteria.getOldPropertyId() != null)) {
 			properties = fuzzySearchService.getProperties(requestInfo, criteria);
 		} else {
-			if (criteria.getMobileNumber() != null || criteria.getName() != null || criteria.getOwnerIds() != null) {
+			if (criteria.getAccountId() != null) {
+				// accountId search — direct DB lookup, no User Service call needed
+				log.info("In Property Search by accountId: {}", criteria.getAccountId());
+				properties = repository.getPropertiesWithOwnerInfo(criteria, requestInfo, false);
+			} else if (criteria.getMobileNumber() != null || criteria.getName() != null || criteria.getOwnerIds() != null) {
 
 				log.info("In Property Search");
 				/* converts owner information to associated property ids */
@@ -523,17 +532,15 @@ public class PropertyService {
 		}
 
 		/* Decrypt here */
-		if(criteria.getIsSearchInternal())
-			return encryptionDecryptionUtil.decryptObject(properties, PTConstants.PROPERTY_DECRYPT_MODEL, Property.class, requestInfo);
-		else if(!criteria.getIsRequestForOldDataEncryption())
-			return encryptionDecryptionUtil.decryptObject(properties, PTConstants.PROPERTY_MODEL, Property.class, requestInfo);
+		if(Boolean.TRUE.equals(criteria.getIsSearchInternal()))
+			properties = encryptionDecryptionUtil.decryptObject(properties, PTConstants.PROPERTY_DECRYPT_MODEL, Property.class, requestInfo);
+		else if(!Boolean.TRUE.equals(criteria.getIsRequestForOldDataEncryption()))
+			properties = encryptionDecryptionUtil.decryptObject(properties, PTConstants.PROPERTY_MODEL, Property.class, requestInfo);
 
-		/* Decrypt here */
-		if(criteria.getIsSearchInternal())
-			return encryptionDecryptionUtil.decryptObject(properties, "PropertyDecrypDisabled", Property.class, requestInfo);
-		else if(!criteria.getIsRequestForOldDataEncryption())
-			return encryptionDecryptionUtil.decryptObject(properties, "Property", Property.class, requestInfo);
-
+		if (!Boolean.TRUE.equals(criteria.getIsSearchInternal())
+				&& !Boolean.TRUE.equals(criteria.getSkipWaterConnection())) {
+			enrichmentService.enrichWaterConnectionDetails(properties, requestInfo);
+		}
 
 		return properties;
 	}
@@ -563,6 +570,10 @@ public class PropertyService {
 		List<Property> properties = getPropertiesPlainSearch(criteria, requestInfo);
 		for(Property property:properties)
 			enrichmentService.enrichBoundary(property,requestInfo);
+		if (!Boolean.TRUE.equals(criteria.getIsSearchInternal())
+				&& !Boolean.TRUE.equals(criteria.getSkipWaterConnection())) {
+			enrichmentService.enrichWaterConnectionDetails(properties, requestInfo);
+		}
 		return properties;
 	}
 
@@ -647,6 +658,79 @@ public class PropertyService {
 		propertyCriteria.setIsInboxSearch(false);
 		Integer count = repository.getCount(propertyCriteria, requestInfo);
 		return count;
+	}
+	
+	private void createOrReusePlot(PropertyRequest request) {
+
+	    Property property = request.getProperty();
+
+	    String addressHash = util.generateAddressHash(property.getAddress());
+
+	    Plot existingPlot = repository.getExistingPlot(property.getTenantId(), addressHash);
+
+	    if (existingPlot != null) {
+	        property.setPlotId(existingPlot.getId());
+	        property.setPlot(existingPlot);
+	        return;
+	    }
+	    createNewPlot(request, addressHash);
+	}
+	
+	private void createNewPlot(PropertyRequest request, String hash) {
+
+	    Property property = request.getProperty();
+	    Address address = property.getAddress();
+//	    AuditDetails asdf  = property.getAuditDetails();
+	    Plot plot = Plot.builder()
+	            .id(UUID.randomUUID().toString())
+	            .plotId(util.getIdList(
+	                    request.getRequestInfo(),
+	                    property.getTenantId(),
+	                    config.getPlotIdGenName(),
+	                    config.getPlotIdGenFormat(),
+	                    1).get(0))
+	            .tenantId(property.getTenantId())
+	            .plotNo(address.getPlotNo())
+	            .doorNo(address.getDoorNo())
+	            .buildingName(address.getBuildingName())
+	            .street(address.getStreet())
+	            .locality(address.getLocality().getCode())
+	            .subLocality(address.getSubLocality())
+	            .addressHash(hash)
+	            .auditDetails(property.getAuditDetails())
+	            .build();
+
+	    property.setPlotId(plot.getId());
+	    property.setPlot(plot);
+
+	}
+	
+	private void updateOrReusePlot(PropertyRequest request,Property propertyFromSearch) {
+		
+		Property property = request.getProperty();
+
+		String oldHash = util.generateAddressHash(propertyFromSearch.getAddress());
+		
+		String newHash = util.generateAddressHash(property.getAddress());
+		
+		// Address unchanged
+		if (oldHash.equals(newHash)) {
+			property.setPlotId(propertyFromSearch.getPlotId());
+			property.setPlot(propertyFromSearch.getPlot());
+			return;
+		}
+		
+		// Address changed
+		Plot existingPlot = repository.getExistingPlot(
+		property.getTenantId(),
+		newHash);
+		
+		if (existingPlot != null) {
+			property.setPlotId(existingPlot.getId());
+			property.setPlot(existingPlot);
+			return;
+		}
+		createNewPlot(request, newHash);
 	}
 
 }

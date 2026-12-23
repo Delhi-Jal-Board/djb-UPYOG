@@ -112,6 +112,12 @@ public class PropertyConfiguration {
 
     @Value("${egov.idgen.ptid.format}")
     private String propertyIdGenFormat;
+    
+    @Value("${egov.idgen.plot.name}")
+    private String plotIdGenName;
+
+    @Value("${egov.idgen.plot.format}")
+    private String plotIdGenFormat;
 
 
     //NOTIFICATION TOPICS
@@ -228,16 +234,16 @@ public class PropertyConfiguration {
     @Value("${pt.business.codes}")
     private List<String> businessServiceList;
 
-    @Value("${workflow.host}")
+    @Value("${egov.workflow.host}")
     private String wfHost;
 
-    @Value("${workflow.transition.path}")
+    @Value("${egov.workflow.transition.path}")
     private String wfTransitionPath;
 
-    @Value("${workflow.businessservice.search.path}")
+    @Value("${egov.workflow.businessservice.search.path}")
     private String wfBusinessServiceSearchPath;
 
-    @Value("${workflow.processinstance.search.path}")
+    @Value("${egov.workflow.processinstance.search.path}")
     private String wfProcessInstanceSearchPath;
 
     @Value("${is.workflow.enabled}")
@@ -266,10 +272,10 @@ public class PropertyConfiguration {
     
     // ##### mdms 
     
-    @Value("${mdms.v2.host}")
+    @Value("${egov.mdms.host}")
     private String mdmsHost;
 
-    @Value("${mdms.v2.search.endpoint}")
+    @Value("${egov.mdms.search.endpoint}")
     private String mdmsEndPoint;
     
     // Billing-Service
@@ -384,4 +390,10 @@ public class PropertyConfiguration {
     @Value("${persister.update.property.audit.oldData.topic}")
     private String updatePropertyAuditEncTopic;
 
+    // WS Service Config
+    @Value("${egov.ws.host:http://localhost:8090}")
+    private String wsHost;
+
+    @Value("${egov.ws.search.endpoint:/ws-services/wc/_search}")
+    private String wsSearchEndpoint;
 }

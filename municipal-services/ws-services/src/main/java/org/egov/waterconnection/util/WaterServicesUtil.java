@@ -15,6 +15,7 @@ import org.egov.waterconnection.repository.ServiceRequestRepository;
 import org.egov.waterconnection.web.models.*;
 import org.egov.waterconnection.web.models.workflow.BusinessService;
 import org.egov.waterconnection.workflow.WorkflowService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -24,12 +25,13 @@ import org.springframework.util.StringUtils;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Component
 public class WaterServicesUtil {
 
 	@Autowired
 	private ObjectMapper objectMapper;
-	
+
 	@Autowired
 	private WSConfiguration config;
 
@@ -43,7 +45,7 @@ public class WaterServicesUtil {
 
 	@Value("${egov.property.searchendpoint}")
 	private String searchPropertyEndPoint;
-	
+
 
 	@Autowired
 	public WaterServicesUtil(ServiceRequestRepository serviceRequestRepository) {
@@ -52,7 +54,7 @@ public class WaterServicesUtil {
 	}
 	@Autowired
 	private WorkflowService workflowService;
-	
+
 	private String tenantId = "tenantId=";
 	private String mobileNumber = "mobileNumber=";
 	private String propertyIds = "propertyIds=";
@@ -62,7 +64,7 @@ public class WaterServicesUtil {
 	private String localityCode = "locality";
 	private String doorNo = "doorNo=";
 	private String name = "name=";
-	
+
 
 	/**
      * Method to return auditDetails for create/update flows
@@ -78,9 +80,9 @@ public class WaterServicesUtil {
         else
             return AuditDetails.builder().lastModifiedBy(by).lastModifiedTime(time).build();
     }
-    
+
 	/**
-	 * 
+	 *
 	 * @param waterConnectionRequest
 	 *            WaterConnectionRequest containing property
 	 * @return List of Property
@@ -129,9 +131,9 @@ public class WaterServicesUtil {
 		}
 		return propertyList;
 	}
-	
+
 	/**
-	 * 
+	 *
 	 * @param waterConnectionSearchCriteria
 	 *            WaterConnectionSearchCriteria containing search criteria on
 	 *            water connection
@@ -170,7 +172,7 @@ public class WaterServicesUtil {
 		return getPropertyDetails(serviceRequestRepository.fetchResult(getPropertyURL(propertyCriteria),
 				RequestInfoWrapper.builder().requestInfo(requestInfo).build()));
 	}
-	
+
 	/**
 	 *
 	 * @param criteria PropertyCriteria object with Search params
@@ -181,9 +183,9 @@ public class WaterServicesUtil {
 		return getPropertyDetails(serviceRequestRepository.fetchResult(getPropertyURL(criteria),
 				RequestInfoWrapper.builder().requestInfo(requestInfo).build()));
 	}
-	
+
 	/**
-	 * 
+	 *
 	 * @param result
 	 *            Response object from property service call
 	 * @return List of property
@@ -220,7 +222,7 @@ public class WaterServicesUtil {
 	}
 
 	/**
-	 * 
+	 *
 	 * @param criteria
 	 * @return property URL
 	 */
@@ -261,14 +263,17 @@ public class WaterServicesUtil {
 		}
 		if (!CollectionUtils.isEmpty(criteria.getUuids())) {
 			if (isanyparametermatch)url.append("&");
+			isanyparametermatch = true;
 			String uuidString = criteria.getUuids().stream().map(uuid -> uuid).collect(Collectors.toSet()).stream()
 					.collect(Collectors.joining(","));
 			url.append(uuids).append(uuidString);
 		}
+		if (isanyparametermatch) url.append("&");
+		url.append("skipWaterConnection=true");
 		return url;
 	}
-	
-	
+
+
 	/**
 	 *
 	 * @param businessService BusinessService Object
@@ -279,42 +284,56 @@ public class WaterServicesUtil {
 		return workflowService.isStateUpdatable(applicationStatus, businessService);
 	}
 	/**
-	 * 
+	 *
 	 * @return URL of calculator service
 	 */
 	public StringBuilder getCalculatorURL() {
 		StringBuilder builder = new StringBuilder();
 		return builder.append(config.getCalculatorHost()).append(config.getCalculateEndpoint());
 	}
-	
+
 	/**
-	 * 
+	 *
 	 * @return URL of estimation service
 	 */
 	public StringBuilder getEstimationURL() {
 		StringBuilder builder = new StringBuilder();
 		return builder.append(config.getCalculatorHost()).append(config.getEstimationEndpoint());
 	}
-	
-	
+
+
 	/**
-	 * 
+	 *
 	 * @return URL for create meterreading
 	 */
 	public StringBuilder getMeterReadingCreateURL() {
 		StringBuilder builder = new StringBuilder();
 		return builder.append(config.getCalculatorHost()).append(config.getCreateMeterReadingEndpoint());
 	}
-	
+
+    /** URL for idempotent independent Meter Account registration in ws-calculator. */
+    public StringBuilder getMeterAccountRegisterURL() {
+        StringBuilder builder = new StringBuilder();
+        return builder.append(config.getCalculatorHost()).append(config.getRegisterMeterAccountEndpoint());
+    }
+
 	public String getShortnerURL(String actualURL) {
 		JSONObject obj = new JSONObject();
 		obj.put(URL, actualURL);
 		String url = config.getUrlShortnerHost() + config.getShortenerURL();
-		
+
 		Object response = serviceRequestRepository.getShorteningURL(new StringBuilder(url), obj);
 		return response.toString();
 	}
-	
+
+	public boolean isMutationConnectionRequest(WaterConnectionRequest waterConnectionRequest) {
+		if (waterConnectionRequest.getWaterConnection().getApplicationType() != null
+				&& waterConnectionRequest.getWaterConnection().getApplicationType().equalsIgnoreCase(WCConstants.MUTATION_WATER_CONNECTION)) {
+			return !StringUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionNo());
+		}
+		return false;
+	}
+
 	public boolean isModifyConnectionRequest(WaterConnectionRequest waterConnectionRequest) {
 		return !StringUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionNo());
 	}
@@ -339,9 +358,200 @@ public class WaterServicesUtil {
 
 		return false;
 	}
-	
+
 	public StringBuilder getcollectionURL() {
 		StringBuilder builder = new StringBuilder();
 		return builder.append(config.getCollectionHost()).append(config.getPaymentSearch());
+	}
+
+	/**
+	 * Normalizes zone string by stripping suffixes like ZRO, removing non-alphanumeric characters,
+	 * converting to uppercase, and stripping spaces.
+	 *
+	 * @param zone raw zone string
+	 * @return canonical normalized zone string
+	 */
+	public String normalizeZone(String zone) {
+		if (StringUtils.isEmpty(zone)) {
+			return "";
+		}
+		String s = zone.toUpperCase().trim();
+		s = s.replaceAll("[^A-Z0-9]+", " ").trim();
+		s = s.replaceAll("\\bZRO\\b", "").trim();
+		s = s.replaceAll("\\s+", "");
+		return s;
+	}
+
+	/**
+	 * Retrieves property zone strictly from address.zone.
+	 *
+	 * @param property Property object
+	 * @return zone string if present, null otherwise
+	 */
+	public String getPropertyZone(Property property) {
+		if (property != null && property.getAddress() != null) {
+			return property.getAddress().getZone();
+		}
+		return null;
+	}
+
+	/**
+	 * Fetches assigned jurisdiction zones for employee users from HRMS.
+	 *
+	 * @param requestInfo RequestInfo object
+	 * @param tenantId Tenant ID
+	 * @return set of normalized employee jurisdiction zones
+	 */
+	public Set<String> getEmployeeZones(RequestInfo requestInfo, String tenantId) {
+		Set<String> zones = new HashSet<>();
+		if (requestInfo == null || requestInfo.getUserInfo() == null) {
+			return zones;
+		}
+		org.egov.common.contract.request.User userInfo = requestInfo.getUserInfo();
+		if (!"EMPLOYEE".equalsIgnoreCase(userInfo.getType())) {
+			return zones;
+		}
+		// Skip zone filtering for SUPERUSER role
+		if (!CollectionUtils.isEmpty(userInfo.getRoles())) {
+			boolean isSuperUser = userInfo.getRoles().stream()
+					.anyMatch(role -> "SUPERUSER".equalsIgnoreCase(role.getCode()));
+			if (isSuperUser) {
+				log.info("User is SUPERUSER, skipping employee zone filter.");
+				return zones;
+			}
+		}
+		try {
+			StringBuilder url = new StringBuilder(config.getHrmsHost())
+					.append(config.getHrmsContextPath())
+					.append(config.getHrmsSearchEndpoint())
+					.append("?uuids=").append(userInfo.getUuid());
+			if (!StringUtils.isEmpty(tenantId)) {
+				url.append("&tenantId=").append(tenantId);
+			} else if (!StringUtils.isEmpty(userInfo.getTenantId())) {
+				url.append("&tenantId=").append(userInfo.getTenantId());
+			}
+
+			Object response = serviceRequestRepository.fetchResult(url, RequestInfoWrapper.builder().requestInfo(requestInfo).build());
+
+			// Fallback: If search by UUID returns no employees, try searching by employee code (userName)
+			if (response == null || isEmployeesListEmpty(response)) {
+				if (!StringUtils.isEmpty(userInfo.getUserName())) {
+					StringBuilder fallbackUrl = new StringBuilder(config.getHrmsHost())
+							.append(config.getHrmsContextPath())
+							.append(config.getHrmsSearchEndpoint())
+							.append("?codes=").append(userInfo.getUserName());
+					if (!StringUtils.isEmpty(tenantId)) {
+						fallbackUrl.append("&tenantId=").append(tenantId);
+					} else if (!StringUtils.isEmpty(userInfo.getTenantId())) {
+						fallbackUrl.append("&tenantId=").append(userInfo.getTenantId());
+					}
+					log.info("Primary HRMS search by UUID returned empty. Retrying with codes={}", userInfo.getUserName());
+					response = serviceRequestRepository.fetchResult(fallbackUrl, RequestInfoWrapper.builder().requestInfo(requestInfo).build());
+				}
+			}
+
+			if (response != null) {
+				Map<String, Object> respMap = objectMapper.convertValue(response, Map.class);
+				List<Map<String, Object>> employees = (List<Map<String, Object>>) respMap.get("Employees");
+				if (!CollectionUtils.isEmpty(employees)) {
+					for (Map<String, Object> emp : employees) {
+						List<Map<String, Object>> jurisdictions = (List<Map<String, Object>>) emp.get("jurisdictions");
+						if (!CollectionUtils.isEmpty(jurisdictions)) {
+							for (Map<String, Object> jur : jurisdictions) {
+								Object isActiveObj = jur.get("isActive");
+								boolean isActive = isActiveObj == null || Boolean.TRUE.equals(isActiveObj);
+								if (isActive) {
+									String rawZone = (String) jur.get("zone");
+									if (!StringUtils.isEmpty(rawZone)) {
+										String normalized = normalizeZone(rawZone);
+										if (!StringUtils.isEmpty(normalized)) {
+											zones.add(normalized);
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error fetching employee zones from HRMS: ", e);
+		}
+		log.info("Fetched employee zones for uuid {}: {}", userInfo.getUuid(), zones);
+		return zones;
+	}
+
+	private boolean isEmployeesListEmpty(Object response) {
+		try {
+			Map<String, Object> respMap = objectMapper.convertValue(response, Map.class);
+			List<Map<String, Object>> employees = (List<Map<String, Object>>) respMap.get("Employees");
+			return CollectionUtils.isEmpty(employees);
+		} catch (Exception e) {
+			return true;
+		}
+	}
+
+	/**
+	 * Helper method to search and format property address cleanly without using ObjectMapper conversion
+	 */
+	public String extractFullAddress(String propertyId, String tenantId, RequestInfo requestInfo, String kno) {
+		if (StringUtils.isEmpty(propertyId)) {
+			log.warn("Property ID not found for KNO: {}", kno);
+			return null;
+		}
+
+		try {
+			SearchCriteria propertySearchCriteria = SearchCriteria.builder().propertyId(propertyId).tenantId(tenantId).build();
+			log.info("Fetching property for propertyId: {}, KNO: {}", propertyId, kno);
+			List<Property> properties = propertySearchOnCriteria(propertySearchCriteria,requestInfo);
+
+			if (!CollectionUtils.isEmpty(properties) && properties.get(0) != null) {
+				Address address = properties.get(0).getAddress();
+
+				if (address != null) {
+					StringBuilder addressBuilder = new StringBuilder();
+
+					appendAddressPart(addressBuilder, address.getDoorNo());
+					appendAddressPart(addressBuilder, address.getBuildingName());
+					appendAddressPart(addressBuilder, address.getPlotNo());
+					appendAddressPart(addressBuilder, address.getStreet());
+					appendAddressPart(addressBuilder, address.getLandmark());
+					appendAddressPart(addressBuilder, address.getLocality() != null ? address.getLocality().getName() : null);
+					appendAddressPart(addressBuilder, address.getDistrict());
+					appendAddressPart(addressBuilder, address.getCity());
+					appendAddressPart(addressBuilder, address.getState());
+					appendAddressPart(addressBuilder, address.getPincode());
+
+					String fullAddress = addressBuilder.length() > 0 ? addressBuilder.toString() : null;
+					log.info("Property found. propertyId: {}, fullAddress: {}", propertyId, fullAddress);
+					return fullAddress;
+				}
+			} else {
+				log.warn("No property found for propertyId: {}", propertyId);
+			}
+
+		} catch (Exception e) {
+			log.error("Error fetching property address for propertyId: {}, KNO: {}", propertyId, kno, e);
+		}
+		return null;
+	}
+
+	/**
+	 * Helper method to append address parts with comma separation
+	 */
+	private void appendAddressPart(StringBuilder addressBuilder, Object value) {
+		if (value == null) {
+			return;
+		}
+
+		String part = String.valueOf(value).trim();
+		if (part.isEmpty() || "null".equalsIgnoreCase(part)) {
+			return;
+		}
+
+		if (addressBuilder.length() > 0) {
+			addressBuilder.append(", ");
+		}
+		addressBuilder.append(part);
 	}
 }

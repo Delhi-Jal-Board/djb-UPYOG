@@ -65,7 +65,7 @@ public class WaterTankerBookingDetail {
 	@NotNull
 	private int waterQuantity;
 
-	@NotBlank
+//	@NotBlank
 	private String description;
 
 	@JsonProperty("applicantId")
@@ -145,4 +145,18 @@ public class WaterTankerBookingDetail {
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	private FillingPointMetadata fillingPointMetadata;
 
+	@JsonProperty("applicationType")
+	private String applicationType;
+
+	@JsonProperty("vendor")
+	private Object vendor;
+
+	@JsonProperty("vehicle")
+	private Object vehicle;
+
+	@JsonProperty("driver")
+	private Object driver;
+
+	@JsonProperty("driverTripReport")
+	private Object driverTripReport;
 }

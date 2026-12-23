@@ -502,15 +502,103 @@ public class MasterDataService {
 	 */
 	public Map<String, Object> loadExemptionMaster(RequestInfo requestInfo, String tenantId) {
 		Map<String, Object> master = getMasterMap(requestInfo, tenantId, WSCalculationConstant.ONE_TIME_FEE_SERVICE_FIELD);
+		
+		// Add WS.MUTATION tax heads and periods
+		addServiceTaxHeadsAndPeriods(requestInfo, tenantId, WSCalculationConstant.MUTATION_BUSINESS_SERVICE, master);
+		
+		// Add WS.DISCONNECTION tax heads and periods
+		addServiceTaxHeadsAndPeriods(requestInfo, tenantId, "WS.DISCONNECTION", master);
+
+		// Add WSReconnection tax heads and periods
+		addServiceTaxHeadsAndPeriods(requestInfo, tenantId, "WSReconnection", master);
+		
 		MdmsResponse response = mapper.convertValue(
 				repository.fetchResult(calculatorUtils.getMdmsSearchUrl(),
 						calculatorUtils.getEstimationMasterCriteria(requestInfo, tenantId)),
 				MdmsResponse.class);
-		Map<String, JSONArray> res = response.getMdmsRes().get(WSCalculationConstant.WS_TAX_MODULE);
-		for (Map.Entry<String, JSONArray> resp : res.entrySet()) {
-			master.put(resp.getKey(), resp.getValue());
+		log.info("MDMS Response : {}", response.getMdmsRes());
+		Map<String, Map<String, JSONArray>> mdmsRes = response.getMdmsRes();
+
+		/* WS Calculation Module */
+		Map<String, JSONArray> wsMasters =
+		        mdmsRes.get(WSCalculationConstant.WS_TAX_MODULE);
+
+		if (wsMasters != null) {
+		    master.putAll(wsMasters);
 		}
+
+		/* Property Tax Module */
+		Map<String, JSONArray> propertyMasters =
+		        mdmsRes.get(WSCalculationConstant.PROPERTY_TAX_MODULE);
+
+		if (propertyMasters != null) {
+		    master.putAll(propertyMasters);
+		}
+
 		return master;
 	}
-	
+
+	@SuppressWarnings("unchecked")
+	private void addServiceTaxHeadsAndPeriods(RequestInfo requestInfo, String tenantId, String serviceFieldValue, Map<String, Object> master) {
+		try {
+			List<TaxPeriod> taxPeriods = getTaxPeriodList(requestInfo, tenantId, serviceFieldValue);
+			List<TaxHeadMaster> taxHeadMasters = getTaxHeadMasterMap(requestInfo, tenantId, serviceFieldValue);
+			
+			if (taxPeriods != null && !taxPeriods.isEmpty()) {
+				List<TaxPeriod> existingTaxPeriods = (List<TaxPeriod>) master.get(WSCalculationConstant.TAXPERIOD_MASTER_KEY);
+				if (existingTaxPeriods == null) {
+					existingTaxPeriods = new ArrayList<>();
+					master.put(WSCalculationConstant.TAXPERIOD_MASTER_KEY, existingTaxPeriods);
+				}
+				existingTaxPeriods.addAll(taxPeriods);
+			}
+			if (taxHeadMasters != null && !taxHeadMasters.isEmpty()) {
+				List<TaxHeadMaster> existingTaxHeadMasters = (List<TaxHeadMaster>) master.get(WSCalculationConstant.TAXHEADMASTER_MASTER_KEY);
+				if (existingTaxHeadMasters == null) {
+					existingTaxHeadMasters = new ArrayList<>();
+					master.put(WSCalculationConstant.TAXHEADMASTER_MASTER_KEY, existingTaxHeadMasters);
+				}
+				existingTaxHeadMasters.addAll(taxHeadMasters);
+			}
+		} catch (Exception e) {
+			log.error("Failed to load tax heads/periods for service: " + serviceFieldValue, e);
+		}
+	}
+
+
+
+	@SuppressWarnings("unchecked")
+	private String searchBoundary(Map<String, Object> node, String localityCode) {
+
+		if (localityCode.equals(node.get("code"))) {
+			return (String) node.get("colonyMcdCategory");
+		}
+		List<Map<String, Object>> children = (List<Map<String, Object>>) node.get("children");
+		if (children == null)
+			return null;
+
+		for (Map<String, Object> child : children) {
+			String result = searchBoundary(child, localityCode);
+			if (result != null)
+				return result;
+		}
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	public String getColonyCategory(String localityCode, RequestInfo requestInfo, String tenantId) {
+
+		MdmsResponse response = mapper.convertValue(repository.fetchResult(calculatorUtils.getMdmsSearchUrl(), calculatorUtils.getBoundaryCriteria(requestInfo, tenantId)), MdmsResponse.class);
+		JSONArray tenantBoundary = response.getMdmsRes().get("egov-location").get("TenantBoundary");
+
+		for (Object obj : tenantBoundary) {
+			Map<String, Object> tenant = mapper.convertValue(obj, Map.class);
+			Map<String, Object> boundary = (Map<String, Object>) tenant.get("boundary");
+			String category = searchBoundary(boundary, localityCode);
+			if (category != null) {
+				return category;
+			}
+		}
+		return null;
+	}
 }

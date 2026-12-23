@@ -1,8 +1,20 @@
-import { PrivateRoute, AppContainer, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation } from "react-router-dom";
+import { Switch, useLocation, Route } from "react-router-dom";
+import { PrivateRoute, AppContainer, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper, NotFound } from "@djb25/digit-ui-react-components";
+import SearchVendor from "../../components/SearchVendor/Index";
+import SupervisorDetails from "../../components/RegisterSupervisor/SupervisorDetails";
+import SurveyorDetails from "../../components/RegisterSurveyor/SurveyorDetails";
+import VendorDetails from "../../components/RegisterVendor/VendorDetails";
+import AddVendor from "../../components/RegisterVendor/AddVendor";
 import SearchApp from "./SearchApp";
+import VENDORCreate from "../../components/Create/index";
+import EditVendor from "../../components/RegisterVendor/EditVendor";
+// import AddSurveyor from "../../components/RegisterSurveyor/AddSurveyor";
+// import AddSupervisor from "../../components/RegisterSupervisor/AddSupervisor";
+// import EditSupervisor from "../../components/RegisterSupervisor/EditSupervisor";
+// import EditSurveyor from "../../components/RegisterSurveyor/EditSurveyor";
+// import RoleManagement from "../../components/RoleManagement";
 
 const EmployeeApp = ({ path, url, userType }) => {
   const { t } = useTranslation();
@@ -41,15 +53,12 @@ const EmployeeApp = ({ path, url, userType }) => {
   // }
 
   //const Create = Digit?.ComponentRegistryService?.getComponent("VENDOREMPCreate");
-  const AddVendor = Digit.ComponentRegistryService.getComponent("AddVendor");
-  const SearchVendor = Digit.ComponentRegistryService.getComponent("SearchVendor");
-  //const SearchApp = Digit.ComponentRegistryService.getComponent("SearchApp");
   const AddDriver = Digit.ComponentRegistryService.getComponent("AddDriver");
-  const EditVendorDetails = Digit.ComponentRegistryService.getComponent("EditVendorDetails");
   const AddVehicle = Digit.ComponentRegistryService.getComponent("AddVehicle");
-  const VendorCreate = Digit.ComponentRegistryService.getComponent("VENDORCreate");
   const DriverDetails = Digit.ComponentRegistryService.getComponent("DriverDetails");
   const VehicleDetails = Digit.ComponentRegistryService.getComponent("VehicleDetails");
+  const EditDriver = Digit.ComponentRegistryService.getComponent("EditDriver");
+  const EditVehicle = Digit.ComponentRegistryService.getComponent("EditVehicle");
 
   const getDynamicBreadcrumbs = () => {
     const pathname = location.pathname;
@@ -75,26 +84,38 @@ const EmployeeApp = ({ path, url, userType }) => {
       crumbs.push({ label: t("VENDOR_DRIVER_DETAILS") });
     } else if (pathname.includes("/registry/additionaldetails")) {
       crumbs.push({ label: t("VENDOR_ADDITIONAL_DETAILS") });
+    } else if (pathname.includes("/registry/new-supervisor")) {
+      crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_SUPERVISOR") });
+    // } else if (pathname.includes("/registry/supervisor-details") || pathname.includes("/registry/modify-supervisor/")) {
+    //   crumbs.push({ label: t("VENDOR_SUPERVISOR_DETAILS") });
+    } else if (pathname.includes("/registry/new-surveyor")) {
+      crumbs.push({ label: t("ES_FSM_REGISTRY_TITLE_NEW_SURVEYOR") });
+    } else if (pathname.includes("/registry/surveyor-details") || pathname.includes("/registry/modify-surveyor/")) {
+      crumbs.push({ label: t("VENDOR_SURVEYOR_DETAILS") });
     }
+    //  else if (pathname.includes("/role-management")) {
+    //   crumbs.push({ label: t("ES_TITLE_ROLE_MANAGEMENT", "Role Management") });
+
+    // }
 
     return crumbs;
   };
-
+  
   return (
-    <Switch>
-      <AppContainer>
-        <React.Fragment>
-          <div className="ground-container employee-app-container form-container">
-            <ModuleHeader
-              leftContent={
-                <React.Fragment>
-                  <ArrowLeft className="icon" />
-                  Back
-                </React.Fragment>
-              }
-              onLeftClick={() => window.history.back()}
-              breadcrumbs={getDynamicBreadcrumbs()}
-            />
+    <AppContainer>
+      <React.Fragment>
+        <div className="ground-container employee-app-container form-container">
+          <ModuleHeader
+            leftContent={
+              <React.Fragment>
+                <ArrowLeft className="icon" />
+                Back
+              </React.Fragment>
+            }
+            onLeftClick={() => window.history.back()}
+            breadcrumbs={getDynamicBreadcrumbs()}
+          />
+          <Switch>
             {/* {!isRes ?
                 <div style={isNewRegistration ? { marginLeft: "12px", display: "flex", alignItems: "center" } : { marginLeft: "-4px", display: "flex", alignItems: "center" }}>
                   <BackButton location={location} />
@@ -141,7 +162,7 @@ const EmployeeApp = ({ path, url, userType }) => {
 
                 return (
                   <LayoutWrapper layoutClass={isInfoPage ? "action" : "normal"}>
-                    <VendorCreate {...props} parentRoute={path} />
+                    <VENDORCreate {...props} parentRoute={path} />
                   </LayoutWrapper>
                 );
               }}
@@ -152,6 +173,14 @@ const EmployeeApp = ({ path, url, userType }) => {
               component={(props) => (
                 <LayoutWrapper layoutClass="action">
                   <DriverDetails {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            />
+            <PrivateRoute
+              path={`${path}/registry/modify-driver/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <EditDriver {...props} parentRoute={path} />
                 </LayoutWrapper>
               )}
             />
@@ -178,7 +207,16 @@ const EmployeeApp = ({ path, url, userType }) => {
               path={`${path}/registry/vendor-details/:id`}
               component={(props) => (
                 <LayoutWrapper layoutClass="action">
-                  <EditVendorDetails {...props} parentRoute={path} />
+                  <VendorDetails {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            />
+
+            <PrivateRoute
+              path={`${path}/registry/modify-vendor/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <EditVendor {...props} parentRoute={path} />
                 </LayoutWrapper>
               )}
             />
@@ -191,10 +229,82 @@ const EmployeeApp = ({ path, url, userType }) => {
                 </LayoutWrapper>
               )}
             />
-          </div>
-        </React.Fragment>
-      </AppContainer>
-    </Switch>
+            <PrivateRoute
+              path={`${path}/registry/modify-vehicle/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <EditVehicle {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            />
+
+            {/* <PrivateRoute
+              path={`${path}/registry/new-supervisor`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <AddSupervisor {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            /> */}
+
+            <PrivateRoute
+              path={`${path}/registry/supervisor-details/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="normal">
+                  <SupervisorDetails {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            />
+
+            {/* <PrivateRoute
+              path={`${path}/registry/modify-supervisor/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <EditSupervisor {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            /> */}
+
+            {/* <PrivateRoute
+              path={`${path}/registry/new-surveyor`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <AddSurveyor {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            /> */}
+
+            <PrivateRoute
+              path={`${path}/registry/surveyor-details/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="normal">
+                  <SurveyorDetails {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            />
+
+            {/* <PrivateRoute
+              path={`${path}/registry/modify-surveyor/:id`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="action">
+                  <EditSurveyor {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            /> */}
+
+            {/* <PrivateRoute
+              path={`${path}/role-management`}
+              component={(props) => (
+                <LayoutWrapper layoutClass="normal">
+                  <RoleManagement {...props} parentRoute={path} />
+                </LayoutWrapper>
+              )}
+            /> */}
+            <Route component={NotFound} />
+          </Switch>
+        </div>
+      </React.Fragment>
+    </AppContainer>
   );
 };
 

@@ -22,6 +22,8 @@ public class PTConstants {
     public static final String MDMS_PT_MOD_NAME = "PropertyTax";
 
     public static final String MDMS_PT_PROPERTYTYPE = "PropertyType";
+
+    public static final String MDMS_PT_PROPERTYTYPE2 = "PropertyType2";
     
     public static final String MDMS_PT_MUTATIONREASON = "MutationReason";
     
@@ -32,6 +34,13 @@ public class PTConstants {
     public static final String MDMS_PT_OCCUPANCYTYPE = "OccupancyType";
 
     public static final String MDMS_PT_CONSTRUCTIONTYPE = "ConstructionType";
+
+    public static final String MDMS_PT_PROPERTY_NEW_USAGE_TYPE = "PropertyNewUsageType";
+
+    public static final String MDMS_PT_NUMBER_FLOOR = "NoOfFloors";
+
+    public static final String MDMS_PT_PROPERTY_CATEGORY = "PropertyCategory";
+
 
     public static final String MDMS_PT_CONSTRUCTIONSUBTYPE = "ConstructionSubType";
 

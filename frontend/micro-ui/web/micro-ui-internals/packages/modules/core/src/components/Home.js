@@ -15,10 +15,12 @@ import {
   CHBIcon,
   FinanceChartIcon,
   Toast,
+  LeftArrowIcon,
+  RightArrowIcon,
+  PresentationIcon,
 } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import EmployeeDashboard from "./EmployeeDashboard";
 import RecentActivity from "./RecentActivity";
 import NewsAndEvents from "./NewsAndEvents";
@@ -33,6 +35,14 @@ export const processLinkData = (newData, code, t) => {
       link.i18nKey = t(link["name"]);
       return link;
     });
+    if ((code === "WS" || code === "WS_SERVICES") && !obj.some((l) => l?.link?.includes("bill-amendment") || l?.navigationURL?.includes("bill-amendment"))) {
+      obj.push({
+        link: "/digit-ui/citizen/ws/bill-amendment",
+        navigationURL: "/digit-ui/citizen/ws/bill-amendment",
+        i18nKey: t("WS_APPLY_BILL_AMENDMENT") || "Apply for Bill Amendment",
+        orderNumber: 2.5,
+      });
+    }
   }
   const newObj = {
     links: obj?.reverse(),
@@ -48,7 +58,7 @@ export const processLinkData = (newData, code, t) => {
         loginLink: "CS_LINK_LOGIN_DSO",
       },
     ];
-    roleBasedLoginRoutes.map(({ role, from, loginLink, dashoardLink }) => {
+    roleBasedLoginRoutes.forEach(({ role, from, loginLink, dashoardLink }) => {
       if (Digit.UserService.hasAccess(role))
         newObj?.links?.push({
           link: from,
@@ -66,17 +76,17 @@ export const processLinkData = (newData, code, t) => {
     const fallbackLinks =
       code === "WT"
         ? [
-            { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("WT_REQUEST_TANKER") },
-            { link: "/digit-ui/citizen/wt/status", i18nKey: t("WT_VIEW_APPLICATIONS") },
-          ]
+          { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("WT_REQUEST_TANKER") },
+          { link: "/digit-ui/citizen/wt/status", i18nKey: t("WT_VIEW_APPLICATIONS") },
+        ]
         : [
-            { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("MT_REQUEST_TANKER") },
-            { link: "/digit-ui/citizen/wt/status", i18nKey: t("MT_VIEW_APPLICATIONS") },
-          ];
+          { link: "/digit-ui/citizen/wt/request-service", i18nKey: t("MT_REQUEST_TANKER") },
+          { link: "/digit-ui/citizen/wt/status", i18nKey: t("MT_VIEW_APPLICATIONS") },
+        ];
 
     const role = code === "WT" ? "WT_VENDOR" : "MT_VENDOR";
     const from = code === "WT" ? "/digit-ui/citizen/wt/wt-Vendor" : "/digit-ui/citizen/wt/mt-Vendor";
-    const loginLink = code === "WT" ? "WT_VENDOR_LOGIN" : "MT_VENDOR_LOGIN";
+    const loginLink = code === "WT" ? "WT_VENDOR_ACTIONS" : "MT_VENDOR_LOGIN";
 
     if (Digit.UserService.hasAccess(role))
       fallbackLinks.push({
@@ -125,8 +135,6 @@ const iconSelector = (code) => {
     case "ADS":
       return <CHBIcon className="fill-path-primary-main" />;
     case "WT":
-      //   return <CHBIcon className="fill-path-primary-main" />;
-      // case "MT":
       return <CHBIcon className="fill-path-primary-main" />;
     default:
       return <PTIcon className="fill-path-primary-main" />;
@@ -144,9 +152,6 @@ const CitizenHome = ({ modules, getCitizenMenu, fetchedCitizen, isLoading }) => 
   const otherModules = modules.filter(({ code }) => code !== "Payment");
   const moduleArray = paymentModule ? [paymentModule, ...otherModules] : otherModules;
 
-  const engagementModules = moduleArray.filter((mod) => engagementModuleCodes.includes(mod?.code));
-  const mainModules = moduleArray.filter((mod) => !engagementModuleCodes.includes(mod?.code));
-
   const renderCitizenCard = (mod, index) => {
     const { code } = mod;
     const isAuthWT = code === "WT" && Digit.Utils.wtAccess();
@@ -155,13 +160,14 @@ const CitizenHome = ({ modules, getCitizenMenu, fetchedCitizen, isLoading }) => 
       code === "WT" && !isAuthWT
         ? null
         : Digit.ComponentRegistryService.getComponent(
-            code === "WT" ? "WTCitizenCard" : code === "MT" ? "MTCitizenCard" : code === "TP" ? "TPCitizenCard" : `${code}Card`
-          );
+          code === "WT" ? "WTCitizenCard" : code === "MT" ? "MTCitizenCard" : code === "TP" ? "TPCitizenCard" : `${code}Card`
+        );
 
     if (Card) return <Card key={index} />;
 
     let mdmsDataObj;
     if (fetchedCitizen) mdmsDataObj = fetchedCitizen ? processLinkData(getCitizenMenu, code, t) : undefined;
+
     if (mdmsDataObj?.links?.length > 0) {
       return (
         <CitizenHomeCard
@@ -172,12 +178,12 @@ const CitizenHome = ({ modules, getCitizenMenu, fetchedCitizen, isLoading }) => 
           Info={
             code === "OBPS"
               ? () => (
-                  <CitizenInfoLabel
-                    style={{ margin: "0px", padding: "10px" }}
-                    info={t("CS_FILE_APPLICATION_INFO_LABEL")}
-                    text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
-                  />
-                )
+                <CitizenInfoLabel
+                  style={{ margin: "0px", padding: "10px" }}
+                  info={t("CS_FILE_APPLICATION_INFO_LABEL")}
+                  text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
+                />
+              )
               : null
           }
           isInfo={code === "OBPS" ? true : false}
@@ -197,43 +203,6 @@ const CitizenHome = ({ modules, getCitizenMenu, fetchedCitizen, isLoading }) => 
   );
 };
 
-export const LeftArrowIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M15 18l-6-6 6-6" />
-  </svg>
-);
-
-export const RightArrowIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 18l6-6-6-6" />
-  </svg>
-);
-
-const PresentationIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
-    <rect x="8" y="38" width="14" height="32" rx="1" fill="#ffffff" opacity="0.4" />
-    <rect x="5" y="30" width="8" height="8" rx="1" fill="#ffffff" opacity="0.4" />
-    <rect x="25" y="26" width="20" height="44" rx="1" fill="#ffffff" opacity="0.6" />
-    <circle cx="35" cy="12" r="2.5" fill="#ffffff" opacity="0.5" />
-
-    <rect x="48" y="34" width="14" height="36" rx="1" fill="#ffffff" opacity="0.45" />
-    <rect x="65" y="28" width="18" height="42" rx="1" fill="#ffffff" opacity="0.55" />
-    <rect x="86" y="40" width="12" height="30" rx="1" fill="#ffffff" opacity="0.4" />
-
-    <line x1="4" y1="70" x2="96" y2="70" stroke="#ffffff" strokeWidth="1" opacity="0.2" />
-
-    <path
-      d="M4 78 Q16 70 28 78 Q40 86 52 78 Q64 70 76 78 Q88 86 96 78"
-      fill="none"
-      stroke="#ffffff"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      opacity="0.9"
-    />
-    <path d="M4 86 Q18 80 32 86 Q46 92 60 86 Q74 80 88 86" fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.4" />
-  </svg>
-);
-
 export const engagementModuleCodes = [
   "ENGAGEMENT",
   "Engagement",
@@ -246,7 +215,156 @@ export const engagementModuleCodes = [
   "Surveys",
 ];
 
-export const ModuleCarousel = ({ modules, title, renderCard }) => {
+/* Maps each engagement module code to a Tabler icon name + display label */
+const engagementModuleMeta = {
+  PGR: { icon: "speakerphone", label: "Grievances" },
+  Events: { icon: "calendar-event", label: "Events" },
+  Surveys: { icon: "clipboard-list", label: "Surveys" },
+  Broadcast: { icon: "broadcast", label: "Broadcasts" },
+  MessageBroadcast: { icon: "broadcast", label: "Broadcasts" },
+  "Public Message broadcast": { icon: "broadcast", label: "Broadcasts" },
+  Documents: { icon: "file-text", label: "Documents" },
+  ENGAGEMENT: { icon: "users", label: "Engagement" },
+  Engagement: { icon: "users", label: "Engagement" },
+};
+
+const employeeModuleAccess = {
+  ADS: "adsAccess",
+  ASSET: "assetAccess",
+  BPA: "BPAAccess",
+  BPAREG: "BPAREGAccess",
+  CHB: "chbAccess",
+  Documents: "engagementAccess",
+  EW: "ewAccess",
+  Engagement: "engagementAccess",
+  Events: "engagementAccess",
+  FSM: "fsmAccess",
+  FORMIO: "formioAccess",
+  HRMS: "hrmsAccess",
+  MCollect: "mCollectAccess",
+  MT: "mtAccess",
+  NOC: "NOCAccess",
+  PGR: "pgrAccess",
+  PT: "ptAccess",
+  PTR: "ptrAccess",
+  RWH: "rwhAccess",
+  SV: "svAccess",
+  SW: "swAccess",
+  Surveys: "engagementAccess",
+  TL: "tlAccess",
+  WT: "wtAccess",
+  WS: "wsAccess",
+};
+
+const getAccessibleEmployeeModules = (modules) =>
+  modules.filter((module) => {
+    const accessChecker = employeeModuleAccess[module?.code?.toUpperCase()];
+    return !accessChecker || Digit.Utils?.[accessChecker]?.();
+  });
+
+/* ─── Engagement Panel ───────────────────────────────────────────────────────
+ * Replaces the old ModuleCarousel for engagement modules.
+ * Renders a soft shell with a chip row for filtering, and renders each
+ * module's registered Card component below (if one exists).
+ * ─────────────────────────────────────────────────────────────────────────── */
+export const EngagementPanel = ({ modules, t }) => {
+  const [activeCode, setActiveCode] = React.useState("PGR");
+  const [isCollapsed, setIsCollapsed] = React.useState(false);
+
+  /* Build deduplicated chip list — collapse duplicate broadcast variants */
+  const chips = React.useMemo(() => {
+    const seen = new Set();
+    return modules
+      .map((mod) => {
+        const meta = engagementModuleMeta[mod.code] || { icon: "apps", label: mod.code };
+        return { code: mod.code, ...meta };
+      })
+      .filter(({ label }) => {
+        if (seen.has(label)) return false;
+        seen.add(label);
+        return true;
+      });
+  }, [modules]);
+
+  const handleChipClick = (code) => {
+    /* Toggle: clicking the active chip clears the filter */
+    setActiveCode((prev) => (prev === code ? null : code));
+  };
+
+  const visibleModules = activeCode
+    ? modules.filter((mod) => mod.code === activeCode)
+    : modules;
+
+  if (!modules || modules.length === 0) return null;
+
+  return (
+    <div className="engagement-panel">
+      {/* Header row */}
+      <div 
+        className="engagement-panel__header"
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        style={{ cursor: "pointer", userSelect: "none" }}
+      >
+        <div className="engagement-panel__title-group">
+          <span className="engagement-panel__pulse-dot" aria-hidden="true" />
+          <span className="engagement-panel__title">{t("Community engagement")}</span>
+        </div>
+        <div className="engagement-panel__collapse-icon" style={{ color: "#64748b" }}>
+          <svg 
+            width="20" 
+            height="20" 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="2" 
+            strokeLinecap="round" 
+            strokeLinejoin="round"
+            style={{ transform: isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease' }}
+          >
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      {/* Collapsible Content */}
+      <div 
+        className={`engagement-panel__content ${isCollapsed ? 'collapsed' : ''}`}
+      >
+        <div className="engagement-panel__content-inner">
+
+      {/* Chip / pill navigation row */}
+      <div className="engagement-panel__chip-row" role="list">
+        {chips.map(({ code, icon, label }) => (
+          <button
+            key={code}
+            role="listitem"
+            className={`engagement-chip${activeCode === code ? " engagement-chip--active" : ""}`}
+            onClick={() => handleChipClick(code)}
+            aria-pressed={activeCode === code}
+          >
+            <i className={`ti ti-${icon}`} aria-hidden="true" />
+            {t(label)}
+          </button>
+        ))}
+      </div>
+
+      {/* Registered module cards (filtered by active chip) */}
+      {visibleModules.some((mod) => Digit.ComponentRegistryService.getComponent(`${mod.code}Card`)) && (
+        <div className="engagement-panel__cards">
+          {visibleModules.map((mod, index) => {
+            const Card = Digit.ComponentRegistryService.getComponent(`${mod.code}Card`);
+            if (!Card) return null;
+            return <Card key={index} />;
+          })}
+        </div>
+      )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ModuleCarousel = ({ modules, title, renderCard, className }) => {
   const scrollContainerRef = React.useRef(null);
   const [showLeftArrow, setShowLeftArrow] = React.useState(false);
   const [showRightArrow, setShowRightArrow] = React.useState(true);
@@ -260,7 +378,6 @@ export const ModuleCarousel = ({ modules, title, renderCard }) => {
       setShowRightArrow(Math.ceil(scrollLeft + clientWidth) < scrollWidth - 1);
 
       if (clientWidth > 0) {
-        // Cache layout values to avoid repeated getComputedStyle calls
         if (!scrollContainerRef.current._carouselGap) {
           const computedStyle = window.getComputedStyle(scrollContainerRef.current);
           scrollContainerRef.current._carouselGap = parseInt(computedStyle.columnGap) || 0;
@@ -281,7 +398,6 @@ export const ModuleCarousel = ({ modules, title, renderCard }) => {
       timeoutId = setTimeout(handleScroll, 50);
     };
 
-    // Initial call
     handleScroll();
 
     const container = scrollContainerRef.current;
@@ -307,9 +423,9 @@ export const ModuleCarousel = ({ modules, title, renderCard }) => {
   if (!modules || modules.length === 0) return null;
 
   return (
-    <div className="module-carousel-section" style={{ marginBottom: "20px", marginTop: "10px" }}>
+    <div className={`module-carousel-section ${className || ""}`} style={{ marginBottom: "20px", marginTop: "10px" }}>
       <div className="module-carousel-header" style={{ display: "flex", justifyContent: title ? "space-between" : "flex-end", alignItems: "center" }}>
-        {title && <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "#ffffff" }}>{title}</h3>}
+        {title && <h3 style={{ margin: 0, fontWeight: "700" }}>{title}</h3>}
 
         <div className="module-carousel-actions" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button className="carousel-arrow left" onClick={() => scroll("left")} aria-label="Previous" disabled={!showLeftArrow}>
@@ -350,15 +466,6 @@ const EmployeeHome = ({ modules }) => {
     setShowToast(null);
   };
 
-  React.useEffect(() => {
-    if (showToast) {
-      const timer = setTimeout(() => {
-        clearToast();
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [showToast]);
-
   if (window.Digit.SessionStorage.get("PT_CREATE_EMP_TRADE_NEW_FORM")) window.Digit.SessionStorage.set("PT_CREATE_EMP_TRADE_NEW_FORM", {});
 
   const { data: dashboardConfig } = Digit.Hooks.useCustomMDMS(Digit.ULBService.getStateId(), "common-masters", [{ name: "CommonConfig" }], {
@@ -394,8 +501,9 @@ const EmployeeHome = ({ modules }) => {
 
   const greeting = getGreeting();
 
-  const engagementModules = modules.filter((mod) => engagementModuleCodes.includes(mod?.code));
-  const mainModules = modules.filter((mod) => !engagementModuleCodes.includes(mod?.code));
+  const accessibleModules = getAccessibleEmployeeModules(modules);
+  const engagementModules = accessibleModules.filter((mod) => engagementModuleCodes.includes(mod?.code));
+  const mainModules = accessibleModules.filter((mod) => !engagementModuleCodes.includes(mod?.code));
 
   return (
     <div className="employee-app-homepage-container">
@@ -415,7 +523,7 @@ const EmployeeHome = ({ modules }) => {
                 if (dashboardUrl) {
                   window.open(dashboardUrl, "_blank");
                 } else {
-                  setShowToast({ label: t("Dashboard URL not found") });
+                  setShowToast({ label: t("Dashboard URL not found"), error: true });
                 }
               }}
               className="view-dashboard-btn"
@@ -433,32 +541,7 @@ const EmployeeHome = ({ modules }) => {
         </div>
       </div>
 
-      {showToast && (
-        <Toast
-          label={showToast.label}
-          onClose={clearToast}
-          className="coming-soon-toast"
-          style={{
-            position: "fixed",
-            bottom: "24px",
-            right: "24px",
-            zIndex: 10001,
-            background: "linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            boxShadow: "0 8px 32px 0 rgba(31, 38, 135, 0.37)",
-            backdropFilter: "blur(4px)",
-            WebkitBackdropFilter: "blur(4px)",
-            borderRadius: "12px",
-            maxWidth: "350px",
-            minWidth: "200px",
-            padding: "16px",
-            display: "flex",
-            alignItems: "center",
-            transform: "translateY(0)",
-            animation: "toastSlideUp 0.3s ease-out forwards",
-          }}
-        />
-      )}
+      {showToast && <Toast label={showToast.label} onClose={clearToast} error={showToast?.error} />}
 
       <div className="employee-home-main-content">
         <div className="ground-container">
@@ -467,9 +550,11 @@ const EmployeeHome = ({ modules }) => {
             <RecentActivity />
           </div>
 
-          <ModuleCarousel modules={mainModules} title={t("Core Services")} />
+          {/* Core services — unchanged carousel */}
+          <ModuleCarousel modules={mainModules} title={t("Core Services")} className="core-carousel-section" />
 
-          {engagementModules.length > 0 && <ModuleCarousel modules={engagementModules} title={t("Engagement Services")} />}
+          {/* Engagement panel */}
+          {engagementModules.length > 0 && <EngagementPanel modules={engagementModules} t={t} />}
         </div>
       </div>
     </div>

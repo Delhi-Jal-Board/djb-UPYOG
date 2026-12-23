@@ -4,19 +4,17 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.validation.Valid;
-import javax.validation.constraints.Digits;
-import javax.validation.constraints.Max;
-import javax.validation.constraints.NotNull;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
 import lombok.experimental.SuperBuilder;
 import org.egov.pt.models.enums.Channel;
 import org.egov.pt.models.enums.CreationReason;
 import org.egov.pt.models.enums.Source;
 import org.egov.pt.models.enums.Status;
 import org.egov.pt.models.workflow.ProcessInstance;
-import org.hibernate.validator.constraints.SafeHtml;
-import org.javers.core.metamodel.annotation.DiffIgnore;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -41,15 +39,12 @@ import lombok.ToString;
 public class Property extends PropertyInfo {
 
 	@JsonProperty("acknowldgementNumber")
-	@SafeHtml
 	private String acknowldgementNumber;
 
 	@JsonProperty("propertyType")
-	@SafeHtml
 	private String propertyType;
 
 	@JsonProperty("ownershipCategory")
-	@SafeHtml
 	private String ownershipCategory;
 
 	@JsonProperty("owners")
@@ -64,7 +59,6 @@ public class Property extends PropertyInfo {
 	private CreationReason creationReason;
 	
 	@JsonProperty("usageCategory")
-	@SafeHtml
 	private String usageCategory;
 
 	@Max(value = 500)
@@ -79,6 +73,18 @@ public class Property extends PropertyInfo {
 	@JsonProperty("superBuiltUpArea")
 	private BigDecimal superBuiltUpArea;
 
+	@JsonProperty("farArea")
+	private String farArea;
+
+	@JsonProperty("numberOfRooms")
+	private String numberOfRooms;
+
+	@JsonProperty("numberOfBeds")
+	private String numberOfBeds;
+
+	@JsonProperty("numberOfStudents")
+	private String numberOfStudents;
+
 	@JsonProperty("source")
 	private Source source;
 
@@ -87,7 +93,6 @@ public class Property extends PropertyInfo {
 
 	@JsonProperty("documents")
 	@Valid
-	@DiffIgnore
 	private List<Document> documents;
 
 	@JsonProperty("units")
@@ -100,7 +105,6 @@ public class Property extends PropertyInfo {
 	@JsonProperty("dueAmountYear")
 	private String dueAmountYear;
 	
-	@DiffIgnore
 	@JsonProperty("additionalDetails")
 	private JsonNode additionalDetails;
 	
@@ -108,23 +112,29 @@ public class Property extends PropertyInfo {
 	private AuditDetails auditDetails;
 
 	@JsonProperty("workflow")
-	@DiffIgnore
 	private ProcessInstance workflow;
+	
+	@JsonProperty("plot")
+	private Plot plot;
 	
 	@JsonProperty("AlternateUpdated")
 	private boolean AlternateUpdated;
+
+	@JsonProperty("waterConnectionDetails")
+	private WaterConnectionDetails waterConnectionDetails;
 
 	@Builder.Default
 	@JsonProperty("isOldDataEncryptionRequest")
 	private boolean isOldDataEncryptionRequest = false;
 
-	public Property(String id, String propertyId, String surveyId, List<String> linkedProperties, String tenantId,
+	public Property(String id, String propertyId, String plotId, String surveyId, List<String> linkedProperties, String tenantId,
 			String accountId, String oldPropertyId, Status status, Address address, String acknowldgementNumber,
 			String propertyType, String ownershipCategory, List<OwnerInfo> owners, Institution institution,
 			CreationReason creationReason, String usageCategory, Long noOfFloors, Double landArea,
 			BigDecimal superBuiltUpArea, Source source, Channel channel, List<Document> documents, List<Unit> units,
-			JsonNode additionalDetails, AuditDetails auditDetails, ProcessInstance workflow) {
-		super(id, propertyId, surveyId, linkedProperties, tenantId, accountId, oldPropertyId, status, address);
+			JsonNode additionalDetails, AuditDetails auditDetails, ProcessInstance workflow, Plot plot,
+			String farArea, String numberOfRooms, String numberOfBeds, String numberOfStudents) {
+		super(id, propertyId, plotId, surveyId, linkedProperties, tenantId, accountId, oldPropertyId, status, address);
 		this.acknowldgementNumber = acknowldgementNumber;
 		this.propertyType = propertyType;
 		this.ownershipCategory = ownershipCategory;
@@ -142,6 +152,11 @@ public class Property extends PropertyInfo {
 		this.additionalDetails = additionalDetails;
 		this.auditDetails = auditDetails;
 		this.workflow = workflow;
+		this.plot = plot;
+		this.farArea = farArea;
+		this.numberOfRooms = numberOfRooms;
+		this.numberOfBeds = numberOfBeds;
+		this.numberOfStudents = numberOfStudents;
 	}
 
 	public Property addOwnersItem(OwnerInfo ownersItem) {

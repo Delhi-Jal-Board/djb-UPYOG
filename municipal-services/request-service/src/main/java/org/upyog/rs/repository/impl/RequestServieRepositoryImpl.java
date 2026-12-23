@@ -63,6 +63,8 @@ public class RequestServieRepositoryImpl implements RequestServiceRepository {
 	private void pushWaterTankerRequestToKafka(WaterTankerBookingRequest waterTankerRequest) {
 		if(requestServiceConfiguration.getIsUserProfileEnabled()) {
 			producer.push(requestServiceConfiguration.getWaterTankerApplicationWithProfileSaveTopic(), waterTankerRequest);
+		} else if(waterTankerRequest.getWaterTankerBookingDetail().getWorkflow().getBusinessService().equals("watertanker-fixedpoint")){
+			producer.push(requestServiceConfiguration.getEmergencyWaterTankerBooking(), waterTankerRequest);
 		}
 		else {
 			producer.push(requestServiceConfiguration.getWaterTankerApplicationSaveTopic(), waterTankerRequest);
@@ -337,5 +339,42 @@ public class RequestServieRepositoryImpl implements RequestServiceRepository {
 			log.error("Error fetching booking for mobile: {}", mobileNumber, e);
 			return null;
 		}
+	}
+
+
+
+	@Override
+	public String getWaterTankerStatusCountQuery(WaterTankerBookingSearchCriteria criteria, List<Object> preparedStmtList) {
+		return "";
+	}
+
+
+	public Map<String, Integer> getStatusCountsByApplicationType(
+			WaterTankerBookingSearchCriteria criteria) {
+
+		List<Object> preparedStmtList = new ArrayList<>();
+		String query = queryBuilder.getWaterTankerStatusCountQuery(criteria, preparedStmtList);
+
+		log.info("Status count query: {} params: {}", query, preparedStmtList);
+
+		Map<String, Integer> statusCountMap = new LinkedHashMap<>();
+
+		jdbcTemplate.query(query, preparedStmtList.toArray(), rs -> {
+			String status = rs.getString("booking_status");
+			int count = rs.getInt("cnt");
+			statusCountMap.merge(status, count, Integer::sum);
+		});
+
+		return statusCountMap;
+	}
+	@Override
+	public Integer getTotalApplicationsCount(WaterTankerBookingSearchCriteria criteria) {
+		List<Object> preparedStmtList = new ArrayList<>();
+		String query = queryBuilder.getWaterTankerTotalCountQuery(criteria, preparedStmtList);
+
+		log.info("Total count query: {} params: {}", query, preparedStmtList);
+
+		Integer count = jdbcTemplate.queryForObject(query, preparedStmtList.toArray(), Integer.class);
+		return count != null ? count : 0;
 	}
 }

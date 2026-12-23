@@ -75,6 +75,24 @@ const WSSewerageConnectionDetails = ({ t, config, userType, onSelect, formData }
                     "initialMeterReading": null,
                     "detailsProvidedBy": "",
                     "locality": formData?.cpt?.details?.address?.locality?.code,
+              "completeAddress": formData?.ConnectionDetails?.[0]?.completeAddress || "",
+              "addressType": formData?.ConnectionDetails?.[0]?.addressType?.code || formData?.ConnectionDetails?.[0]?.addressType || "",
+              questions:
+                formData?.waterConnection?.useDetails?.questions ||
+                formData?.cpt?.details?.additionalDetails?.questions ||
+                [],
+              categoryTypeSelectionQuestion:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
+                null,
+              categoryTypeSelectionAnswer:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+                null,
+              categoryTypeSelectionQuestionCode:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+                null,
                 },
                 "tenantId": formData?.cpt?.details?.tenantId,
                 "processInstance": {
@@ -146,6 +164,24 @@ const WSSewerageConnectionDetails = ({ t, config, userType, onSelect, formData }
                       "initialMeterReading": null,
                       "detailsProvidedBy": "",
                       "locality": formData?.cpt?.details?.address?.locality?.code,
+              "completeAddress": formData?.ConnectionDetails?.[0]?.completeAddress || "",
+              "addressType": formData?.ConnectionDetails?.[0]?.addressType?.code || formData?.ConnectionDetails?.[0]?.addressType || "",
+              questions:
+                formData?.waterConnection?.useDetails?.questions ||
+                formData?.cpt?.details?.additionalDetails?.questions ||
+                [],
+              categoryTypeSelectionQuestion:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
+                null,
+              categoryTypeSelectionAnswer:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+                null,
+              categoryTypeSelectionQuestionCode:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+                null,
                   },
                   "tenantId": formData?.cpt?.details?.tenantId,
                   "processInstance": {
@@ -201,6 +237,24 @@ const WSSewerageConnectionDetails = ({ t, config, userType, onSelect, formData }
                     "initialMeterReading": null,
                     "detailsProvidedBy": "",
                     "locality": formData?.cpt?.details?.address?.locality?.code,
+              "completeAddress": formData?.ConnectionDetails?.[0]?.completeAddress || "",
+              "addressType": formData?.ConnectionDetails?.[0]?.addressType?.code || formData?.ConnectionDetails?.[0]?.addressType || "",
+              questions:
+                formData?.waterConnection?.useDetails?.questions ||
+                formData?.cpt?.details?.additionalDetails?.questions ||
+                [],
+              categoryTypeSelectionQuestion:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
+                null,
+              categoryTypeSelectionAnswer:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+                null,
+              categoryTypeSelectionQuestionCode:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+                null,
                 },
                 "tenantId": formData?.cpt?.details?.tenantId,
                 "processInstance": {
@@ -250,7 +304,7 @@ const WSSewerageConnectionDetails = ({ t, config, userType, onSelect, formData }
                 config={config}
                 onSelect={handleSubmit}
                 onSkip={onSkip}
-                isDisabled={!proposedWaterClosets || !proposedToilets || isDisableForNext}
+                isDisabled={!proposedWaterClosets || !proposedToilets || isDisableForNext || showToast}
                 onAdd={onAdd}
             >
                 <CardLabel>{t("WS_NO_OF_WATER_CLOSETS")}*</CardLabel>
@@ -263,9 +317,9 @@ const WSSewerageConnectionDetails = ({ t, config, userType, onSelect, formData }
                     onChange={setNumberOfProposedWaterClosets}
                     value={proposedWaterClosets}
                     {...(validation = {
-                        isRequired: true,
+                        // isRequired: true,
                         pattern: "^[1-9]+[0-9]*$",
-                        title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
+                        // title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
                     })}
                 />
                 <CardLabel>{t("WS_SERV_DETAIL_NO_OF_TOILETS")}*</CardLabel>
@@ -278,9 +332,9 @@ const WSSewerageConnectionDetails = ({ t, config, userType, onSelect, formData }
                     onChange={setNumberOfProposedToilets}
                     value={proposedToilets}
                     {...(validation = {
-                        isRequired: true,
+                        // isRequired: true,
                         pattern: "^[1-9]+[0-9]*$",
-                        title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
+                        // title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
                     })}
                 />
             </FormStep>

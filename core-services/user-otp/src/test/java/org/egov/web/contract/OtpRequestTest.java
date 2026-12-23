@@ -11,7 +11,7 @@ public class OtpRequestTest {
 
     @Test
     public void test_should_map_from_contract_to_domain() {
-        final Otp otp = new Otp("mobileNumber", "tenantId", "register", "CITIZEN");
+        final Otp otp = new Otp("mobileNumber", "tenantId", "register", "CITIZEN", null);
         final OtpRequest request = new OtpRequest(null, otp);
 
         final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
@@ -24,7 +24,7 @@ public class OtpRequestTest {
 
 	@Test
 	public void test_should_set_request_type_to_register_when_type_not_explicitly_specified() {
-		final Otp otp = new Otp("mobileNumber", "tenantId", null, "CITIZEN");
+		final Otp otp = new Otp("mobileNumber", "tenantId", null, "CITIZEN", null);
 		final OtpRequest request = new OtpRequest(null, otp);
 
 		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
@@ -34,7 +34,7 @@ public class OtpRequestTest {
 
 	@Test
 	public void test_should_set_request_type_to_null_when_type_is_unknown() {
-		final Otp otp = new Otp("mobileNumber", "tenantId", "unknown", "CITIZEN");
+		final Otp otp = new Otp("mobileNumber", "tenantId", "unknown", "CITIZEN", null);
 		final OtpRequest request = new OtpRequest(null, otp);
 
 		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
@@ -44,7 +44,7 @@ public class OtpRequestTest {
 
 	@Test
 	public void test_should_set_request_type_to_register_when_type_is_register() {
-		final Otp otp = new Otp("mobileNumber", "tenantId", "regisTER", "CITIZEN");
+		final Otp otp = new Otp("mobileNumber", "tenantId", "regisTER", "CITIZEN", null);
 		final OtpRequest request = new OtpRequest(null, otp);
 
 		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
@@ -54,7 +54,7 @@ public class OtpRequestTest {
 
 	@Test
 	public void test_should_set_request_type_to_password_reset_when_type_is_passwordreset() {
-		final Otp otp = new Otp("mobileNumber", "tenantId", "passwordRESET", "CITIZEN");
+		final Otp otp = new Otp("mobileNumber", "tenantId", "passwordRESET", "CITIZEN", null);
 		final OtpRequest request = new OtpRequest(null, otp);
 
 		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
@@ -64,7 +64,7 @@ public class OtpRequestTest {
 	
 	@Test
 	public void test_should_set_request_type_login_when_type_is_login() {
-		final Otp otp = new Otp("mobileNumber", "tenantId", "LOGIN", "CITIZEN");
+		final Otp otp = new Otp("mobileNumber", "tenantId", "LOGIN", "CITIZEN", null);
 		final OtpRequest request = new OtpRequest(null, otp);
 
 		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
@@ -74,11 +74,22 @@ public class OtpRequestTest {
 	
 	@Test
 	public void test_should_set_request_type_to_login_when_type_is_login() {
-		final Otp otp = new Otp("mobileNumber", "tenantId", "login", "CITIZEN");
+		final Otp otp = new Otp("mobileNumber", "tenantId", "login", "CITIZEN", null);
 		final OtpRequest request = new OtpRequest(null, otp);
 
 		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
 
 		assertEquals(OtpRequestType.LOGIN, domainOtpRequest.getType());
+	}
+
+	@Test
+	public void test_should_set_request_type_to_email_verification_when_type_is_email_verification() {
+		final Otp otp = new Otp("mobileNumber", "tenantId", "email_verification", "CITIZEN", null, "test@example.com");
+		final OtpRequest request = new OtpRequest(null, otp);
+
+		final org.egov.domain.model.OtpRequest domainOtpRequest = request.toDomain();
+
+		assertEquals(OtpRequestType.EMAIL_VERIFICATION, domainOtpRequest.getType());
+		assertEquals("test@example.com", domainOtpRequest.getEmail());
 	}
 }

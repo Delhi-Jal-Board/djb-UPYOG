@@ -1,71 +1,54 @@
 import React from "react";
 import { convertEpochToDate } from "../utils";
-const { DatePicker, Dropdown } = require("@djb25/digit-ui-react-components");
+import { DatePicker } from "@djb25/digit-ui-react-components";
+// const { DatePicker } = require("@djb25/digit-ui-react-components");
 
-const VendorConfig = (t, disabled = false) => {
+const VendorConfig = (t, module = "", genderMenu, update, addressHeader) => {
+  const isEkyc = module?.toLocaleUpperCase() === "EKYC";
+
   return [
     {
       head: "ES_VRNDOR_NEW_VENDOR_DETAILS",
+      isCollapsible: true,
+      isDefaultOpen: true,
       body: [
         {
           label: "ES_FSM_REGISTRY_NEW_VENDOR_NAME",
           isMandatory: true,
           type: "text",
-          disable: disabled,
+          disable: false,
           populators: {
             name: "vendorName",
             validation: {
               required: true,
-              pattern: /^[A-Za-z\s]+$/,
+              pattern: /^[A-Za-z\s.,/]+$/,
             },
             error: t("FSM_REGISTRY_INVALID_NAME"),
             defaultValue: "",
             className: "payment-form-text-input-correction",
           },
         },
-
-        // head: "ES_FSM_REGISTRY_PERSONAL_DETAILS",
-        // body: [
-        // {
-        //   label: "ES_FSM_REGISTRY_NEW_GENDER",
-        //   isMandatory: true,
-        //   type: "component",
-        //   route: "select-gender",
-        //   hideInEmployee: false,
-        //   key: "selectGender",
-        //   component: "SelectGender",
-        //   disable: disabled,
-        //   texts: {
-        //     headerCaption: "",
-        //     header: "CS_COMMON_CHOOSE_GENDER",
-        //     cardText: "CS_COMMON_SELECT_GENDER",
-        //     submitBarLabel: "CS_COMMON_NEXT",
-        //     skipText: "CORE_COMMON_SKIP_CONTINUE",
-        //   },
-        // },
-        // {
-        //   label: t("ES_FSM_REGISTRY_NEW_DOB"),
-        //   isMandatory: false,
-        //   type: "custom",
-        //   key: "dob",
-        //   populators: {
-        //     name: "dob",
-        //     validation: {
-        //       required: true,
-        //     },
-        //     component: (props, customProps) => (
-        //       <DatePicker
-        //         onChange={props.onChange}
-        //         date={props.value}
-        //         {...customProps}
-        //         max={convertEpochToDate(new Date().setFullYear(new Date().getFullYear()))}
-        //       />
-        //     ),
-        //   },
-        // },
+        {
+          label: "ES_FSM_REGISTRY_NEW_VENDOR_PHONE",
+          isMandatory: true,
+          type: "mobileNumber",
+          key: "phone",
+          disable: update,
+          populators: {
+            name: "phone",
+            validation: {
+              required: true,
+              pattern: /^[6-9]\d{9}$/,
+            },
+            labelStyle: { border: "1px solid black", borderRight: "none" },
+            error: t("FSM_REGISTRY_INVALID_PHONE"),
+            defaultValue: "",
+            className: "payment-form-text-input-correction",
+          },
+        },
         {
           label: "ES_FSM_REGISTRY_NEW_EMAIL",
-          isMandatory: false,
+          isMandatory: true,
           type: "text",
           key: "emailId",
           populators: {
@@ -80,30 +63,12 @@ const VendorConfig = (t, disabled = false) => {
           },
         },
         {
-          label: "ES_FSM_REGISTRY_NEW_VENDOR_PHONE",
-          isMandatory: true,
-          type: "mobileNumber",
-          key: "phone",
-          disable: disabled,
-          populators: {
-            name: "phone",
-            validation: {
-              required: true,
-              pattern: /^[6-9]\d{9}$/,
-            },
-            labelStyle: { border: "1px solid black", borderRight: "none" },
-            error: t("FSM_REGISTRY_INVALID_PHONE"),
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
-          },
-        },
-        {
           label: "ES_VENDOR_REGISTRY_SERVICE_TYPE",
           isMandatory: true,
           type: "component",
           key: "serviceType",
           component: "SelectServiceType",
-          disable: disabled,
+          disable: update,
           populators: {
             name: "serviceType",
             defaultValue: {
@@ -117,135 +82,132 @@ const VendorConfig = (t, disabled = false) => {
             submitBarLabel: "CS_COMMON_NEXT",
           },
         },
+        ...(isEkyc
+          ? [
+              {
+                label: "ES_VENDOR_CONTRACT_START_DATE",
+                isMandatory: true,
+                type: "custom",
+                key: "contractStartDate",
+                populators: {
+                  name: "contractStartDate",
+                  validation: {
+                    required: true,
+                  },
+                  component: (props, customProps) => <DatePicker onChange={props.onChange} date={props.value} {...customProps} />,
+                },
+              },
+              {
+                label: "ES_VENDOR_CONTRACT_END_DATE",
+                isMandatory: true,
+                type: "custom",
+                key: "contractEndDate",
+                populators: {
+                  name: "contractEndDate",
+                  validation: {
+                    required: true,
+                  },
+                  component: (props, customProps) => <DatePicker onChange={props.onChange} date={props.value} {...customProps} />,
+                },
+              },
+              {
+                label: "ES_VENDOR_ZONE",
+                isMandatory: true,
+                type: "component",
+                key: "zoneIds",
+                component: "SelectEkycZones",
+                // disable: update,
+              },
+              // {
+              //   label: "ES_VENDOR_CLUSTER",
+              //   isMandatory: true,
+              //   type: "component",
+              //   key: "clusterIds",
+              //   component: "SelectEkycClusters",
+              // },
+              {
+                label: "ES_FSM_REGISTRY_NEW_OWNER_NAME",
+                isMandatory: true,
+                type: "text",
+                populators: {
+                  name: "ownerName",
+                  validation: {
+                    required: true,
+                    pattern: /^[A-Za-z\s.,/]+$/,
+                  },
+                  error: t("FSM_REGISTRY_INVALID_NAME"),
+                  className: "payment-form-text-input-correction",
+                },
+              },
+              {
+                label: "ES_FSM_REGISTRY_NEW_GENDER",
+                isMandatory: true,
+                type: "component",
+                key: "gender",
+                component: "SelectEkycDropdown",
+                populators: {
+                  name: "gender",
+                  options: genderMenu,
+                  optionsKey: "i18nKey",
+                },
+              },
+              {
+                label: "ES_FSM_REGISTRY_NEW_DOB",
+                isMandatory: true,
+                type: "custom",
+                key: "dob",
+                populators: {
+                  name: "dob",
+                  validation: {
+                    required: true,
+                    validate: (value) => {
+                      if (!value) return true;
+                      const dob = new Date(value);
+                      const today = new Date();
+                      let age = today.getFullYear() - dob.getFullYear();
+                      const m = today.getMonth() - dob.getMonth();
+                      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+                        age--;
+                      }
+                      return age >= 18 || t("ES_VENDOR_DOB_MIN_AGE_ERROR") || "Vendor must be 18 years or older";
+                    },
+                  },
+                  component: (props, customProps) => (
+                    <DatePicker
+                      onChange={props.onChange}
+                      date={props.value}
+                      {...customProps}
+                      isDOB={true}
+                      minAge={18}
+                      max={convertEpochToDate(new Date().setFullYear(new Date().getFullYear() - 18))}
+                    />
+                  ),
+                },
+              },
+            ]
+          : []),
       ],
     },
     {
-      head: "ES_FSM_REGISTRY_NEW_ADDRESS_DETAILS",
+      isCreateConnection: true,
+      className: "new-application-card",
       body: [
         {
-          label: "HOUSE_NO",
-          isMandatory: false,
-          type: "text",
-          key: "doorNo",
-          populators: {
-            name: "doorNo",
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
-          },
-        },
-        {
-          label: "ES_FSM_REGISTRY_NEW_PLOT",
-          isMandatory: false,
-          type: "text",
-          key: "plotNo",
-          populators: {
-            name: "plotNo",
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
-          },
-        },
-        {
-          label: "ES_FSM_REGISTRY_NEW_BUILDING_NAME",
-          isMandatory: false,
-          type: "text",
-          key: "buildingName",
-          populators: {
-            name: "buildingName",
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
-          },
-        },
-        {
-          label: "ES_FSM_REGISTRY_NEW_STREET",
-          isMandatory: false,
-          type: "text",
-          key: "street",
-          populators: {
-            name: "street",
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
-          },
-        },
-        {
-          label: "ES_FSM_REGISTRY_NEW_PINCODE",
-          isMandatory: false,
-          type: "text",
-          key: "pincode",
-          populators: {
-            name: "pincode",
-            validation: {
-              required: false,
-              pattern: /^[1-9][0-9]{5}$/,
-            },
-            error: t("FSM_REGISTRY_INVALID_PINCODE"),
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
-          },
-        },
-
-        //for city and locality
-
-        {
-          route: "address",
-          component: "VendorSelectAddress",
-          withoutLabel: true,
-          texts: {
-            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
-            submitBarLabel: "CS_COMMON_NEXT",
-          },
-          key: "address",
-          isMandatory: true,
           type: "component",
-        },
-        {
-          label: "ES_FSM_REGISTRY_NEW_LANDMARK",
-          isMandatory: false,
-          type: "text",
-          key: "landmark",
-          populators: {
-            name: "landmark",
-            defaultValue: "",
-            className: "payment-form-text-input-correction",
+          key: "propertyAddress",
+          component: "PropertyLocationDetails",
+          withoutLabel: true,
+          props: {
+            hidePropertySearch: true,
+            hideZRO: true,
+            isVendor: true,
+          },
+          texts: {
+            header: addressHeader,
           },
         },
       ],
     },
-
-    // {
-    //   head: "",
-    //   body: [
-
-    //     {
-    //       label: "ES_VENDOR_REGISTRY_SERVICE_TYPE",
-    //       isMandatory: true,
-    //       type: "component",
-    //       route: "select-gender",
-    //       hideInEmployee: false,
-    //       key: "serviceType",
-    //       component: "SelectServiceType",
-    //       disable: disabled,
-    //       texts: {
-    //         headerCaption: "",
-    //         header: "CS_COMMON_CHOOSE_GENDER",
-    //         cardText: "CS_COMMON_SELECT_GENDER",
-    //         submitBarLabel: "CS_COMMON_NEXT",
-    //         skipText: "CORE_COMMON_SKIP_CONTINUE",
-    //       },
-    //     },
-    //     // {
-    //     //   label: "ES_FSM_REGISTRY_NEW_VENDOR_ADDITIONAL_DETAILS",
-    //     //   isMandatory: false,
-    //     //   type: "textarea",
-    //     //   key: "additionalDetails",
-    //     //   populators: {
-    //     //     name: "additionalDetails",
-    //     //     className: "payment-form-text-input-correction",
-    //     //   },
-    //     // },
-    //   ],
-    // },
   ];
 };
 

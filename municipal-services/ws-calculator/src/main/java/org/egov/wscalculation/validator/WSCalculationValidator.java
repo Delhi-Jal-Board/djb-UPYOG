@@ -17,6 +17,8 @@ import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
 import org.egov.wscalculation.constants.WSCalculationConstant;
 import org.egov.wscalculation.repository.WSCalculationDao;
+import org.egov.wscalculation.meteraccount.model.MeterAccount;
+import org.egov.wscalculation.meteraccount.service.MeterAccountService;
 import org.egov.wscalculation.service.MasterDataService;
 import org.egov.wscalculation.util.CalculatorUtil;
 import org.egov.wscalculation.web.models.MeterReading;
@@ -42,6 +44,11 @@ public class WSCalculationValidator {
 	@Autowired
 	private MasterDataService masterDataService;
 
+	@Autowired
+	private MeterAccountService meterAccountService;
+
+	private static final String DJB_TENANT_ID = "dl.djb";
+
 	/**
 	 * 
 	 * @param meterConnectionRequest
@@ -56,36 +63,43 @@ public class WSCalculationValidator {
 		// Future Billing Period Check
 		validateBillingPeriod(meterReading.getBillingPeriod());
   
-		List<WaterConnection> waterConnectionList = calculationUtil.getWaterConnection(requestInfo,
-				meterReading.getConnectionNo(), meterReading.getTenantId());
-		WaterConnection connection = null;
-		if(waterConnectionList != null){
-			int size = waterConnectionList.size();
-			connection = waterConnectionList.get(size-1);
-		}
+		if (isDjbTenant(meterReading.getTenantId())) {
+			String accountError = getDjbMeterAccountValidationError(requestInfo, meterReading);
+			if (accountError != null) {
+				errorMap.put("INVALID_METER_ACCOUNT", accountError);
+			}
+		} else {
+			List<WaterConnection> waterConnectionList = calculationUtil.getWaterConnection(requestInfo,
+					meterReading.getConnectionNo(), meterReading.getTenantId());
+			WaterConnection connection = null;
+			if (waterConnectionList != null && !waterConnectionList.isEmpty()) {
+				connection = waterConnectionList.get(waterConnectionList.size() - 1);
+			}
 
-		if (meterReading.getGenerateDemand() && connection == null) {
-			errorMap.put("INVALID_METER_READING_CONNECTION_NUMBER", "Invalid water connection number");
-		}
-		if (connection != null
-				&& !WSCalculationConstant.meteredConnectionType.equalsIgnoreCase(connection.getConnectionType())) {
-			errorMap.put("INVALID_WATER_CONNECTION_TYPE",
-					"Meter reading can not be create for : " + connection.getConnectionType() + " connection");
+			if (!Boolean.FALSE.equals(meterReading.getGenerateDemand()) && connection == null) {
+				errorMap.put("INVALID_METER_READING_CONNECTION_NUMBER", "Invalid water connection number");
+			}
+			if (connection != null
+					&& !WSCalculationConstant.meteredConnectionType.equalsIgnoreCase(connection.getConnectionType())) {
+				errorMap.put("INVALID_WATER_CONNECTION_TYPE",
+						"Meter reading can not be create for : " + connection.getConnectionType() + " connection");
+			}
 		}
 		Set<String> connectionNos = new HashSet<>();
 		connectionNos.add(meterReading.getConnectionNo());
 		MeterReadingSearchCriteria criteria = MeterReadingSearchCriteria.builder().
 				connectionNos(connectionNos).tenantId(meterReading.getTenantId()).build();
 		List<MeterReading> previousMeterReading = wSCalculationDao.searchCurrentMeterReadings(criteria);
-		if (!CollectionUtils.isEmpty(previousMeterReading)) {
+		if (meterReading.getCurrentReading() != null && !CollectionUtils.isEmpty(previousMeterReading)) {
 			Double currentMeterReading = previousMeterReading.get(0).getCurrentReading();
-			if (meterReading.getCurrentReading() < currentMeterReading) {
+			if (currentMeterReading != null && meterReading.getCurrentReading() < currentMeterReading) {
 				errorMap.put("INVALID_METER_READING_CONNECTION_NUMBER",
 						"Current meter reading has to be greater than the past last readings in the meter reading!");
 			}
 		}
 
-		if (meterReading.getCurrentReading() < meterReading.getLastReading()) {
+		if (meterReading.getCurrentReading() != null && meterReading.getLastReading() != null
+				&& meterReading.getCurrentReading() < meterReading.getLastReading()) {
 			errorMap.put("INVALID_METER_READING_LAST_READING",
 					"Current Meter Reading cannot be less than last meter reading");
 		}
@@ -94,7 +108,8 @@ public class WSCalculationValidator {
 			errorMap.put("INVALID_METER_READING_STATUS", "Meter status can not be null");
 		}
 
-		if (isUpdate && (meterReading.getCurrentReading() == null)) {
+		if (isUpdate && requiresCurrentReading(meterReading) && (meterReading.getCurrentReading() == null)
+				&& !allowsDjbAverageReadingWithoutCurrentValue(meterReading)) {
 			errorMap.put("INVALID_CURRENT_METER_READING",
 					"Current Meter Reading cannot be update without current meter reading");
 		}
@@ -126,33 +141,40 @@ public class WSCalculationValidator {
 		// Future Billing Period Check
 		validateBillingPeriod(meterReading.getBillingPeriod());
 		String errorMessage="";
-		List<WaterConnection> waterConnectionList = calculationUtil.getWaterConnection(requestInfo,
-				meterReading.getConnectionNo(), meterReading.getTenantId());
-		WaterConnection connection = null;
-		if(waterConnectionList != null){
-			int size = waterConnectionList.size();
-			connection = waterConnectionList.get(size-1);
-		}
+		if (isDjbTenant(meterReading.getTenantId())) {
+			String accountError = getDjbMeterAccountValidationError(requestInfo, meterReading);
+			if (accountError != null) {
+				errorMessage = appendError(errorMessage, accountError);
+				errorMap.put("INVALID_METER_ACCOUNT", accountError);
+			}
+		} else {
+			List<WaterConnection> waterConnectionList = calculationUtil.getWaterConnection(requestInfo,
+					meterReading.getConnectionNo(), meterReading.getTenantId());
+			WaterConnection connection = null;
+			if (waterConnectionList != null && !waterConnectionList.isEmpty()) {
+				connection = waterConnectionList.get(waterConnectionList.size() - 1);
+			}
 
-		if (meterReading.getGenerateDemand() && connection == null) {
-			errorMessage=errorMessage.concat("Invalid water connection number");
-			errorMap.put("INVALID_METER_READING_CONNECTION_NUMBER", "Invalid water connection number");
-		}
-		if (connection != null
-				&& !WSCalculationConstant.meteredConnectionType.equalsIgnoreCase(connection.getConnectionType())) {
-			errorMessage=errorMessage.equalsIgnoreCase("")?errorMessage.concat("Meter reading can not be create for :").concat(connection.getConnectionType()).concat(" connection"):errorMessage.concat(", Meter reading can not be create for :").concat(connection.getConnectionType()).concat(" connection");
-
-			errorMap.put("INVALID_WATER_CONNECTION_TYPE",
-					"Meter reading can not be create for : " + connection.getConnectionType() + " connection");
+			if (!Boolean.FALSE.equals(meterReading.getGenerateDemand()) && connection == null) {
+				errorMessage = appendError(errorMessage, "Invalid water connection number");
+				errorMap.put("INVALID_METER_READING_CONNECTION_NUMBER", "Invalid water connection number");
+			}
+			if (connection != null
+					&& !WSCalculationConstant.meteredConnectionType.equalsIgnoreCase(connection.getConnectionType())) {
+				errorMessage = appendError(errorMessage, "Meter reading can not be create for : "
+						+ connection.getConnectionType() + " connection");
+				errorMap.put("INVALID_WATER_CONNECTION_TYPE",
+						"Meter reading can not be create for : " + connection.getConnectionType() + " connection");
+			}
 		}
 		Set<String> connectionNos = new HashSet<>();
 		connectionNos.add(meterReading.getConnectionNo());
 		MeterReadingSearchCriteria criteria = MeterReadingSearchCriteria.builder().
 				connectionNos(connectionNos).tenantId(meterReading.getTenantId()).build();
 		List<MeterReading> previousMeterReading = wSCalculationDao.searchCurrentMeterReadings(criteria);
-		if (!CollectionUtils.isEmpty(previousMeterReading)) {
+		if (meterReading.getCurrentReading() != null && !CollectionUtils.isEmpty(previousMeterReading)) {
 			Double currentMeterReading = previousMeterReading.get(0).getCurrentReading();
-			if (meterReading.getCurrentReading() < currentMeterReading) {
+			if (currentMeterReading != null && meterReading.getCurrentReading() < currentMeterReading) {
 				
 				errorMessage=errorMessage.equalsIgnoreCase("")?errorMessage.concat("Current meter reading has to be greater than the past last readings in the meter reading!"):errorMessage.concat(", Current meter reading has to be greater than the past last readings in the meter reading!");
 
@@ -161,7 +183,8 @@ public class WSCalculationValidator {
 			}
 		}
 
-		if (meterReading.getCurrentReading() < meterReading.getLastReading()) {
+		if (meterReading.getCurrentReading() != null && meterReading.getLastReading() != null
+				&& meterReading.getCurrentReading() < meterReading.getLastReading()) {
 			errorMessage=errorMessage.equalsIgnoreCase("")?errorMessage.concat("Current Meter Reading cannot be less than last meter reading"):
 				errorMessage.concat(", Current Meter Reading cannot be less than last meter reading");
 
@@ -175,7 +198,8 @@ public class WSCalculationValidator {
 			errorMap.put("INVALID_METER_READING_STATUS", "Meter status can not be null");
 		}
 
-		if (isUpdate && (meterReading.getCurrentReading() == null)) {
+		if (isUpdate && requiresCurrentReading(meterReading) && (meterReading.getCurrentReading() == null)
+				&& !allowsDjbAverageReadingWithoutCurrentValue(meterReading)) {
 			errorMessage=errorMessage.equalsIgnoreCase("")?errorMessage.concat("Current Meter Reading cannot be update without current meter reading"):
 				errorMessage.concat(", Current Meter Reading cannot be update without current meter reading");
 			errorMap.put("INVALID_CURRENT_METER_READING",
@@ -213,6 +237,83 @@ public class WSCalculationValidator {
 		return true;
 	}
 	
+	/**
+	 * Validates the independent DJB Meter Account before recording a reading.
+	 * This is also called for opening readings where generateDemand=false.
+	 */
+	public void validateMeterAccount(RequestInfo requestInfo, MeterReading meterReading) {
+		String error = getDjbMeterAccountValidationError(requestInfo, meterReading);
+		if (error != null) {
+			Map<String, String> errors = new HashMap<>();
+			errors.put("INVALID_METER_ACCOUNT", error);
+			throw new CustomException(errors);
+		}
+	}
+
+	/** Returns true when the DJB account is usable, while retaining a row-level bulk error. */
+	public boolean validateMeterAccountBulk(RequestInfo requestInfo, MeterReading meterReading) {
+		if (meterReading == null) {
+			return false;
+		}
+		String error = getDjbMeterAccountValidationError(requestInfo, meterReading);
+		if (error == null) {
+			return true;
+		}
+		meterReading.setStatus(error);
+		return false;
+	}
+
+	private String getDjbMeterAccountValidationError(RequestInfo requestInfo, MeterReading meterReading) {
+		if (meterReading == null || !StringUtils.hasText(meterReading.getTenantId())
+				|| !StringUtils.hasText(meterReading.getConnectionNo())) {
+			return "tenantId and connectionNo are required to identify the Meter Account";
+		}
+		if (!isDjbTenant(meterReading.getTenantId())) {
+			return null;
+		}
+
+		MeterAccount account = meterAccountService.getByTenantAndConnectionNo(
+				meterReading.getTenantId(), meterReading.getConnectionNo(), requestInfo);
+		if (account == null) {
+			return "Meter Account not found for connectionNo: " + meterReading.getConnectionNo();
+		}
+		if (!"ACTIVE".equalsIgnoreCase(account.getAccountStatus())) {
+			return "Meter Account is not active for connectionNo: " + meterReading.getConnectionNo();
+		}
+		if (!"CAT_I".equalsIgnoreCase(account.getCategoryCode())
+				&& !"CAT_II".equalsIgnoreCase(account.getCategoryCode())) {
+			return "Meter Account has an invalid billing category for connectionNo: " + meterReading.getConnectionNo();
+		}
+		if (!StringUtils.hasText(account.getMeterNumber())) {
+			return "Meter number is missing in Meter Account for connectionNo: " + meterReading.getConnectionNo();
+		}
+		return null;
+	}
+
+	private boolean isDjbTenant(String tenantId) {
+		return DJB_TENANT_ID.equalsIgnoreCase(tenantId);
+	}
+
+	private String appendError(String existing, String next) {
+		return StringUtils.hasText(existing) ? existing + ", " + next : next;
+	}
+
+	private boolean requiresCurrentReading(MeterReading meterReading) {
+		if (meterReading == null || StringUtils.isEmpty(meterReading.getReadingQualityCode())) {
+			return true;
+		}
+		String code = meterReading.getReadingQualityCode();
+		return !("MLOC".equalsIgnoreCase(code) || "PLOC".equalsIgnoreCase(code)
+				|| "RDDT".equalsIgnoreCase(code) || "ADF".equalsIgnoreCase(code));
+	}
+
+	private boolean allowsDjbAverageReadingWithoutCurrentValue(MeterReading meterReading) {
+		return meterReading != null
+				&& "dl.djb".equalsIgnoreCase(meterReading.getTenantId())
+				&& StringUtils.hasText(meterReading.getReadingQualityCode())
+				&& !"OK".equalsIgnoreCase(meterReading.getReadingQualityCode());
+	}
+
 	/**
 	 * Billing Period Validation
 	 */

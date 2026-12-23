@@ -3,10 +3,7 @@ package org.egov.waterconnection.service;
 import java.util.List;
 
 import org.egov.common.contract.request.RequestInfo;
-import org.egov.waterconnection.web.models.SearchCriteria;
-import org.egov.waterconnection.web.models.WaterConnection;
-import org.egov.waterconnection.web.models.WaterConnectionRequest;
-import org.egov.waterconnection.web.models.WaterConnectionResponse;
+import org.egov.waterconnection.web.models.*;
 
 public interface WaterService {
 
@@ -20,4 +17,9 @@ public interface WaterService {
 
 	WaterConnectionResponse plainSearch(SearchCriteria criteria, RequestInfo requestInfo);
 
+	List<DueVerification> fetchDueVerification(DueVerificationRequest dueVerificationRequest);
+	
+	void enrichDueVerificationWithBillAmount(List<WaterConnection> waterConnectionList,RequestInfo requestInfo);
+
+	List<WaterConnection> submitSiteInspection(WaterConnectionRequest waterConnectionRequest);
 }

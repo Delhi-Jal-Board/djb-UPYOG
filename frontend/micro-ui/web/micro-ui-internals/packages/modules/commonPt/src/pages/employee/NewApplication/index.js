@@ -5,6 +5,7 @@ import { useQueryClient } from "react-query";
 import { Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
 
 import CreatePropertyForm from '../../pageComponents/createForm';
+import PropertyPreview from '../../pageComponents/PropertyPreview';
 import PTAcknowledgement from '../../pageComponents/PTAcknowledgement';
 
 const NewApplication = ({ path }) => {
@@ -21,10 +22,14 @@ const NewApplication = ({ path }) => {
   let { data: commonFields, isLoading } = Digit.Hooks.pt.useMDMS(stateId, "PropertyTax", "CommonFieldsConfig");
   
   const search = useLocation().search;
-  const redirectUrl = new URLSearchParams(search).get('redirectToUrl');
+  const redirectUrl = new URLSearchParams(search).get('redirectToUrl') || new URLSearchParams(search).get('redirectUrl');
 
-  const createProperty = async () => {
-    history.push(`${match.path}/acknowledgement`);
+  const createProperty = async (key, data) => {
+    history.push({
+      pathname: `${match.path}/save-property`,
+      search: search,
+      state: { property: data?.property }
+    });
   };
 
   const onSuccess = () => {
@@ -39,7 +44,10 @@ const NewApplication = ({ path }) => {
   return (
     <Switch>
       <Route exact path={`${match.path}`}>
-        <CreatePropertyForm onSubmit={createProperty} value={params} redirectUrl={redirectUrl} userType={"employee"} />
+        <CreatePropertyForm onSelect={createProperty} value={params} userType={"employee"} redirectUrl={redirectUrl} />
+      </Route>
+      <Route exact path={`${match.path}/preview`}>
+        <PropertyPreview onSelect={createProperty} redirectUrl={redirectUrl} userType={"employee"} onSuccess={onSuccess} />
       </Route>
       <Route exact path={`${match.path}/save-property`}>
         <PTAcknowledgement data={params} onSuccess={onSuccess} redirectUrl={redirectUrl} userType={"employee"} />

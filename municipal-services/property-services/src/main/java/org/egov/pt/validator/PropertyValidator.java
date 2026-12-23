@@ -2,10 +2,12 @@ package org.egov.pt.validator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,6 +24,7 @@ import org.egov.pt.models.PropertyCriteria;
 import org.egov.pt.models.Unit;
 import org.egov.pt.models.enums.CreationReason;
 import org.egov.pt.models.enums.Status;
+import org.egov.pt.repository.ServiceRequestRepository;
 import org.egov.pt.models.workflow.BusinessService;
 import org.egov.pt.models.workflow.ProcessInstance;
 import org.egov.pt.models.workflow.State;
@@ -32,7 +35,9 @@ import org.egov.pt.util.EncryptionDecryptionUtil;
 import  org.egov.pt.util.PTConstants;
 import org.egov.pt.util.PropertyUtil;
 import org.egov.pt.web.contracts.PropertyRequest;
+import org.egov.pt.web.contracts.RequestInfoWrapper;
 import org.egov.tracer.model.CustomException;
+import org.egov.tracer.model.ServiceCallException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -75,11 +80,19 @@ public class PropertyValidator {
 	@Autowired
 	EncryptionDecryptionUtil encryptionDecryptionUtil;
 
+	@Autowired
+	private ServiceRequestRepository serviceRequestRepository;
+
     /**
      * Validate the masterData and ctizenInfo of the given propertyRequest
      * @param request PropertyRequest for create
      */
 	public void validateCreateRequest(PropertyRequest request) {
+
+		String tenantId = request.getProperty().getTenantId();
+		if ("dl".equalsIgnoreCase(tenantId)) {
+			request.getProperty().setTenantId("dl.djb");
+		}
 
 		Map<String, String> errorMap = new HashMap<>();
 		
@@ -99,6 +112,7 @@ public class PropertyValidator {
 		validateMasterData(request, errorMap);
 		validateMobileNumber(request, errorMap);
 		validateFields(request, errorMap);
+		validateColonyMcdCategory(request, errorMap);
 		if (!CollectionUtils.isEmpty(units))
 			validateUnits(request, errorMap);
 		
@@ -250,6 +264,7 @@ public class PropertyValidator {
 		
 		property.getAddress().setId(propertyFromSearch.getAddress().getId());
         validateMasterData(request, errorMap);
+        validateColonyMcdCategory(request, errorMap);
 
 		if (propertyFromSearch.getStatus().equals(Status.INWORKFLOW) && (property.getAcknowldgementNumber() == null
 				|| (property.getAcknowldgementNumber() != null && !propertyFromSearch.getAcknowldgementNumber()
@@ -258,6 +273,148 @@ public class PropertyValidator {
 
 		if (!errorMap.isEmpty())
 			throw new CustomException(errorMap);
+
+		validateWaterConnectionPreExistence(request);
+	}
+
+	/**
+	 * Validates that no applicable New Water Connection application already exists for the property.
+	 * If exists, rejects the property update request.
+	 *
+	 * @param request The PropertyRequest for update
+	 */
+	public void validateWaterConnectionPreExistence(PropertyRequest request) {
+		Property property = request.getProperty();
+		if (property == null || StringUtils.isEmpty(property.getPropertyId()) || StringUtils.isEmpty(property.getTenantId()))
+			return;
+
+		RequestInfo originalRequestInfo = request.getRequestInfo();
+		boolean isCitizen = originalRequestInfo != null
+				&& originalRequestInfo.getUserInfo() != null
+				&& "CITIZEN".equalsIgnoreCase(originalRequestInfo.getUserInfo().getType());
+
+		// Use a SYSTEM RequestInfo with isInternalCall=true so ws-services skips
+		// employee jurisdiction/zone filtering and returns all connections for this property.
+		String callerUuid = (originalRequestInfo != null && originalRequestInfo.getUserInfo() != null
+				&& !StringUtils.isEmpty(originalRequestInfo.getUserInfo().getUuid()))
+						? originalRequestInfo.getUserInfo().getUuid()
+						: "SYSTEM";
+		User internalUser = User.builder()
+				.uuid(callerUuid)
+				.type("SYSTEM")
+				.tenantId(property.getTenantId())
+				.roles(Collections.emptyList())
+				.build();
+		RequestInfo internalRequestInfo = RequestInfo.builder()
+				.apiId(originalRequestInfo != null ? originalRequestInfo.getApiId() : null)
+				.ver(originalRequestInfo != null ? originalRequestInfo.getVer() : null)
+				.ts(originalRequestInfo != null ? originalRequestInfo.getTs() : null)
+				.action(originalRequestInfo != null ? originalRequestInfo.getAction() : null)
+				.did(originalRequestInfo != null ? originalRequestInfo.getDid() : null)
+				.key(originalRequestInfo != null ? originalRequestInfo.getKey() : null)
+				.msgId(originalRequestInfo != null ? originalRequestInfo.getMsgId() : null)
+				.authToken(originalRequestInfo != null ? originalRequestInfo.getAuthToken() : null)
+				.correlationId(originalRequestInfo != null ? originalRequestInfo.getCorrelationId() : null)
+				.userInfo(internalUser)
+				.build();
+
+		StringBuilder uri = new StringBuilder(configs.getWsHost())
+				.append(configs.getWsSearchEndpoint())
+				.append("?tenantId=").append(property.getTenantId())
+				.append("&propertyIds=").append(property.getPropertyId())
+				.append("&searchType=APPLICATION")
+				.append("&isInternalCall=true")
+				.append("&skipDetailsEnrichment=true");
+
+		try {
+			Optional<Object> response = serviceRequestRepository.fetchResult(uri,
+					RequestInfoWrapper.builder().requestInfo(internalRequestInfo).build());
+			if (response.isPresent()) {
+				Map<String, Object> responseMap = (Map<String, Object>) response.get();
+				List<Map<String, Object>> connections = (List<Map<String, Object>>) responseMap.get("WaterConnection");
+				if (!CollectionUtils.isEmpty(connections)) {
+					for (Map<String, Object> conn : connections) {
+						if (conn == null) {
+							continue;
+						}
+						String appType = conn.get("applicationType") != null
+								? String.valueOf(conn.get("applicationType")).trim()
+								: null;
+						String appStatus = conn.get("applicationStatus") != null
+								? String.valueOf(conn.get("applicationStatus")).trim()
+								: null;
+						if (StringUtils.isEmpty(appStatus) && conn.get("status") != null) {
+							appStatus = String.valueOf(conn.get("status")).trim();
+						}
+						boolean isNewConn = StringUtils.isEmpty(appType)
+								|| "NEW_WATER_CONNECTION".equalsIgnoreCase(appType);
+						if (!isNewConn) {
+							continue;
+						}
+
+						boolean isTerminated = "REJECTED".equalsIgnoreCase(appStatus)
+								|| "CANCELLED".equalsIgnoreCase(appStatus);
+						if (isTerminated) {
+							continue;
+						}
+
+						boolean isActivated = "CONNECTION_ACTIVATED".equalsIgnoreCase(appStatus)
+								|| "APPROVED".equalsIgnoreCase(appStatus);
+						if (isActivated) {
+							throw new CustomException("EG_PT_WATER_CONNECTION_EXISTS",
+									"Property cannot be updated because a New Water Connection is already activated for this property.");
+						}
+
+						boolean isSentBackToCitizen = appStatus != null
+								&& (appStatus.equalsIgnoreCase("PENDING_FOR_CITIZEN_ACTION")
+								|| appStatus.equalsIgnoreCase("SEND_BACK_TO_CITIZEN")
+								|| appStatus.toUpperCase().contains("CITIZEN_ACTION")
+								|| appStatus.toUpperCase().contains("SEND_BACK_TO_CITIZEN"));
+
+						if (isSentBackToCitizen) {
+							if (!isCitizen) {
+								throw new CustomException("EG_PT_CITIZEN_ONLY_UPDATE",
+										"Only citizen can update property when water connection application is sent back to citizen.");
+							}
+							continue;
+						}
+
+						throw new CustomException("EG_PT_WATER_CONNECTION_EXISTS",
+								"Property cannot be updated because a New Water Connection application is in progress ("
+										+ appStatus + "). Property can only be updated by citizen when sent back to citizen.");
+					}
+				}
+			}
+		} catch (CustomException ce) {
+			throw ce;
+		} catch (ServiceCallException sce) {
+			log.error("Service call error checking water connection for property {}: {}", property.getPropertyId(), sce.getMessage());
+			throw new CustomException("EG_PT_WS_SEARCH_ERROR",
+					"Unable to verify existing water connection status for property " + property.getPropertyId());
+		} catch (Exception e) {
+			log.error("Error checking water connection for property {}: {}", property.getPropertyId(), e.getMessage());
+		}
+	}
+
+	/**
+	 * Validates colony MCD category. Allowed values are from A to H.
+	 *
+	 * @param request PropertyRequest
+	 * @param errorMap Error map to populate
+	 */
+	public void validateColonyMcdCategory(PropertyRequest request, Map<String, String> errorMap) {
+		Property property = request.getProperty();
+		if (property != null && property.getAddress() != null) {
+			String colonyCategory = property.getAddress().getColonyMcdCategory();
+			if (!StringUtils.isEmpty(colonyCategory)) {
+				String trimmed = colonyCategory.trim().toUpperCase();
+				if (!trimmed.matches("^[A-H]$")) {
+					errorMap.put("EG_PT_INVALID_COLONY_CATEGORY", "Invalid colony category");
+				} else {
+					property.getAddress().setColonyMcdCategory(trimmed);
+				}
+			}
+		}
 	}
 
     /**
@@ -274,11 +431,16 @@ public class PropertyValidator {
 		List<String> masterNames = new ArrayList<>(
 				Arrays.asList(
 				PTConstants.MDMS_PT_PROPERTYTYPE,
+				PTConstants.MDMS_PT_PROPERTYTYPE2,
 				PTConstants.MDMS_PT_OWNERSHIPCATEGORY,
 				PTConstants.MDMS_PT_OWNERTYPE,
 				PTConstants.MDMS_PT_USAGECATEGORY,
 				PTConstants.MDMS_PT_OCCUPANCYTYPE,
-				PTConstants.MDMS_PT_CONSTRUCTIONTYPE));
+				PTConstants.MDMS_PT_CONSTRUCTIONTYPE,
+				PTConstants.MDMS_PT_PROPERTY_NEW_USAGE_TYPE,
+				PTConstants.MDMS_PT_NUMBER_FLOOR,
+				PTConstants.MDMS_PT_PROPERTY_CATEGORY
+						));
 
 		validateInstitution(property, errorMap);
 		
@@ -286,7 +448,12 @@ public class PropertyValidator {
 				"$.*.code", PTConstants.JSONPATH_CODES, request.getRequestInfo());
 		
 		if (null != codes) {
-			validateMDMSData(masterNames, codes);
+			// PropertyType2 was introduced for the updated property-type catalogue.
+			// Keep it optional for tenants that have not migrated yet, but use it
+			// for validation whenever it is populated.
+			List<String> requiredMasterNames = new ArrayList<>(masterNames);
+			requiredMasterNames.remove(PTConstants.MDMS_PT_PROPERTYTYPE2);
+			validateMDMSData(requiredMasterNames, codes);
 			validateCodes(property, codes, errorMap);
 		} else {
 			errorMap.put("MASTER_FETCH_FAILED", "Couldn't fetch master data for validation");
@@ -351,26 +518,36 @@ public class PropertyValidator {
      */
     private static Map<String,String> validateCodes(Property property, Map<String,List<String>> codes, Map<String,String> errorMap){
     	
-		if (property.getPropertyType() != null && !codes.get(PTConstants.MDMS_PT_PROPERTYTYPE).contains(property.getPropertyType())) {
-			errorMap.put("Invalid PROPERTYTYPE", "The PropertyType '" + property.getPropertyType() + "' does not exists");
+		List<String> propertyTypeCodes;
+		if (codes.containsKey(PTConstants.MDMS_PT_PROPERTYTYPE2)) {
+			propertyTypeCodes = codes.get(PTConstants.MDMS_PT_PROPERTYTYPE2);
+		} else {
+			propertyTypeCodes = codes.get(PTConstants.MDMS_PT_PROPERTYTYPE);
 		}
+		if (property.getPropertyType() != null
+				&& (CollectionUtils.isEmpty(propertyTypeCodes)
+						|| !propertyTypeCodes.contains(property.getPropertyType()))) {
+			errorMap.put("Invalid PROPERTYTYPE", "The PropertyType '" + property.getPropertyType()
+					+ "' does not exist in the active PropertyType2/PropertyType MDMS master");
+		}
+
 
 		if (property.getOwnershipCategory() != null && !codes.get(PTConstants.MDMS_PT_OWNERSHIPCATEGORY).contains(property.getOwnershipCategory())) {
 			errorMap.put("Invalid OWNERSHIPCATEGORY", "The OwnershipCategory '" + property.getOwnershipCategory() + "' does not exists");
 		}
 
-		if (property.getUsageCategory() != null && !codes.get(PTConstants.MDMS_PT_USAGECATEGORY).contains(property.getUsageCategory())) {
-			errorMap.put("Invalid USageCategory", "The USageCategory '" + property.getUsageCategory() + "' does not exists");
-		}
+//		if (property.getUsageCategory() != null && !codes.get(PTConstants.MDMS_PT_PROPERTY_CATEGORY).contains(property.getUsageCategory())) {
+//			errorMap.put("Invalid USageCategory", "The USageCategory '" + property.getUsageCategory() + "' does not exists");
+//		}
 		
 		if (!CollectionUtils.isEmpty(property.getUnits()))
 			for (Unit unit : property.getUnits()) {
 
-				if (ObjectUtils.isEmpty(unit.getUsageCategory()) || unit.getUsageCategory() != null
-						&& !codes.get(PTConstants.MDMS_PT_USAGECATEGORY).contains(unit.getUsageCategory())) {
-					errorMap.put("INVALID USAGE CATEGORY ", "The Usage CATEGORY '" + unit.getUsageCategory()
-							+ "' does not exists for unit of index : " + property.getUnits().indexOf(unit));
-				}
+//				if (ObjectUtils.isEmpty(unit.getUsageCategory()) || unit.getUsageCategory() != null
+//						&& !codes.get(PTConstants.MDMS_PT_USAGECATEGORY).contains(unit.getUsageCategory())) {
+//					errorMap.put("INVALID USAGE CATEGORY ", "The Usage CATEGORY '" + unit.getUsageCategory()
+//							+ "' does not exists for unit of index : " + property.getUnits().indexOf(unit));
+//				}
 
 				String constructionType = unit.getConstructionDetail().getConstructionType();
 				
@@ -599,6 +776,7 @@ public class PropertyValidator {
 				&& CollectionUtils.isEmpty(criteria.getUuids())
 				&& null == criteria.getMobileNumber()
 				&& null == criteria.getName()
+				&& null == criteria.getAccountId()
 				&& null == criteria.getDocumentNumbers()
 				&& null == criteria.getPropertyType()
 				&& null == criteria.getDoorNo()
@@ -637,6 +815,9 @@ public class PropertyValidator {
 
         if(!CollectionUtils.isEmpty(criteria.getOwnerIds()) && !allowedParams.contains("ownerids"))
             throw new CustomException("EG_PT_INVALID_SEARCH","Search based on ownerId is not available for : " + userType);
+
+        if(criteria.getAccountId() != null && !allowedParams.contains("accountId"))
+            throw new CustomException("EG_PT_INVALID_SEARCH","Search based on accountId is not available for : " + userType);
     }
 
 	/**

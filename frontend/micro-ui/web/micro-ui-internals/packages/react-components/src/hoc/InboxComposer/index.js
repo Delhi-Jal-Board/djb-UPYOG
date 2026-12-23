@@ -14,6 +14,7 @@ import SortAction from "../../molecules/SortAction";
 import DetailsCard from "../../molecules/DetailsCard";
 import PopUp from "../../atoms/PopUp";
 import MobileComponentDirectory from "./MobileComponentDirectory";
+import SummaryCards from "./SummaryCards";
 
 const InboxComposer = ({
   isInboxLoading,
@@ -34,7 +35,11 @@ const InboxComposer = ({
   sortFormDefaultValues,
   onSortFormReset,
   formState: inboxFormState,
-  className,
+  cards,
+  searchParams,
+  isCardLoading,
+  forceTable = false,
+  showSearchOnMobile = false,
 }) => {
   const { t } = useTranslation();
 
@@ -110,6 +115,7 @@ const InboxComposer = ({
       SearchFormFields,
       FilterFormFields,
       registerSearchFormField,
+      controlSearchForm,
       searchFormState,
       handleSearchFormSubmit,
       onResetSearchForm,
@@ -141,17 +147,35 @@ const InboxComposer = ({
       <div className="InboxComposerWrapper">
         {/* TODO fix design for card */}
         {/* <InboxLinks {...PropsForInboxLinks} /> */}
-        <div className="searchBox">
-          <SearchAction
-            text={getSearchActionText()}
-            handleActionClick={() => setActiveMobileModal({ type: "set", payload: "SearchFormComponent" })}
-          />
-          <FilterAction
-            text={t("ES_COMMON_FILTER")}
-            handleActionClick={() => setActiveMobileModal({ type: "set", payload: "FilterFormComponent" })}
-          />
-          <SortAction text={t("COMMON_TABLE_SORT")} handleActionClick={() => setActiveMobileModal({ type: "set", payload: "SortFormComponent" })} />
-        </div>
+        {showSearchOnMobile && SearchFormFields ? (
+          <SearchForm onSubmit={onSearchFormSubmit} handleSubmit={handleSearchFormSubmit} id="search-form" className="search-form-wrapper search-complaint-container">
+            <div className="formcomposer-section-grid">
+              <SearchFormFields registerRef={registerSearchFormField} searchFormState={searchFormState} {...{ controlSearchForm }} />
+            </div>
+            <div className="formcomposer-section-button">
+              <div className="generic-button clear-search">
+                <p onClick={onResetSearchForm}>{t(`ES_COMMON_CLEAR_SEARCH`)}</p>
+              </div>
+              <button className="submit-bar generic-button" type="submit" form="search-form">
+                <header>{t("ES_COMMON_SEARCH")}</header>
+              </button>
+            </div>
+          </SearchForm>
+        ) : (
+          <div className="searchBox">
+            <SearchAction
+              text={getSearchActionText()}
+              handleActionClick={() => setActiveMobileModal({ type: "set", payload: "SearchFormComponent" })}
+            />
+            {FilterFormFields ? (
+              <FilterAction
+                text={t("ES_COMMON_FILTER")}
+                handleActionClick={() => setActiveMobileModal({ type: "set", payload: "FilterFormComponent" })}
+              />
+            ) : null}
+            <SortAction text={t("COMMON_TABLE_SORT")} handleActionClick={() => setActiveMobileModal({ type: "set", payload: "SortFormComponent" })} />
+          </div>
+        )}
         {currentlyActiveMobileModal ? (
           <PopUp>
             <CurrentMobileModalComponent {...propsForCurrentMobileModalComponent} />
@@ -162,7 +186,17 @@ const InboxComposer = ({
           <Loader />
         ) : (
           <div>
-            {propsForInboxMobileCards?.data?.length < 1 ? (
+            {forceTable ? (
+              propsForInboxTable?.data?.length < 1 ? (
+                <Card className="margin-unset text-align-center">
+                  {propsForInboxTable?.noResultsMessage ? t(propsForInboxTable?.noResultsMessage) : t("CS_MYAPPLICATIONS_NO_APPLICATION")}
+                </Card>
+              ) : (
+                <div style={{ overflowX: "auto", width: "100%" }}>
+                  <Table t={t} {...propsForInboxTable} />
+                </div>
+              )
+            ) : propsForInboxMobileCards?.data?.length < 1 ? (
               <Card className="margin-unset text-align-center">
                 {propsForInboxTable?.noResultsMessage ? t(propsForInboxTable?.noResultsMessage) : t("CS_MYAPPLICATIONS_NO_APPLICATION")}
               </Card>
@@ -188,16 +222,29 @@ const InboxComposer = ({
       <div className="inbox-container">
         <div className="filters-container">
           <InboxLinks {...PropsForInboxLinks} />
-          <div>
-            <FilterForm onSubmit={onFilterFormSubmit} handleSubmit={handleFilterFormSubmit} id="filter-form" onResetFilterForm={onResetFilterForm}>
-              <FilterFormFields
-                registerRef={registerFilterFormField}
-                {...{ controlFilterForm, handleFilterFormSubmit, setFilterFormValue, getFilterFormValue }}
-              />
-            </FilterForm>
-          </div>
+          {FilterFormFields ? (
+            <div>
+              <FilterForm onSubmit={onFilterFormSubmit} handleSubmit={handleFilterFormSubmit} id="filter-form" onResetFilterForm={onResetFilterForm}>
+                <FilterFormFields
+                  registerRef={registerFilterFormField}
+                  {...{ controlFilterForm, handleFilterFormSubmit, setFilterFormValue, getFilterFormValue }}
+                />
+              </FilterForm>
+            </div>
+          ) : null}
         </div>
         <div style={propsForInboxTable?.tableStyle ? { flex: 1, ...propsForInboxTable?.tableStyle } : { flex: 1 }}>
+          {Array.isArray(cards) && cards.length && (
+            <SummaryCards
+              cards={cards}
+              searchParams={searchParams}
+              t={t}
+              isLoading={isCardLoading}
+              onCardClick={(card) => {
+                /* your filter handler */
+              }}
+            />
+          )}
           <SearchForm onSubmit={onSearchFormSubmit} handleSubmit={handleSearchFormSubmit} id="search-form" className="search-complaint-container">
             <div className="formcomposer-section-grid">
               <SearchFormFields
@@ -240,14 +287,26 @@ const InboxComposer = ({
       <div className="inbox-container">
         <div className="side-panel-item">
           <InboxLinks {...PropsForInboxLinks} />
-          <FilterForm onSubmit={onFilterFormSubmit} handleSubmit={handleFilterFormSubmit} id="filter-form" onResetFilterForm={onResetFilterForm}>
-            <FilterFormFields
-              registerRef={registerFilterFormField}
-              {...{ controlFilterForm, handleFilterFormSubmit, setFilterFormValue, getFilterFormValue }}
-            />
-          </FilterForm>
+          {FilterFormFields ? (
+            <FilterForm onSubmit={onFilterFormSubmit} handleSubmit={handleFilterFormSubmit} id="filter-form" onResetFilterForm={onResetFilterForm}>
+              <FilterFormFields
+                registerRef={registerFilterFormField}
+                {...{ controlFilterForm, handleFilterFormSubmit, setFilterFormValue, getFilterFormValue }}
+              />
+            </FilterForm>
+          ) : null}
         </div>
         <div className="employee-form-content">
+          {Array.isArray(cards) && cards.length && (
+            <SummaryCards
+              cards={cards}
+              searchParams={searchParams}
+              t={t}
+              onCardClick={(card) => {
+                /* your filter handler */
+              }}
+            />
+          )}
           <SearchForm onSubmit={onSearchFormSubmit} handleSubmit={handleSearchFormSubmit} id="search-form" className="search-complaint-container">
             <div className="formcomposer-section-grid">
               <SearchFormFields registerRef={registerSearchFormField} searchFormState={searchFormState} {...{ controlSearchForm }} />
@@ -281,19 +340,33 @@ const InboxComposer = ({
   }
 
   return (
-    <div className="inbox-container">
-      <div className="side-panel-item">
-        <InboxLinks {...PropsForInboxLinks} />
+    <div className="inbox-container" style={{ display: "flex", flexDirection: "row", gap: "12px", overflow: "visible", width: "100%" }}>
+      {PropsForInboxLinks || FilterFormFields ? (
+        <div className="side-panel-item">
+          {PropsForInboxLinks && <InboxLinks {...PropsForInboxLinks} />}
 
-        <FilterForm onSubmit={onFilterFormSubmit} handleSubmit={handleFilterFormSubmit} id="filter-form" onResetFilterForm={onResetFilterForm}>
-          <FilterFormFields
-            registerRef={registerFilterFormField}
-            {...{ controlFilterForm, handleFilterFormSubmit, setFilterFormValue, getFilterFormValue }}
+          {FilterFormFields ? (
+            <FilterForm onSubmit={onFilterFormSubmit} handleSubmit={handleFilterFormSubmit} id="filter-form" onResetFilterForm={onResetFilterForm}>
+              <FilterFormFields
+                registerRef={registerFilterFormField}
+                {...{ controlFilterForm, handleFilterFormSubmit, setFilterFormValue, getFilterFormValue }}
+              />
+              {/* <SubmitBar label={t("ES_COMMON_SEARCH")} submit form="filter-form"/> */}
+            </FilterForm>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="employee-form-content" style={{ flex: 1, minWidth: 0, overflow: "visible" }}>
+        {Array.isArray(cards) && cards.length && (
+          <SummaryCards
+            cards={cards}
+            searchParams={searchParams}
+            t={t}
+            onCardClick={(card) => {
+              /* your filter handler */
+            }}
           />
-          {/* <SubmitBar label={t("ES_COMMON_SEARCH")} submit form="filter-form"/> */}
-        </FilterForm>
-      </div>
-      <div className="employee-form-content">
+        )}
         <SearchForm onSubmit={onSearchFormSubmit} handleSubmit={handleSearchFormSubmit} id="search-form" className="search-complaint-container">
           <div className="formcomposer-section-grid">
             <SearchFormFields registerRef={registerSearchFormField} searchFormState={searchFormState} {...{ controlSearchForm }} />
@@ -307,15 +380,13 @@ const InboxComposer = ({
         </SearchForm>
         {isInboxLoading ? (
           <Loader />
+        ) : propsForInboxTable?.data?.length < 1 ? (
+          <Card className="margin-unset text-align-center">
+            {propsForInboxTable.noResultsMessage ? t(propsForInboxTable.noResultsMessage) : t("CS_MYAPPLICATIONS_NO_APPLICATION")}
+          </Card>
         ) : (
-          <div>
-            {propsForInboxTable?.data?.length < 1 ? (
-              <Card className="margin-unset text-align-center">
-                {propsForInboxTable.noResultsMessage ? t(propsForInboxTable.noResultsMessage) : t("CS_MYAPPLICATIONS_NO_APPLICATION")}
-              </Card>
-            ) : (
-              <Table t={t} {...propsForInboxTable} />
-            )}
+          <div style={{ overflowX: "auto", width: "100%" }}>
+            <Table t={t} {...propsForInboxTable} />
           </div>
         )}
       </div>

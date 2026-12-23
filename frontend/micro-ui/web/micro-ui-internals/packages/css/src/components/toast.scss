@@ -1,4 +1,6 @@
-.toast-success {
+.toast-success,
+.toast-error {
+  z-index: 999999999999999;
   max-width: 480px;
   width: calc(100% - 20px);
   bottom: 100px;
@@ -7,11 +9,12 @@
   gap: 16px;
   border-radius: 4px;
   min-height: 48px;
-  @apply fixed flex bg-success-gradient leading-7 z-20 items-center pl-md pr-sm;
+  @apply fixed flex leading-7 items-center pl-md pr-sm;
 
   svg {
     height: 20px;
     width: 20px;
+    fill: white;
   }
 
   .toast-close-btn {
@@ -23,31 +26,21 @@
   }
 }
 
+.toast-success {
+  z-index: 999999999999999;
+  @apply bg-success-gradient;
+}
+
+.toast-error {
+  @apply bg-error-gradient;
+}
+
 @screen dt {
-  .toast-success {
+  .toast-success,
+  .toast-error {
     width: 100%;
     left: calc(50% - 240px);
   }
-}
-
-/* Toast base */
-.toast-success {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  padding: 12px 16px;
-  border-radius: 8px;
-
-  color: #fff;
-  background-color: #22c55e;
-
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-
-  z-index: 9999;
-
-  /* 👇 animation trigger */
-  animation: slideInRight 0.4s ease forwards;
 }
 
 /* Slide-in from right */

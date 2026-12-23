@@ -117,6 +117,7 @@ public class DemandService {
 		List<Calculation> createCalculations = new LinkedList<>();
 		// List that will contain Calculation for old demands
 		List<Calculation> updateCalculations = new LinkedList<>();
+        Set<String> infrastructureReassessmentConsumerCodes = new HashSet<>();
 		if (!CollectionUtils.isEmpty(calculations) && calculations.get(0)!=null) {
 			// Collect required parameters for demand search
 			String tenantId = calculations.get(0).getTenantId();
@@ -158,10 +159,24 @@ public class DemandService {
 					if (!CollectionUtils.isEmpty(demands))
 						connectionNumbersFromDemands = demands.stream().map(Demand::getConsumerCode)
 								.collect(Collectors.toSet());
-					if (!connectionNumbersFromDemands.contains(isForConnectionNo ? calculation.getConnectionNo() : calculation.getApplicationNO())) {
+                    String consumerCode = isForConnectionNo ? calculation.getConnectionNo() : calculation.getApplicationNO();
+                    if (!connectionNumbersFromDemands.contains(consumerCode)) {
+                        // An explicitly requested infrastructure reassessment must only append an
+                        // adjustment to an existing one-time-fee demand. Creating a fresh full demand
+                        // here could double-charge the application fee and original IFC.
+                        if (Boolean.TRUE.equals(request.getIsInfrastructureReassessment())) {
+                            throw new CustomException("WS_INFRA_REASSESSMENT_DEMAND_NOT_FOUND",
+                                    "The existing demand was not found. No additional infrastructure demand was created; please contact the administrator.");
+                        }
 						createCalculations.add(calculation);
-					} else
+					} else {
+						
+                        if (Boolean.TRUE.equals(request.getIsInfrastructureReassessment())
+                                || shouldUseInfrastructureReassessment(calculation, demands, consumerCode)) {
+                            infrastructureReassessmentConsumerCodes.add(consumerCode);
+                        }
 						updateCalculations.add(calculation);
+                    }
 				}
 			}
 		}
@@ -169,8 +184,27 @@ public class DemandService {
 		if (!CollectionUtils.isEmpty(createCalculations))
 			createdDemands = createDemand(request, createCalculations, masterMap, isForConnectionNo);
 
-		if (!CollectionUtils.isEmpty(updateCalculations))
-			createdDemands = updateDemandForCalculation(request.getRequestInfo(), updateCalculations, fromDate, toDate,isForConnectionNo, request.getIsDisconnectionRequest(),request.getIsReconnectionRequest());
+		if (!CollectionUtils.isEmpty(updateCalculations)) {
+            List<Demand> updatedDemands = updateDemandForCalculation(request.getRequestInfo(), updateCalculations,
+                    fromDate, toDate, isForConnectionNo, request.getIsDisconnectionRequest(),
+                    request.getIsReconnectionRequest(), infrastructureReassessmentConsumerCodes);
+            createdDemands.addAll(updatedDemands);
+
+            // Updating demand details does not automatically rebuild an existing bill.
+            // Refresh only those application bills that used the incremental IFC path.
+            List<Demand> demandsToRefresh = updatedDemands.stream()
+                    .filter(Objects::nonNull)
+                    .filter(demand -> infrastructureReassessmentConsumerCodes.contains(demand.getConsumerCode()))
+                    .collect(Collectors.toList());
+            if (!CollectionUtils.isEmpty(demandsToRefresh)) {
+                boolean billRefreshRequested = fetchBillForOneTimeFeeApplication(
+                        demandsToRefresh, request.getRequestInfo(), masterMap);
+                if (!billRefreshRequested) {
+                    throw new CustomException("WS_INFRA_REASSESSMENT_BILL_REFRESH_FAILED",
+                            "Additional infrastructure demand was updated, but the bill could not be refreshed. Please retry before proceeding to payment.");
+                }
+            }
+        }
 		return createdDemands;
 	}
 	
@@ -233,11 +267,21 @@ public class DemandService {
 			String businessService = isForConnectionNO ? configs.getBusinessService()
 					: ONE_TIME_FEE_SERVICE_FIELD;
 
+			if (!isForConnectionNO && calculationReq.getCalculationCriteria() != null && !calculationReq.getCalculationCriteria().isEmpty()
+					&& calculationReq.getCalculationCriteria().get(0).getWaterConnection() != null
+					&& WSCalculationConstant.MUTATION_WATER_CONNECTION.equalsIgnoreCase(
+							calculationReq.getCalculationCriteria().get(0).getWaterConnection().getApplicationType())) {
+				businessService = WSCalculationConstant.MUTATION_BUSINESS_SERVICE;
+			}
 			
-			log.info("in create Demand  Business Service is" +businessService );
+			log.info("in create Demand | isForConnectionNO: " + isForConnectionNO + " | consumerCode: " + consumerCode + " | Business Service is: " + businessService);
 			
-			if(calculationReq.getIsReconnectionRequest())
+			if(calculationReq.getIsReconnectionRequest() != null && calculationReq.getIsReconnectionRequest())
 				businessService="WSReconnection";
+
+			if (calculationReq.getIsDisconnectionRequest() != null && calculationReq.getIsDisconnectionRequest())
+				businessService="WS.DISCONNECTION";
+
 			log.info("in create Demand  Business Service is" +businessService );
 
 			addRoundOffTaxHead(calculation.getTenantId(), demandDetails);
@@ -261,9 +305,7 @@ public class DemandService {
 		List<Demand> demandRes = demandRepository.saveDemand(requestInfo, demands,notificationObj);
 		log.info("Demand Response for WSREconnection is " +demandRes);
 		
-		if(calculationReq.getIsReconnectionRequest())
-			fetchBillForReconnect(demandRes, requestInfo, masterMap);
-		else if(isForConnectionNO && ! calculationReq.getIsReconnectionRequest())
+	  if(isForConnectionNO && ! calculationReq.getIsReconnectionRequest())
 			fetchBill(demandRes, requestInfo, masterMap);
 		
 		return demandRes;
@@ -317,7 +359,11 @@ public class DemandService {
 	 * @param isDisconnectionRequest
 	 * @return The list of new DemandDetails
 	 */
-	private List<DemandDetail> getUpdatedDemandDetails(Calculation calculation, List<DemandDetail> demandDetails, Boolean isDisconnectionRequest) {
+	private List<DemandDetail> getUpdatedDemandDetails(Calculation calculation, List<DemandDetail> demandDetails,
+                                                        Boolean isDisconnectionRequest, boolean infrastructureReassessment) {
+        if (infrastructureReassessment) {
+            return getInfrastructureReassessmentDemandDetails(calculation, demandDetails);
+        }
 
 		List<DemandDetail> newDemandDetails = new ArrayList<>();
 		Map<String, List<DemandDetail>> taxHeadToDemandDetail = new HashMap<>();
@@ -344,11 +390,9 @@ public class DemandService {
 				if (taxHeadEstimate.getTaxHeadCode().equalsIgnoreCase(WSCalculationConstant.WS_Round_Off))
 					continue;
 				total = taxHeadEstimate.getEstimateAmount();
-				if (total.compareTo(BigDecimal.ZERO) != 0) {
-					newDemandDetails.add(DemandDetail.builder().taxAmount(total)
-							.taxHeadMasterCode(taxHeadEstimate.getTaxHeadCode()).tenantId(calculation.getTenantId())
-							.collectionAmount(BigDecimal.ZERO).build());
-				}
+				newDemandDetails.add(DemandDetail.builder().taxAmount(total)
+						.taxHeadMasterCode(taxHeadEstimate.getTaxHeadCode()).tenantId(calculation.getTenantId())
+						.collectionAmount(BigDecimal.ZERO).build());
 			} else {
 				demandDetailList = taxHeadToDemandDetail.get(taxHeadEstimate.getTaxHeadCode());
 				total = demandDetailList.stream().map(DemandDetail::getTaxAmount).reduce(BigDecimal.ZERO,
@@ -365,11 +409,323 @@ public class DemandService {
 		if (!CollectionUtils.isEmpty(combinedBillDetails) && isDisconnectionRequest) {
 			combinedBillDetails.clear();
 			combinedBillDetails.addAll(newDemandDetails);
-		} else
+			if (CollectionUtils.isEmpty(combinedBillDetails)) {
+				combinedBillDetails.add(DemandDetail.builder().taxAmount(BigDecimal.ZERO)
+						.taxHeadMasterCode(WSCalculationConstant.WS_CHARGE).tenantId(calculation.getTenantId())
+						.collectionAmount(BigDecimal.ZERO).build());
+			}
+		} else {
 			combinedBillDetails.addAll(newDemandDetails);
+		}
 		addRoundOffTaxHead(calculation.getTenantId(), combinedBillDetails);
 		return combinedBillDetails;
 	}
+
+    /**
+     * Infrastructure-only reconciliation path for a citizen resubmission.
+     * It deliberately preserves the original WS_INFRASTRUCTURE_CHARGE amount and
+     * appends only a positive delta under WS_ADDITIONAL_INFRASTRUCTURE_CHARGE.
+     * Normal application fees/other tax heads are not recalculated in this path.
+     */
+    private List<DemandDetail> getInfrastructureReassessmentDemandDetails(Calculation calculation,
+                                                                          List<DemandDetail> existingDetails) {
+        if (calculation.getTaxHeadEstimates() == null) {
+            throw new CustomException("WS_INFRA_REASSESSMENT_ESTIMATE_MISSING",
+                    "Infrastructure recalculation did not return tax-head estimates.");
+        }
+
+        List<DemandDetail> updatedDetails = existingDetails == null
+                ? new ArrayList<>() : new ArrayList<>(existingDetails);
+        boolean hasCollectedBaseIfc = updatedDetails.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .anyMatch(detail -> detail.getCollectionAmount() != null
+                        && detail.getCollectionAmount().compareTo(BigDecimal.ZERO) > 0);
+        boolean nonInfrastructureHeadsPaid = areNonInfrastructureHeadsPaid(updatedDetails);
+        if (!nonInfrastructureHeadsPaid) {
+            throw new CustomException("WS_INFRA_REASSESSMENT_ORIGINAL_PAYMENT_NOT_COMPLETED",
+                    "Infrastructure assessment is allowed only after the original application fee and other non-infrastructure charges have been fully collected.");
+        }
+        BigDecimal revisedIfc = calculation.getTaxHeadEstimates().stream()
+                .filter(Objects::nonNull)
+                .filter(estimate -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(estimate.getTaxHeadCode()))
+                .map(TaxHeadEstimate::getEstimateAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+
+        BigDecimal previouslyAssessedIfc = sumDemandTaxHead(updatedDetails,
+                WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE)
+                .add(sumDemandTaxHead(updatedDetails,
+                        WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE));
+
+        if (previouslyAssessedIfc.compareTo(BigDecimal.ZERO) <= 0) {
+            if (revisedIfc.compareTo(BigDecimal.ZERO) > 0) {
+                DemandDetail emptyBaseIfcDetail = updatedDetails.stream()
+                        .filter(Objects::nonNull)
+                        .filter(detail -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                                .equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                        .filter(detail -> detail.getTaxAmount() == null
+                                || detail.getTaxAmount().compareTo(BigDecimal.ZERO) <= 0)
+                        .filter(detail -> detail.getCollectionAmount() == null
+                                || detail.getCollectionAmount().compareTo(BigDecimal.ZERO) <= 0)
+                        .findFirst().orElse(null);
+                if (emptyBaseIfcDetail != null) {
+                    // Reuse an existing zero-value base row, when present, so Billing
+                    // Service updates its existing detail instead of creating a duplicate.
+                    emptyBaseIfcDetail.setTaxAmount(revisedIfc);
+                    if (emptyBaseIfcDetail.getCollectionAmount() == null) {
+                        emptyBaseIfcDetail.setCollectionAmount(BigDecimal.ZERO);
+                    }
+                } else {
+                    updatedDetails.add(DemandDetail.builder()
+                            .taxHeadMasterCode(WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE)
+                            .taxAmount(revisedIfc)
+                            .tenantId(calculation.getTenantId())
+                            .collectionAmount(BigDecimal.ZERO)
+                            .build());
+                }
+            }
+
+            BigDecimal revisedTaxAndCess = calculation.getTaxHeadEstimates().stream()
+                    .filter(Objects::nonNull)
+                    .filter(estimate -> WSCalculationConstant.WS_TAX_AND_CESS
+                            .equalsIgnoreCase(estimate.getTaxHeadCode()))
+                    .map(TaxHeadEstimate::getEstimateAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal currentTaxAndCess = sumDemandTaxHead(updatedDetails,
+                    WSCalculationConstant.WS_TAX_AND_CESS);
+            BigDecimal taxAndCessDelta = revisedTaxAndCess.subtract(currentTaxAndCess)
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+            if (taxAndCessDelta.compareTo(BigDecimal.ZERO) > 0) {
+                updatedDetails.add(DemandDetail.builder()
+                        .taxHeadMasterCode(WSCalculationConstant.WS_TAX_AND_CESS)
+                        .taxAmount(taxAndCessDelta)
+                        .tenantId(calculation.getTenantId())
+                        .collectionAmount(BigDecimal.ZERO)
+                        .build());
+            }
+
+            // This is the first base IFC assessment, not an additional IFC delta.
+            calculation.setInfrastructureChargeAdjustment(BigDecimal.ZERO.setScale(2));
+            addRoundOffTaxHead(calculation.getTenantId(), updatedDetails);
+            log.info("[WS-IFC] First IFC assessment added to existing one-time-fee demand: "
+                            + "tenantId={}, applicationNo={}, previousIfc={}, revisedIfc={}, taxAndCessDelta={}",
+                    calculation.getTenantId(), calculation.getApplicationNO(), previouslyAssessedIfc,
+                    revisedIfc, taxAndCessDelta.max(BigDecimal.ZERO));
+            return updatedDetails;
+        }
+
+        // A subsequent reassessment is permitted only after the original/base IFC has been collected. Its positive difference is raised as additional IFC.
+        if (!hasCollectedBaseIfc) {
+            throw new CustomException("WS_INFRA_REASSESSMENT_ORIGINAL_IFC_NOT_PAID",
+                    "The previously assessed infrastructure charge must be fully collected before it can be reassessed.");
+        }
+        int removedDuplicateBaseRows = neutralizeDuplicatedUncollectedBaseIfcRows(updatedDetails);
+        BigDecimal reclassifiedLegacyIfc = moveUncollectedBaseIfcToAdditional(updatedDetails, calculation.getTenantId());
+        BigDecimal currentIfc = sumDemandTaxHead(updatedDetails, WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE)
+                .add(sumDemandTaxHead(updatedDetails, WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE));
+
+        BigDecimal delta = revisedIfc.subtract(currentIfc).setScale(2, java.math.RoundingMode.HALF_UP);
+
+        if (delta.compareTo(BigDecimal.ZERO) > 0) {
+            updatedDetails.add(DemandDetail.builder()
+                    .taxHeadMasterCode(WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE)
+                    .taxAmount(delta)
+                    .tenantId(calculation.getTenantId())
+                    .collectionAmount(BigDecimal.ZERO)
+                    .build());
+        }
+
+        // If tax/cess is calculated on IFC, include only its positive incremental
+        // difference. Never create a negative demand automatically on this path.
+        BigDecimal revisedTaxAndCess = calculation.getTaxHeadEstimates().stream()
+                .filter(Objects::nonNull)
+                .filter(estimate -> WSCalculationConstant.WS_TAX_AND_CESS
+                        .equalsIgnoreCase(estimate.getTaxHeadCode()))
+                .map(TaxHeadEstimate::getEstimateAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal currentTaxAndCess = sumDemandTaxHead(existingDetails, WSCalculationConstant.WS_TAX_AND_CESS);
+        BigDecimal taxAndCessDelta = revisedTaxAndCess.subtract(currentTaxAndCess)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+        if (taxAndCessDelta.compareTo(BigDecimal.ZERO) > 0) {
+            updatedDetails.add(DemandDetail.builder()
+                    .taxHeadMasterCode(WSCalculationConstant.WS_TAX_AND_CESS)
+                    .taxAmount(taxAndCessDelta)
+                    .tenantId(calculation.getTenantId())
+                    .collectionAmount(BigDecimal.ZERO)
+                    .build());
+        }
+
+        // Expose the delta for response/logging consumers; the demand-detail adjustment
+        // remains the billing source of truth.
+        calculation.setInfrastructureChargeAdjustment(delta.max(BigDecimal.ZERO));
+        addRoundOffTaxHead(calculation.getTenantId(), updatedDetails);
+        log.info("[WS-IFC] Demand reconciliation: tenantId={}, applicationNo={}, currentIfc={}, revisedIfc={}, positiveDelta={}, reclassifiedLegacyIfc={}, taxAndCessDelta={}, neutralizedDuplicateBaseIfcRows={}",
+                calculation.getTenantId(), calculation.getApplicationNO(), currentIfc, revisedIfc,
+                delta.max(BigDecimal.ZERO), reclassifiedLegacyIfc, taxAndCessDelta.max(BigDecimal.ZERO), removedDuplicateBaseRows);
+        return updatedDetails;
+    }
+
+    /**
+     * The method is called only from the explicit/verified reassessment path, after
+     * confirming that at least part of the original base IFC was collected.
+     */
+    private BigDecimal moveUncollectedBaseIfcToAdditional(List<DemandDetail> details, String tenantId) {
+        if (details == null || details.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+
+        boolean hasCollectedBaseIfc = details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .anyMatch(detail -> detail.getCollectionAmount() != null
+                        && detail.getCollectionAmount().compareTo(BigDecimal.ZERO) > 0);
+        if (!hasCollectedBaseIfc) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal movedAmount = BigDecimal.ZERO;
+        List<DemandDetail> newAdditionalRows = new ArrayList<>();
+        for (DemandDetail detail : new ArrayList<>(details)) {
+            if (detail == null || !WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                    .equalsIgnoreCase(detail.getTaxHeadMasterCode()) || detail.getTaxAmount() == null
+                    || detail.getTaxAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            BigDecimal collected = detail.getCollectionAmount() == null
+                    ? BigDecimal.ZERO : detail.getCollectionAmount().max(BigDecimal.ZERO);
+            BigDecimal assessed = detail.getTaxAmount();
+            if (collected.compareTo(BigDecimal.ZERO) <= 0) {
+                // A second, fully unpaid base-IFC row was created by the old path.
+                detail.setTaxHeadMasterCode(WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE);
+                movedAmount = movedAmount.add(assessed);
+            } else if (collected.compareTo(assessed) < 0) {
+                // Billing Service may have aggregated the old paid amount and new
+                // delta in one row. Keep the collected portion under the base head
+                // and create a separate unpaid additional-IFC row for the balance.
+                BigDecimal unpaidPortion = assessed.subtract(collected);
+                detail.setTaxAmount(collected);
+                newAdditionalRows.add(DemandDetail.builder()
+                        .taxHeadMasterCode(WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE)
+                        .taxAmount(unpaidPortion)
+                        .tenantId(tenantId)
+                        .collectionAmount(BigDecimal.ZERO)
+                        .build());
+                movedAmount = movedAmount.add(unpaidPortion);
+            }
+        }
+        details.addAll(newAdditionalRows);
+        return movedAmount.setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Neutralizes only a provable legacy duplicate: an uncollected base IFC detail
+     * that has the same amount as an uncollected additional IFC detail, while another
+     * base IFC detail has already been collected. The original collected assessment
+     * and the additional IFC assessment are retained. The duplicate detail is kept
+     * with a zero amount so Billing Service receives an explicit update for its ID.
+     */
+    private int neutralizeDuplicatedUncollectedBaseIfcRows(List<DemandDetail> details) {
+        if (details == null || details.isEmpty()) {
+            return 0;
+        }
+
+        boolean hasCollectedBaseIfc = details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .anyMatch(detail -> detail.getCollectionAmount() != null
+                        && detail.getCollectionAmount().compareTo(BigDecimal.ZERO) > 0);
+        if (!hasCollectedBaseIfc) {
+            return 0;
+        }
+
+        List<DemandDetail> unmatchedAdditionalRows = details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .filter(detail -> detail.getCollectionAmount() == null
+                        || detail.getCollectionAmount().compareTo(BigDecimal.ZERO) == 0)
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        if (unmatchedAdditionalRows.isEmpty()) {
+            return 0;
+        }
+
+        int removed = 0;
+        for (DemandDetail baseRow : new ArrayList<>(details)) {
+            if (baseRow == null || !WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                    .equalsIgnoreCase(baseRow.getTaxHeadMasterCode())) {
+                continue;
+            }
+            boolean uncollected = baseRow.getCollectionAmount() == null
+                    || baseRow.getCollectionAmount().compareTo(BigDecimal.ZERO) == 0;
+            if (!uncollected || baseRow.getTaxAmount() == null) {
+                continue;
+            }
+
+            DemandDetail matchingAdditional = unmatchedAdditionalRows.stream()
+                    .filter(additional -> additional.getTaxAmount() != null
+                            && additional.getTaxAmount().compareTo(baseRow.getTaxAmount()) == 0)
+                    .findFirst().orElse(null);
+            if (matchingAdditional != null) {
+                baseRow.setTaxAmount(BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP));
+                baseRow.setCollectionAmount(BigDecimal.ZERO);
+                unmatchedAdditionalRows.remove(matchingAdditional);
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    private BigDecimal sumOutstandingNewDemandTaxHead(List<DemandDetail> details, String taxHeadCode) {
+        if (details == null || taxHeadCode == null) {
+            return BigDecimal.ZERO;
+        }
+        // New demand details do not have a persisted ID until Billing Service saves them.
+        return details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> taxHeadCode.equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .filter(detail -> detail.getId() == null)
+                .filter(detail -> detail.getTaxAmount() != null)
+                .map(detail -> detail.getTaxAmount().subtract(
+                        detail.getCollectionAmount() == null ? BigDecimal.ZERO : detail.getCollectionAmount()))
+                .filter(amount -> amount.compareTo(BigDecimal.ZERO) > 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal sumOutstandingDemandTaxHead(List<DemandDetail> details, String taxHeadCode) {
+        if (details == null || taxHeadCode == null) {
+            return BigDecimal.ZERO;
+        }
+        return details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> taxHeadCode.equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .filter(detail -> detail.getTaxAmount() != null)
+                .map(detail -> detail.getTaxAmount().subtract(
+                        detail.getCollectionAmount() == null ? BigDecimal.ZERO : detail.getCollectionAmount()))
+                .filter(amount -> amount.compareTo(BigDecimal.ZERO) > 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal sumDemandTaxHead(List<DemandDetail> details, String taxHeadCode) {
+        if (details == null || taxHeadCode == null) {
+            return BigDecimal.ZERO;
+        }
+        return details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> taxHeadCode.equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .map(DemandDetail::getTaxAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
 
 	/**
 	 * Adds roundOff taxHead if decimal values exists
@@ -436,23 +792,272 @@ public class DemandService {
 		}
 	}
 
+    /**
+     * Reconciles one-time-fee estimates with Billing Service collection details.
+     * Workflow state alone is not a reliable payment indicator because a ZRO
+     * send-back can return an already-paid application to PENDING_FOR_PAYMENT.
+     */
+    public void enrichFeeEstimatesWithPaymentStatus(List<Calculation> calculations, RequestInfo requestInfo) {
+        if (CollectionUtils.isEmpty(calculations) || requestInfo == null) {
+            return;
+        }
+
+        for (Calculation calculation : calculations) {
+            if (calculation == null || StringUtils.isBlank(calculation.getApplicationNO())
+                    || calculation.getWaterConnection() == null
+                    || !WSCalculationConstant.NEW_WATER_CONNECTION.equalsIgnoreCase(
+                            calculation.getWaterConnection().getApplicationType())) {
+                continue;
+            }
+
+            try {
+                List<Demand> demands = searchDemand(calculation.getTenantId(),
+                        Collections.singleton(calculation.getApplicationNO()), null, null,
+                        requestInfo, null, Boolean.FALSE, Boolean.FALSE);
+                List<DemandDetail> details = getActiveDemandDetails(demands);
+                if (CollectionUtils.isEmpty(details)) {
+                    continue;
+                }
+                reconcileEstimateInfrastructureTaxHeads(calculation, details);
+                applyCollectedPaymentStatuses(calculation, details);
+            } catch (Exception ex) {
+                log.error("Unable to verify one-time-fee payment status for application {}",
+                        calculation.getApplicationNO(), ex);
+                throw new CustomException("WS_PAYMENT_STATUS_LOOKUP_FAILED",
+                        "Unable to verify existing payment status for application "
+                                + calculation.getApplicationNO() + ". Please retry after Billing Service is available.");
+            }
+        }
+    }
+
+    private void reconcileEstimateInfrastructureTaxHeads(Calculation calculation, List<DemandDetail> details) {
+        List<TaxHeadEstimate> estimates = calculation.getTaxHeadEstimates();
+        if (CollectionUtils.isEmpty(estimates)) {
+            return;
+        }
+
+        BigDecimal baseAssessed = sumDemandTaxHead(details, WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE);
+        BigDecimal baseCollected = sumCollectedTaxHead(details, WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE);
+        BigDecimal explicitAdditionalAssessed = sumDemandTaxHead(details,
+                WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE);
+        BigDecimal explicitAdditionalCollected = sumCollectedTaxHead(details,
+                WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE);
+
+        // Treat the collected portion of the original IFC as the base assessment.
+        // Any uncollected base-head balance after an initial collection is a legacy
+        // incremental charge that the old path saved with the wrong tax-head code.
+        if (baseCollected.compareTo(BigDecimal.ZERO) <= 0 || !areNonInfrastructureHeadsPaid(details)) {
+            return;
+        }
+
+        BigDecimal paidBaseAmount = baseCollected.min(baseAssessed);
+        BigDecimal legacyAdditionalAmount = baseAssessed.subtract(paidBaseAmount).max(BigDecimal.ZERO);
+        BigDecimal alreadyAssessedIfc = paidBaseAmount.add(legacyAdditionalAmount).add(explicitAdditionalAssessed);
+
+        TaxHeadEstimate baseEstimate = estimates.stream()
+                .filter(Objects::nonNull)
+                .filter(estimate -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(estimate.getTaxHeadCode()))
+                .findFirst().orElse(null);
+        if (baseEstimate == null) {
+            return;
+        }
+
+        BigDecimal revisedIfc = baseEstimate.getEstimateAmount() == null
+                ? BigDecimal.ZERO : baseEstimate.getEstimateAmount();
+        BigDecimal newAdditionalDelta = revisedIfc.subtract(alreadyAssessedIfc).max(BigDecimal.ZERO)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal additionalEstimateAmount = legacyAdditionalAmount
+                .add(explicitAdditionalAssessed).add(newAdditionalDelta)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal additionalOutstanding = legacyAdditionalAmount
+                .add(explicitAdditionalAssessed.subtract(explicitAdditionalCollected).max(BigDecimal.ZERO))
+                .add(newAdditionalDelta)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+
+        baseEstimate.setEstimateAmount(paidBaseAmount.setScale(2, java.math.RoundingMode.HALF_UP));
+        baseEstimate.setStatus("PAID");
+
+        estimates.removeIf(estimate -> estimate != null
+                && WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(estimate.getTaxHeadCode()));
+        if (additionalEstimateAmount.compareTo(BigDecimal.ZERO) > 0) {
+            estimates.add(TaxHeadEstimate.builder()
+                    .taxHeadCode(WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE)
+                    .estimateAmount(additionalEstimateAmount)
+                    .category(TaxHeadCategory.CHARGES)
+                    .status(additionalOutstanding.compareTo(BigDecimal.ZERO) > 0 ? "UNPAID" : "PAID")
+                    .build());
+        }
+
+        log.info("[WS-IFC] Estimate reconciled: applicationNo={}, basePaid={}, legacyAdditional={}, "
+                        + "existingAdditional={}, newAdditionalDelta={}, additionalOutstanding={}",
+                calculation.getApplicationNO(), paidBaseAmount, legacyAdditionalAmount,
+                explicitAdditionalAssessed, newAdditionalDelta, additionalOutstanding);
+    }
+
+    private void applyCollectedPaymentStatuses(Calculation calculation, List<DemandDetail> details) {
+        if (CollectionUtils.isEmpty(calculation.getTaxHeadEstimates())) {
+            return;
+        }
+        for (TaxHeadEstimate estimate : calculation.getTaxHeadEstimates()) {
+            if (estimate == null || StringUtils.isBlank(estimate.getTaxHeadCode())) {
+                continue;
+            }
+            if (WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE
+                    .equalsIgnoreCase(estimate.getTaxHeadCode())) {
+                // This head may contain a freshly calculated delta with no persisted
+                // collection yet. Its status was assigned during reconciliation.
+                if (estimate.getStatus() == null) {
+                    estimate.setStatus("UNPAID");
+                }
+                continue;
+            }
+            List<DemandDetail> headDetails = details.stream()
+                    .filter(Objects::nonNull)
+                    .filter(detail -> estimate.getTaxHeadCode().equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                    .collect(Collectors.toList());
+            if (!headDetails.isEmpty()) {
+                BigDecimal estimateAmount = estimate.getEstimateAmount() == null
+                        ? BigDecimal.ZERO : estimate.getEstimateAmount();
+                BigDecimal collectedAmount = sumCollectedTaxHead(headDetails, estimate.getTaxHeadCode());
+                estimate.setStatus(collectedAmount.compareTo(estimateAmount.max(BigDecimal.ZERO)) >= 0
+                        ? "PAID" : "UNPAID");
+            }
+        }
+    }
+
+    private List<DemandDetail> getActiveDemandDetails(List<Demand> demands) {
+        if (CollectionUtils.isEmpty(demands)) {
+            return Collections.emptyList();
+        }
+        return demands.stream()
+                .filter(Objects::nonNull)
+                .filter(demand -> demand.getStatus() == null || Demand.StatusEnum.ACTIVE.equals(demand.getStatus()))
+                .filter(demand -> !CollectionUtils.isEmpty(demand.getDemandDetails()))
+                .flatMap(demand -> demand.getDemandDetails().stream())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    private BigDecimal sumCollectedTaxHead(List<DemandDetail> details, String taxHeadCode) {
+        if (details == null || taxHeadCode == null) {
+            return BigDecimal.ZERO;
+        }
+        return details.stream()
+                .filter(Objects::nonNull)
+                .filter(detail -> taxHeadCode.equalsIgnoreCase(detail.getTaxHeadMasterCode()))
+                .map(detail -> {
+                    BigDecimal amount = detail.getTaxAmount() == null ? BigDecimal.ZERO : detail.getTaxAmount();
+                    BigDecimal collection = detail.getCollectionAmount() == null
+                            ? BigDecimal.ZERO : detail.getCollectionAmount();
+                    return collection.max(BigDecimal.ZERO).min(amount.max(BigDecimal.ZERO));
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private boolean areNonInfrastructureHeadsPaid(List<DemandDetail> details) {
+        if (CollectionUtils.isEmpty(details)) {
+            return false;
+        }
+        for (DemandDetail detail : details) {
+            if (detail == null || detail.getTaxAmount() == null
+                    || detail.getTaxAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            String code = detail.getTaxHeadMasterCode();
+            if (WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE.equalsIgnoreCase(code)
+                    || WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE.equalsIgnoreCase(code)) {
+                continue;
+            }
+            BigDecimal collected = detail.getCollectionAmount() == null
+                    ? BigDecimal.ZERO : detail.getCollectionAmount();
+            if (collected.compareTo(detail.getTaxAmount()) < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private BigDecimal sumOutstandingInfrastructureAmount(List<DemandDetail> details) {
+        return sumOutstandingDemandTaxHead(details, WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE)
+                .add(sumOutstandingDemandTaxHead(details,
+                        WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE));
+    }
+
+    private BigDecimal getEstimatedInfrastructureAmount(Calculation calculation) {
+        if (calculation == null || CollectionUtils.isEmpty(calculation.getTaxHeadEstimates())) {
+            return BigDecimal.ZERO;
+        }
+        return calculation.getTaxHeadEstimates().stream()
+                .filter(Objects::nonNull)
+                .filter(estimate -> WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE
+                        .equalsIgnoreCase(estimate.getTaxHeadCode()))
+                .map(TaxHeadEstimate::getEstimateAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private boolean shouldUseInfrastructureReassessment(Calculation calculation, List<Demand> demands,
+                                                         String consumerCode) {
+        if (calculation == null || calculation.getWaterConnection() == null
+                || !WSCalculationConstant.NEW_WATER_CONNECTION.equalsIgnoreCase(
+                        calculation.getWaterConnection().getApplicationType())) {
+            return false;
+        }
+        String applicationStatus = calculation.getWaterConnection().getApplicationStatus();
+        if (!"PENDING_FOR_PAYMENT".equalsIgnoreCase(applicationStatus)
+                && !"PENDING_FOR_CITIZEN_ACTION".equalsIgnoreCase(applicationStatus)) {
+            return false;
+        }
+
+        List<Demand> matchingDemands = demands == null ? Collections.emptyList() : demands.stream()
+                .filter(Objects::nonNull)
+                .filter(demand -> consumerCode != null && consumerCode.equals(demand.getConsumerCode()))
+                .filter(demand -> demand.getStatus() == null || Demand.StatusEnum.ACTIVE.equals(demand.getStatus()))
+                .collect(Collectors.toList());
+        List<DemandDetail> details = getActiveDemandDetails(matchingDemands);
+        if (details.isEmpty() || !areNonInfrastructureHeadsPaid(details)) {
+            return false;
+        }
+
+        BigDecimal collectedBaseIfc = sumCollectedTaxHead(details, WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE);
+        if (collectedBaseIfc.compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+
+        BigDecimal revisedIfc = getEstimatedInfrastructureAmount(calculation);
+        BigDecimal assessedIfc = sumDemandTaxHead(details, WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE)
+                .add(sumDemandTaxHead(details, WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE));
+        BigDecimal outstandingIfc = sumOutstandingInfrastructureAmount(details);
+
+        // Existing outstanding IFC may be a legacy incremental amount incorrectly
+        // saved under the base head, or a correctly-labelled additional IFC. A larger
+        // new estimate also qualifies after the original collection has succeeded.
+        boolean hasIncrementalOutstanding = outstandingIfc.compareTo(BigDecimal.ZERO) > 0;
+        boolean estimateIncreased = revisedIfc.compareTo(assessedIfc) > 0;
+        boolean hasMultipleDemands = matchingDemands.size() > 1;
+        if (hasMultipleDemands && (hasIncrementalOutstanding || estimateIncreased)) {
+            throw new CustomException("WS_INFRA_REASSESSMENT_MULTIPLE_DEMANDS",
+                    "More than one active one-time-fee demand exists for this application. Please reconcile duplicate demands before reassessing infrastructure charges.");
+        }
+        return hasIncrementalOutstanding || estimateIncreased;
+    }
+
 	/**
-	 * Searches demand for the given consumerCode and tenantIDd
-	 * 
-	 * @param tenantId
-	 *            The tenantId of the tradeLicense
-	 * @param consumerCodes
-	 *            The set of consumerCode of the demands
-	 * @param requestInfo
-	 *            The RequestInfo of the incoming request
-	 * @return Lis to demands for the given consumerCode
+	 * Searches demand for the given consumerCode and tenantIDd.
+	 *
+	 * @param tenantId tenant identifier
+	 * @param consumerCodes consumer codes to search
+	 * @param requestInfo request information
+	 * @return demands matching the supplied consumer codes
 	 */
 	public List<Demand> searchDemand(String tenantId, Set<String> consumerCodes, Long taxPeriodFrom, Long taxPeriodTo,
 									 RequestInfo requestInfo, Boolean isDemandPaid, Boolean isDisconnectionRequest,Boolean isReconnectionRequest) {
 		Object result = serviceRequestRepository.fetchResult(
-				getDemandSearchURL(tenantId, consumerCodes, taxPeriodFrom, taxPeriodTo, isDemandPaid, isDisconnectionRequest,isReconnectionRequest),
+				getDemandSearchURL(tenantId, consumerCodes, taxPeriodFrom, taxPeriodTo, isDemandPaid, isDisconnectionRequest,isReconnectionRequest, requestInfo),
 				RequestInfoWrapper.builder().requestInfo(requestInfo).build());
-		log.info("Search demand for reconnection is " +result);
+		log.info("Search demand result (consumerCodes={}, isDisconnection={}, isReconnection={}) : {}", consumerCodes, isDisconnectionRequest, isReconnectionRequest, result);
 		try {
 			return mapper.convertValue(result, DemandResponse.class).getDemands();
 		} catch (IllegalArgumentException e) {
@@ -510,11 +1115,31 @@ public class DemandService {
 	 * @return demand search url
 	 */
 	public StringBuilder getDemandSearchURL(String tenantId, Set<String> consumerCodes, Long taxPeriodFrom, Long taxPeriodTo, Boolean isDemandPaid,
-											Boolean isDisconnectionRequest,Boolean isReconnectionRequest) {
+											Boolean isDisconnectionRequest,Boolean isReconnectionRequest, RequestInfo requestInfo) {
 		StringBuilder url = new StringBuilder(configs.getBillingServiceHost());
 		String businessService = taxPeriodFrom == null && !isDisconnectionRequest ? ONE_TIME_FEE_SERVICE_FIELD : configs.getBusinessService();
 		if(isReconnectionRequest)
 			businessService="WSReconnection";
+		if (isDisconnectionRequest)
+			businessService = "WS.DISCONNECTION";
+
+		if (consumerCodes != null && !consumerCodes.isEmpty() && requestInfo != null) {
+			String firstCode = consumerCodes.iterator().next();
+			if (firstCode != null && (firstCode.contains("WS") || firstCode.contains("SW"))) {
+				try {
+					SearchCriteria searchCriteria = new SearchCriteria();
+					searchCriteria.setApplicationNumber(firstCode);
+					searchCriteria.setTenantId(tenantId);
+					WaterConnection waterConnection = calculatorUtils.getWaterConnectionOnApplicationNO(requestInfo, searchCriteria, tenantId);
+					if (waterConnection != null && WSCalculationConstant.MUTATION_WATER_CONNECTION.equalsIgnoreCase(waterConnection.getApplicationType())) {
+						businessService = WSCalculationConstant.MUTATION_BUSINESS_SERVICE;
+					}
+				} catch (Exception e) {
+					log.debug("Error checking mutation connection or connection not found for consumerCode: " + firstCode, e);
+				}
+			}
+		}
+
 		url.append(configs.getDemandSearchEndPoint());
 		url.append("?");
 		url.append("tenantId=");
@@ -551,6 +1176,9 @@ public class DemandService {
 	 */
 	public List<Demand> updateDemands(GetBillCriteria getBillCriteria, RequestInfoWrapper requestInfoWrapper, Boolean isCallFromBulkGen) {
 
+		log.error(
+			    "################ DJB FIX VERSION 2026-09-04 ################"
+			);
 		if (getBillCriteria.getAmountExpected() == null)
 			getBillCriteria.setAmountExpected(BigDecimal.ZERO);
 		RequestInfo requestInfo = requestInfoWrapper.getRequestInfo();
@@ -583,9 +1211,31 @@ public class DemandService {
 		consumerCodeToDemandMap.forEach((id, demand) ->{
 			log.info(" In Demand Loop +++++++");
 			if (demand.getStatus() != null
-					&& WSCalculationConstant.DEMAND_CANCELLED_STATUS.equalsIgnoreCase(demand.getStatus().toString()))
+					&& WSCalculationConstant.DEMAND_CANCELLED_STATUS.equalsIgnoreCase(demand.getStatus().toString())) {
+				/*
+				 * DJB automatic correction intentionally cancels superseded historical demands.
+				 * The generic billing-service _fetchbill flow can call this method with those
+				 * cancelled demands because its expired-bill callback searches by consumer code.
+				 * They are historical/non-billable and must be ignored here.
+				 *
+				 * IMPORTANT: identify DJB monthly demands by the stable consumer-code namespace
+				 * rather than additionalDetails. additionalDetails is not a safe discriminator for
+				 * this callback path because the payload can be transformed between services.
+				 */
+				log.error(
+					    "################ CANCELLED DEMAND CHECK ################ id={}, code={}, status={} ################",
+					    demand.getId(),
+					    demand.getConsumerCode(),
+					    demand.getStatus()
+					);
+				if (isDjbMonthlyDemand(demand)) {
+					log.info("[DJB-CORRECTION] Skipping cancelled historical demand: id={}, consumerCode={}, businessService={}",
+							demand.getId(), demand.getConsumerCode(), demand.getBusinessService());
+					return;
+				}
 				throw new CustomException(WSCalculationConstant.EG_WS_INVALID_DEMAND_ERROR,
 						WSCalculationConstant.EG_WS_INVALID_DEMAND_ERROR_MSG);
+			}
 			User owner = getPlainOwnerDetails(requestInfo,demand.getPayer().getUuid(), tenantId);
 			demand.setPayer(owner);
 			applyTimeBasedApplicables(demand, requestInfoWrapper, timeBasedExemptionMasterMap, taxPeriods);
@@ -601,6 +1251,19 @@ public class DemandService {
 
 	}
 
+	private boolean isDjbMonthlyDemand(Demand demand) {
+		if (demand == null || StringUtils.isBlank(demand.getConsumerCode())) {
+			return false;
+		}
+
+		/*
+		 * DJB monthly water consumers use the dedicated WS/DJB/{FY}/{KNO} namespace.
+		 * This is the most stable module-level discriminator available on both the
+		 * normal demand response and the billing-service expired-bill callback.
+		 */
+		return StringUtils.startsWithIgnoreCase(demand.getConsumerCode().trim(), "WS/DJB/");
+	}
+
 	/**
 	 * Updates demand for the given list of calculations
 	 * 
@@ -611,7 +1274,8 @@ public class DemandService {
 	 * @return Demands that are updated
 	 */
 	private List<Demand> updateDemandForCalculation(RequestInfo requestInfo, List<Calculation> calculations,
-			Long fromDate, Long toDate, boolean isForConnectionNo, Boolean isDisconnectionRequest,Boolean isReconnectionRequest) {
+			Long fromDate, Long toDate, boolean isForConnectionNo, Boolean isDisconnectionRequest,
+            Boolean isReconnectionRequest, Set<String> infrastructureReassessmentConsumerCodes) {
 		List<Demand> demands = new LinkedList<>();
 		Long fromDateSearch = isForConnectionNo ? fromDate : null;
 		Long toDateSearch = isForConnectionNo ? toDate : null;
@@ -632,9 +1296,32 @@ public class DemandService {
 			if (CollectionUtils.isEmpty(searchResult))
 				throw new CustomException("EG_WS_INVALID_DEMAND_UPDATE", "No demand exists for Number: "
 						+ consumerCodes.toString());
+            String currentConsumerCode = isForConnectionNo ? calculation.getConnectionNo() : calculation.getApplicationNO();
+            boolean infrastructureReassessment = infrastructureReassessmentConsumerCodes != null
+                    && infrastructureReassessmentConsumerCodes.contains(currentConsumerCode);
+            if (infrastructureReassessment && searchResult.size() != 1) {
+                throw new CustomException("WS_INFRA_REASSESSMENT_MULTIPLE_DEMANDS",
+                        "More than one active demand exists for this application. Please reconcile the duplicate demands before changing infrastructure charges.");
+            }
 			Demand demand = searchResult.get(0);
 			String tenantId = calculation.getTenantId();
-			demand.setDemandDetails(getUpdatedDemandDetails(calculation, demand.getDemandDetails(), isDisconnectionRequest));
+            List<DemandDetail> updatedDetails = getUpdatedDemandDetails(calculation, demand.getDemandDetails(),
+                    isDisconnectionRequest, infrastructureReassessment);
+            if (infrastructureReassessment) {
+
+                // Include unpaid base IFC for a first assessment and unpaid additional IFC for subsequent reassessments. Always calculate from current details.
+                BigDecimal incrementalAmount = sumOutstandingDemandTaxHead(updatedDetails,
+                        WSCalculationConstant.WS_INFRASTRUCTURE_CHARGE)
+                        .add(sumOutstandingDemandTaxHead(updatedDetails,
+                                WSCalculationConstant.WS_ADDITIONAL_INFRASTRUCTURE_CHARGE))
+                        .add(sumOutstandingNewDemandTaxHead(updatedDetails, WSCalculationConstant.WS_TAX_AND_CESS));
+                // Always replace the minimum payable amount. Leaving a previous value
+                // untouched when the latest delta becomes zero can keep a stale amount
+                // payable on the refreshed application bill.
+                demand.setMinimumAmountPayable(incrementalAmount.max(BigDecimal.ZERO)
+                        .setScale(2, java.math.RoundingMode.HALF_UP));
+            }
+            demand.setDemandDetails(updatedDetails);
 
 			if(isForConnectionNo){
 				WaterConnection connection = calculation.getWaterConnection();
@@ -1073,6 +1760,57 @@ public class DemandService {
 	}
 
 	
+	/**
+	 * Refreshes bills for New Water Connection applications. Reassessment updates
+	 * WS.ONE_TIME_FEE demands, so using the regular WS fetch endpoint would not
+	 * refresh the correct application bill.
+	 */
+	private boolean fetchBillForOneTimeFeeApplication(List<Demand> demandResponse,
+			RequestInfo requestInfo, Map<String, Object> masterMap) {
+		boolean notificationSent = false;
+		List<Demand> errorMap = new ArrayList<>();
+		for (Demand demand : demandResponse) {
+			try {
+				Object result = serviceRequestRepository.fetchResult(
+						calculatorUtils.getFetchBillURLForOneTimeFeeApplication(
+								demand.getTenantId(), demand.getConsumerCode()),
+						RequestInfoWrapper.builder().requestInfo(requestInfo).build());
+				if (result == null) {
+					throw new CustomException("WS_INFRA_REASSESSMENT_BILL_EMPTY",
+							"Billing service returned an empty application bill response.");
+				}
+				HashMap<String, Object> billResponse = new HashMap<>();
+				billResponse.put("requestInfo", requestInfo);
+				billResponse.put("billResponse", result);
+				wsCalculationProducer.push(configs.getPayTriggers(), billResponse);
+				notificationSent = true;
+			} catch (Exception ex) {
+				log.error("One-time-fee bill refresh failed for application {}", demand.getConsumerCode(), ex);
+				errorMap.add(demand);
+			}
+		}
+		if (CollectionUtils.isEmpty(demandResponse)) {
+			return false;
+		}
+		Demand notificationDemand = demandResponse.get(0);
+		String uuid = notificationDemand.getPayer() == null ? null : notificationDemand.getPayer().getUuid();
+		if (StringUtils.isBlank(uuid) && notificationDemand.getAuditDetails() != null) {
+			uuid = notificationDemand.getAuditDetails().getCreatedBy();
+		}
+		if (errorMap.size() == demandResponse.size()) {
+			paymentNotificationService.sendBillNotification(requestInfo, uuid,
+						demandResponse.get(0).getTenantId(), masterMap, false);
+		} else {
+			if (!errorMap.isEmpty()) {
+				paymentNotificationService.sendBillNotification(requestInfo, uuid,
+							demandResponse.get(0).getTenantId(), masterMap, false);
+			}
+			paymentNotificationService.sendBillNotification(requestInfo, uuid,
+						demandResponse.get(0).getTenantId(), masterMap, true);
+		}
+		return notificationSent;
+	}
+
 	public boolean fetchBill(List<Demand> demandResponse, RequestInfo requestInfo,Map<String, Object> masterMap) {
 		boolean notificationSent = false;
 		List<Demand> errorMap = new ArrayList<>();

@@ -71,6 +71,10 @@ public class WSConfiguration {
     @Value("${egov.waterservice.updatewaterconnection.workflow.topic}")
     private String workFlowUpdateTopic;
 
+    @Value("${egov.waterservice.updatewaterconnection.due.inspection.topic}")
+    private String dueInspectionUpdateTopic;
+
+
     // Localization
     @Value("${egov.localization.host}")
     private String localizationHost;
@@ -87,6 +91,33 @@ public class WSConfiguration {
     // SMS
     @Value("${kafka.topics.notification.sms}")
     private String smsNotifTopic;
+
+    @Value("${kafka.topics.notification.whatsapp.name}")
+    private String whatsappNotificationTopic;
+
+    @Value("${whatsapp.notifications.enabled:false}")
+    private Boolean whatsappNotificationsEnabled;
+
+    @Value("${pinbot.template.name.payment:ws_payment_notification_template}")
+    private String paymentTemplateName;
+
+    @Value("${pinbot.template.name.application.submitted:nc_application_submitted}")
+    private String ncApplicationSubmittedTemplateName;
+
+    @Value("${pinbot.template.name.application.rejected:nc_application_rejected}")
+    private String ncApplicationRejectedTemplateName;
+
+    @Value("${pinbot.template.name.query.raised:nc_query_raised}")
+    private String ncQueryRaisedTemplateName;
+
+    @Value("${pinbot.template.name.application.approved:nc_application_approved_notice}")
+    private String ncApplicationApprovedTemplateName;
+
+    @Value("${pinbot.template.name.connection.activated:new_water_connection_activated}")
+    private String connectionActivatedTemplateName;
+
+    @Value("${pinbot.template.name.disconnection.approved:dc_application_approved_notice}")
+    private String disconnectionApprovedTemplateName;
 
     @Value("${notification.sms.enabled}")
     private Boolean isSMSEnabled;
@@ -148,6 +179,9 @@ public class WSConfiguration {
 
     @Value("${ws.meterreading.create.endpoint}")
     private String createMeterReadingEndpoint;
+
+    @Value("${ws.meteraccount.register.endpoint}")
+    private String registerMeterAccountEndpoint;
 
     @Value("${ws.mseva.app.link}")
     private String mSevaAppLink;
@@ -214,9 +248,15 @@ public class WSConfiguration {
 
     @Value("${egov.collection.host}")
     private String collectionHost;
-    
+
 	@Value("${reconnection.ws.workflow.name}")
 	private String wsWorkflowReconnectionName;
+
+    @Value("${mutation.ws.workflow.name}")
+    private String mutationWSBusinessServiceName;
+
+    @Value("${mutation.fee.business.service:WS.MUTATION}")
+    private String mutationFeeBusinessServiceName;
 
     @Value("${state.level.tenant.id}")
     private String stateLevelTenantId;
@@ -227,7 +267,7 @@ public class WSConfiguration {
 
     @Value("${egov.mdms.search.endpoint}")
     private String mdmsUrl;
-    
+
 //	@Value("${mdms.v2.host}")
 //    private String mdmsHost;
 //
@@ -239,22 +279,22 @@ public class WSConfiguration {
 
     @Value("${egov.reconnect.businessservice}")
     private String reconnectBusinessServiceName;
-    
+
     @Value("${egov.idgen.wdcid.name}")
     private String waterDisconnectionIdGenName;
 
     @Value("${egov.idgen.wdcid.format}")
     private String waterDisconnectionIdGenFormat;
-    
+
     @Value("${egov.receipt.disconnection.businessservice.topic}")
     private String receiptDisconnectionBusinessservice;
 
     @Value("${egov.receipt.reconnection.businessservice.topic}")
     private String receiptReconnectionBusinessservice;
-    
+
 	/*
 	 * @Value("${egov.idgen.wrcid.name}") private String waterReconnectionIdGenName;
-	 * 
+	 *
 	 * @Value("${egov.idgen.wrcid.format}") private String
 	 * waterResconnectionIdGenFormat;
 	 */
@@ -268,11 +308,27 @@ public class WSConfiguration {
     @Value("${egov.fetch.bill.endpoint}")
     private String fetchBillEndPoint;
 
+    @Value("${egov.search.bill.endpoint}")
+    private String searchBillEndPoint;
+
+    @Value("${egov.search.demand.endpoint:/billing-service/demand/_search}")
+    private String searchDemandEndPoint;
+
     // central-instance configs
     @Value("#{${egov.ui.app.host.map}}")
     private Map<String, String> uiAppHostMap;
 
     @Value("${egov.url.shortner.host}")
     private String urlShortnerHost;
+
+    // HRMS config
+    @Value("${egov.hrms.host}")
+    private String hrmsHost;
+
+    @Value("${egov.hrms.context.path}")
+    private String hrmsContextPath;
+
+    @Value("${egov.hrms.search.endpoint}")
+    private String hrmsSearchEndpoint;
 
 }

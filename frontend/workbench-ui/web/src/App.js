@@ -1,33 +1,27 @@
 import React from "react";
-import { initLibraries } from "@egovernments/digit-ui-libraries";
-import {
-  paymentConfigs,
-  PaymentLinks,
-  PaymentModule,
-} from "@egovernments/digit-ui-module-common";
-import { DigitUI } from "@egovernments/digit-ui-module-core";
-import { initDSSComponents } from "@egovernments/digit-ui-module-dss";
-import { initEngagementComponents } from "@egovernments/digit-ui-module-engagement";
-import { initHRMSComponents } from "@egovernments/digit-ui-module-hrms";
-import { initUtilitiesComponents } from "@egovernments/digit-ui-module-utilities";
+import { initLibraries } from "@djb25/workbench-ui-libraries";
+import { DigitUI } from "@djb25/workbench-ui-module-core";
+import { initKeycloak } from "@djb25/workbench-ui-module-core/src/pages/employee/Login/keyCloak";
+// import { initHRMSComponents } from "@egovernments/digit-ui-module-hrms";
 import { UICustomizations } from "./Customisations/UICustomizations";
-import { initWorkbenchComponents } from "@nudmcdgnpm/digit-ui-module-workbench";
+import { initWorkbenchComponents } from "@djb25/workbench-ui-module-workbench";
+// import { initUtilitiesComponents } from "@djb25/workbench-ui-module-utilities";
 import {
   initPGRComponents,
   PGRReducers,
-} from "@egovernments/digit-ui-module-pgr";
+} from "@djb25/workbench-ui-module-pgr";
+// import { initEngagementComponents } from "@djb25/workbench-ui-module-engagement";
 
 window.contextPath = window?.globalConfigs?.getConfig("CONTEXT_PATH");
 
 const enabledModules = [
-  "DSS",
-  "NDSS",
-  "Utilities",
+  // "DSS",
+  // "NDSS",
+  // "Utilities",
   // "HRMS",
   // "Engagement",
   "Workbench",
-  "PGR"
-
+  // "PGR"
 ];
 
 const moduleReducers = (initData) => ({
@@ -35,26 +29,21 @@ const moduleReducers = (initData) => ({
 });
 
 const initDigitUI = () => {
-  window.Digit.ComponentRegistryService.setupRegistry({
-    PaymentModule,
-    ...paymentConfigs,
-    PaymentLinks,
-  });
-
-  initPGRComponents();
-  initDSSComponents();
-  initHRMSComponents();
-  initEngagementComponents();
-  initUtilitiesComponents();
-  initWorkbenchComponents();
-
+  window.Digit.ComponentRegistryService.setupRegistry({});
   window.Digit.Customizations = {
     PGR: {},
     commonUiConfig: UICustomizations,
   };
+  // initPGRComponents();
+  // initEngagementComponents();
+  // initHRMSComponents();
+  // initUtilitiesComponents();
+  initWorkbenchComponents();
 };
 
-initLibraries().then(() => {
+initLibraries().then(async () => {
+  const kc = await initKeycloak();
+  window.keycloak = kc;
   initDigitUI();
 });
 
@@ -71,7 +60,7 @@ function App() {
       stateCode={stateCode}
       enabledModules={enabledModules}
       moduleReducers={moduleReducers}
-      // defaultLanding="employee"
+      defaultLanding="employee"
     />
   );
 }

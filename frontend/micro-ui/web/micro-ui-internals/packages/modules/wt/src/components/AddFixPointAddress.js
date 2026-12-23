@@ -30,25 +30,32 @@ const AddFixPointAddress = () => {
 
   useEffect(() => {
     if (editId && editData?.waterTankerBookingDetail && !isDataFetched) {
-      const data = editData.waterTankerBookingDetail.find((item) => item.applicantDetail?.applicantId === editId);
+      const data =
+        editData.waterTankerBookingDetail.find(
+          (item) =>
+            item?.applicantDetail?.applicantId === editId ||
+            item?.id === editId ||
+            item?.bookingId === editId ||
+            item?.applicantDetail?.fixedPointId === editId
+        ) || editData.waterTankerBookingDetail[0];
 
       if (data) {
         setFormData({
           owner: {
-            name: data.applicantDetail?.name,
-            mobileNumber: data.applicantDetail?.mobileNumber,
-            alternateNumber: data.applicantDetail?.alternateNumber,
-            emailId: data.applicantDetail?.emailId,
-            applicantId: data.applicantDetail?.applicantId,
+            name: data.applicantDetail?.name || data?.name || "",
+            mobileNumber: data.applicantDetail?.mobileNumber || "",
+            alternateNumber: data.applicantDetail?.alternateNumber || "",
+            emailId: data.applicantDetail?.emailId || "",
+            applicantId: data.applicantDetail?.applicantId || data?.id || "",
           },
           address: {
-            ...data.address,
+            ...(data.address || {}),
             addressId: data.address?.addressId,
             applicantId: data.address?.applicantId,
             block: data.address?.ward || data.address?.block,
             assembly: data.address?.constituency || data.address?.assembly,
           },
-          bookingId: data.bookingId,
+          bookingId: data.bookingId || data?.id,
           bookingNo: data.bookingNo,
           auditDetails: data.auditDetails,
         });
@@ -85,12 +92,16 @@ const AddFixPointAddress = () => {
         queryClient.invalidateQueries("wtFixedPointSearchList");
         setTimeout(() => {
           setShowToast(null);
-          history.push("/digit-ui/employee/wt/search-filling-fix-point");
+          history.push("/digit-ui/employee/wt/search-filling-fix-point?tab=FIXED_POINT");
         }, 3000);
       },
       onError: (error) => {
+        const errorMessage = error?.response?.data?.error?.message || 
+                           error?.response?.data?.Errors?.[0]?.message || 
+                           error?.response?.data?.responseInfo?.resMsgId || 
+                           (editId ? t("WT_FILLING_POINT_UPDATED_ERROR") : t("WT_FILLING_POINT_CREATED_ERROR"));
         setShowToast({
-          label: error?.response?.data?.Errors?.[0]?.message || (editId ? t("WT_FILLING_POINT_UPDATED_ERROR") : t("WT_FILLING_POINT_CREATED_ERROR")),
+          label: errorMessage,
           isError: true,
         });
         setTimeout(() => setShowToast(null), 5000);
@@ -103,11 +114,7 @@ const AddFixPointAddress = () => {
   const isFormDisabled =
     !formData?.owner?.name ||
     !formData?.owner?.mobileNumber ||
-    !formData?.owner?.emailId ||
-    !formData?.address?.houseNo ||
-    !formData?.address?.streetName ||
     !formData?.address?.addressLine1 ||
-    !formData?.address?.addressLine2 ||
     !formData?.address?.city ||
     !formData?.address?.locality ||
     !formData?.address?.latitude ||
@@ -121,7 +128,7 @@ const AddFixPointAddress = () => {
       <VerticalTimeline config={[{ timeLine: [{ actions: editId ? "Update Fixed Point" : "Add Fixed Point", currentStep: 1 }] }]} showFinalStep={false} />
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "16px" }}>
-        <CollapsibleCardPage title={t("WT_FIXING_POINT_APPLICANT_DETAILS")} defaultOpen={true}>
+        <CollapsibleCardPage title={t("Fixed Point Details")} defaultOpen={true}>
           <div className="formcomposer-section-grid">
             <div style={{ display: "flex", flexDirection: "column" }}>
               <CardLabel>
@@ -150,7 +157,7 @@ const AddFixPointAddress = () => {
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <CardLabel>
-                {`${t("COMMON_EMAIL_ID")}`} <span className="astericColor">*</span>
+                {`${t("COMMON_EMAIL_ID")}`}
               </CardLabel>
               <TextInput
                 t={t}

@@ -1,29 +1,53 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as Chartjs from "chart.js/auto";
+import { FaChartBar, MdDownloadIcon, Toast, DateRange } from "@djb25/digit-ui-react-components";
+import EkycFilterModal from "./EkycFilterModal";
+import { downloadEkycReport } from "../utils/ekycExcelData"
 
 const getChartConstructor = () => {
   const C = Chartjs.Chart || Chartjs.default || Chartjs;
   return C;
 };
 
-const StatusCards = ({ countData }) => {
+const StatusCards = ({ countData, filterDate, setFilterDate }) => {
   const { t } = useTranslation();
+  const [ekycDownloadLoading, setEkycDownloadLoading] = useState(false);
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [ekycStatus, setEkycStatus] = useState("ALL");
+  const [customDate, setCustomDate] = useState("");
+
+  const [toast, setToast] = useState({
+    show: false,
+    label: "",
+    error: false,
+  });
+
+  let tenantId = Digit.ULBService.getCurrentTenantId();
+  if (!tenantId || tenantId === "dl") {
+    tenantId = "dl.djb";
+  }
+
+  const showToast = ({ label, error = false }) => {
+    setToast({
+      show: true,
+      label,
+      error,
+    });
+  };
+
+  const hideToast = () => {
+    setToast({
+      show: false,
+      label: "",
+      error: false,
+    });
+  };
+
   const chartRef1 = useRef(null);
   const chartInstance1 = useRef(null);
 
-  const total = countData?.total || 0;
-  const pending = countData?.pending || 0;
-  const active = countData?.completed || 0;
-  const completed = 0;
-  const rejected = countData?.rejected || 0;
-
-  const actualCompleted = countData?.completed || 0;
-  const approved = actualCompleted;
-
-  const efficiency = total > 0 ? Math.round((actualCompleted / total) * 100) : 0;
-  const healthPct = total > 0 ? Math.round((approved / total) * 100) : 0;
-
+  const efficiency = countData?.total > 0 ? Math.round(((countData?.submittedCount + countData?.completed) / countData?.total) * 100) : 0;
   const formatNumber = (num) => new Intl.NumberFormat("en-IN").format(num || 0);
 
   useEffect(() => {
@@ -34,12 +58,12 @@ const StatusCards = ({ countData }) => {
       chartInstance1.current = new ChartConstructor(ctx1, {
         type: "doughnut",
         data: {
-          labels: [t("EKYC_ACTIVE"), t("EKYC_PENDING"), t("EKYC_COMPLETED")],
+          labels: [t("EKYC_PENDING"), t("EKYC_COMPLETED"), t("EKYC_SUBMITTED"), t("EKYC_INPROCESS")],
           datasets: [
             {
-              data: [active, pending, completed],
-              backgroundColor: ["#0c2a52", "#77B6EA", "#c8ddf5"],
-              borderColor: ["#ffffff", "#ffffff", "#ffffff"],
+              data: [countData?.pending, countData?.completed, countData?.submitted, countData?.inprocess],
+              backgroundColor: ["#0c2a52", "#77B6EA", "#c8ddf5", "#49a3fb"],
+              borderColor: ["#ffffff", "#ffffff", "#ffffff", "#ffffff"],
               borderWidth: 2,
               hoverOffset: 4,
             },
@@ -57,101 +81,136 @@ const StatusCards = ({ countData }) => {
     return () => {
       if (chartInstance1.current) chartInstance1.current.destroy();
     };
-  }, [pending, completed, active, t]);
+  }, [countData, t]);
 
   const legendItems = [
-    { color: "#0c2a52", label: t("EKYC_ACTIVE"), value: active },
-    { color: "#77B6EA", label: t("EKYC_PENDING"), value: pending },
-    { color: "#c8ddf5", label: t("EKYC_COMPLETED"), value: completed },
+    {
+      color: "#77B6EA",
+      label: t("EKYC_TOTAL"),
+      value: countData?.total || 0,
+    },
+    {
+      color: "#0c2a52",
+      label: t("EKYC_PENDING"),
+      value: countData?.pending || 0,
+    },
+    {
+      color: "#2E8B57",
+      label: t("EKYC_COMPLETED"),
+      value: countData?.completed || 0,
+    },
+    // {
+    //   color: "#4C8BF5",
+    //   label: t("EKYC_ASSIGNED"),
+    //   value: countData?.totalAssignments || 0,
+    // },
+
+    {
+      color: "#8B5CF6",
+      label: t("EKYC_SUBMITTED_BY_VENDORS"),
+      value: countData?.submittedCount || 0,
+    },
+    {
+      color: "#F59E0B",
+      label: t("EKYC_SUBMITTED_BY_CITIZEN"),
+      value: countData?.selfEkycCount || 0,
+    },
+    {
+      color: "#DC3545",
+      label: t("EKYC_REJECTED"),
+      value: countData?.rejected || 0,
+    },
   ];
+
+  const handleApplyFilters = async () => {
+    setShowFilterModal(false);
+
+    downloadEkycReport({
+      tenantId,
+      ekycStatus,
+      fromDate: customDate?.startDate?.getTime(),
+      toDate: customDate?.endDate?.getTime(),
+      fileName: `eKYC_${ekycStatus}_Report`,
+      t,
+      setLoading: setEkycDownloadLoading,
+      showToast,
+    });
+  };
 
   return (
     <div className="ekyc-employee-container">
-      <div className="status-cards-wrapper">
-        {/* Header */}
+      <div className="status-panel">
         <div className="status-cards-header">
-          <div>
-            <div className="eyebrow">
-              <span className="eyebrow-dot" />
-              {t("EKYC_INSTITUTIONAL_OVERVIEW") || "Institutional Performance Overview"}
-            </div>
+          <div className="status-card-title">
+            <FaChartBar size={32} color="#fff" backgroundColor="#065297" style={{ paddingInline: "4px", borderRadius: "4px" }} />
+
             <h1 className="status-cards-h1">{t("EKYC_DASHBOARD_TITLE") || "eKYC Verification Dashboard"}</h1>
-            <p className="status-cards-subtitle">
-              {t("EKYC_DASHBOARD_SUBTITLE") ||
-                "Real-time monitoring of consumer verification workflows across all administrative zones."}
-            </p>
           </div>
-          <div className="total-applications-card">
-            <div className="total-label">
-              {t("EKYC_TOTAL_APPLICATIONS") || "Total Applications Processed"}
-            </div>
-            <div className="total-number">{formatNumber(total)}</div>
-            <div className="total-badge">↗ +12.4% {t("EKYC_FROM_LAST_QUARTER") || "from last quarter"}</div>
+
+          <div className="report-download relative">
+            <DateRange
+              values={filterDate}
+              t={t}
+              hideLabel
+              onFilterChange={(data) => {
+                setFilterDate(data.range);
+              }}
+              emptyInitialDate={true}
+              placeholder="Select Date Filter"
+            />
+            <button
+              className={`download-btn relative ${ekycDownloadLoading ? "disabled" : ""}`}
+              disabled={ekycDownloadLoading}
+              onClick={() => setShowFilterModal(true)}
+            >
+              <MdDownloadIcon />
+
+              {ekycDownloadLoading ? t("DOWNLOADING") || "Downloading" : t("DOWNLOAD_REPORT") || "Download Report"}
+            </button>
           </div>
         </div>
 
-        {/* Panels */}
-        <div className="status-panels-grid">
-          {/* Panel 1: Status Breakdown */}
-          <div className="status-panel">
-            <div className="panel-title">{t("EKYC_STATUS_BREAKDOWN") || "Status Breakdown"}</div>
-            <div className="panel-subtitle">
-              {t("EKYC_VERIFICATION_LIFECYCLE") || "Verification lifecycle distribution"}
-            </div>
-            <div className="breakdown-body">
-              <div className="status-legend">
-                {legendItems.map((item) => (
-                  <div key={item.label} className="legend-row">
-                    <span className="legend-label">
-                      <span
-                        className="indicator-dot"
-                        style={{ background: item.color }}
-                      />
-                      {item.label}
-                    </span>
-                    <span className="legend-value">{formatNumber(item.value)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="chart-wrapper">
-                <canvas ref={chartRef1} style={{ width: "100%", height: "100%" }} />
-                <div className="chart-center">
-                  <div className="chart-percentage">{efficiency}%</div>
-                  <div className="chart-label">{t("EKYC_COMPLETE") || "Complete"}</div>
-                </div>
-              </div>
+        <div className="status-breakdown-content">
+          {/* Chart */}
+          <div className="chart-wrapper">
+            <canvas ref={chartRef1} style={{ width: "100%", height: "100%" }} />
+
+            <div className="chart-center">
+              <div className="chart-percentage">{efficiency}%</div>
+              <div className="chart-label">{t("EKYC_COMPLETE") || "Complete"}</div>
             </div>
           </div>
 
-          {/* Panel 2: Submission Health */}
-          <div className="status-panel">
-            <div className="panel-title">
-              {t("EKYC_SUBMISSION_HEALTH") || "Submission Health"}
-              <span className="optimal-badge">{t("EKYC_OPTIMAL") || "Optimal"}</span>
-            </div>
-            <div className="panel-subtitle">
-              {t("EKYC_PLATFORM_EFFICIENCY") || "Platform operational efficiency"}
-            </div>
-            <div className="health-metrics-row">
-              <div className="health-percentage">{healthPct}%</div>
-              <div className="health-trend">↗ +2.1%</div>
-            </div>
-            <div className="status-progress-bar">
-              <div className="progress-fill" style={{ width: `${healthPct}%` }} />
-            </div>
-            <div className="mini-metrics-grid">
-              <div className="metric-box">
-                <div className="metric-label">{t("EKYC_AVG_LATENCY") || "Avg Latency"}</div>
-                <div className="metric-value">1.2s</div>
+          {/* Status Boxes */}
+          <div className="status-boxes">
+            {legendItems.map((item) => (
+              <div className="status-box" key={item.label} style={{ "--status-color": item.color }}>
+                <div className="status-box-top">
+                  <span className="status-indicator" style={{ backgroundColor: item.color }} />
+
+                  <span className="status-name">{item.label}</span>
+                </div>
+
+                <div className="status-box-value">{formatNumber(item.value)}</div>
               </div>
-              <div className="metric-box">
-                <div className="metric-label">{t("EKYC_ERROR_RATE") || "Error Rate"}</div>
-                <div className="metric-value">0.04%</div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>
+
+      {showFilterModal && (
+        <EkycFilterModal
+          t={t}
+          onClose={() => setShowFilterModal(false)}
+          onApply={handleApplyFilters}
+          customDate={customDate}
+          setCustomDate={setCustomDate}
+          ekycStatus={ekycStatus}
+          setEkycStatus={setEkycStatus}
+        />
+      )}
+
+      {toast.show && <Toast label={toast.label} error={toast.error} isDleteBtn duration={5000} onClose={hideToast} />}
     </div>
   );
 };

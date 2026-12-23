@@ -7,7 +7,7 @@ public class DriverDetailsQueryBuilder {
     public static final String DRIVER_QUERY = new StringBuilder()
             .append("SELECT DISTINCT ON (ursbd.booking_id) ") // Prevents duplicates per booking
             .append("ursbd.booking_id, ursbd.booking_no, ursbd.tenant_id, ursbd.tanker_type, ursbd.tanker_quantity, ")
-            .append("ursbd.water_quantity, ursbd.address_detail_id, ursbd.mobile_number, ursbd.locality_code, ")
+            .append("ursbd.water_quantity, ursbd.address_detail_id, ursbd.mobile_number, ursbd.locality_code,ursbd.application_type, ")
             .append("ursbd.payment_receipt_filestore_id, ursbd.water_type, ursbd.description, ursbd.applicant_uuid, ")
             .append("ursbd.delivery_date, ursbd.delivery_time, ursbd.extra_charge, ursbd.vendor_id, ursbd.vehicle_id, ")
             .append("ursbd.driver_id, ursbd.vehicle_type, ursbd.vehicle_capacity, ursbd.booking_createdby, ")
@@ -33,7 +33,7 @@ public class DriverDetailsQueryBuilder {
             .append("urwtfp.je_name AS fp_je_name, urwtfp.je_mobile AS fp_je_mobile, urwtfp.je_email AS fp_je_email ")
 
             .append("FROM upyog_rs_water_tanker_booking_details ursbd ")
-            .append("INNER JOIN upyog_rs_water_tanker_applicant_details urad ON ursbd.booking_id = urad.booking_id ")
+            .append("INNER JOIN upyog_rs_water_tanker_applicant_details urad ON ursbd.applicant_id = urad.applicant_id ")
             .append("INNER JOIN upyog_rs_water_tanker_address_details uraddr ON urad.applicant_id = uraddr.applicant_id ")
             .append("LEFT JOIN eg_vehicle ev ON ursbd.vehicle_id = ev.id ")
             .append("LEFT JOIN eg_driver_trip edt ON ursbd.booking_id = edt.booking_id ")

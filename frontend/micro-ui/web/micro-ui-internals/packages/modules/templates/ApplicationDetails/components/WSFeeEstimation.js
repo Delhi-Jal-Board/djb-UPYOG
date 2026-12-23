@@ -14,6 +14,7 @@ import {
   BreakLine,
 } from "@djb25/digit-ui-react-components";
 import cloneDeep from "lodash/cloneDeep";
+import _ from "lodash";
 
 const Penality_menu = [
   {
@@ -52,16 +53,185 @@ const Rebate_menu = [
   },
 ];
 
-const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
+const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails, onlyDisconnectionFee = false, onlyReconnectionFee = false }) => {
   const { t } = useTranslation();
   const [sessionFormData, setSessionFormData, clearSessionFormData] = Digit.Hooks.useSessionStorage("ADHOC_ADD_REBATE_DATA", {});
   const [sessionBillFormData, setSessionBillFormData, clearBillSessionFormData] = Digit.Hooks.useSessionStorage("ADHOC_BILL_ADD_REBATE_DATA", {});
-  const isPaid = wsAdditionalDetails?.additionalDetails?.isPaid ? true : false;
+  const appStatus =
+    wsAdditionalDetails?.additionalDetails?.appDetails?.applicationStatus ||
+    wsAdditionalDetails?.additionalDetails?.data?.applicationStatus ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.applicationStatus ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.state;
+
+  const timeline =
+    workflowDetails?.data?.processInstances ||
+    workflowDetails?.ProcessInstances ||
+    wsAdditionalDetails?.additionalDetails?.appDetails?.processInstancesDetails ||
+    wsAdditionalDetails?.additionalDetails?.processInstancesDetails ||
+    [];
+
+  const allTimelineSteps = workflowDetails?.data?.timeline || [];
+
+  const isSendBackToCitizen =
+    (Array.isArray(timeline) &&
+      timeline.some(
+        (step) =>
+          step?.action === "SEND_BACK_TO_CITIZEN" ||
+          step?.action === "SEND_BACK_TO_CITIZEN_DIRECT"
+      )) ||
+    (Array.isArray(allTimelineSteps) &&
+      allTimelineSteps.some(
+        (step) =>
+          step?.performedAction === "SEND_BACK_TO_CITIZEN" ||
+          step?.performedAction === "SEND_BACK_TO_CITIZEN_DIRECT"
+      ));
+
+  const hasPaymentInTimeline =
+    (Array.isArray(timeline) &&
+      timeline.some(
+        (step) =>
+          step?.action === "PAY" ||
+          step?.state?.state === "PENDING_FOR_PAYMENT" ||
+          step?.state?.applicationStatus === "PENDING_FOR_PAYMENT" ||
+          step?.state?.state === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.state?.state === "PENDING_FOR_EE_APPROVAL" ||
+          step?.state?.applicationStatus === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.state?.applicationStatus === "PENDING_FOR_EE_APPROVAL"
+      )) ||
+    (Array.isArray(allTimelineSteps) &&
+      allTimelineSteps.some(
+        (step) =>
+          step?.performedAction === "PAY" ||
+          step?.state === "PENDING_FOR_PAYMENT" ||
+          step?.status === "PENDING_FOR_PAYMENT" ||
+          step?.state === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.state === "PENDING_FOR_EE_APPROVAL" ||
+          step?.status === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.status === "PENDING_FOR_EE_APPROVAL"
+      ));
+
+  const isCitizenActionPostPayment =
+    (appStatus === "PENDING_FOR_CITIZEN_ACTION" || appStatus === "PENDING FOR CITIZEN ACTION") &&
+    (isSendBackToCitizen || hasPaymentInTimeline);
+
+  const isPostPaymentState =
+    (hasPaymentInTimeline || isSendBackToCitizen) &&
+    appStatus !== "PENDING_FOR_PAYMENT" &&
+    appStatus !== "INITIATED" &&
+    appStatus !== "PENDING_FOR_DOCUMENT_VERIFICATION" &&
+    (appStatus !== "PENDING_FOR_CITIZEN_ACTION" || isCitizenActionPostPayment) &&
+    appStatus !== "PENDING_FOR_FIELD_INSPECTION";
+
+  const isWorkflowPaid =
+    appStatus &&
+    appStatus !== "INITIATED" &&
+    appStatus !== "PENDING_FOR_DOCUMENT_VERIFICATION" &&
+    (appStatus !== "PENDING_FOR_CITIZEN_ACTION" || isCitizenActionPostPayment) &&
+    appStatus !== "PENDING_FOR_FIELD_INSPECTION" &&
+    appStatus !== "PENDING_FOR_PAYMENT" &&
+    appStatus !== "PENDING_FOR_FINAL_PAYMENT" &&
+    appStatus !== "PENDING_FOR_ADDITIONAL_PAYMENT" &&
+    appStatus !== "PENDING_APPROVAL_FOR_MUTATION";
+
+  const isPaid =
+    wsAdditionalDetails?.additionalDetails?.isPaid ||
+    isWorkflowPaid ||
+    isPostPaymentState ||
+    isCitizenActionPostPayment
+      ? true
+      : false;
   const [popup, showPopUp] = useState(false);
   const [fields, setFields] = useState(sessionFormData ? sessionFormData : {});
   const [showToast, setShowToast] = useState(null);
   const [billDetails, setBillDetails] = useState(wsAdditionalDetails.additionalDetails.data ? wsAdditionalDetails.additionalDetails.data : {});
   const [values, setValues] = useState(wsAdditionalDetails.additionalDetails.values ? wsAdditionalDetails.additionalDetails.values : []);
+  const isDisconnectionExecuted = wsAdditionalDetails?.additionalDetails?.appDetails?.applicationStatus === "DISCONNECTION_EXECUTED";
+  const appType =
+    wsAdditionalDetails?.additionalDetails?.appDetails?.applicationType ||
+    wsAdditionalDetails?.additionalDetails?.data?.applicationType ||
+    "";
+  const appNo =
+    wsAdditionalDetails?.additionalDetails?.appDetails?.applicationNo ||
+    wsAdditionalDetails?.additionalDetails?.data?.applicationNo ||
+    "";
+  const wfBusinessService =
+    workflowDetails?.data?.processInstances?.[0]?.businessService ||
+    workflowDetails?.ProcessInstances?.[0]?.businessService ||
+    "";
+  const isDisconnection =
+    appType?.includes("DISCONNECT") || wfBusinessService?.includes("Disconnect") || appNo?.includes("DC");
+  const isDisconnectionFeeOnly =
+    onlyDisconnectionFee ||
+    isDisconnectionExecuted ||
+    wsAdditionalDetails?.additionalDetails?.onlyDisconnectionFee ||
+    (isDisconnection &&
+      [
+        "PENDING_FOR_PAYMENT",
+        "PENDING_FOR_FINAL_PAYMENT",
+        "PENDING_FOR_ADDITIONAL_PAYMENT",
+        "PENDING_APPROVAL_FOR_DISCONNECTION",
+        "PENDING_FOR_DISCONNECTION_EXECUTION",
+        "DISCONNECTION_EXECUTED",
+      ].includes(appStatus));
+  const isReconnection =
+    appType?.includes("RECONNECT") || wfBusinessService?.includes("Reconnection") || appNo?.includes("RC");
+  const isReconnectionFeeOnly =
+    onlyReconnectionFee ||
+    wsAdditionalDetails?.additionalDetails?.onlyReconnectionFee ||
+    (isReconnection &&
+      ["PENDING_FOR_PAYMENT", "PENDING_APPROVAL_FOR_RECONNECTION", "PENDING_FOR_RECONNECTION_EXECUTION", "CONNECTION_ACTIVATED"].includes(appStatus));
+
+  const billRows = billDetails?.billDetails?.[0]?.billAccountDetails || billDetails?.taxHeadEstimates || [];
+  const disconnectionFee = billRows.find((row) => row?.taxHeadCode === "WS_DISCONNECTION_FEE" || row?.taxHeadCode === "SW_DISCONNECTION_FEE");
+  const reopeningFee = billRows.find((row) => row?.taxHeadCode === "WS_REOPENING_FEE" || row?.taxHeadCode === "SW_REOPENING_FEE");
+  const displayedValues =
+    isDisconnectionFeeOnly
+      ? values.filter((value) => value?.title === "WS_DISCONNECTION_FEE" || value?.title === "SW_DISCONNECTION_FEE")
+      : isReconnectionFeeOnly
+      ? values.filter((value) => value?.title === "WS_REOPENING_FEE" || value?.title === "SW_REOPENING_FEE")
+      : values;
+  const displayedTotalAmount =
+    isDisconnectionFeeOnly
+      ? disconnectionFee?.amount ?? disconnectionFee?.estimateAmount ?? 0
+      : isReconnectionFeeOnly
+      ? reopeningFee?.amount ?? reopeningFee?.estimateAmount ?? 0
+      : billDetails?.totalAmount;
+
+  const hasAdditionalInfraCharge = Boolean(
+    wsAdditionalDetails?.additionalDetails?.hasAdditionalInfraCharge ||
+    billRows.some((b) => b?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE") ||
+    values.some((v) => v?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || v?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE")
+  );
+  const isPropUpdated = Boolean(
+    hasAdditionalInfraCharge ||
+    wsAdditionalDetails?.additionalDetails?.isPropUpdated ||
+    wsAdditionalDetails?.additionalDetails?.isPropertyUpdated ||
+    wsAdditionalDetails?.additionalDetails?.appDetails?.additionalDetails?.isPropertyUpdated ||
+    wsAdditionalDetails?.additionalDetails?.appDetails?.additionalDetails?.isPropUpdated
+  );
+
+  const hasUnpaidCharge =
+    isPropUpdated &&
+    Boolean(
+      wsAdditionalDetails?.additionalDetails?.hasUnpaidCharge !== undefined
+        ? wsAdditionalDetails?.additionalDetails?.hasUnpaidCharge
+        : (
+            billRows.some((b) => {
+              const st = String(b?.status || "").toUpperCase();
+              return st === "UNPAID" || (b?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" && st !== "PAID");
+            }) ||
+            values.some((v) => {
+              const st = String(v?.status || "").toUpperCase();
+              return st === "UNPAID" || ((v?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || v?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE") && st !== "PAID");
+            })
+          )
+    );
+
+  const displayedIsPaid = isPropUpdated
+    ? !hasUnpaidCharge
+    : isDisconnectionExecuted
+    ? disconnectionFee?.status === "PAID" || isPaid
+    : isPaid;
 
   const stateCode = Digit.ULBService.getStateId();
   const { isMdmsLoading, data: mdmsRes } = Digit.Hooks.ws.useMDMS(stateCode, "BillingService", ["TaxHeadMaster"]);
@@ -69,11 +239,20 @@ const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
   useEffect(() => {
     const data = { ...wsAdditionalDetails?.additionalDetails?.appDetails?.additionalDetails };
     if (sessionFormData?.billDetails?.length > 0) {
-      const values = [
-        { title: "WS_APPLICATION_FEE_HEADER", value: <span>&#8377;{sessionFormData?.billDetails?.[0]?.fee}</span> },
-        { title: "WS_SERVICE_FEE_HEADER", value: <span>&#8377;{sessionFormData?.billDetails?.[0]?.charge}</span> },
-        { title: "WS_TAX_HEADER", value: <span>&#8377;{sessionFormData?.billDetails?.[0]?.taxAmount}</span> },
-      ];
+      const billAccountDetails = sessionFormData?.billDetails?.[0]?.billAccountDetails || sessionFormData?.billDetails?.[0]?.taxHeadEstimates || [];
+      const values = billAccountDetails.length > 0 
+        ? billAccountDetails.map((bill) => ({
+            title: bill?.taxHeadCode,
+            value: <span>&#8377;{Number(bill?.amount ?? bill?.estimateAmount ?? 0).toFixed(2)}</span>,
+            status: bill?.status,
+            taxHeadCode: bill?.taxHeadCode,
+            amount: bill?.amount ?? bill?.estimateAmount ?? 0,
+          }))
+        : [
+            { title: "WS_APPLICATION_FEE_HEADER", value: <span>&#8377;{sessionFormData?.billDetails?.[0]?.fee || 0}</span>, amount: sessionFormData?.billDetails?.[0]?.fee || 0 },
+            { title: "WS_SERVICE_FEE_HEADER", value: <span>&#8377;{sessionFormData?.billDetails?.[0]?.charge || 0}</span>, amount: sessionFormData?.billDetails?.[0]?.charge || 0 },
+            { title: "WS_TAX_HEADER", value: <span>&#8377;{sessionFormData?.billDetails?.[0]?.taxAmount || 0}</span>, amount: sessionFormData?.billDetails?.[0]?.taxAmount || 0 },
+          ];
       setValues(values);
       setBillDetails(sessionFormData?.billDetails?.[0]);
     } else {
@@ -81,6 +260,15 @@ const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
       setFields(data);
     }
   }, []);
+
+  useEffect(() => {
+    if (wsAdditionalDetails?.additionalDetails?.values?.length > 0 && (!sessionFormData?.billDetails || sessionFormData?.billDetails?.length === 0)) {
+      setValues(wsAdditionalDetails.additionalDetails.values);
+    }
+    if (wsAdditionalDetails?.additionalDetails?.data && (!sessionFormData?.billDetails || sessionFormData?.billDetails?.length === 0)) {
+      setBillDetails(wsAdditionalDetails.additionalDetails.data);
+    }
+  }, [wsAdditionalDetails?.additionalDetails?.values, wsAdditionalDetails?.additionalDetails?.data]);
 
   let validation = {};
 
@@ -140,6 +328,7 @@ const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
                   },
                 ],
           isconnectionCalculation: false,
+          isDisconnectionRequest: Boolean(isDisconnection),
         };
 
         let businessService = wsAdditionalDetails?.additionalDetails?.appDetails?.service == "WATER" ? "WS" : "SW";
@@ -150,11 +339,20 @@ const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
             }
 
             result.Calculation[0].billSlabData = _.groupBy(result?.Calculation?.[0]?.taxHeadEstimates, "category");
-            const values = [
-              { title: "WS_APPLICATION_FEE_HEADER", value: result.Calculation?.[0]?.fee },
-              { title: "WS_SERVICE_FEE_HEADER", value: result.Calculation?.[0]?.charge },
-              { title: "WS_TAX_HEADER", value: result.Calculation?.[0]?.taxAmount },
-            ];
+            const taxHeadEstimates = result?.Calculation?.[0]?.taxHeadEstimates || [];
+            const values = taxHeadEstimates.length > 0 
+              ? taxHeadEstimates.map((data) => ({
+                  title: data?.taxHeadCode,
+                  value: <span>&#8377;{Number(data?.estimateAmount ?? data?.amount ?? 0).toFixed(2)}</span>,
+                  status: data?.status,
+                  taxHeadCode: data?.taxHeadCode,
+                  amount: data?.estimateAmount ?? data?.amount ?? 0,
+                }))
+              : [
+                  { title: "WS_APPLICATION_FEE_HEADER", value: <span>&#8377;{result.Calculation?.[0]?.fee || 0}</span>, amount: result.Calculation?.[0]?.fee || 0 },
+                  { title: "WS_SERVICE_FEE_HEADER", value: <span>&#8377;{result.Calculation?.[0]?.charge || 0}</span>, amount: result.Calculation?.[0]?.charge || 0 },
+                  { title: "WS_TAX_HEADER", value: <span>&#8377;{result.Calculation?.[0]?.taxAmount || 0}</span>, amount: result.Calculation?.[0]?.taxAmount || 0 },
+                ];
             setSessionBillFormData(cloneDeep(result.Calculation[0]));
             setBillDetails(result?.Calculation?.[0]);
             setValues(values);
@@ -202,9 +400,39 @@ const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
         {values && (
           <StatusTable>
             <div>
-              {values?.map((value, index) => {
+              {displayedValues?.map((value, index) => {
+                const billRow = billRows?.find((b) => b?.taxHeadCode === value?.title || b?.taxHeadCode === value?.taxHeadCode);
+                const rawStatus = value?.status || billRow?.status || (value?.title === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" || value?.taxHeadCode === "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE" ? "UNPAID" : "");
+                const status = String(rawStatus || "").toUpperCase();
+                const isItemPaid = status === "PAID";
+                const isItemUnpaid = status === "UNPAID";
+                const showItemStatus = isPropUpdated && (isItemPaid || isItemUnpaid);
+
                 return (
-                  <Row className="border-none" key={`${value.title}`} label={`${t(`${value.title}`)}`} text={value?.value ? value?.value : ""} />
+                  <Row
+                    className="border-none"
+                    key={`${value.title || index}`}
+                    label={`${t(`${value.title}`)}`}
+                    text={
+                      showItemStatus ? (
+                        <span>
+                          {value?.value ? value?.value : <span>&#8377;{Number(value?.amount ?? (billRow?.amount ?? billRow?.estimateAmount ?? 0)).toFixed(2)}</span>}
+                          <span
+                            style={{
+                              color: isItemPaid ? "#2E9E8F" : "#D83A2F",
+                              marginLeft: "8px",
+                              fontWeight: "600",
+                              fontSize: "14px",
+                            }}
+                          >
+                            {isItemPaid ? "(paid)" : "(unpaid)"}
+                          </span>
+                        </span>
+                      ) : (
+                        value?.value ? value?.value : ""
+                      )
+                    }
+                  />
                 );
               })}
             </div>
@@ -214,30 +442,20 @@ const WSFeeEstimation = ({ wsAdditionalDetails, workflowDetails }) => {
                 className="border-none"
                 key={`WS_COMMON_TOTAL_AMT`}
                 label={`${t(`WS_COMMON_TOTAL_AMT`)}`}
-                text={<span>&#8377;{billDetails?.totalAmount || 0}</span>}
+                text={<span>&#8377;{displayedTotalAmount ? Number(displayedTotalAmount).toFixed(2) : "0.00"}</span>}
                 textStyle={{ fontSize: "24px", fontWeight: "700" }}
               />
               <Row
                 className="border-none"
                 key={`CS_INBOX_STATUS_FILTER`}
                 label={`${t(`CS_INBOX_STATUS_FILTER`)}`}
-                text={isPaid ? t("WS_COMMON_PAID_LABEL") : t("WS_COMMON_NOT_PAID")}
-                textStyle={!isPaid ? { color: "#D83A2F" } : { color: "#2E9E8F" }}
+                text={displayedIsPaid ? (t("WS_COMMON_PAID_LABEL") || "PAID") : (isPropUpdated ? "UNPAID" : t("WS_COMMON_NOT_PAID"))}
+                textStyle={!displayedIsPaid ? { color: "#D83A2F" } : { color: "#2E9E8F" }}
               />
             </div>
           </StatusTable>
         )}
-        {wsAdditionalDetails?.additionalDetails?.isAdhocRebate ? (
-          <div
-            onClick={(e) => {
-              showPopUp(true);
-            }}
-          >
-            <span className="add-details-link hover-button" style={{ cursor: "pointer", color: "#a82227" }}>
-              {t("WS_PAYMENT_ADD_REBATE_PENALTY")}
-            </span>
-          </div>
-        ) : null}
+
         {popup && (
           <Modal
             headerBarMain={<Heading label={t("PT_ADD_REBATE_PENALITY")} />}

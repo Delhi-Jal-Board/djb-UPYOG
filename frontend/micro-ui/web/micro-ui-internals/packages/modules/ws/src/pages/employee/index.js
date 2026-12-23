@@ -1,7 +1,7 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch, useLocation } from "react-router-dom";
-import { PrivateRoute, ModuleHeader, PrintBtnCommon, Toast, MultiLink, LinkButton } from "@djb25/digit-ui-react-components";
+import { PrivateRoute, ModuleHeader, PrintBtnCommon, Toast, MultiLink, LinkButton, LayoutWrapper } from "@djb25/digit-ui-react-components";
 
 import WSResponse from "./WSResponse";
 import Response from "./Response";
@@ -13,6 +13,12 @@ import { HomeIcon } from "@djb25/digit-ui-react-components";
 import { getFiles, getPDFData, getQueryStringParams } from "../../utils";
 
 import getModifyPDFData from "../../utils/getWsAckDataForModifyPdfs";
+import WSCalculation from "../../pageComponents/WSCalculation";
+import WSAddMeterReadingDeatils from "../../pageComponents/WSAddMeterReadingDeatils";
+import WSZROVerification from "./WSZROVerification";
+import WSZROVerificationDetails from "./WSZROVerificationDetails";
+import WSFieldInspection from "./WSFieldInspection";
+import WSMutationPostVerification from "./WSMutationPostVerification";
 
 const BILLSBreadCrumbs = ({ location, showPrint }) => {
   const { t } = useTranslation();
@@ -203,12 +209,24 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
     {
       path: "/digit-ui/employee/module/details",
       label: t("ES_TITLE_WATER_AND_SEWERAGE"),
-      show: location.pathname.includes("/create-application") || location.pathname.includes("/new-application"),
+      show: true,
+    },
+    {
+      path: "/digit-ui/employee/ws/info",
+      label: t("WS_COMMON_APPL_NEW_CONNECTION"),
+      show:
+        location.pathname.includes("/create-application") ||
+        location.pathname.includes("/new-application") ||
+        location.pathname.includes("/old-application") ||
+        location.pathname.includes("/info"),
     },
     {
       path: "/digit-ui/employee/ws/create-application",
       label: t("ES_COMMON_WS_DOCUMENTS_REQUIRED"),
-      show: location.pathname.includes("/create-application") || location.pathname.includes("/new-application"),
+      show:
+        location.pathname.includes("/create-application") ||
+        location.pathname.includes("/new-application") ||
+        location.pathname.includes("/old-application"),
       rightContent: location.pathname.includes("/create-application") && (
         <div className="flex-center flex-gap-1 .cursorPointer" onClick={printDiv}>
           <PrintBtnCommon width={24} heigth={24} fill="#fff" />
@@ -225,6 +243,11 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
       path: "/digit-ui/employee/ws/water/bill-amendment/inbox",
       label: t("ES_COMMON_BILL_AMEND_WATER_INBOX_LABEL"),
       show: location.pathname.includes("/water/bill-amendment/inbox") ? true : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/water/bill-amendment/search-application",
+      label: t("WS_BILL_AMENDMENT_SEARCH_APPLICATION"),
+      show: location.pathname.includes("/bill-amendment/search-application") ? true : false,
     },
     {
       path: "/digit-ui/employee/ws/sewerage/bill-amendment/inbox",
@@ -270,6 +293,11 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
       path: "/digit-ui/employee/ws/new-application",
       label: fromScreen ? `${t(fromScreen)} / ${t("ES_COMMON_WS_NEW_CONNECTION")}` : t("ES_COMMON_WS_NEW_CONNECTION"),
       show: location.pathname.includes("/new-application") ? true : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/old-application",
+      label: fromScreen ? `${t(fromScreen)} / ${t("ES_COMMON_WS_OLD_CONNECTION")}` : t("ES_COMMON_WS_OLD_CONNECTION"),
+      show: location.pathname.includes("/old-application") ? true : false,
     },
     {
       path: `${location?.pathname}${location.search}`,
@@ -379,6 +407,18 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
       show: location.pathname.includes("/new-disconnection/docsrequired") ? true : false,
     },
     {
+      path: `/digit-ui/employee/ws/new-disconnection/k-number`,
+      label: `${t("WS_NEW_DISCONNECTION_DOCS_REQUIRED")} / K Number Verification`,
+      show: location.pathname.includes("/new-disconnection/k-number") ? true : false,
+      isBack: true,
+    },
+    {
+      path: `/digit-ui/employee/ws/new-disconnection/consumer-details`,
+      label: `${t("WS_NEW_DISCONNECTION_DOCS_REQUIRED")} / Consumer Details`,
+      show: location.pathname.includes("/new-disconnection/consumer-details") ? true : false,
+      isBack: true,
+    },
+    {
       path: `/digit-ui/employee/ws/new-disconnection/application-form`,
       label: isMobile
         ? `${t("WS_NEW_DISCONNECTION_DOCS_REQUIRED")} / ${t("WS_NEW_DISCONNECTION_APPLICATION")}`
@@ -409,6 +449,12 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
       show: location.pathname.includes("/required-documents") ? true : false,
     },
     {
+      path: `${location?.pathname}${location.search}`,
+      label: t("WS_MUTATION_CONNECTION_LABEL"),
+      show: location.pathname.includes("/mutation-application") ? true : false,
+      isBack: true,
+    },
+    {
       path: requestParam ? `/digit-ui/employee/ws/bill-amendment?${requestParam}` : "/digit-ui/employee/ws/bill-amendment",
       label: t("WS_BILL_AMEND_APP"),
       show: location.pathname.includes("ws/bill-amendment") && !IsEdit ? true : false,
@@ -426,9 +472,9 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
     },
     {
       path: "/digit-ui/employee/ws/generate-note-bill-amendment",
-      label: t("CS_TITLE_GENERATE_NOTE"),
+      label: fromScreen ? `${t(fromScreen)} / ${t("WS_APPLICATION_DETAILS_HEADER")}` : t("WS_APPLICATION_DETAILS_HEADER"),
       show: location.pathname.includes("/generate-note-bill-amendment") ? true : false,
-      //isclickable : false,
+      isBack: fromScreen && true,
     },
     {
       path: "/digit-ui/employee/ws/water/bulk-bil",
@@ -436,13 +482,87 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
       show: location.pathname.includes("/ws/water/bulk-bill") ? true : false,
       //isclickable : false,
     },
+    {
+      path: "/digit-ui/employee/ws/water/calculation",
+      label: t("WS_CALCULATION"),
+      show: location.pathname.includes("/ws/water/calculation") ? true : false,
+      //isclickable : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/zro-application",
+      label: t("WS_ZRO_VERIFICATION"),
+      show: location.pathname.includes("/ws/zro-application") || location.pathname.includes("/ws/zro-verification-details") ? true : false,
+      isclickable: location.pathname.includes("/ws/zro-verification-details") ? true : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/zro-verification-details",
+      label: t("WS_APPLICATION_DETAILS_HEADER"),
+      show: location.pathname.includes("/ws/zro-verification-details") ? true : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/field-inspection",
+      label: t("WS_FIELD_INSPECTION"),
+      show: location.pathname.includes("/ws/field-inspection") ? true : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/mutation-post-verification",
+      label: t("WS_MUTATION_POST_VERIFICATION", "Mutation Post Verification"),
+      show: location.pathname.includes("/ws/mutation-post-verification") ? true : false,
+    },
+    {
+      path: "/digit-ui/employee/ws/add-meter-reading-details",
+      label: t("WS_ADD_METER_READING_DETAILS"),
+      show: location.pathname.includes("/ws/add-meter-reading-details") ? true : false,
+    },
   ];
 
   let lastCrumbIndex = findLastIndex(crumbs, "show", true);
   crumbs[lastCrumbIndex] = { ...crumbs[lastCrumbIndex], isclickable: false };
 
   const getDynamicBreadcrumbs = () => {
-    return crumbs.filter((crumb) => crumb.show);
+    let activeCrumbs = crumbs.filter((crumb) => crumb.show);
+
+    if (fromScreen && activeCrumbs.length > 0) {
+      const lastCrumbIndex = activeCrumbs.length - 1;
+      const lastCrumb = activeCrumbs[lastCrumbIndex];
+
+      if (lastCrumb.label && lastCrumb.label.includes(" / ")) {
+        const parts = lastCrumb.label.split(" / ");
+        let fromScreenPath = "";
+
+        const isSewerage = serviceType === "SEWERAGE" || applicationNumber?.includes("SW_AP") || applicationNumbercheck?.includes("SW_AP");
+        const svc = isSewerage ? "sewerage" : "water";
+
+        if (fromScreen === "WS_SEWERAGE_INBOX") fromScreenPath = "/digit-ui/employee/ws/sewerage/inbox";
+        else if (fromScreen === "WS_WATER_INBOX") fromScreenPath = "/digit-ui/employee/ws/water/inbox";
+        else if (fromScreen === "WS_SEARCH_APPLICATIONS") fromScreenPath = `/digit-ui/employee/ws/${svc}/search-application`;
+        else if (fromScreen === "WS_SEARCH_CONNECTION") fromScreenPath = `/digit-ui/employee/ws/${svc}/search-connection`;
+        else if (fromScreen === "WS_SEARCH_INTEGRATED_BILL") fromScreenPath = "/digit-ui/employee/ws/water/wns-search";
+        else if (fromScreen === "ES_COMMON_BILL_AMEND_WATER_INBOX_LABEL") fromScreenPath = "/digit-ui/employee/ws/water/bill-amendment/inbox";
+        else if (fromScreen === "ES_COMMON_BILL_AMEND_SEWERAGE_INBOX_LABEL") fromScreenPath = "/digit-ui/employee/ws/sewerage/bill-amendment/inbox";
+        else if (fromScreen === "WS_BILL_AMENDMENT_SEARCH_APPLICATION")
+          fromScreenPath = "/digit-ui/employee/ws/water/bill-amendment/search-application";
+        else fromScreenPath = lastCrumb.path;
+
+        activeCrumbs.pop();
+        activeCrumbs.push({
+          label: parts[0],
+          show: true,
+          isBack: true,
+          onClick: () => window.history.back(),
+        });
+        activeCrumbs.push({
+          path: "",
+          label: parts[1],
+          show: true,
+          isclickable: false,
+          rightContent: lastCrumb.rightContent,
+        });
+      }
+    } else if (activeCrumbs.length > 0) {
+      activeCrumbs[activeCrumbs.length - 1].path = "";
+    }
+    return activeCrumbs;
   };
 
   return (
@@ -461,7 +581,7 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
         leftContent={
           <React.Fragment>
             <ArrowLeft className="icon" />
-            Back
+            {t("CS_COMMON_BACK")}
           </React.Fragment>
         }
         onLeftClick={() => window.history.back()}
@@ -473,6 +593,40 @@ const BILLSBreadCrumbs = ({ location, showPrint }) => {
 
 const App = ({ path }) => {
   const location = useLocation();
+
+  useEffect(() => {
+    const fetchToken = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get("code");
+
+      if (code) {
+        try {
+          const TokenReq = {
+            module: "WS",
+            code: code,
+            dlReqRef: sessionStorage.getItem("code_verfier_register"),
+          };
+          const tenantId = Digit.ULBService.getCurrentTenantId() || "dl.djb";
+          const res = await Digit.DigiLockerService.token({ TokenReq }, tenantId);
+          const accessToken = res?.TokenRes?.access_token || res?.access_token;
+          if (accessToken) {
+            sessionStorage.setItem("DigiLocker.token1", accessToken);
+          }
+
+          // Clean up the URL by removing code and state
+          urlParams.delete("code");
+          urlParams.delete("state");
+          const search = urlParams.toString();
+          const newUrl = window.location.pathname + (search ? "?" + search : "");
+          window.history.replaceState({}, document.title, newUrl);
+        } catch (error) {
+          console.error("Error fetching DigiLocker token", error);
+        }
+      }
+    };
+
+    fetchToken();
+  }, []);
 
   const WSDocsRequired = Digit?.ComponentRegistryService?.getComponent("WSDocsRequired");
   const WSInbox = Digit?.ComponentRegistryService?.getComponent("WSInbox");
@@ -487,13 +641,14 @@ const App = ({ path }) => {
   const WSApplicationDetailsBillAmendment = Digit?.ComponentRegistryService?.getComponent("WSApplicationDetailsBillAmendment");
   const WSSearch = Digit?.ComponentRegistryService?.getComponent("WSSearch");
   const WSSearchWater = Digit?.ComponentRegistryService?.getComponent("WSSearchWater");
-  const WSEditApplication = Digit?.ComponentRegistryService?.getComponent("WSEditApplication");
+  const WSEditApplication = Digit?.ComponentRegistryService?.getComponent("WSCitizenEditApplication");
   const WSConsumptionDetails = Digit?.ComponentRegistryService?.getComponent("WSConsumptionDetails");
   const WSModifyApplication = Digit?.ComponentRegistryService?.getComponent("WSModifyApplication");
   const WSEditModifyApplication = Digit?.ComponentRegistryService?.getComponent("WSEditModifyApplication");
+  const WSMutationApplication = Digit?.ComponentRegistryService?.getComponent("WSMutationApplication");
   const WSDisconnectionApplication = Digit?.ComponentRegistryService?.getComponent("WSDisconnectionApplication");
   const WSRestorationApplication = Digit?.ComponentRegistryService?.getComponent("WSRestorationApplication");
-  const WSEditApplicationByConfig = Digit?.ComponentRegistryService?.getComponent("WSEditApplicationByConfig");
+  const WSEditApplicationByConfig = Digit?.ComponentRegistryService?.getComponent("WSCitizenEditApplication");
   const WSBillIAmendMentInbox = Digit?.ComponentRegistryService?.getComponent("WSBillIAmendMentInbox");
   const WSGetDisconnectionDetails = Digit?.ComponentRegistryService?.getComponent("WSGetDisconnectionDetails");
   const WSModifyApplicationDetails = Digit?.ComponentRegistryService?.getComponent("WSModifyApplicationDetails");
@@ -502,25 +657,12 @@ const App = ({ path }) => {
   const WSResubmitDisconnection = Digit?.ComponentRegistryService?.getComponent("WSResubmitDisconnection");
   const WSSearchIntegrated = Digit?.ComponentRegistryService?.getComponent("WSSearchIntegrated");
   const WSBulkBillGeneration = Digit?.ComponentRegistryService?.getComponent("WSBulkBillGeneration");
-
-  const locationCheck =
-    window.location.href.includes("/employee/ws/new-application") ||
-    window.location.href.includes("/employee/ws/modify-application") ||
-    window.location.href.includes("/employee/ws/edit-application") ||
-    window.location.href.includes("/employee/ws/activate-connection") ||
-    window.location.href.includes("/employee/ws/application-details") ||
-    window.location.href.includes("/employee/ws/modify-details") ||
-    window.location.href.includes("/employee/ws/ws-response") ||
-    window.location.href.includes("/employee/ws/new-disconnection/application-form") ||
-    window.location.href.includes("/employee/ws/ws-disconnection-response") ||
-    window.location.href.includes("/employee/ws/consumption-details") ||
-    window.location.href.includes("/employee/ws/edit-disconnection-application") ||
-    window.location.href.includes("/employee/ws/config-by-disconnection-application") ||
-    window.location.href.includes("/employee/ws/resubmit-disconnection-application") ||
-    window.location.href.includes("/employee/ws/water/bulk-bill");
-
-  const locationCheckReqDocs =
-    window.location.href.includes("/employee/ws/create-application") || window.location.href.includes("/employee/ws/new-disconnection/docsrequired");
+  const CPTCreateProperty = Digit?.ComponentRegistryService?.getComponent("CPTCreateProperty");
+  const CPTAcknowledgement = Digit?.ComponentRegistryService?.getComponent("CPTAcknowledgement");
+  const WSInfoPage = Digit?.ComponentRegistryService?.getComponent("WSInfoPage");
+  const WSExecuteDisconnection = Digit?.ComponentRegistryService?.getComponent("WSExecuteDisconnection");
+  const WSSearchBillAmendment = Digit?.ComponentRegistryService?.getComponent("WSSearchBillAmendment");
+  const MeterReading = Digit?.ComponentRegistryService?.getComponent("WSAddMeterReadingDetails") || WSAddMeterReadingDeatils;
 
   return (
     <div className="app-container">
@@ -529,25 +671,96 @@ const App = ({ path }) => {
         <div className="employee-form">
           <div className="employee-form-content">
             <Switch>
+              <PrivateRoute
+                path={`${path}/create-application/create-property/save-property`}
+                component={(props) => {
+                  const redirectUrl = new URLSearchParams(props.location.search).get("redirectToUrl");
+                  return <CPTAcknowledgement {...props} redirectUrl={redirectUrl} />;
+                }}
+              />
+              <PrivateRoute
+                path={`${path}/create-application/create-property`}
+                component={(props) => {
+                  const redirectUrl = new URLSearchParams(props.location.search).get("redirectToUrl");
+                  return (
+                    <LayoutWrapper layoutClass="action">
+                      <CPTCreateProperty {...props} redirectUrl={redirectUrl} />
+                    </LayoutWrapper>
+                  );
+                }}
+              />
               <PrivateRoute path={`${path}/create-application`} component={WSDocsRequired} />
               <PrivateRoute path={`${path}/new-application`} component={WSNewApplication} />
-              <PrivateRoute path={`${path}/old-application`} component={WSOLDApplication} />
+              <PrivateRoute
+                path={`${path}/old-application`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSOLDApplication {...{ path }} />
+                  </LayoutWrapper>
+                )}
+              />
 
               <PrivateRoute path={`${path}/edit-application`} component={WSEditApplication} />
               <PrivateRoute path={`${path}/edit-disconnection-application`} component={WSEditDisconnectionApplication} />
               <PrivateRoute path={`${path}/resubmit-disconnection-application`} component={WSResubmitDisconnection} />
               <PrivateRoute path={`${path}/config-by-disconnection-application`} component={WSEditDisconnectionByConfig} />
-              <PrivateRoute path={`${path}/application-details`} component={WSApplicationDetails} />
+              <PrivateRoute
+                path={`${path}/application-details`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSApplicationDetails />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute path={`${path}/modify-details`} component={WSModifyApplicationDetails} />
-              <PrivateRoute path={`${path}/connection-details`} component={WSGetConnectionDetails} />
+              <PrivateRoute
+                path={`${path}/connection-details`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSGetConnectionDetails />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute path={`${path}/bill-amendment`} component={() => <WSApplicationBillAmendment {...{ path }} />} />
-              <PrivateRoute path={`${path}/generate-note-bill-amendment`} component={() => <WSApplicationDetailsBillAmendment {...{ path }} />} />
+              <PrivateRoute
+                path={`${path}/generate-note-bill-amendment`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSApplicationDetailsBillAmendment {...{ path }} />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute path={`${path}/response`} component={() => <Response {...{ path }} />} />
               <PrivateRoute path={`${path}/response-bill-amend`} component={() => <ResponseBillAmend {...{ path }} />} />
               <PrivateRoute path={`${path}/required-documents`} component={() => <WSRequiredDocuments {...{ path }} />} />
-              <PrivateRoute path={`${path}/activate-connection`} component={WSActivateConnection} />
-              <PrivateRoute path={`${path}/water/search-application`} component={(props) => <WSSearch {...props} parentRoute={path} />} />
-              <PrivateRoute path={`${path}/sewerage/search-application`} component={(props) => <WSSearch {...props} parentRoute={path} />} />
+              <PrivateRoute
+                path={`${path}/activate-connection`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSActivateConnection />
+                  </LayoutWrapper>
+                )}
+              />
+              <PrivateRoute
+                path={`${path}/water/bill-amendment/search-application`}
+                component={(props) => <WSSearchBillAmendment {...props} parentRoute={path} />}
+              />
+              <PrivateRoute
+                path={`${path}/water/search-application`}
+                component={(props) => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSSearch {...props} parentRoute={path} />
+                  </LayoutWrapper>
+                )}
+              />
+              <PrivateRoute
+                path={`${path}/sewerage/search-application`}
+                component={(props) => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSSearch {...props} parentRoute={path} />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute path={`${path}/ws-response`} component={WSResponse} />
               <PrivateRoute path={`${path}/ws-disconnection-response`} component={WSDisconnectionResponse} />
               <PrivateRoute path={`${path}/ws-restoration-response`} component={WSRestorationResponse} />
@@ -555,9 +768,17 @@ const App = ({ path }) => {
               <PrivateRoute path={`${path}/sewerage/search-connection`} component={(props) => <WSSearchWater {...props} parentRoute={path} />} />
               <PrivateRoute path={`${path}/water/search-demand`} component={(props) => <WSSearchWater {...props} parentRoute={path} />} />
               <PrivateRoute path={`${path}/sewerage/search-demand`} component={(props) => <WSSearchWater {...props} parentRoute={path} />} />
-              <PrivateRoute path={`${path}/consumption-details`} component={WSConsumptionDetails} />
+              <PrivateRoute
+                path={`${path}/consumption-details`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSConsumptionDetails />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute path={`${path}/modify-application`} component={WSModifyApplication} />
               <PrivateRoute path={`${path}/modify-application-edit`} component={WSEditModifyApplication} />
+              <PrivateRoute path={`${path}/mutation-application`} component={WSMutationApplication} />
               <PrivateRoute path={`${path}/disconnection-application`} component={WSDisconnectionDocsRequired} />
               <PrivateRoute path={`${path}/new-disconnection`} component={WSDisconnectionApplication} />
               <PrivateRoute path={`${path}/new-restoration`} component={WSRestorationApplication} />
@@ -565,11 +786,19 @@ const App = ({ path }) => {
               <PrivateRoute path={`${path}/water/inbox`} component={(props) => <WSInbox {...props} parentRoute={path} />} />
               <PrivateRoute path={`${path}/sewerage/inbox`} component={(props) => <WSInbox {...props} parentRoute={path} />} />
               <PrivateRoute path={`${path}/edit-application-by-config`} component={WSEditApplicationByConfig} />
-              <PrivateRoute path={`${path}/disconnection-details`} component={WSGetDisconnectionDetails} />
+              <PrivateRoute
+                path={`${path}/disconnection-details`}
+                component={() => (
+                  <LayoutWrapper layoutClass="action">
+                    <WSGetDisconnectionDetails />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute
                 path={`${path}/water/bill-amendment/inbox`}
                 component={(props) => <WSBillIAmendMentInbox {...props} parentRoute={path} />}
               />
+              <PrivateRoute path={`${path}/info`} component={WSInfoPage} />
               <PrivateRoute
                 path={`${path}/sewerage/bill-amendment/inbox`}
                 component={(props) => <WSBillIAmendMentInbox {...props} parentRoute={path} />}
@@ -577,8 +806,13 @@ const App = ({ path }) => {
               <PrivateRoute path={`${path}/water/wns-search`} component={(props) => <WSSearchIntegrated {...props} parentRoute={path} />} />
               <PrivateRoute path={`${path}/water/bulk-bill`} component={(props) => <WSBulkBillGeneration {...props} parentRoute={path} />} />
 
-              {/* <Route path={`${path}/search`} component={SearchConnectionComponent} />
-            <Route path={`${path}/search-results`} component={SearchResultsComponent} /> */}
+              <PrivateRoute path={`${path}/water/calculation`} component={(props) => <WSCalculation {...props} parentRoute={path} />} />
+              <PrivateRoute path={`${path}/zro-application`} component={() => <WSZROVerification />} />
+              <PrivateRoute path={`${path}/zro-verification-details`} component={() => <WSZROVerificationDetails />} />
+              <PrivateRoute path={`${path}/field-inspection`} component={WSFieldInspection} />
+              <PrivateRoute path={`${path}/mutation-post-verification`} component={WSMutationPostVerification} />
+              <PrivateRoute path={`${path}/execute-disconnection`} component={WSExecuteDisconnection} />
+              <PrivateRoute path={`${path}/add-meter-reading-details`} component={MeterReading} />
             </Switch>
           </div>
         </div>

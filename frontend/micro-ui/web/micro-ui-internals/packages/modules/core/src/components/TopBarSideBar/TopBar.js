@@ -4,6 +4,7 @@ import { Hamburger, Calender } from "@djb25/digit-ui-react-components";
 import ChangeCity from "../ChangeCity";
 import ChangeLanguage from "../ChangeLanguage";
 import CustomUserDropdown from "./CustomUserDropdown";
+import AccessibilityWidget from "./AccessibilityWidget";
 
 const TopBar = ({
   t,
@@ -60,19 +61,46 @@ const TopBar = ({
   }, []);
 
   React.useEffect(() => {
-    (async () => {
-      const tenant = Digit.ULBService.getCurrentTenantId();
-      const uuid = userDetails?.info?.uuid;
-      if (uuid) {
-        const usersResponse = await Digit.UserService.userSearch(tenant, { uuid: [uuid] }, {});
-        if (usersResponse && usersResponse.user && usersResponse.user.length) {
-          const userDetails = usersResponse.user[0];
-          const thumbs = userDetails?.photo?.split(",");
-          setProfilePic(thumbs?.at(0));
+    let isMounted = true;
+
+    const fetchUser = async () => {
+      try {
+        const tenant = Digit.ULBService.getCurrentTenantId();
+        const uuid = userDetails?.info?.uuid;
+
+        if (uuid) {
+          const usersResponse = await Digit.UserService.userSearch(tenant, { uuid: [uuid] }, {});
+
+          if (isMounted && usersResponse?.user?.length) {
+            const user = usersResponse.user[0];
+            if (user?.photo) {
+              try {
+                const res = await Digit.UploadServices.Filefetch([user.photo], Digit.ULBService.getStateId());
+                if (isMounted && res?.data?.fileStoreIds && res.data.fileStoreIds.length > 0) {
+                  const url = res.data.fileStoreIds[0].url;
+                  setProfilePic(url.split(",")[3] || Digit.Utils.getFileUrl(url));
+                } else if (isMounted) {
+                  setProfilePic(user?.photo?.split(",")?.at(0));
+                }
+              } catch (e) {
+                if (isMounted) setProfilePic(user?.photo?.split(",")?.at(0));
+              }
+            } else if (isMounted) {
+              setProfilePic(null);
+            }
+          }
         }
+      } catch (err) {
+        console.error(err);
       }
-    })();
-  }, [profilePic !== null, userDetails?.info?.uuid]);
+    };
+
+    fetchUser();
+
+    return () => {
+      isMounted = false; // 🚀 prevents state update after unmount
+    };
+  }, [userDetails?.info?.uuid]);
 
   // const CitizenHomePageTenantId = Digit.ULBService.getCitizenCurrentTenant(true);
 
@@ -112,7 +140,7 @@ const TopBar = ({
   //   !!window.keycloak?.token ? false : ["/digit-ui/citizen/select-language", "/digit-ui/citizen/select-location"].includes(pathname);
 
   const kc = window.keycloak;
-  const loggedIn = kc.authenticated;
+  const loggedIn = kc?.authenticated || false;
   if (CITIZEN) {
     return (
       <div className="topbar" style={CITIZEN ? { left: "0px", width: "100%", backgroundColor: "#FFFFFF" } : { backgroundColor: "#FFFFFF" }}>
@@ -133,7 +161,7 @@ const TopBar = ({
                 overflow: "hidden",
               }}
             >
-              <img src="https://objectstorage.ap-hyderabad-1.oraclecloud.com/n/axn3czn1s06y/b/djb-dev-asset-bucket/o/djb_logo.png" alt="DJB Logo" />
+              <img src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png" alt="DJB Logo" />
             </div>
             <div className="btx">
               <h1 style={{ fontFamily: "'Crimson Pro', serif", fontSize: "29px", fontWeight: "700", color: "#003366" }}>Delhi Jal Board</h1>
@@ -143,6 +171,10 @@ const TopBar = ({
 
           {!mobileView && (
             <div className="topbar-right-section">
+              <div className="topbar-item-wrapper hide-on-mobile">
+                <AccessibilityWidget />
+              </div>
+              <div className="vertical-divider hide-on-mobile"></div>
               <div className="topbar-item-wrapper hide-on-mobile">
                 <Calender width="20" height="20" />
                 <span>{getFinancialYear()}</span>
@@ -156,7 +188,7 @@ const TopBar = ({
                     userOptions={userOptions}
                     roleOptions={[]}
                     selectedRole={null}
-                    handleRoleChange={() => {}}
+                    handleRoleChange={() => { }}
                     profilePic={profilePic}
                     userName={userDetails?.info?.name || userDetails?.info?.userInfo?.name || "Citizen"}
                     userCode={userDetails?.info?.userName}
@@ -164,10 +196,9 @@ const TopBar = ({
                   />
                 </div>
               )}
-
               <img
                 className="state"
-                src="https://objectstorage.ap-hyderabad-1.oraclecloud.com/n/axn3czn1s06y/b/djb-dev-asset-bucket/o/SBM_IMG.png"
+                src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/SBM_IMG.png"
                 alt="SBM Img"
               />
             </div>
@@ -180,7 +211,10 @@ const TopBar = ({
   return (
     <div className="topbar" style={{ backgroundColor: "#FFFFFF" }}>
       {mobileView ? <Hamburger handleClick={toggleSidebar} color="#9E9E9E" /> : null}
-      <span className="topbar-content">
+      <span className="topbar-content" style={{ display: "flex", alignItems: "center" }}>
+        {!mobileView && (
+          <div id="module-sidebar-portal-target" style={{ marginLeft: "-37px", marginRight: "25px", display: "flex", alignItems: "center" }}></div>
+        )}
         <div
           className="brand"
           style={{ display: "flex", alignItems: "center", gap: "12px", cursor: "pointer" }}
@@ -200,7 +234,7 @@ const TopBar = ({
               overflow: "hidden",
             }}
           >
-            <img src="https://objectstorage.ap-hyderabad-1.oraclecloud.com/n/axn3czn1s06y/b/djb-dev-asset-bucket/o/djb_logo.png" alt="DJB Logo" />
+            <img src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/djb_logo.png" alt="DJB Logo" />
           </div>
           <div className="btx">
             <h1 style={{ fontFamily: "'Crimson Pro', serif", fontSize: "29px", fontWeight: "700", color: "#003366" }}>Delhi Jal Board</h1>
@@ -215,6 +249,10 @@ const TopBar = ({
         )}
         {!mobileView && (
           <div className={mobileView ? "right" : "topbar-right-section"} style={!loggedIn ? { width: "80%" } : {}}>
+            <div className="topbar-item-wrapper hide-on-mobile">
+              <AccessibilityWidget />
+            </div>
+            <div className="vertical-divider hide-on-mobile"></div>
             <div className="left hide-on-mobile">
               {!window.location.href.includes("employee/user/login") && !window.location.href.includes("employee/user/language-selection") && (
                 <ChangeCity dropdown={true} t={t} />
@@ -228,7 +266,7 @@ const TopBar = ({
             <div className="left">{showLanguageChange && <ChangeLanguage dropdown={true} />}</div>
             <div className="vertical-divider"></div>
 
-            {kc.authenticated && (
+            {kc?.authenticated && (
               <div className="left" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                 <EmployeeDesignationWrapper
                   userDetails={userDetails}
@@ -243,7 +281,7 @@ const TopBar = ({
             )}
             <img
               className="spect-icon"
-              src="https://objectstorage.ap-hyderabad-1.oraclecloud.com/n/axn3czn1s06y/b/djb-dev-asset-bucket/o/SBM_IMG.png"
+              src="https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmycsh2g2wu7/b/DJB-EDP-LZ-UPYOG-DEV-ASSET-BUCKET-BOM/o/SBM_IMG.png"
               alt="Swatch Bharat Icon"
             />
           </div>
@@ -255,13 +293,9 @@ const TopBar = ({
 
 const EmployeeDesignationWrapper = ({ userDetails, ...props }) => {
   const { t, compact } = props;
-  const { isLoading, data } = Digit.Hooks.hrms.useHRMSSearch(
-    { codes: userDetails?.info?.userName },
-    Digit.ULBService.getCurrentTenantId(),
-    null,
-    null,
-    { enabled: !!userDetails?.info?.userName && userDetails?.info?.type === "EMPLOYEE" }
-  );
+  const { data } = Digit.Hooks.hrms.useHRMSSearch({ codes: userDetails?.info?.userName }, Digit.ULBService.getCurrentTenantId(), null, null, {
+    enabled: !!userDetails?.info?.userName && userDetails?.info?.type === "EMPLOYEE",
+  });
 
   const designation = data?.Employees?.[0]?.assignments?.find((a) => a.isCurrentAssignment)?.designation;
   const designationName = designation ? t("COMMON_MASTERS_DESIGNATION_" + designation) : "";

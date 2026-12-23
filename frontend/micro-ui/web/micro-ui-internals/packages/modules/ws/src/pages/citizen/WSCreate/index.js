@@ -29,7 +29,7 @@ const WSCreate = () => {
 
   const stateId = Digit.ULBService.getStateId();
   let { data: newConfig } = Digit.Hooks.ws.useWSConfigMDMS.getFormConfig(stateId, []);
-  let isModifyEdit = window.location.href.includes("/modify-connection/") || window.location.href.includes("/edit-application/")
+  let isModifyEdit = window.location.href.includes("/modify-connection") || window.location.href.includes("/edit-application")
 
   const goNext = (skipStep) => {
     const currentPath = pathname.split("/").pop();
@@ -54,9 +54,9 @@ const WSCreate = () => {
     }
     let redirectWithHistory = history.push;
     if (nextStep === null) {
-      return redirectWithHistory(`${getPath(match.path, match.params)}/check`);
+      return redirectWithHistory({ pathname: `${getPath(match.path, match.params)}/check`, search: location.search });
     }
-    redirectWithHistory(`${getPath(match.path, match.params)}/${nextStep}`);
+    redirectWithHistory({ pathname: `${getPath(match.path, match.params)}/${nextStep}`, search: location.search });
   }
 
   if(params && Object.keys(params).length>0 && window.location.href.includes("/citizen/ws/create-application/search-property"))
@@ -85,7 +85,9 @@ const WSCreate = () => {
   newConfig = newConfig?.WSCreateConfig ? newConfig?.WSCreateConfig : newConfigWS;
   //newConfig = newConfigWS;
   newConfig.forEach((obj) => {
-    config = config.concat(obj.body.filter((a) => !a.hideInCitizen));
+    if (!obj.hideInCitizen) {
+      config = config.concat(obj.body.filter((a) => !a.hideInCitizen));
+    }
   });
   config.indexRoute = "search-property";
 

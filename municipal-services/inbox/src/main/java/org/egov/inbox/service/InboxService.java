@@ -533,7 +533,9 @@ public class InboxService {
 
 			if (!ObjectUtils.isEmpty(processCriteria.getModuleName())
 
-					&& processCriteria.getModuleName().equals(REQUEST_SERVICE_WATER_TANKER)
+					&& (processCriteria.getModuleName().equals(REQUEST_SERVICE_WATER_TANKER)
+					|| processCriteria.getModuleName().equals("request-service.water_tanker_fixedpoint")
+					|| processCriteria.getModuleName().equals("request-service.watertanker_fixedpoint"))
 
 			) {
 
@@ -716,6 +718,15 @@ public class InboxService {
 			// Redirect request to ElasticSearch in case of WS and SW to fetch data
 			if (!ObjectUtils.isEmpty(processCriteria.getModuleName())
 					&& (processCriteria.getModuleName().equals(WS) || processCriteria.getModuleName().equals(SW))) {
+
+				// Add employee zones to search criteria for WS
+				if (processCriteria.getModuleName().equals(WS)) {
+					List<String> employeeZones = getEmployeeZones(requestInfo, criteria.getTenantId());
+					if (!CollectionUtils.isEmpty(employeeZones)) {
+						moduleSearchCriteria.put("zone", employeeZones);
+					}
+				}
+
 				JsonNode responseNode = null;
 				Map<String, Object> finalResult = new HashMap<>();
 
@@ -728,7 +739,19 @@ public class InboxService {
 //                    if(output.size()==0){
 //                        throw new CustomException("NO_DATA", "No logs data for the given user with the provided search criteria");
 //                    }
-					totalCount = responseNode.get(ELASTICSEARCH_HIT_KEY).get("total").intValue();
+					//totalCount = responseNode.get(ELASTICSEARCH_HIT_KEY).get("total").intValue();
+
+
+
+					JsonNode totalNode = responseNode.get("hits").get("total");
+
+					if (totalNode.isObject()) {
+						totalCount = totalNode.get("value").asInt();
+					} else {
+						totalCount = totalNode.asInt();
+					}
+
+					//System.out.println("test 100 "+totalCount);
 
 					List<String> userIds = new ArrayList<>();
 					if (!isNull(output) && output.isArray()) {
@@ -1009,12 +1032,18 @@ public class InboxService {
 				} else {
 					// For non- Bill Amendment Inbox search
 					if (!isBusinessServiceWSOrSW) {
+						boolean isWaterTanker = !ObjectUtils.isEmpty(processCriteria.getModuleName())
+								&& (processCriteria.getModuleName().equals(REQUEST_SERVICE_WATER_TANKER)
+								|| processCriteria.getModuleName().equals("request-service.water_tanker_fixedpoint")
+								|| processCriteria.getModuleName().equals("request-service.watertanker_fixedpoint"));
 						businessKeys.forEach(businessKey -> {
-							Inbox inbox = new Inbox();
-							inbox.setProcessInstance(processInstanceMap.get(businessKey));
-							inbox.setBusinessObject(toMap((JSONObject) finalBusinessMap.get(businessKey)));
-							if (inbox.getProcessInstance() != null)
-								inboxes.add(inbox);
+							if (!isWaterTanker || (finalBusinessMap.containsKey(businessKey) && finalBusinessMap.get(businessKey) != null)) {
+								Inbox inbox = new Inbox();
+								inbox.setProcessInstance(processInstanceMap.get(businessKey));
+								inbox.setBusinessObject(toMap((JSONObject) finalBusinessMap.get(businessKey)));
+								if (inbox.getProcessInstance() != null)
+									inboxes.add(inbox);
+							}
 						});
 					} else {
 						// When Bill Amendment objects are searched
@@ -1214,42 +1243,68 @@ public class InboxService {
 		log.info("statusCountMap size :::: " + statusCountMap.size());
 
 
-		if(processCriteria.getBusinessService().contains("watertanker-fixedpoint"))
-		{
-			Object fromDateObj = moduleSearchCriteria.get("fromDate");
-			Object toDateObj = moduleSearchCriteria.get("toDate");
 
-			Long fromDate;
-			Long toDate;
+		if(wtApplicationNumbers!=null) {
 
-			if (fromDateObj != null && !fromDateObj.toString().isEmpty()) {
-				fromDate = Long.valueOf(fromDateObj.toString());
+			if (processCriteria.getBusinessService().contains("watertanker-fixedpoint")) {
+				Object fromDateObj = moduleSearchCriteria.get("fromDate");
+				Object toDateObj = moduleSearchCriteria.get("toDate");
+
+				Long fromDate;
+				Long toDate;
+
+				if (fromDateObj != null && !fromDateObj.toString().isEmpty()) {
+					fromDate = Long.valueOf(fromDateObj.toString());
+				} else {
+
+					fromDate = null;
+				}
+
+				if (toDateObj != null && !toDateObj.toString().isEmpty()) {
+					toDate = Long.valueOf(toDateObj.toString());
+				} else {
+					toDate = null;
+				}
+
+
+				if (mobileStr == null && bookingStr == null && fromDate == null && toDate == null) {
+
+				} else
+					totalCount = wtApplicationNumbers.size();
+
 			} else {
+				if (mobileStr == null && bookingStr == null) {
 
-				fromDate = null;
+				} else
+					totalCount = wtApplicationNumbers.size();
 			}
-
-			if (toDateObj != null && !toDateObj.toString().isEmpty()) {
-				toDate = Long.valueOf(toDateObj.toString());
-			} else {
-				toDate = null;
-			}
-
-
-			if (mobileStr == null && bookingStr == null && fromDate==null && toDate==null)  {
-
-			} else
-				totalCount = wtApplicationNumbers.size();
 		}
 
 
-		else {
-			if (mobileStr == null && bookingStr == null) {
+		if (processCriteria != null && !ObjectUtils.isEmpty(processCriteria.getModuleName())
+				&& (processCriteria.getModuleName().equals(REQUEST_SERVICE_WATER_TANKER)
+				|| processCriteria.getModuleName().equals("request-service.water_tanker_fixedpoint")
+				|| processCriteria.getModuleName().equals("request-service.watertanker_fixedpoint"))) {
 
-			} else
-				totalCount = wtApplicationNumbers.size();
+			Map<String, Integer> exactCounts = WTInboxFilterService.fetchStatusCounts(criteria, requestInfo);
+
+			if (exactCounts != null && !exactCounts.isEmpty()) {
+				List<HashMap<String, Object>> wtStatusCountMap = new ArrayList<>();
+				for (Map.Entry<String, Integer> entry : exactCounts.entrySet()) {
+					HashMap<String, Object> map = new HashMap<>();
+					map.put("applicationstatus", entry.getKey());
+					map.put("statusid", entry.getKey());
+					map.put("businessservice", processCriteria.getBusinessService().get(0));
+					map.put("count", entry.getValue());
+					wtStatusCountMap.add(map);
+				}
+
+				statusCountMap = wtStatusCountMap;
+				totalCount = exactCounts.values().stream().mapToInt(Integer::intValue).sum();
+			}
+
+			response.setStatusCounts(exactCounts);
 		}
-
 		response.setTotalCount(totalCount);
 		response.setNearingSlaCount(nearingSlaProcessCount);
 		response.setStatusMap(statusCountMap);
@@ -1620,4 +1675,93 @@ public class InboxService {
 
 		return results;
 	}
+
+	public static String normalizeZone(String zone) {
+		if (zone == null) return null;
+		String normalized = zone.toUpperCase().replace("ZRO", "").replaceAll("[^A-Z0-9]", "").trim();
+		return normalized;
+	}
+
+	private boolean isEmployeesListEmpty(Object response) {
+		try {
+			Map<String, Object> respMap = mapper.convertValue(response, Map.class);
+			List<Map<String, Object>> employees = (List<Map<String, Object>>) respMap.get("Employees");
+			return CollectionUtils.isEmpty(employees);
+		} catch (Exception e) {
+			return true;
+		}
+	}
+
+	public List<String> getEmployeeZones(RequestInfo requestInfo, String tenantId) {
+		Set<String> zones = new HashSet<>();
+		if (requestInfo == null || requestInfo.getUserInfo() == null) {
+			return new ArrayList<>(zones);
+		}
+		org.egov.common.contract.request.User userInfo = requestInfo.getUserInfo();
+		if (!"EMPLOYEE".equalsIgnoreCase(userInfo.getType())) {
+			return new ArrayList<>(zones);
+		}
+		if (!CollectionUtils.isEmpty(userInfo.getRoles())) {
+			boolean isSuperUser = userInfo.getRoles().stream()
+					.anyMatch(role -> "SUPERUSER".equalsIgnoreCase(role.getCode()));
+			if (isSuperUser) {
+				return new ArrayList<>(zones);
+			}
+		}
+		try {
+			StringBuilder url = new StringBuilder(config.getHrmsHost())
+					.append(config.getHrmsSearchEndpoint())
+					.append("?uuids=").append(userInfo.getUuid());
+			if (!StringUtils.isEmpty(tenantId)) {
+				url.append("&tenantId=").append(tenantId);
+			} else if (!StringUtils.isEmpty(userInfo.getTenantId())) {
+				url.append("&tenantId=").append(userInfo.getTenantId());
+			}
+
+			Object response = serviceRequestRepository.fetchResult(url, RequestInfoWrapper.builder().requestInfo(requestInfo).build());
+			
+			if (response == null || isEmployeesListEmpty(response)) {
+				if (!StringUtils.isEmpty(userInfo.getUserName())) {
+					StringBuilder fallbackUrl = new StringBuilder(config.getHrmsHost())
+							.append(config.getHrmsSearchEndpoint())
+							.append("?codes=").append(userInfo.getUserName());
+					if (!StringUtils.isEmpty(tenantId)) {
+						fallbackUrl.append("&tenantId=").append(tenantId);
+					} else if (!StringUtils.isEmpty(userInfo.getTenantId())) {
+						fallbackUrl.append("&tenantId=").append(userInfo.getTenantId());
+					}
+					response = serviceRequestRepository.fetchResult(fallbackUrl, RequestInfoWrapper.builder().requestInfo(requestInfo).build());
+				}
+			}
+
+			if (response != null) {
+				Map<String, Object> respMap = mapper.convertValue(response, Map.class);
+				List<Map<String, Object>> employees = (List<Map<String, Object>>) respMap.get("Employees");
+				if (!CollectionUtils.isEmpty(employees)) {
+					for (Map<String, Object> emp : employees) {
+						List<Map<String, Object>> jurisdictions = (List<Map<String, Object>>) emp.get("jurisdictions");
+						if (!CollectionUtils.isEmpty(jurisdictions)) {
+							for (Map<String, Object> jur : jurisdictions) {
+								Object isActiveObj = jur.get("isActive");
+								boolean isActive = isActiveObj == null || Boolean.TRUE.equals(isActiveObj);
+								if (isActive) {
+									String rawZone = (String) jur.get("zone");
+									if (!StringUtils.isEmpty(rawZone)) {
+										String normalized = normalizeZone(rawZone);
+										if (!StringUtils.isEmpty(normalized)) {
+											zones.add(normalized);
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error fetching employee zones from HRMS: ", e);
+		}
+		return new ArrayList<>(zones);
+	}
+
 }

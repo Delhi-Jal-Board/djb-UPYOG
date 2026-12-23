@@ -40,7 +40,6 @@ const AddFillingPointMetaData = ({
     {
       label: "WT_AE_EMAIL_ID",
       name: "aeEmail",
-      isMandatory: true,
       validation: {
         pattern: "^[a-zA-Z0-9._%+-]+@[a-z.-]+\\.(com|org|in)$",
       },
@@ -69,7 +68,6 @@ const AddFillingPointMetaData = ({
     {
       label: "WT_JE_EMAIL_ID",
       name: "jeEmail",
-      isMandatory: true,
       validation: {
         pattern: "^[a-zA-Z0-9._%+-]+@[a-z.-]+\\.(com|org|in)$",
       },
@@ -98,7 +96,6 @@ const AddFillingPointMetaData = ({
     {
       label: "WT_EE_EMAIL_ID",
       name: "eeEmail",
-      isMandatory: true,
       validation: {
         pattern: "^[a-zA-Z0-9._%+-]+@[a-z.-]+\\.(com|org|in)$",
       },
@@ -124,14 +121,14 @@ const AddFillingPointMetaData = ({
   };
 
   return (
-    <CollapsibleCardPage title={t("WT_FILLING_POINT_APPLICANT_DETAILS")} defaultOpen={true}>
+    <CollapsibleCardPage title={"Filling Point Details"} defaultOpen={true}>
       <div className="formcomposer-section-grid">
         {filteredInputs.map((input) => (
           <div key={input.name}>
             <LabelFieldPair>
               <CardLabel className="card-label-smaller">
                 {t(input.label)}
-                {input.isMandatory ? " *" : ""}
+                {input.isMandatory ? <span className="check-page-link-button" style={{ color: "red", fontWeight: "bold" }}> * </span> : ""}
               </CardLabel>
 
               <div style={{ display: "flex" }}>

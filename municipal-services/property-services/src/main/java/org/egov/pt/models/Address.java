@@ -25,7 +25,7 @@ public class Address {
 	@JsonProperty("tenantId")
 	private String tenantId;
 
-	@JsonProperty("doorNo")
+	@JsonProperty("houseNo")
 	private String doorNo;
 
 	@JsonProperty("plotNo")
@@ -67,6 +67,40 @@ public class Address {
 	@JsonProperty("geoLocation")
 	private GeoLocation geoLocation;
 	
+	@JsonProperty("zroLocation")
+	private String zroLocation;
+
+	@JsonProperty("subLocality")
+	private String subLocality;
+
+	@JsonProperty("actualWard")
+	private String actualWard;
+
+	@JsonProperty("actualAssembly")
+	private String actualAssembly;
+
+	@JsonProperty("actualZone")
+	private String actualZone;
+
 	@JsonProperty("additionalDetails")
 	private Object additionalDetails;
+
+	@JsonProperty("zone")
+	private  String zone;
+
+	@JsonProperty("block")
+	private String block;
+
+	@JsonProperty("addressLine1")
+	private String addressLine1;
+
+	@JsonProperty("addressLine2")
+	private String addressLine2;
+
+	@JsonProperty("assembly")
+	private String assembly;
+
+	@JsonProperty("colonyMcdCategory")
+	private String colonyMcdCategory;
+
 }

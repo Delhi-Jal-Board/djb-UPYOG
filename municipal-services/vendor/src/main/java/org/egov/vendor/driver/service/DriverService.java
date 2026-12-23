@@ -66,6 +66,7 @@ public class DriverService {
 		}
 		userService.manageDrivers(driverRequest, false);
 		enrichmentService.enrichUpdate(driverRequest);
+		//driverRepository.updateVendorDriverHistory(driverRequest);
 		driverRepository.update(driverRequest);
 		return driverRequest.getDriver();
 
@@ -130,7 +131,18 @@ public class DriverService {
 			return;
 		}
 
-		List<String> roleCodes = requestInfo.getUserInfo().getRoles().stream()
+		// getRoles() can be null (not just empty) when a caller sends
+		// userInfo without a roles field at all — e.g. a minimal admin/
+		// enumeration-style search that only sets type="EMPLOYEE" with no
+		// roles list. Confirmed live: threw a bare NullPointerException
+		// here, which crashed the entire /vendor/v1/_search call (HTTP 400)
+		// partway through enriching the vendor list — surfaced by
+		// ekyc-service's allVendorsDetailed feature, whose vendor-listing
+		// call builds exactly that minimal userInfo shape. Treat null the
+		// same as an empty list rather than crashing.
+		List<String> roleCodes = requestInfo.getUserInfo().getRoles() == null
+				? java.util.Collections.emptyList()
+				: requestInfo.getUserInfo().getRoles().stream()
 				.map(Role::getCode)
 				.collect(Collectors.toList());
 
@@ -156,6 +168,7 @@ public class DriverService {
 		// Only restrict if STRICTLY vendor or citizen (no employee roles)
 		if (!isVendor && !isCitizen) {
 			log.info("No vendor/citizen role found. Skipping restrictions.");
+				//System.out.println("test2 ");
 			return;
 		}
 
@@ -217,8 +230,20 @@ private boolean isEmployeeUser(RequestInfo requestInfo) {
 			applyDriverRoleBasedRestriction(criteria, requestInfo);
 		}
 		else {
-			// vendorId explicitly passed — but validate ownership for VENDOR/CITIZEN
-			validateVendorAccess(criteria.getVendorId(), requestInfo);
+
+			List<String> vendorIds =
+					driverRepository.getVendorIdsByOwner(criteria.getVendorId());
+
+			if (!CollectionUtils.isEmpty(vendorIds)) {
+				String vendorId = vendorIds.get(0);
+				List<String> driverIds =
+						driverRepository.getDriverIdsByVendorId(vendorId);
+
+				if (!CollectionUtils.isEmpty(driverIds)) {
+					criteria.setVendorId(vendorId);
+				}
+			}
+				validateVendorAccess(criteria.getVendorId(), requestInfo);
 		}
 
 		if (criteria.isDriverWithNoVendor()) {

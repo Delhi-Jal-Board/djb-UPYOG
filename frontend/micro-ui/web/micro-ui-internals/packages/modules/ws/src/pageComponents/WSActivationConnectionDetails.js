@@ -1,4 +1,4 @@
-import { CardLabel, Dropdown, LabelFieldPair, Loader, TextInput, CardLabelError } from "@djb25/digit-ui-react-components";
+import { CardLabel, Dropdown, LabelFieldPair, Loader, TextInput, CardLabelError, FieldLabelWithTooltip } from "@djb25/digit-ui-react-components";
 import React, { useEffect, useState } from "react";
 import { stringReplaceAll, getPattern } from "../utils";
 import cloneDeep from "lodash/cloneDeep";
@@ -11,12 +11,14 @@ import { useLocation } from "react-router-dom";
 const createConnectionDetails = (service) =>
   service == "WATER"
     ? {
-        connectionType: "",
-        noOfTaps: "",
-        waterSource: "",
-        pipeSize: "",
+        connectionType: { code: "Metered", i18nKey: "WS_CONNECTIONTYPE_METERED", name: "Metered" },
+        noOfTaps: 0,
+        waterSource: "GROUND.WELL",
+        pipeSize: 0,
         waterSubSource: "",
         sourceSubData: "",
+        proposedPipeSize: 0,
+        proposedTaps: 0,
       }
     : {
         noOfWaterClosets: "",
@@ -26,14 +28,23 @@ const createConnectionDetails = (service) =>
 const WSActivationConnectionDetails = ({ config, onSelect, userType, formData, setError, formState, clearErrors }) => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const filters = func.getQueryStringParams(location.search);
-  const [connectionDetails, setConnectionDetails] = window.location.href.includes("modify")
-    ? useState(formData?.connectionDetails ? [formData?.connectionDetails?.[0]] : [createConnectionDetails(filters?.service?.toUpperCase())])
-    : useState(formData?.connectionDetails || [createConnectionDetails(filters?.service?.toUpperCase())]);
+  const filters = func.getQueryStringParams(window.location.search);
+  const [connectionDetails, setConnectionDetails] = useState(() => {
+    let details = window.location.href.includes("modify")
+      ? (formData?.connectionDetails ? [formData?.connectionDetails?.[0]] : [createConnectionDetails(filters?.service?.toUpperCase())])
+      : (formData?.connectionDetails || [createConnectionDetails(filters?.service?.toUpperCase())]);
+    if (filters?.service?.toUpperCase() === "WATER" && details.length > 0) {
+      details = details.map(d => ({
+        ...d,
+        connectionType: { code: "Metered", i18nKey: "WS_CONNECTIONTYPE_METERED", name: "Metered" }
+      }));
+    }
+    return details;
+  });
   const [focusIndex, setFocusIndex] = useState({ index: -1, type: "" });
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateCode = Digit.ULBService.getStateId();
-  const [isErrors, setIsErrors] = useState(false);
+  const [isErrors, setIsErrors] = useState(true);
 
   const [pipeSizeList, setPipesizeList] = useState([]);
   const [connectionTypeList, setConnectionTypeList] = useState([]);
@@ -91,7 +102,6 @@ const WSActivationConnectionDetails = ({ config, onSelect, userType, formData, s
       setWaterSubSourceList(listOfSubSource);
     }
   }, [mdmsData, wsServicesCalculationData]);
-
 
   if (isMdmsLoading || isWSServicesCalculationLoading) return <Loader />;
 
@@ -188,13 +198,13 @@ const ConnectionDetails = (_props) => {
         Object.keys(formValue).map((data) => {
           if (!formValue[data] && isErrorsFound) {
             isErrorsFound = false;
-            setIsErrors(false);
+            setIsErrors(true);
           }
           // if (data != "key" && formValue[data] != undefined && formValue[data] != "" && formValue[data] != null && !isErrors) {
           //     setIsErrors(true);
           // }
         });
-        if (isErrorsFound) setIsErrors(true);
+        if (isErrorsFound) setIsErrors(false);
         let ob = [{ ...formValue }];
         // let mcollectFormValue = JSON.parse(sessionStorage.getItem("mcollectFormData"));
         // mcollectFormValue = { ...mcollectFormValue, ...ob[0] }
@@ -213,15 +223,17 @@ const ConnectionDetails = (_props) => {
     }
   }, [errors]);
 
-  const errorStyle = { width: "70%", marginLeft: "30%", fontSize: "12px", marginTop: "-21px" };
+  const errorStyle = { width: "100%", marginLeft: "0px", fontSize: "12px", marginTop: "-21px" };
   return (
-    <div className="formcomposer-section-grid">
+    <React.Fragment>
       {!window.location.href.includes("by-config") && !window.location.href.includes("ws/modify-application") ? (
         <LabelFieldPair>
-          <CardLabel
-            style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-            className="card-label-smaller"
-          >{`${t("WS_ACK_COMMON_APP_NO_LABEL")}*`}</CardLabel>
+          <FieldLabelWithTooltip
+            style={{ margin: 0 }}
+            label={t("WS_ACK_COMMON_APP_NO_LABEL")}
+            isMandatory={true}
+            infoText={t("WS_APP_NO_INFO_MSG")}
+          />
           <div className="field">
             <TextInput disabled={true} value={filters?.applicationNumber}></TextInput>
           </div>
@@ -229,256 +241,248 @@ const ConnectionDetails = (_props) => {
       ) : null}
       {filters?.service === "WATER" ? (
         <React.Fragment>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_SERV_DETAIL_CONN_TYPE")}*`}</CardLabel>
-              <Controller
-                control={control}
-                name={"connectionType"}
-                defaultValue={connectionDetail?.connectionType}
-                rules={{ required: t("REQUIRED_FIELD") }}
-                isMandatory={true}
-                render={(props) => (
-                  <Dropdown
-                    className="form-field"
-                    selected={getValues("connectionType")}
-                    disable={false}
-                    option={connectionTypeList}
-                    errorStyle={localFormState.touched.connectionType && errors?.connectionType?.message ? true : false}
-                    select={(e) => {
-                      props.onChange(e);
-                    }}
-                    optionKey="i18nKey"
-                    onBlur={props.onBlur}
-                    t={t}
-                  />
-                )}
-              />
-            </LabelFieldPair>
-            {localFormState.touched.connectionType ? <CardLabelError style={errorStyle}> {errors?.connectionType?.message}</CardLabelError> : null}
-          </div>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_SERV_DETAIL_WATER_SOURCE")}*`}</CardLabel>
-              <Controller
-                control={control}
-                name={"waterSource"}
-                defaultValue={connectionDetail?.waterSource}
-                rules={{ required: t("REQUIRED_FIELD") }}
-                isMandatory={true}
-                render={(props) => (
-                  <Dropdown
-                    className="form-field"
-                    selected={getValues("waterSource")}
-                    disable={false}
-                    option={waterSourceList}
-                    errorStyle={localFormState.touched.waterSource && errors?.waterSource?.message ? true : false}
-                    select={(e) => {
-                      let obj = { ...connectionDetails?.[0], waterSource: e?.code, waterSubSource: "" };
-                      setConnectionDetails([obj]);
-                      const waterSubSourceData =
-                        (mdmsData?.["ws-services-masters"]?.waterSource && cloneDeep(mdmsData?.["ws-services-masters"]?.waterSource)) || [];
-                      waterSubSourceData?.forEach(
-                        (data) => (data.i18nKey = `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.code?.toUpperCase(), ".", "_")}`)
-                      );
-                      const listOfSubSource = waterSubSourceData?.filter((data) => e?.code?.split(".")[0] == data?.code?.split(".")[0]);
-                      setWaterSubSourceList(listOfSubSource);
-
-                      props.onChange(e);
-                    }}
-                    optionKey="i18nKey"
-                    onBlur={props.onBlur}
-                    t={t}
-                  />
-                )}
-              />
-            </LabelFieldPair>
-            {localFormState.touched.waterSource ? <CardLabelError style={errorStyle}> {errors?.waterSource?.message}</CardLabelError> : null}
-          </div>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_SERV_DETAIL_WATER_SUB_SOURCE")}*`}</CardLabel>
-              <Controller
-                control={control}
-                name={"sourceSubData"}
-                defaultValue={connectionDetail?.sourceSubData}
-                rules={{ required: t("REQUIRED_FIELD") }}
-                isMandatory={true}
-                render={(props) => (
-                  <Dropdown
-                    className="form-field"
-                    selected={getValues("sourceSubData")}
-                    disable={false}
-                    option={waterSubSourceList}
-                    errorStyle={localFormState.touched.sourceSubData && errors?.sourceSubData?.message ? true : false}
-                    select={(e) => {
-                      props.onChange(e);
-                    }}
-                    optionKey="i18nKey"
-                    onBlur={props.onBlur}
-                    t={t}
-                  />
-                )}
-              />
-            </LabelFieldPair>
-            {localFormState.touched.sourceSubData ? <CardLabelError style={errorStyle}> {errors?.sourceSubData?.message}</CardLabelError> : null}
-          </div>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_PIPE_SIZE_IN_INCHES_LABEL")}*`}</CardLabel>
-              <Controller
-                control={control}
-                name={"pipeSize"}
-                defaultValue={connectionDetail?.pipeSize}
-                rules={{ required: t("REQUIRED_FIELD") }}
-                isMandatory={true}
-                render={(props) => (
-                  <Dropdown
-                    className="form-field"
-                    selected={getValues("pipeSize")}
-                    disable={false}
-                    option={pipeSizeList}
-                    errorStyle={localFormState.touched.pipeSize && errors?.pipeSize?.message ? true : false}
-                    select={(e) => {
-                      props.onChange(e);
-                    }}
-                    optionKey="i18nKey"
-                    onBlur={props.onBlur}
-                    t={t}
-                  />
-                )}
-              />
-            </LabelFieldPair>
-            {localFormState.touched.pipeSize ? <CardLabelError style={errorStyle}> {errors?.pipeSize?.message}</CardLabelError> : null}
-          </div>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_SERV_DETAIL_NO_OF_TAPS")}*`}</CardLabel>
-              <div className="field">
-                <Controller
-                  control={control}
-                  name="noOfTaps"
-                  defaultValue={connectionDetail?.noOfTaps}
-                  rules={{
-                    validate: (e) => ((e && getPattern("WSOnlyNumbers").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
-                    required: t("REQUIRED_FIELD"),
+          {/* <LabelFieldPair>
+            <FieldLabelWithTooltip
+              style={{ margin: 0 }}
+              label={t("WS_SERV_DETAIL_CONN_TYPE")}
+              isMandatory={true}
+              infoText={t("WS_CONN_TYPE_INFO_MSG")}
+            />
+            <Controller
+              control={control}
+              name={"connectionType"}
+              defaultValue={connectionDetail?.connectionType}
+              rules={{ required: t("REQUIRED_FIELD") }}
+              isMandatory={true}
+              render={(props) => (
+                <Dropdown
+                  className="form-field"
+                  selected={getValues("connectionType")}
+                  disable={true}
+                  option={connectionTypeList}
+                  errorStyle={localFormState.touched.connectionType && errors?.connectionType?.message ? true : false}
+                  select={(e) => {
+                    props.onChange(e);
                   }}
-                  type="number"
-                  isMandatory={true}
-                  render={(props) => (
-                    <TextInput
-                      type="number"
-                      value={props.value}
-                      autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "noOfTaps"}
-                      errorStyle={localFormState.touched.noOfTaps && errors?.noOfTaps?.message ? true : false}
-                      onChange={(e) => {
-                        props.onChange(e.target.value);
-                        setFocusIndex({ index: connectionDetail?.key, type: "noOfTaps" });
-                      }}
-                      labelStyle={{ marginTop: "unset" }}
-                      onBlur={props.onBlur}
-                    />
-                  )}
+                  optionKey="i18nKey"
+                  onBlur={props.onBlur}
+                  t={t}
                 />
-              </div>
-            </LabelFieldPair>
-            {localFormState.touched.noOfTaps ? <CardLabelError style={errorStyle}> {errors?.noOfTaps?.message}</CardLabelError> : null}
-          </div>
+              )}
+            />
+            {localFormState.touched.connectionType && errors?.connectionType?.message ? (
+              <CardLabelError style={errorStyle}> {errors?.connectionType?.message}</CardLabelError>
+            ) : null}
+          </LabelFieldPair> */}
+          {/* <LabelFieldPair>
+            <CardLabel>{t("WS_SERV_DETAIL_WATER_SOURCE")} <span style={{ color: "red" }}>*</span></CardLabel>
+            <Controller
+              control={control}
+              name={"waterSource"}
+              defaultValue={connectionDetail?.waterSource}
+              rules={{ required: t("REQUIRED_FIELD") }}
+              isMandatory={true}
+              render={(props) => (
+                <Dropdown
+                  className="form-field"
+                  selected={getValues("waterSource")}
+                  disable={false}
+                  option={waterSourceList}
+                  errorStyle={localFormState.touched.waterSource && errors?.waterSource?.message ? true : false}
+                  select={(e) => {
+                    let obj = { ...connectionDetails?.[0], waterSource: e?.code, waterSubSource: "" };
+                    setConnectionDetails([obj]);
+                    const waterSubSourceData =
+                      (mdmsData?.["ws-services-masters"]?.waterSource && cloneDeep(mdmsData?.["ws-services-masters"]?.waterSource)) || [];
+                    waterSubSourceData?.forEach(
+                      (data) => (data.i18nKey = `WS_SERVICES_MASTERS_WATERSOURCE_${stringReplaceAll(data?.code?.toUpperCase(), ".", "_")}`)
+                    );
+                    const listOfSubSource = waterSubSourceData?.filter((data) => e?.code?.split(".")[0] == data?.code?.split(".")[0]);
+                    setWaterSubSourceList(listOfSubSource);
+
+                    props.onChange(e);
+                  }}
+                  optionKey="i18nKey"
+                  onBlur={props.onBlur}
+                  t={t}
+                />
+              )}
+            />
+            {localFormState.touched.waterSource && errors?.waterSource?.message ? (
+              <CardLabelError style={errorStyle}> {errors?.waterSource?.message}</CardLabelError>
+            ) : null}
+          </LabelFieldPair>
+          <LabelFieldPair>
+            <CardLabel>{t("WS_SERV_DETAIL_WATER_SUB_SOURCE")} <span style={{ color: "red" }}>*</span></CardLabel>
+            <Controller
+              control={control}
+              name={"sourceSubData"}
+              defaultValue={connectionDetail?.sourceSubData}
+              rules={{ required: t("REQUIRED_FIELD") }}
+              isMandatory={true}
+              render={(props) => (
+                <Dropdown
+                  className="form-field"
+                  selected={getValues("sourceSubData")}
+                  disable={false}
+                  option={waterSubSourceList}
+                  errorStyle={localFormState.touched.sourceSubData && errors?.sourceSubData?.message ? true : false}
+                  select={(e) => {
+                    props.onChange(e);
+                  }}
+                  optionKey="i18nKey"
+                  onBlur={props.onBlur}
+                  t={t}
+                />
+              )}
+            />
+            {localFormState.touched.sourceSubData && errors?.sourceSubData?.message ? (
+              <CardLabelError style={errorStyle}> {errors?.sourceSubData?.message}</CardLabelError>
+            ) : null}
+          </LabelFieldPair>
+          <LabelFieldPair>
+            <CardLabel>{t("WS_PIPE_SIZE_IN_INCHES_LABEL")} <span style={{ color: "red" }}>*</span></CardLabel>
+            <Controller
+              control={control}
+              name={"pipeSize"}
+              defaultValue={connectionDetail?.pipeSize}
+              rules={{ required: t("REQUIRED_FIELD") }}
+              isMandatory={true}
+              render={(props) => (
+                <Dropdown
+                  className="form-field"
+                  selected={getValues("pipeSize")}
+                  disable={false}
+                  option={pipeSizeList}
+                  errorStyle={localFormState.touched.pipeSize && errors?.pipeSize?.message ? true : false}
+                  select={(e) => {
+                    props.onChange(e);
+                  }}
+                  optionKey="i18nKey"
+                  onBlur={props.onBlur}
+                  t={t}
+                />
+              )}
+            />
+            {localFormState.touched.pipeSize && errors?.pipeSize?.message ? (
+              <CardLabelError style={errorStyle}> {errors?.pipeSize?.message}</CardLabelError>
+            ) : null}
+          </LabelFieldPair>
+          <LabelFieldPair>
+            <CardLabel>{t("WS_SERV_DETAIL_NO_OF_TAPS")} <span style={{ color: "red" }}>*</span></CardLabel>
+            <div className="field">
+              <Controller
+                control={control}
+                name="noOfTaps"
+                defaultValue={connectionDetail?.noOfTaps}
+                rules={{
+                  validate: (e) => ((e && getPattern("WSOnlyNumbers").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
+                  required: t("REQUIRED_FIELD"),
+                }}
+                type="number"
+                isMandatory={true}
+                render={(props) => (
+                  <TextInput
+                    type="number"
+                    value={props.value}
+                    autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "noOfTaps"}
+                    errorStyle={localFormState.touched.noOfTaps && errors?.noOfTaps?.message ? true : false}
+                    onChange={(e) => {
+                      props.onChange(e.target.value);
+                      setFocusIndex({ index: connectionDetail?.key, type: "noOfTaps" });
+                    }}
+                    labelStyle={{ marginTop: "unset" }}
+                    onBlur={props.onBlur}
+                  />
+                )}
+              />
+            </div>
+            {localFormState.touched.noOfTaps && errors?.noOfTaps?.message ? (
+              <CardLabelError style={errorStyle}> {errors?.noOfTaps?.message}</CardLabelError>
+            ) : null}
+          </LabelFieldPair> */}
         </React.Fragment>
       ) : (
         <React.Fragment>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_NUMBER_WATER_CLOSETS_LABEL")}*`}</CardLabel>
-              <div className="field">
-                <Controller
-                  control={control}
-                  name="noOfWaterClosets"
-                  defaultValue={connectionDetail?.noOfWaterClosets}
-                  rules={{
-                    validate: (e) => ((e && getPattern("WSOnlyNumbers").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
-                    required: t("REQUIRED_FIELD"),
-                  }}
-                  type="number"
-                  isMandatory={true}
-                  render={(props) => (
-                    <TextInput
-                      value={props.value}
-                      type="number"
-                      autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "noOfWaterClosets"}
-                      errorStyle={localFormState.touched.noOfWaterClosets && errors?.noOfWaterClosets?.message ? true : false}
-                      onChange={(e) => {
-                        props.onChange(e.target.value);
-                        setFocusIndex({ index: connectionDetail?.key, type: "noOfWaterClosets" });
-                      }}
-                      labelStyle={{ marginTop: "unset" }}
-                      onBlur={props.onBlur}
-                    />
-                  )}
-                />
-              </div>
-            </LabelFieldPair>
-            {localFormState.touched.noOfWaterClosets ? (
+          <LabelFieldPair>
+            <FieldLabelWithTooltip
+              style={{ margin: 0 }}
+              label={t("WS_NUMBER_WATER_CLOSETS_LABEL") || "Number of Water Closets"}
+              isMandatory={true}
+              infoText={t("WS_NUMBER_WATER_CLOSETS_INFO_MSG")}
+            />
+            <div className="field">
+              <Controller
+                control={control}
+                name="noOfWaterClosets"
+                defaultValue={connectionDetail?.noOfWaterClosets}
+                rules={{
+                  validate: (e) => ((e && getPattern("WSOnlyNumbers").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
+                  required: t("REQUIRED_FIELD"),
+                }}
+                type="number"
+                isMandatory={true}
+                render={(props) => (
+                  <TextInput
+                    value={props.value}
+                    type="number"
+                    autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "noOfWaterClosets"}
+                    errorStyle={localFormState.touched.noOfWaterClosets && errors?.noOfWaterClosets?.message ? true : false}
+                    onChange={(e) => {
+                      props.onChange(e.target.value);
+                      setFocusIndex({ index: connectionDetail?.key, type: "noOfWaterClosets" });
+                    }}
+                    labelStyle={{ marginTop: "unset" }}
+                    onBlur={props.onBlur}
+                  />
+                )}
+              />
+            </div>
+            {localFormState.touched.noOfWaterClosets && errors?.noOfWaterClosets?.message ? (
               <CardLabelError style={errorStyle}> {errors?.noOfWaterClosets?.message}</CardLabelError>
             ) : null}
-          </div>
-          <div>
-            <LabelFieldPair>
-              <CardLabel
-                style={isMobile && isEmployee ? { fontWeight: "700", width: "100%" } : { fontWeight: "700" }}
-                className="card-label-smaller"
-              >{`${t("WS_SERV_DETAIL_NO_OF_TOILETS")}*`}</CardLabel>
-              <div className="field">
-                <Controller
-                  control={control}
-                  name="noOfToilets"
-                  defaultValue={connectionDetail?.noOfToilets}
-                  rules={{
-                    validate: (e) => ((e && getPattern("WSOnlyNumbers").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
-                    required: t("REQUIRED_FIELD"),
-                  }}
-                  type="number"
-                  isMandatory={true}
-                  render={(props) => (
-                    <TextInput
-                      value={props.value}
-                      type="number"
-                      autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "noOfToilets"}
-                      errorStyle={localFormState.touched.noOfToilets && errors?.noOfToilets?.message ? true : false}
-                      onChange={(e) => {
-                        props.onChange(e.target.value);
-                        setFocusIndex({ index: connectionDetail?.key, type: "noOfToilets" });
-                      }}
-                      labelStyle={{ marginTop: "unset" }}
-                      onBlur={props.onBlur}
-                    />
-                  )}
-                />
-              </div>
-            </LabelFieldPair>
-            {localFormState.touched.noOfToilets ? <CardLabelError style={errorStyle}> {errors?.noOfToilets?.message}</CardLabelError> : null}
-          </div>
+          </LabelFieldPair>
+          <LabelFieldPair>
+            <FieldLabelWithTooltip
+              style={{ margin: 0 }}
+              label={t("WS_SERV_DETAIL_NO_OF_TOILETS") || "Number of Toilets"}
+              isMandatory={true}
+              infoText={t("WS_SERV_DETAIL_NO_OF_TOILETS_INFO_MSG")}
+            />
+            <div className="field">
+              <Controller
+                control={control}
+                name="noOfToilets"
+                defaultValue={connectionDetail?.noOfToilets}
+                rules={{
+                  validate: (e) => ((e && getPattern("WSOnlyNumbers").test(e)) || !e ? true : t("ERR_DEFAULT_INPUT_FIELD_MSG")),
+                  required: t("REQUIRED_FIELD"),
+                }}
+                type="number"
+                isMandatory={true}
+                render={(props) => (
+                  <TextInput
+                    value={props.value}
+                    type="number"
+                    autoFocus={focusIndex.index === connectionDetail?.key && focusIndex.type === "noOfToilets"}
+                    errorStyle={localFormState.touched.noOfToilets && errors?.noOfToilets?.message ? true : false}
+                    onChange={(e) => {
+                      props.onChange(e.target.value);
+                      setFocusIndex({ index: connectionDetail?.key, type: "noOfToilets" });
+                    }}
+                    labelStyle={{ marginTop: "unset" }}
+                    onBlur={props.onBlur}
+                  />
+                )}
+              />
+            </div>
+            {localFormState.touched.noOfToilets && errors?.noOfToilets?.message ? (
+              <CardLabelError style={errorStyle}> {errors?.noOfToilets?.message}</CardLabelError>
+            ) : null}
+          </LabelFieldPair>
         </React.Fragment>
       )}
-    </div>
+    </React.Fragment>
   );
 };
 

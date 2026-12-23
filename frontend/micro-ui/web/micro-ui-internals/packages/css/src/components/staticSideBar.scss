@@ -26,7 +26,6 @@
   }
 }
 
-
 .citizen-static-sidebar {
   --sidebar-expanded: 260px;
   --sidebar-collapsed: 76px;
@@ -44,12 +43,12 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 8px 14px;
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.3s ease-in-out, box-shadow 0.3s ease, transform 0.3s ease-in-out;
   overflow: hidden;
   position: relative;
   z-index: 101;
-  padding-top: 70px;
-  min-height: calc(100vh - 70px);
+  min-height: 100%;
+  height: 100%;
 }
 
 .citizen-static-sidebar.expanded {
@@ -58,6 +57,7 @@
 
 .citizen-static-sidebar.collapsed {
   width: var(--sidebar-collapsed);
+  height: 100%;
 }
 
 .citizen-sidebar-header {
@@ -113,8 +113,7 @@
 .citizen-static-sidebar .profile-section {
   background: #f8fafc;
   border-radius: 14px;
-  padding: 16px 10px 12px;
-  margin: 0 6px;
+  padding: 8px;
 }
 
 .citizen-static-sidebar .profile-section img {
@@ -124,14 +123,12 @@
 }
 
 .citizen-static-sidebar .drawer-desktop {
-  background: #ffffff;
+  background-color: #edf2fd;
   border-radius: 14px;
   padding: 6px;
-  margin: 0 4px;
   border: 1px solid #eef2f7;
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow-y: scroll;
 }
 
 .citizen-static-sidebar .drawer-desktop .sidebar-list {
@@ -159,12 +156,12 @@
   float: none;
 }
 
-.citizen-static-sidebar .drawer-desktop .menu-item .icon+.menu-label {
+.citizen-static-sidebar .drawer-desktop .menu-item .icon + .menu-label {
   margin-left: 0;
 }
 
 .citizen-static-sidebar .drawer-desktop .menu-label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--sidebar-text);
 }
@@ -180,6 +177,14 @@
   width: 0;
   margin-left: 0;
   pointer-events: none;
+}
+
+.citizen-static-sidebar.collapsed {
+  .citizen-sidebar-header {
+    .citizen-sidebar-brand {
+      display: none;
+    }
+  }
 }
 
 .citizen-static-sidebar.collapsed .citizen-sidebar-header {
@@ -212,10 +217,6 @@
 
 .citizen-static-sidebar.collapsed .drawer-desktop .menu-item .icon {
   margin: 0;
-}
-
-.citizen-static-sidebar.collapsed .profile-section {
-  padding: 14px 6px 10px;
 }
 
 .citizen-static-sidebar.collapsed .profile-section img {
@@ -265,7 +266,7 @@
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     .toggle-label {
-      font-size: 14px;
+      font-size: 0.875rem;
       font-weight: 700;
       letter-spacing: 0.5px;
     }

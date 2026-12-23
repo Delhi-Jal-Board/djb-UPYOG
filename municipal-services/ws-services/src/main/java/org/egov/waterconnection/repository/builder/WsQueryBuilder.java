@@ -38,7 +38,7 @@ public class WsQueryBuilder {
     private static final String LEFT_OUTER_JOIN_STRING = " LEFT OUTER JOIN ";
 //	private static final String Offset_Limit_String = "OFFSET ? LIMIT ?";
     
-    private static String holderSelectValues = "connectionholder.tenantid as holdertenantid, connectionholder.connectionid as holderapplicationId, userid, connectionholder.status as holderstatus, isprimaryholder, connectionholdertype, holdershippercentage, connectionholder.relationship as holderrelationship, connectionholder.createdby as holdercreatedby, connectionholder.createdtime as holdercreatedtime, connectionholder.lastmodifiedby as holderlastmodifiedby, connectionholder.lastmodifiedtime as holderlastmodifiedtime";
+    private static String holderSelectValues = "connectionholder.tenantid as holdertenantid, connectionholder.connectionid as holderapplicationId, userid, connectionholder.status as holderstatus, isprimaryholder, connectionholdertype, holdershippercentage, connectionholder.relationship as holderrelationship, connectionholder.createdby as holdercreatedby, connectionholder.createdtime as holdercreatedtime, connectionholder.lastmodifiedby as holderlastmodifiedby, connectionholder.lastmodifiedtime as holderlastmodifiedtime, connectionholder.middlename, connectionholder.lastname";
 
     
 	private static final String WATER_SEARCH_QUERY = "SELECT count(*) OVER() AS full_count, conn.*, wc.*, document.*, plumber.*, wc.connectionCategory, wc.connectionType, wc.waterSource,"
@@ -48,10 +48,12 @@ public class WsQueryBuilder {
 			+ " conn.action, conn.adhocpenalty, conn.adhocrebate, conn.adhocpenaltyreason, conn.applicationType, conn.channel, conn.dateEffectiveFrom,"
 			+ " conn.adhocpenaltycomment, conn.adhocrebatereason, conn.adhocrebatecomment, conn.createdBy as ws_createdBy, conn.lastModifiedBy as ws_lastModifiedBy,"
 			+ " conn.createdTime as ws_createdTime, conn.lastModifiedTime as ws_lastModifiedTime,conn.additionaldetails, "
-			+ " conn.locality, conn.isoldapplication, conn.roadtype, conn.disconnectionreason, conn.isDisconnectionTemporary, wc.disconnectionExecutionDate, document.id as doc_Id, document.documenttype, document.filestoreid, document.active as doc_active, plumber.id as plumber_id,"
+			+ " conn.locality, conn.isoldapplication, conn.roadtype, conn.disconnectionreason, conn.isDisconnectionTemporary, wc.disconnectionExecutionDate, document.id as doc_Id, document.documenttype, document.filestoreid, document.active as doc_active, plumber.id as plumber_id, is_verified, document.documentnumber, "
 			+ " plumber.name as plumber_name, plumber.licenseno, roadcuttingInfo.id as roadcutting_id, roadcuttingInfo.roadtype as roadcutting_roadtype, roadcuttingInfo.roadcuttingarea as roadcutting_roadcuttingarea, roadcuttingInfo.roadcuttingarea as roadcutting_roadcuttingarea,"
 			+ " roadcuttingInfo.active as roadcutting_active, plumber.mobilenumber as plumber_mobileNumber, plumber.gender as plumber_gender, plumber.fatherorhusbandname, plumber.correspondenceaddress,"
 			+ " plumber.relationship, " + holderSelectValues
+			+ ", dv.kno as dv_kno, dv.fullname as dv_fullname, dv.fulladdress as dv_fulladdress, dv.dueamount as dv_dueamount, dv.totalamount as dv_totalamount, dv.remarks as dv_remarks, dv.isactive as dv_isactive"
+			+ ", insp.inspection_type as insp_inspection_type, insp.inspection_date as insp_inspection_date, insp.inspector_name as insp_inspector_name"
 			+ " FROM {schema}.eg_ws_connection conn "
 			+  INNER_JOIN_STRING 
 			+ " {schema}.eg_ws_service wc ON wc.connection_id = conn.id"
@@ -62,7 +64,11 @@ public class WsQueryBuilder {
 		    +  LEFT_OUTER_JOIN_STRING
 		    + "{schema}.eg_ws_connectionholder connectionholder ON connectionholder.connectionid = conn.id"
 			+  LEFT_OUTER_JOIN_STRING
-			+ "{schema}.eg_ws_roadcuttinginfo roadcuttingInfo ON roadcuttingInfo.wsid = conn.id AND roadcuttingInfo.active != 'INACTIVE'" ;
+			+ "{schema}.eg_ws_roadcuttinginfo roadcuttingInfo ON roadcuttingInfo.wsid = conn.id AND roadcuttingInfo.active != 'INACTIVE'"
+			+  LEFT_OUTER_JOIN_STRING
+			+ "{schema}.eg_ws_due_verification dv ON dv.applicationno = conn.applicationno"
+			+  LEFT_OUTER_JOIN_STRING
+			+ "{schema}.eg_ws_inspection_information insp ON insp.applicationno = conn.applicationno";
 
 	private static final String SEARCH_COUNT_QUERY =  " FROM {schema}.eg_ws_connection conn "
 			+  INNER_JOIN_STRING 
@@ -122,15 +128,36 @@ public class WsQueryBuilder {
 			query = new StringBuilder("SELECT DISTINCT(conn.applicationNo),max(wc.appCreatedDate) appCreatedDate");
 			query.append(SEARCH_COUNT_QUERY);
 		}
-		
 		boolean propertyIdsPresent = false;
 
 		Set<String> propertyIds = new HashSet<>();
 		String propertyIdQuery = " (conn.property_id in (";
 
+		/* Direct propertyIds filter */
+		if (!CollectionUtils.isEmpty(criteria.getPropertyIds())) {
+			addClauseIfRequired(preparedStatement, query);
+
+			query.append(" conn.property_id IN (")
+					.append(createQuery(criteria.getPropertyIds()))
+					.append(")");
+
+			addToPreparedStatement(preparedStatement, criteria.getPropertyIds());
+
+			propertyIdsPresent = true;
+		}
+
 		if (!StringUtils.isEmpty(criteria.getMobileNumber()) || !StringUtils.isEmpty(criteria.getDoorNo())
 				|| !StringUtils.isEmpty(criteria.getOwnerName()) || !StringUtils.isEmpty(criteria.getPropertyId())) {
+			String originalMobileNumber = criteria.getMobileNumber();
+			if (!StringUtils.isEmpty(originalMobileNumber)) {
+				criteria.setMobileNumber(""); // Prevent PT search by Mobile
+			}
+
 			List<Property> propertyList = waterServicesUtil.propertySearchOnCriteria(criteria, requestInfo);
+
+			if (!StringUtils.isEmpty(originalMobileNumber)) {
+				criteria.setMobileNumber(originalMobileNumber); // Restore for Connection Holder search
+			}
 			propertyList.forEach(property -> propertyIds.add(property.getPropertyId()));
 			criteria.setPropertyIds(propertyIds);
 			if (!propertyIds.isEmpty()) {
@@ -140,6 +167,27 @@ public class WsQueryBuilder {
 				propertyIdsPresent = true;
 			}
 		}
+
+		/* 
+		 * Preserving the old logic below as a fallback. 
+		 * The new logic above restricts water connection searches to the connection holder 
+		 * by temporarily disabling the property-owner-based mobile number search.
+		 * If we ever need to revert to the previous behavior (where mobile number searches included property owners), 
+		 * the old logic can be uncommented and restored.
+		 *
+		 * if (!StringUtils.isEmpty(criteria.getMobileNumber()) || !StringUtils.isEmpty(criteria.getDoorNo())
+		 * 		|| !StringUtils.isEmpty(criteria.getOwnerName()) || !StringUtils.isEmpty(criteria.getPropertyId())) {
+		 * 	List<Property> propertyList = waterServicesUtil.propertySearchOnCriteria(criteria, requestInfo);
+		 * 	propertyList.forEach(property -> propertyIds.add(property.getPropertyId()));
+		 * 	criteria.setPropertyIds(propertyIds);
+		 * 	if (!propertyIds.isEmpty()) {
+		 * 		addClauseIfRequired(preparedStatement, query);
+		 * 		query.append(propertyIdQuery).append(createQuery(propertyIds)).append(" )");
+		 * 		addToPreparedStatement(preparedStatement, propertyIds);
+		 * 		propertyIdsPresent = true;
+		 * 	}
+		 * }
+		 */
 		
 		Set<String> uuids = null;
 		if(!StringUtils.isEmpty(criteria.getMobileNumber()) || !StringUtils.isEmpty(criteria.getOwnerName())
@@ -214,7 +262,7 @@ public class WsQueryBuilder {
 		if (!CollectionUtils.isEmpty(connectionNumbers)) {
 			addClauseIfRequired(preparedStatement, query);
 			List <String> patterns = connectionNumbers.stream().filter(connNo -> connNo!=null && !connNo.isEmpty()).map(connNo-> "%" + connNo.toLowerCase() + "%").collect(Collectors.toList());
-			String condition = patterns.stream().map(p-> "LOWER(conn.connectionno) LIKE ?").collect(Collectors.joining("OR"," (", ") "));
+			String condition = patterns.stream().map(p-> "LOWER(conn.connectionno) LIKE ?").collect(Collectors.joining(" OR "," (", ") "));
 			query.append(condition);
 			preparedStatement.addAll(patterns);
 		}
@@ -229,7 +277,7 @@ public class WsQueryBuilder {
 		if (!CollectionUtils.isEmpty(applicationNumbers)) {
 			addClauseIfRequired(preparedStatement, query);
 			List <String> patterns = applicationNumbers.stream().filter(appNo -> appNo!=null && !appNo.isEmpty()).map(appNo-> "%" + appNo.toLowerCase() + "%").collect(Collectors.toList());
-			String condition = patterns.stream().map(p-> "LOWER(conn.applicationno) LIKE ?").collect(Collectors.joining("OR"," (", ") "));
+			String condition = patterns.stream().map(p-> "LOWER(conn.applicationno) LIKE ?").collect(Collectors.joining(" OR "," (", ") "));
 			query.append(condition);
 			preparedStatement.addAll(patterns);
 		}

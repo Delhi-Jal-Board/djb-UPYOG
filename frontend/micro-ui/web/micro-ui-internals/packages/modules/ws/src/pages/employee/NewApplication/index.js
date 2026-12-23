@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation, useHistory } from "react-router-dom";
 import {
   ActionBar,
@@ -39,6 +39,7 @@ const DECLARATION_POINTS = [
   "In case of variation in plot size as per document submitted by the undersigned and on actual measurement by DJB representative, difference of Infrastructure charge/any other charge on actual measurement will be paid by me.",
   "In case connection is found non-feasible on technical ground as per any prevalent policy of DJB the water connection may be denied or if sanctioned inadvertently, the said sanction may be withdrawn and may be disconnected without any notice.",
   "I hereby undertake that all the facts and documents submitted are true and correct, in case of any misrepresentation or wrong facts etc., sanction of connection may be disconnected without any notice..",
+  "I declare that sewerage disposal facility is available at the premises and undertake to comply with all applicable DJB rules.",
 ];
 
 const NAME_PATTERN = /^[a-zA-Z\s.'-]{1,50}$/;
@@ -66,6 +67,63 @@ const WATER_CONNECTION_USED_BY_OPTIONS = [
   createOption("Govt. College", "Govt. College"),
 ];
 
+const PROPERTY_CATEGORY_OPTIONS = [
+  createOption("RESIDENTIAL", "Residential"),
+  createOption("COMMERCIAL", "Commercial"),
+  createOption("INDUSTRIAL", "Industrial"),
+  createOption("INSTITUTIONAL", "Institutional"),
+  createOption("MIXED", "Mixed"),
+];
+
+const PROPERTY_TYPE_OPTIONS = [
+  createOption("APARTMENT", "Apartment"),
+  createOption("BANQUET_HALL", "Banquet Hall"),
+  createOption("BUNGALOWS", "Bungalows"),
+  createOption("DDA_FLATS", "DDA flats"),
+  createOption("DHARAMSHALAS_HOSTELS", "Dharamshalas or Hostels"),
+  createOption("GOVT_FLATS", "Govt. Flats"),
+  createOption("GROUP_HOUSING_SOCIETY", "Group Housing Society"),
+  createOption("HOTEL_GUEST_HOUSES", "Hotel or Guest Houses"),
+  createOption("INDIVIDUAL_HOUSE", "Individual House"),
+  createOption("MALL_CINEPLEX", "Mall or Cineplex"),
+  createOption("OFFICE_COMPLEX", "Office complex"),
+  createOption("SCHOOL", "School"),
+  createOption("HOSPITAL_NURSING_HOME", "Hospital/Nursing Home"),
+];
+
+const USAGE_TYPE_OPTIONS = [
+  createOption("BSES_RAJDHANI", "B.S.E.S. RAJDHANI"),
+  createOption("BSES_YAMUNA", "B.S.E.S. YAMUNA"),
+  createOption("BANQUET_HALL_PARTY_HALL", "Banquet hall/ Party hall"),
+  createOption("BEAUTY_PARLORS", "Beauty Parlors"),
+  createOption("BLIND_SCHOOLS", "Blind Schools"),
+  createOption("BOTTLING_PLANT", "Bottling Plant"),
+  createOption("CPWD", "C.P.W.D."),
+  createOption("CENTRAL_GOVT_OFFICES", "Central Govt. Offices"),
+  createOption("CINEPLEX", "Cineplex"),
+  createOption("CLINIC_PATHLAB", "Clinic/Pathlab"),
+  createOption("COOP_GROUP_HOUSING", "Co-operative Group Housing Society"),
+  createOption("COLD_STORAGE", "Cold Storage"),
+  createOption("COLOUR_DYE_SHOP", "Colour Dye shop/factory"),
+  createOption("COOLING_PLANT", "Cooling Plant"),
+  createOption("COURTS", "Courts"),
+  createOption("DSIIDC", "D.S.I.I.D.C"),
+  createOption("DDA", "Delhi Development Authority"),
+  createOption("DELHI_FIRE_SERVICE", "Delhi Fire Service (Fire Station)"),
+  createOption("DELHI_GOVT_OFFICE", "Delhi Govt. Office"),
+];
+
+const NO_OF_FLOORS_OPTIONS = [
+  createOption("BASEMENT", "Basement"),
+  createOption("GROUND_FLOOR", "Ground Floor"),
+  createOption("1_FLOOR", "1 Floor"),
+  createOption("2_FLOOR", "2 Floor"),
+  createOption("3_FLOOR", "3 Floor"),
+  createOption("4_FLOOR", "4 Floor"),
+  createOption("5_FLOOR", "5 Floor"),
+  createOption("6_FLOOR", "6 Floor"),
+];
+
 const PROOF_OF_IDENTITY_OPTIONS = [
   createOption("AADHAAR", "Aadhaar"),
   createOption("PAN", "PAN"),
@@ -74,6 +132,14 @@ const PROOF_OF_IDENTITY_OPTIONS = [
   createOption("DRIVING_LICENSE", "Driving License"),
 ];
 
+const OWNERSHIP_DOCUMENTS_OPTIONS = [
+  createOption("ELECTRICITY_BILL", "Electricity bills"),
+  createOption("PROPERTY_TAX_RECEIPT", "Property Tax Receipt"),
+  createOption("SALE_DEED", "Sale Deed"),
+];
+
+const OTHER_DOCUMENTS_OPTIONS = [createOption("NOC_FROM_OWNER", "NOC From Owner"), createOption("OTHERS", "Others")];
+
 const OWNERSHIP_STATUS_OPTIONS = [
   createOption("SELF_OWNED", "Self Owned"),
   createOption("LEASED", "Leased"),
@@ -81,11 +147,135 @@ const OWNERSHIP_STATUS_OPTIONS = [
   createOption("GOVERNMENT_ALLOTTED", "Government Allotted"),
 ];
 
+const CameraIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+    <circle cx="12" cy="13" r="4" />
+  </svg>
+);
+
+const ViewIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const CameraCaptureModal = ({ onCapture, onClose, t }) => {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [stream, setStream] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const startCamera = async () => {
+      try {
+        const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+        }
+        setStream(mediaStream);
+      } catch (err) {
+        setError(t("WS_CAMERA_ACCESS_ERROR") || "Camera Access Error");
+        console.error("Error accessing camera: ", err);
+      }
+    };
+    startCamera();
+    return () => {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const context = canvasRef.current.getContext("2d");
+      canvasRef.current.width = videoRef.current.videoWidth;
+      canvasRef.current.height = videoRef.current.videoHeight;
+
+      context.translate(canvasRef.current.width, 0);
+      context.scale(-1, 1);
+
+      context.drawImage(videoRef.current, 0, 0, canvasRef.current.width, canvasRef.current.height);
+      canvasRef.current.toBlob((blob) => {
+        const file = new File([blob], `applicant_photo_${Date.now()}.jpg`, { type: "image/jpeg" });
+        onCapture(file);
+      }, "image/jpeg");
+    }
+  };
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: "100%",
+        backgroundColor: "rgba(0,0,0,0.8)",
+        zIndex: 9999,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {error ? (
+        <div style={{ color: "white", marginBottom: "20px" }}>{error}</div>
+      ) : (
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          style={{ maxWidth: "100%", maxHeight: "80%", backgroundColor: "black", transform: "scaleX(-1)" }}
+        />
+      )}
+      <canvas ref={canvasRef} style={{ display: "none" }} />
+      <div style={{ marginTop: "20px", display: "flex", gap: "20px" }}>
+        {!error && (
+          <button
+            type="button"
+            onClick={capturePhoto}
+            style={{
+              padding: "10px 20px",
+              background: "#f47738",
+              color: "white",
+              border: "none",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontWeight: "bold",
+            }}
+          >
+            {t("WS_CAPTURE_PHOTO") || "Capture"}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            padding: "10px 20px",
+            background: "white",
+            color: "#f47738",
+            border: "1px solid #f47738",
+            borderRadius: "4px",
+            cursor: "pointer",
+            fontWeight: "bold",
+          }}
+        >
+          {t("CS_COMMON_CANCEL") || "Cancel"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const DEFAULT_SECTION_STATE = {
   application: true,
   applicant: true,
   contact: true,
   djbEmployee: true,
+  disability: true,
   governmentEmployee: true,
   address: true,
   usage: true,
@@ -111,7 +301,7 @@ const DEFAULT_FORM_VALUES = {
     whatsAppNumber: "",
   },
   applicationSelection: {
-    serviceType: dropdownData.serviceTypes[0],
+    serviceType: dropdownData.serviceTypes[1],
     applicantType: dropdownData.applicantTypes[0],
     connectionType: dropdownData.connectionTypes[0],
     categoryType: dropdownData.categoryTypes[1],
@@ -123,12 +313,21 @@ const DEFAULT_FORM_VALUES = {
     isOwnerVerified: false,
     domesticType: { code: "INDIVIDUAL", name: "Individual" },
     commercialType: null,
+    departmentType: null,
+    govtOrganization: {
+      organizationName: "",
+      natureOfWork: "",
+      organizationDocument: null,
+    },
   },
   djbEmployee: {
     isDjbEmployee: false,
     employeeId: "",
     retirementDate: "",
     officeNameAndAddress: "",
+  },
+  disability: {
+    isDivyangjan: false,
   },
   governmentEmployee: {
     isGovernmentEmployee: false,
@@ -152,8 +351,9 @@ const DEFAULT_FORM_VALUES = {
     ward: null,
   },
   useDetails: {
+    propertyCategory: null,
     propertyType: null,
-    noOfFloors: "",
+    noOfFloors: null,
     hospitalBeds: "",
     plotArea: "",
     builtUpArea: "",
@@ -173,10 +373,15 @@ const DEFAULT_FORM_VALUES = {
     applyForAdequacyCertificate: false,
   },
   documents: {
+    applicantPhoto: null,
     proofOfIdentity: null,
+    identityProofNumber: "",
     identityProofFile: null,
     ownershipStatus: null,
+    ownershipDocumentNumber: "",
     ownershipDocumentFile: null,
+    otherDocument: null,
+    otherDocumentNumber: "",
     otherDocumentFile: null,
   },
   declaration: {
@@ -243,71 +448,71 @@ const ProfileImagePreview = ({ fileStoreId }) => {
   return <img src={imageUrl} alt="Profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
 };
 
-const ProfileImageUpload = ({ value, onUpload, isUploading, error, t, label, required }) => {
-  const fileInputRef = React.useRef(null);
-  const fileStoreId = value?.fileStoreId;
-  const [imageUrl, setImageUrl] = useState(null);
+// const ProfileImageUpload = ({ value, onUpload, isUploading, error, t, label, required }) => {
+//   const fileInputRef = React.useRef(null);
+//   const fileStoreId = value?.fileStoreId;
+//   const [imageUrl, setImageUrl] = useState(null);
 
-  useEffect(() => {
-    const fetchImageUrl = async () => {
-      if (fileStoreId) {
-        try {
-          const tenantId = Digit.ULBService.getStateId();
-          const response = await Digit.UploadServices.Filefetch([fileStoreId], tenantId);
-          const url = response?.data?.fileStoreIds?.[0]?.url;
-          if (url) {
-            let differentFormats = url?.split(",") || [];
-            let fileURL = "";
-            differentFormats.map((link) => {
-              if (!link.includes("large") && !link.includes("medium") && !link.includes("small")) {
-                fileURL = link;
-              }
-            });
-            setImageUrl(fileURL || differentFormats[0]);
-          }
-        } catch (err) {
-          console.error("Error fetching image URL:", err);
-          setImageUrl(null);
-        }
-      } else {
-        setImageUrl(null);
-      }
-    };
-    fetchImageUrl();
-  }, [fileStoreId]);
+//   useEffect(() => {
+//     const fetchImageUrl = async () => {
+//       if (fileStoreId) {
+//         try {
+//           const tenantId = Digit.ULBService.getStateId();
+//           const response = await Digit.UploadServices.Filefetch([fileStoreId], tenantId);
+//           const url = response?.data?.fileStoreIds?.[0]?.url;
+//           if (url) {
+//             let differentFormats = url?.split(",") || [];
+//             let fileURL = "";
+//             differentFormats.map((link) => {
+//               if (!link.includes("large") && !link.includes("medium") && !link.includes("small")) {
+//                 fileURL = link;
+//               }
+//             });
+//             setImageUrl(fileURL || differentFormats[0]);
+//           }
+//         } catch (err) {
+//           console.error("Error fetching image URL:", err);
+//           setImageUrl(null);
+//         }
+//       } else {
+//         setImageUrl(null);
+//       }
+//     };
+//     fetchImageUrl();
+//   }, [fileStoreId]);
 
-  const handleEditClick = () => {
-    fileInputRef.current.click();
-  };
+//   const handleEditClick = () => {
+//     fileInputRef.current.click();
+//   };
 
-  return (
-    <div className="avatar-upload-container">
-      {label && <CardLabel style={{ textAlign: "center", marginBottom: "16px", fontWeight: "700" }}>{`${t(label)}${required ? "*" : ""}`}</CardLabel>}
-      <div className="avatar-wrapper">
-        <div className="avatar-circle" onClick={handleEditClick}>
-          {imageUrl ? (
-            <img src={imageUrl} alt="Profile" />
-          ) : (
-            <div className="avatar-placeholder">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="1.5">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-            </div>
-          )}
-        </div>
-        <div className="avatar-edit-icon" onClick={handleEditClick}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B4B66" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-          </svg>
-        </div>
-      </div>
-      <input type="file" ref={fileInputRef} style={{ display: "none" }} accept="image/*" onChange={onUpload} />
-      {isUploading && <div style={{ fontSize: "14px", marginTop: "8px", color: "#505A5F" }}>Uploading...</div>}
-      {error && <CardLabelError style={{ textAlign: "center", marginTop: "8px" }}>{error}</CardLabelError>}
-    </div>
-  );
-};
+//   return (
+//     <div className="avatar-upload-container">
+//       {label && <CardLabel style={{ textAlign: "center", marginBottom: "16px", fontWeight: "700" }}>{`${t(label)}${required ? "*" : ""}`}</CardLabel>}
+//       <div className="avatar-wrapper">
+//         <div className="avatar-circle" onClick={handleEditClick}>
+//           {imageUrl ? (
+//             <img src={imageUrl} alt="Profile" />
+//           ) : (
+//             <div className="avatar-placeholder">
+//               <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="1.5">
+//                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+//                 <circle cx="12" cy="7" r="4" />
+//               </svg>
+//             </div>
+//           )}
+//         </div>
+//         <div className="avatar-edit-icon" onClick={handleEditClick}>
+//           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B4B66" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+//             <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+//           </svg>
+//         </div>
+//       </div>
+//       <input type="file" ref={fileInputRef} style={{ display: "none" }} accept="image/*" onChange={onUpload} />
+//       {isUploading && <div style={{ fontSize: "14px", marginTop: "8px", color: "#505A5F" }}>Uploading...</div>}
+//       {error && <CardLabelError style={{ textAlign: "center", marginTop: "8px" }}>{error}</CardLabelError>}
+//     </div>
+//   );
+// };
 
 const linkButtonStyle = {
   background: "transparent",
@@ -337,6 +542,7 @@ const buildDefaultValues = () => ({
   applicant: { ...DEFAULT_FORM_VALUES.applicant },
   contact: { ...DEFAULT_FORM_VALUES.contact },
   djbEmployee: { ...DEFAULT_FORM_VALUES.djbEmployee },
+  disability: { ...DEFAULT_FORM_VALUES.disability },
   propertyAddress: { ...DEFAULT_FORM_VALUES.propertyAddress },
   useDetails: { ...DEFAULT_FORM_VALUES.useDetails },
   bankDetails: { ...DEFAULT_FORM_VALUES.bankDetails },
@@ -368,7 +574,10 @@ const getDisplayValue = (value, t) => {
 const FieldBlock = ({ label, required, error, children, hint, isFullWidth }) => {
   return (
     <div style={{ ...fieldWrapperStyle, ...(isFullWidth ? { gridColumn: "1 / -1" } : {}) }}>
-      <CardLabel style={{ fontWeight: "600", marginBottom: "0px" }}>{required ? `${label} *` : label}</CardLabel>
+      <CardLabel style={{ fontWeight: "600", marginBottom: "0px" }}>
+        {label}
+        {required ? <span className="astericColor" style={{ color: "#d4351c" }}> *</span> : null}
+      </CardLabel>
       {children}
       {hint ? <CardText style={{ color: "#505A5F", fontSize: "14px", marginBottom: "0px", marginTop: "0px" }}>{hint}</CardText> : null}
       {error ? <CardLabelError>{error?.message || error}</CardLabelError> : null}
@@ -491,9 +700,39 @@ const FileUploadField = ({ id, label, value, onUpload, onDelete, error, isUpload
         onDelete={onDelete}
         onUpload={onUpload}
       />
-      <CardText style={{ marginBottom: "0px", marginTop: "0px" }}>
-        {isUploading ? "Uploading file..." : value?.fileName || "No file selected"}
-      </CardText>
+      {isUploading && <CardText style={{ marginTop: "8px" }}>Uploading file...</CardText>}
+      {value?.fileStoreId && !isUploading && (
+        <div
+          style={{
+            marginTop: "8px",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            background: "#F3F4F6",
+            padding: "4px 12px",
+            borderRadius: "20px",
+            width: "fit-content",
+            border: "1px solid #E5E7EB",
+          }}
+        >
+          <CardText style={{ margin: 0, fontSize: "14px", color: "#374151", fontWeight: "500" }}>{value.fileName}</CardText>
+          <div onClick={onDelete} style={{ cursor: "pointer", display: "flex", alignItems: "center", color: "#6B7280" }} title="Remove File">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </div>
+        </div>
+      )}
     </FieldBlock>
   );
 };
@@ -512,6 +751,7 @@ const NewApplication = () => {
   const [collapsedSections, setCollapsedSections] = useState(DEFAULT_SECTION_STATE);
   const [showToast, setShowToast] = useState(null);
   const [uploadingFields, setUploadingFields] = useState({});
+  const [showCamera, setShowCamera] = useState(false);
   const [isOtpSent, setIsOtpSent] = useState(false);
   const [otpError, setOtpError] = useState(null);
 
@@ -520,6 +760,7 @@ const NewApplication = () => {
   const [appDetails, setAppDetails] = useState({});
   const [waterAndSewerageBoth, setWaterAndSewerageBoth] = useState(null);
   const [propertyId, setPropertyId] = useState(new URLSearchParams(location.search).get("propertyId"));
+  const initialPropertyQuery = useRef(location.search);
   const initialFormValues = buildDefaultValues();
   const [city, setCity] = useState("");
 
@@ -617,6 +858,8 @@ const NewApplication = () => {
     applicant: React.useRef(null),
     contact: React.useRef(null),
     djbEmployee: React.useRef(null),
+    disability: React.useRef(null),
+    rainWaterHarvesting: React.useRef(null),
     governmentEmployee: React.useRef(null),
     propertyAddress: React.useRef(null),
     useDetails: React.useRef(null),
@@ -659,6 +902,20 @@ const NewApplication = () => {
   const isDjbEmployee = watch("djbEmployee.isDjbEmployee");
   const isGovernmentEmployee = watch("governmentEmployee.isGovernmentEmployee");
   const selectedPropertyType = watch("useDetails.propertyType");
+  const selectedPropertyCategory = watch("useDetails.propertyCategory");
+  const isResidential =
+    String(selectedPropertyCategory?.code || selectedPropertyCategory?.name || selectedPropertyCategory || "")
+      .toUpperCase()
+      .includes("RESIDENTIAL");
+  const isDwellingUnit = isResidential;
+
+  useEffect(() => {
+    if (!isDwellingUnit) {
+      setValue("useDetails.NumberofDwellingUnits", "");
+      clearErrors("useDetails.NumberofDwellingUnits");
+    }
+  }, [isDwellingUnit]);
+
   const selectedLocality = watch("propertyAddress.locality");
   const selectedSubLocality = watch("propertyAddress.subLocality");
   const pCode = watch("propertyAddress.pinCode");
@@ -699,6 +956,8 @@ const NewApplication = () => {
     { sectionId: "application", route: "application-selection", actions: "Application Selection" },
     { sectionId: "applicant", route: "applicant-details", actions: applicantSectionTitle },
     ...(isDjbEmployee ? [{ sectionId: "djbEmployee", route: "djb-employee", actions: "For DJB Employee" }] : []),
+    { sectionId: "disability", route: "disability", actions: "Divyangjan/Person with Disability" },
+    { sectionId: "rainWaterHarvesting", route: "rain-water-harvesting", actions: "Rain Water Harvesting Certificate" },
     ...(isGovernmentEmployee ? [{ sectionId: "governmentEmployee", route: "government-employee", actions: "For Government Employee" }] : []),
     { sectionId: "propertyAddress", route: "property-address", actions: "Property Address" },
     { sectionId: "useDetails", route: "use-details", actions: "Property & Connection Use Details" },
@@ -756,6 +1015,13 @@ const NewApplication = () => {
   const { mutate: sewerageUpdateMutation } = Digit.Hooks.ws.useWSApplicationActions("SEWERAGE");
 
   useEffect(() => {
+    if (location.search !== initialPropertyQuery.current) {
+      window.sessionStorage.removeItem(FORM_STORAGE_KEY);
+      history.replace("/digit-ui/employee/ws/info");
+    }
+  }, [history, location.search]);
+
+  useEffect(() => {
     if (!isGovernmentOrganization) {
       setValue("applicant.governmentOrganizationName", "");
       clearErrors("applicant.governmentOrganizationName");
@@ -810,6 +1076,19 @@ const NewApplication = () => {
       clearErrors("applicationSelection.domesticType");
     }
   }, [subCategoryIsDomestic, setValue, clearErrors]);
+
+  useEffect(() => {
+    if (activeType?.code !== "ORGANIZATION") {
+      setValue("applicationSelection.departmentType", null);
+      setValue("applicationSelection.govtOrganization.organizationName", "");
+      setValue("applicationSelection.govtOrganization.natureOfWork", "");
+      setValue("applicationSelection.govtOrganization.organizationDocument", null);
+      clearErrors("applicationSelection.departmentType");
+      clearErrors("applicationSelection.govtOrganization.organizationName");
+      clearErrors("applicationSelection.govtOrganization.natureOfWork");
+      clearErrors("applicationSelection.govtOrganization.organizationDocument");
+    }
+  }, [activeType?.code, setValue, clearErrors]);
 
   useEffect(() => {
     if (!connectionTypeIsTemporary) {
@@ -873,6 +1152,28 @@ const NewApplication = () => {
     }
   };
 
+  const handleCapture = async (file) => {
+    setShowCamera(false);
+    setUploadingFields((prev) => ({ ...prev, "documents.applicantPhoto": true }));
+    try {
+      const response = await Digit.UploadServices.Filestorage("WS", file, stateId);
+      const fileStoreId = response?.data?.files?.[0]?.fileStoreId;
+      if (fileStoreId) {
+        setValue("documents.applicantPhoto", {
+          fileName: file.name,
+          fileSize: file.size,
+          fileStoreId,
+          fileType: file.type,
+        });
+        clearErrors("documents.applicantPhoto");
+      }
+    } catch (error) {
+      setShowToast({ key: "error", message: "Failed to upload photo" });
+    } finally {
+      setUploadingFields((prev) => ({ ...prev, "documents.applicantPhoto": false }));
+    }
+  };
+
   const clearUploadedFile = (fieldName, onChange) => {
     onChange(null);
     clearErrors(fieldName);
@@ -899,6 +1200,34 @@ const NewApplication = () => {
       return;
     }
 
+    const plotAreaNum = parseFloat(data?.useDetails?.plotArea);
+    const builtUpAreaNum = parseFloat(data?.useDetails?.builtUpArea);
+    if (!isNaN(plotAreaNum) && !isNaN(builtUpAreaNum) && plotAreaNum < builtUpAreaNum) {
+      const plotTrans = t("WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA") || t("WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA");
+      setShowToast({
+        key: "error",
+        message: plotTrans && plotTrans !== "WS_PLOT_AREA_MORE_THAN_OR_EQUAL_BUILT_UP_AREA" && plotTrans !== "WS_PLOT_AREA_MORE_THAN_BUILT_UP_AREA"
+          ? plotTrans
+          : "Plot area should always be more than or equal to built up area.",
+      });
+      return;
+    }
+
+    const usageTypeObj = data?.useDetails?.WaterConnectionUsageType;
+    const usageTypeCode = typeof usageTypeObj === "object" ? usageTypeObj?.code || usageTypeObj?.value || usageTypeObj?.name : usageTypeObj;
+    const isNormalUsage = String(usageTypeCode || "").toUpperCase() === "NORMAL";
+    const heightNum = parseFloat(data?.useDetails?.heightOfTheBuilding);
+    if (isNormalUsage && !isNaN(heightNum) && heightNum > 17.5) {
+      const heightTrans = t("WS_HEIGHT_OF_BUILDING_NORMAL_ERROR");
+      setShowToast({
+        key: "error",
+        message: heightTrans && heightTrans !== "WS_HEIGHT_OF_BUILDING_NORMAL_ERROR"
+          ? heightTrans
+          : "Height of the building must be 17.5 meters or less for Normal connection.",
+      });
+      return;
+    }
+
     if (!propertyDetails?.Properties?.[0]) {
       setShowToast({ key: "error", message: "ERR_INVALID_PROPERTY_ID" });
       return;
@@ -919,18 +1248,18 @@ const NewApplication = () => {
       if (payload?.water && payload?.sewerage) waterAndSewerageLoader = true;
 
       if (waterAndSewerageLoader) {
-        setWaterAndSewerageBoth(true);
-        sessionStorage.setItem("setWaterAndSewerageBoth", JSON.stringify(true));
+        // setWaterAndSewerageBoth(true);
+        sessionStorage.setItem("setWaterAndSewerageBoth", JSON.stringify(false));
       } else {
         sessionStorage.setItem("setWaterAndSewerageBoth", JSON.stringify(false));
       }
 
       let waterConnection = { WaterConnection: payload, disconnectRequest: false, reconnectRequest: false };
-      let sewerageConnection = { SewerageConnection: payload, disconnectRequest: false, reconnectRequest: false };
+      // let sewerageConnection = { SewerageConnection: payload, disconnectRequest: false, reconnectRequest: false };
 
-      // Case 1: Both Water and Sewerage
+      // Case 1: Both Water and Sewerage (Sewerage API commented out - only Water runs)
       if (payload?.water && payload?.sewerage) {
-        if (waterMutation && sewerageMutation) {
+        if (waterMutation) {
           setIsEnableLoader(true);
           await waterMutation(waterConnection, {
             onError: (error) => {
@@ -945,6 +1274,7 @@ const NewApplication = () => {
               let response = await updatePayloadOfWS(waterData?.WaterConnection?.[0], "WATER");
               let waterConnectionUpdate = { WaterConnection: response, disconnectRequest: false, reconnectRequest: false };
 
+              await new Promise((resolve) => setTimeout(resolve, 5000));
               waterUpdateMutation(waterConnectionUpdate, {
                 onError: (error) => {
                   setIsEnableLoader(false);
@@ -956,7 +1286,13 @@ const NewApplication = () => {
                 },
                 onSuccess: async (waterUpdateData) => {
                   setAppDetails((prev) => ({ ...prev, waterConnection: waterUpdateData?.WaterConnection?.[0] }));
+                  window.sessionStorage.removeItem(FORM_STORAGE_KEY);
+                  history.push(
+                    `/digit-ui/employee/ws/ws-response?applicationNumber=${waterUpdateData?.WaterConnection?.[0]?.applicationNo}`
+                  );
 
+                  /*
+                  // Sewerage API commented out - only Water runs
                   await sewerageMutation(sewerageConnection, {
                     onError: (error) => {
                       setIsEnableLoader(false);
@@ -970,6 +1306,7 @@ const NewApplication = () => {
                       let response = await updatePayloadOfWS(sewerageData?.SewerageConnections?.[0], "SEWERAGE");
                       let sewerageConnectionUpdate = { SewerageConnection: response, disconnectRequest: false, reconnectRequest: false };
 
+                      await new Promise((resolve) => setTimeout(resolve, 5000));
                       await sewerageUpdateMutation(sewerageConnectionUpdate, {
                         onError: (error) => {
                           setIsEnableLoader(false);
@@ -989,6 +1326,7 @@ const NewApplication = () => {
                       });
                     },
                   });
+                  */
                 },
               });
             },
@@ -1011,6 +1349,7 @@ const NewApplication = () => {
             onSuccess: async (data) => {
               let response = await updatePayloadOfWS(data?.WaterConnection?.[0], "WATER");
               let waterConnectionUpdate = { WaterConnection: response };
+              await new Promise((resolve) => setTimeout(resolve, 5000));
               waterUpdateMutation(waterConnectionUpdate, {
                 onError: (error) => {
                   setIsEnableLoader(false);
@@ -1030,7 +1369,8 @@ const NewApplication = () => {
           });
         }
       }
-      // Case 3: Only Sewerage
+      // Case 3: Only Sewerage (Commented out - Sewerage API disabled)
+      /*
       else if (payload?.sewerage && !payload?.water) {
         if (sewerageMutation) {
           setIsEnableLoader(true);
@@ -1046,6 +1386,7 @@ const NewApplication = () => {
             onSuccess: async (data) => {
               let response = await updatePayloadOfWS(data?.SewerageConnections?.[0], "SEWERAGE");
               let sewerageConnectionUpdate = { SewerageConnection: response };
+              await new Promise((resolve) => setTimeout(resolve, 5000));
               await sewerageUpdateMutation(sewerageConnectionUpdate, {
                 onError: (error) => {
                   setIsEnableLoader(false);
@@ -1065,6 +1406,7 @@ const NewApplication = () => {
           });
         }
       }
+      */
     } catch (error) {
       setIsEnableLoader(false);
       setShowToast({ key: "error", message: "Failed to generate payload or submit application." });
@@ -1166,26 +1508,31 @@ const NewApplication = () => {
             align-items: center;
           }
 
-          .avatar-edit-icon {
-            position: absolute;
-            bottom: 4px;
-            right: 4px;
-            background: white;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            border: 1px solid #E5E7EB;
-            cursor: pointer;
-            transition: all 0.2s ease;
-          }
-
           .avatar-edit-icon:hover {
             transform: scale(1.1);
             background-color: #F9FAFB;
+          }
+
+          .document-action-btn {
+            background: #E5E7EB;
+            border: 1px solid #9CA3AF;
+            border-radius: 4px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            cursor: pointer;
+            font-weight: 500;
+            min-height: 40px;
+          }
+          .document-action-btn:hover {
+            background: #D1D5DB;
+          }
+          .document-action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
           }
         `}
       </style>
@@ -1194,7 +1541,7 @@ const NewApplication = () => {
       <div className="employee-form-section-wrapper">
         {!previewMode && <VerticalTimeline config={timelineConfig} currentActiveIndex={currentStep - 1} showFinalStep={false} />}
 
-        <div style={{ flex: "1", overflowY: "auto", minWidth: 0 }}>
+        <div style={{ flex: "1", minWidth: 0 }}>
           {/* <Card style={{ marginBottom: "16px" }}>
           <CardSubHeader>{previewMode ? t("Preview Application") : t("Application Form")}</CardSubHeader>
         </Card> */}
@@ -1207,34 +1554,6 @@ const NewApplication = () => {
               sectionRef={sectionRefs.application}
             >
               <LabelFieldPair>
-                <CardLabel className="card-label-smaller">{t("WS_ZRO_LOCATION")}</CardLabel>
-                <div className="field">
-                  <Controller
-                    control={control}
-                    name={"zro"}
-                    rules={{ required: t("REQUIRED_FIELD") }}
-                    isMandatory={true}
-                    render={(props) => (
-                      <div>
-                        <Dropdown
-                          className="form-field"
-                          selected={props.value}
-                          disable={false}
-                          option={mappedZROLocation}
-                          errorStyle={!!getFieldError("zro")}
-                          select={props.onChange}
-                          optionKey="i18nKey"
-                          onBlur={props.onBlur}
-                          t={t}
-                        />
-                      </div>
-                    )}
-                  />
-                </div>
-              </LabelFieldPair>
-              {getFieldError("zro") && <CardLabelError>{getFieldError("zro")?.message}</CardLabelError>}
-
-              <LabelFieldPair>
                 <CardLabel className="card-label-smaller">{t("WS_SERVICE_TYPE")}</CardLabel>
                 <div className="field">
                   <Controller
@@ -1246,7 +1565,7 @@ const NewApplication = () => {
                       <Dropdown
                         className="form-field"
                         selected={props.value}
-                        disable={false}
+                        disable={true}
                         option={dropdownData.serviceTypes}
                         errorStyle={!!getFieldError("applicationSelection.serviceType")}
                         select={props.onChange}
@@ -1559,10 +1878,95 @@ const NewApplication = () => {
                   </div>
                 </LabelFieldPair>
               )}
+
+              {activeType?.code === "ORGANIZATION" && (
+                <React.Fragment>
+                  <LabelFieldPair>
+                    <CardLabel className="card-label-smaller">{`${t("WS_DEPARTMENT_TYPE")} *`}</CardLabel>
+                    <div className="field">
+                      <Controller
+                        control={control}
+                        name="applicationSelection.departmentType"
+                        rules={{ required: activeType?.code === "ORGANIZATION" ? t("REQUIRED_FIELD") : false }}
+                        render={(props) => (
+                          <RadioButtons
+                            onSelect={props.onChange}
+                            selectedOption={props.value}
+                            options={[
+                              { code: "GOVERNMENT", name: "Government" },
+                              { code: "NON_GOVERNMENT", name: "Non-Government" },
+                            ]}
+                            optionsKey="name"
+                            t={t}
+                          />
+                        )}
+                      />
+                    </div>
+                  </LabelFieldPair>
+                  {getFieldError("applicationSelection.departmentType") && (
+                    <CardLabelError>{getFieldError("applicationSelection.departmentType")?.message}</CardLabelError>
+                  )}
+
+                  <div style={{ gridColumn: "1 / -1", marginTop: "16px", marginBottom: "16px" }}>
+                    <h2 style={{ color: "#0B4B66", fontSize: "18px", fontWeight: "700" }}>{t("WS_DEPARTMENT_ORGANIZATION_DETAILS")}</h2>
+                  </div>
+
+                  <LabelFieldPair>
+                    <CardLabel className="card-label-smaller">{t("WS_ORGANIZATION_DEPARTMENT_NAME")}</CardLabel>
+                    <div className="field">
+                      <TextInput
+                        name="applicationSelection.govtOrganization.organizationName"
+                        inputRef={register({ required: activeType?.code === "ORGANIZATION" ? "Organization/Department Name is required" : false })}
+                        errorStyle={!!getFieldError("applicationSelection.govtOrganization.organizationName")}
+                        placeholder={t("WS_ORGANIZATION_DEPARTMENT_NAME")}
+                      />
+                    </div>
+                  </LabelFieldPair>
+                  {getFieldError("applicationSelection.govtOrganization.organizationName") && (
+                    <CardLabelError>{getFieldError("applicationSelection.govtOrganization.organizationName")?.message}</CardLabelError>
+                  )}
+
+                  <LabelFieldPair>
+                    <CardLabel className="card-label-smaller">{t("WS_NATURE_OF_WORK")}</CardLabel>
+                    <div className="field">
+                      <TextInput
+                        name="applicationSelection.govtOrganization.natureOfWork"
+                        inputRef={register({ required: activeType?.code === "ORGANIZATION" ? "Nature of Work is required" : false })}
+                        errorStyle={!!getFieldError("applicationSelection.govtOrganization.natureOfWork")}
+                        placeholder={t("WS_NATURE_OF_WORK")}
+                      />
+                    </div>
+                  </LabelFieldPair>
+                  {getFieldError("applicationSelection.govtOrganization.natureOfWork") && (
+                    <CardLabelError>{getFieldError("applicationSelection.govtOrganization.natureOfWork")?.message}</CardLabelError>
+                  )}
+
+                  <LabelFieldPair>
+                    <CardLabel className="card-label-smaller">{t("WS_ORG_DEPT_DOCUMENT")}</CardLabel>
+                    <div className="field">
+                      <Controller
+                        control={control}
+                        name="applicationSelection.govtOrganization.organizationDocument"
+                        rules={{ required: activeType?.code === "ORGANIZATION" ? "Document is required" : false }}
+                        render={(props) => (
+                          <FileUploadField
+                            error={getFieldError("applicationSelection.govtOrganization.organizationDocument")}
+                            id="org-dept-doc"
+                            isUploading={!!uploadingFields["applicationSelection.govtOrganization.organizationDocument"]}
+                            onDelete={() => clearUploadedFile("applicationSelection.govtOrganization.organizationDocument", props.onChange)}
+                            onUpload={(event) => uploadFile(event, "applicationSelection.govtOrganization.organizationDocument", props.onChange)}
+                            value={props.value}
+                          />
+                        )}
+                      />
+                    </div>
+                  </LabelFieldPair>
+                </React.Fragment>
+              )}
             </SectionCard>
           </div>
 
-          <SectionCard
+          {/* <SectionCard
             description={t("WS_GOVT_CONNECTION_DESC")}
             isOpen={collapsedSections.governmentEmployee}
             onToggle={toggleSection}
@@ -1636,7 +2040,7 @@ const NewApplication = () => {
                 </LabelFieldPair>
               </React.Fragment>
             )}
-          </SectionCard>
+          </SectionCard> */}
 
           <div style={{ display: previewMode ? "none" : "block" }}>
             <React.Fragment>
@@ -1648,7 +2052,7 @@ const NewApplication = () => {
                 title={t(applicantSectionTitle)}
                 sectionRef={sectionRefs.applicant}
               >
-                <Controller
+                {/* <Controller
                   control={control}
                   name="applicant.UploadPicture"
                   rules={{ validate: (value) => !!value || "Applicant Picture is required." }}
@@ -1663,7 +2067,7 @@ const NewApplication = () => {
                       value={props.value}
                     />
                   )}
-                />
+                /> */}
 
                 <FieldBlock error={getFieldError("applicant.firstName")} label={t("WS_FIRST_NAME")} required>
                   <TextInput
@@ -1790,21 +2194,23 @@ const NewApplication = () => {
                     <FieldBlock error={getFieldError("djbEmployee.employeeId")} label={t("WS_EMPLOYEE_ID")} required={isDjbEmployee}>
                       <TextInput
                         errorStyle={!!getFieldError("djbEmployee.employeeId")}
+                        maxlength={8}
+                        maxLength={8}
                         inputRef={register({
                           required: isDjbEmployee ? "Employee ID is required." : false,
+                          pattern: {
+                            value: /^\d{8}$/,
+                            message: "Employee ID must be exactly 8 digits (numbers only)",
+                          },
                         })}
                         name="djbEmployee.employeeId"
+                        onChange={(e) => {
+                          e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
+                        }}
                       />
                     </FieldBlock>
 
-                    <FieldBlock error={getFieldError("djbEmployee.retirementDate")} label={t("WS_DATE_OF_RETIREMENT")} required={isDjbEmployee}>
-                      <Controller
-                        control={control}
-                        name="djbEmployee.retirementDate"
-                        rules={{ required: isDjbEmployee ? "Date of Retirement is required." : false }}
-                        render={(props) => <DatePicker date={props.value} onChange={props.onChange} />}
-                      />
-                    </FieldBlock>
+                    
 
                     <FieldBlock
                       error={getFieldError("djbEmployee.officeNameAndAddress")}
@@ -1826,6 +2232,88 @@ const NewApplication = () => {
               </SectionCard>
 
               <SectionCard
+                description="Please indicate whether the applicant is a Divyangjan/Person with Disability."
+                isOpen={collapsedSections.disability}
+                onToggle={toggleSection}
+                sectionKey="disability"
+                title="Divyangjan/Person with Disability?"
+                sectionRef={sectionRefs.disability}
+              >
+                <FieldBlock label="Divyangjan/Person with Disability?">
+                  <Controller
+                    control={control}
+                    name="disability.isDivyangjan"
+                    render={(props) => (
+                      <CheckBox
+                        checked={!!props.value}
+                        label="Divyangjan/Person with Disability?"
+                        onChange={(event) => props.onChange(event.target.checked)}
+                      />
+                    )}
+                  />
+                </FieldBlock>
+              </SectionCard>
+
+              <SectionCard
+                description="Please indicate whether the applicant has a Rain Water Harvesting Certificate."
+                isOpen={collapsedSections.rainWaterHarvesting}
+                onToggle={toggleSection}
+                sectionKey="rainWaterHarvesting"
+                title="Rain Water Harvesting Certificate"
+                sectionRef={sectionRefs.rainWaterHarvesting}
+              >
+                <FieldBlock label="Rain Water Harvesting Certificate">
+                  <Controller
+                    control={control}
+                    name="rainWaterHarvesting.hasCertificate"
+                    render={(props) => (
+                      <RadioButtons
+                        className="form-field"
+                        style={{ display: "flex", gap: "2rem", alignItems: "center" }}
+                        name="rainWaterHarvestingRadio"
+                        options={[
+                          { i18nKey: "CORE_COMMON_YES", code: true },
+                          { i18nKey: "CORE_COMMON_NO", code: false },
+                        ]}
+                        optionsKey="i18nKey"
+                        selectedOption={props.value ? { i18nKey: "CORE_COMMON_YES", code: true } : { i18nKey: "CORE_COMMON_NO", code: false }}
+                        onSelect={(e) => {
+                          props.onChange(e.code);
+                          if (!e.code) {
+                            setValue("rainWaterHarvesting.hasAdequacyCertificate", false);
+                          }
+                        }}
+                        t={t}
+                      />
+                    )}
+                  />
+                </FieldBlock>
+                {formValues?.rainWaterHarvesting?.hasCertificate ? (
+                  <FieldBlock label="Having Rain water harvesting Adequacy certificate?">
+                    <Controller
+                      control={control}
+                      name="rainWaterHarvesting.hasAdequacyCertificate"
+                      render={(props) => (
+                        <RadioButtons
+                          className="form-field"
+                          style={{ display: "flex", gap: "2rem", alignItems: "center" }}
+                          name="rainWaterHarvestingAdequacyRadio"
+                          options={[
+                            { i18nKey: "CORE_COMMON_YES", code: true },
+                            { i18nKey: "CORE_COMMON_NO", code: false },
+                          ]}
+                          optionsKey="i18nKey"
+                          selectedOption={props.value ? { i18nKey: "CORE_COMMON_YES", code: true } : { i18nKey: "CORE_COMMON_NO", code: false }}
+                          onSelect={(e) => props.onChange(e.code)}
+                          t={t}
+                        />
+                      )}
+                    />
+                  </FieldBlock>
+                ) : null}
+              </SectionCard>
+
+              <SectionCard
                 description={t("WS_PROPERTY_ADDRESS_DESC")}
                 isOpen={collapsedSections.address}
                 onToggle={toggleSection}
@@ -1833,28 +2321,33 @@ const NewApplication = () => {
                 title={t("WS_PROPERTY_ADDRESS")}
                 sectionRef={sectionRefs.propertyAddress}
               >
-                {/* <FieldBlock error={getFieldError("propertyAddress.city")} label={t("WS_CITY")}>
-                  <Controller
-                    control={control}
-                    name="propertyAddress.city"
-                    render={(props) => (
-                      <Dropdown
-                        className="form-field"
-                        selected={props.value || city}
-                        select={(val) => {
-                          setCity(val);
-                          props.onChange(val);
-                        }}
-                        option={allCities}
-                        optionCardStyles={{ overflowY: "auto", maxHeight: "300px" }}
-                        optionKey="i18nKey"
-                        t={t}
-                        style={{ width: "100%" }}
-                        placeholder={t("WS_SELECT")}
-                      />
-                    )}
-                  />
-                </FieldBlock> */}
+                <LabelFieldPair>
+                  <CardLabel className="card-label-smaller">{t("WS_ZRO_LOCATION")}</CardLabel>
+                  <div className="field">
+                    <Controller
+                      control={control}
+                      name={"zro"}
+                      rules={{ required: t("REQUIRED_FIELD") }}
+                      isMandatory={true}
+                      render={(props) => (
+                        <div>
+                          <Dropdown
+                            className="form-field"
+                            selected={props.value}
+                            disable={false}
+                            option={mappedZROLocation}
+                            errorStyle={!!getFieldError("zro")}
+                            select={props.onChange}
+                            optionKey="i18nKey"
+                            onBlur={props.onBlur}
+                            t={t}
+                          />
+                        </div>
+                      )}
+                    />
+                  </div>
+                </LabelFieldPair>
+                {getFieldError("zro") && <CardLabelError>{getFieldError("zro")?.message}</CardLabelError>}
                 <FieldBlock error={getFieldError("propertyAddress.pinCode")} label={t("WS_PIN_CODE")} required>
                   <Controller
                     control={control}
@@ -1943,6 +2436,10 @@ const NewApplication = () => {
                   <TextInput errorStyle={!!getFieldError("propertyAddress.houseNo")} inputRef={register()} name="propertyAddress.houseNo" />
                 </FieldBlock>
 
+                <FieldBlock error={getFieldError("propertyAddress.Assembly")} label={t("WS_ASSEMBLY")}>
+                  <TextInput errorStyle={!!getFieldError("propertyAddress.Assembly")} inputRef={register()} name="propertyAddress.Assembly" />
+                </FieldBlock>
+
                 <FieldBlock error={getFieldError("propertyAddress.block")} label={t("WS_BLOCK")}>
                   <TextInput errorStyle={!!getFieldError("propertyAddress.block")} inputRef={register()} name="propertyAddress.block" />
                 </FieldBlock>
@@ -1952,6 +2449,12 @@ const NewApplication = () => {
                 </FieldBlock>
                 <FieldBlock error={getFieldError("propertyAddress.landmark")} label={t("WS_LANDMARK")}>
                   <TextInput errorStyle={!!getFieldError("propertyAddress.landmark")} inputRef={register()} name="propertyAddress.landmark" />
+                </FieldBlock>
+                <FieldBlock error={getFieldError("propertyAddress.Latitude")} label={t("WS_LATITUDE")}>
+                  <TextInput errorStyle={!!getFieldError("propertyAddress.Latitude")} inputRef={register()} name="propertyAddress.Latitude" />
+                </FieldBlock>
+                <FieldBlock error={getFieldError("propertyAddress.Longitude")} label={t("WS_LONGITUDE")}>
+                  <TextInput errorStyle={!!getFieldError("propertyAddress.Longitude")} inputRef={register()} name="propertyAddress.Longitude" />
                 </FieldBlock>
                 <FieldBlock error={getFieldError("propertyAddress.address")} isFullWidth label={t("WS_ADDRESS")}>
                   <TextArea
@@ -1973,15 +2476,54 @@ const NewApplication = () => {
                 title={t("WS_PROPERTY_AND_WATER_CONNECTION_USE_DETAILS")}
                 sectionRef={sectionRefs.useDetails}
               >
+                <FieldBlock error={getFieldError("useDetails.propertyCategory")} label={t("WS_PROPERTY_CATEGORY")} required>
+                  <Controller
+                    control={control}
+                    name="useDetails.propertyCategory"
+                    rules={{ required: "Property Category is required." }}
+                    render={(props) => (
+                      <Dropdown option={PROPERTY_CATEGORY_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                    )}
+                  />
+                </FieldBlock>
                 <FieldBlock error={getFieldError("useDetails.propertyType")} label={t("WS_PROPERTY_TYPE")} required>
                   <Controller
                     control={control}
                     name="useDetails.propertyType"
                     rules={{ required: "Property Type is required." }}
                     render={(props) => (
-                      <Dropdown option={dropdownData.propertyTypes} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                      <Dropdown option={PROPERTY_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
+                </FieldBlock>
+                <FieldBlock error={getFieldError("useDetails.WaterConnectionUsageType")} label={t("WS_WATER_CONNECTION_USAGE_TYPE")} required>
+                  <Controller
+                    control={control}
+                    name="useDetails.WaterConnectionUsageType"
+                    rules={{ required: "Usage Type is required." }}
+                    render={(props) => (
+                      <Dropdown option={USAGE_TYPE_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                    )}
+                  />
+                </FieldBlock>
+
+                <FieldBlock error={getFieldError("useDetails.noOfFloors")} label={t("WS_NUMBER_OF_FLOORS")} required>
+                  <Controller
+                    control={control}
+                    name="useDetails.noOfFloors"
+                    rules={{ required: "No. of Floors is required." }}
+                    render={(props) => (
+                      <Dropdown option={NO_OF_FLOORS_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                    )}
+                  />
+                  {/* <TextInput
+                    errorStyle={!!getFieldError("useDetails.noOfFloors")}
+                    inputRef={register({
+                      pattern: { value: NUMBER_PATTERN, message: "Enter a valid whole number." },
+                      required: "No. of Floors is required.",
+                    })}
+                    name="useDetails.noOfFloors"
+                  /> */}
                 </FieldBlock>
 
                 <FieldBlock error={getFieldError("useDetails.plotArea")} label={t("WS_PLOT_AREA")} required>
@@ -2006,25 +2548,35 @@ const NewApplication = () => {
                   />
                 </FieldBlock>
 
-                <FieldBlock error={getFieldError("useDetails.noOfFloors")} label={t("WS_NUMBER_OF_FLOORS")} required>
-                  <TextInput
-                    errorStyle={!!getFieldError("useDetails.noOfFloors")}
-                    inputRef={register({
-                      pattern: { value: NUMBER_PATTERN, message: "Enter a valid whole number." },
-                      required: "No. of Floors is required.",
-                    })}
-                    name="useDetails.noOfFloors"
+                <FieldBlock error={getFieldError("useDetails.SelectYearofConstruction")} label={t("WS_SELECT_YEAR_OF_CONSTRUCTION")} required>
+                  <Controller
+                    control={control}
+                    name="useDetails.SelectYearofConstruction"
+                    rules={{ required: "Select Year of Construction is required." }}
+                    render={(props) => <Dropdown option={yearOptions} optionKey="value" selected={props.value} select={props.onChange} t={t} />}
                   />
                 </FieldBlock>
 
+                {isDwellingUnit ? (
                 <FieldBlock error={getFieldError("useDetails.NumberofDwellingUnits")} label={t("WS_NUMBER_OF_DWELLING_UNITS")} required>
                   <TextInput
                     errorStyle={!!getFieldError("useDetails.NumberofDwellingUnits")}
                     inputRef={register({
                       pattern: { value: DECIMAL_PATTERN, message: "Enter a valid numeric value." },
-                      required: "Built Up Area is required.",
+                      required: "Number of Dwelling Units is required.",
                     })}
                     name="useDetails.NumberofDwellingUnits"
+                  />
+                </FieldBlock>
+) : null}
+                <FieldBlock error={getFieldError("useDetails.NumberofRooms")} label={t("WS_NUMBER_OF_ROOMS")} required>
+                  <TextInput
+                    errorStyle={!!getFieldError("useDetails.NumberofRooms")}
+                    inputRef={register({
+                      pattern: { value: DECIMAL_PATTERN, message: "Enter a valid numeric value." },
+                      required: "Built Up Area is required.",
+                    })}
+                    name="useDetails.NumberofRooms"
                   />
                 </FieldBlock>
 
@@ -2040,33 +2592,13 @@ const NewApplication = () => {
                     />
                   </FieldBlock>
                 ) : null}
-
-                <FieldBlock error={getFieldError("useDetails.SelectYearofConstruction")} label={t("WS_SELECT_YEAR_OF_CONSTRUCTION")} required>
-                  <Controller
-                    control={control}
-                    name="useDetails.SelectYearofConstruction"
-                    rules={{ required: "Select Year of Construction is required." }}
-                    render={(props) => <Dropdown option={yearOptions} optionKey="value" selected={props.value} select={props.onChange} t={t} />}
-                  />
-                </FieldBlock>
-
-                <FieldBlock error={getFieldError("useDetails.WaterConnectionUsageType")} label={t("WS_WATER_CONNECTION_USAGE_TYPE")} required>
-                  <Controller
-                    control={control}
-                    name="useDetails.WaterConnectionUsageType"
-                    rules={{ required: "Water Connection Usage Type is required." }}
-                    render={(props) => (
-                      <Dropdown option={WATER_CONNECTION_USED_BY_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
-                    )}
-                  />
-                </FieldBlock>
               </SectionCard>
 
               <SectionCard
                 description="Refund or payment-linked bank account details."
                 isOpen={collapsedSections.bank}
                 onToggle={toggleSection}
-                sectionKey="bankDetails"
+                sectionKey="bank"
                 title="Bank Details"
                 sectionRef={sectionRefs.bankDetails}
               >
@@ -2098,8 +2630,21 @@ const NewApplication = () => {
                       required: "IFSC Code is required.",
                     })}
                     name="bankDetails.ifscCode"
+                    maxLength={11}
                     onChange={(event) => {
-                      event.target.value = event.target.value.toUpperCase();
+                      const code = event.target.value.toUpperCase();
+                      event.target.value = code;
+                      if (code.length === 11) {
+                        fetch(`https://ifsc.razorpay.com/${code}`)
+                          .then((res) => (res.ok ? res.json() : null))
+                          .then((d) => {
+                            if (d) {
+                              if (d.BANK) setValue("bankDetails.bankName", d.BANK, { shouldValidate: true, shouldDirty: true });
+                              if (d.BRANCH) setValue("bankDetails.branchName", d.BRANCH, { shouldValidate: true, shouldDirty: true });
+                            }
+                          })
+                          .catch(() => {});
+                      }
                     }}
                   />
                 </FieldBlock>
@@ -2112,6 +2657,10 @@ const NewApplication = () => {
                       required: "Bank Account Number is required.",
                     })}
                     name="bankDetails.bankAccountNumber"
+                    maxLength={18}
+                    onChange={(e) => {
+                      e.target.value = e.target.value.replace(/\D/g, "").slice(0, 18);
+                    }}
                   />
                 </FieldBlock>
               </SectionCard>
@@ -2124,7 +2673,62 @@ const NewApplication = () => {
                 title="Documents to be Attached"
                 sectionRef={sectionRefs.documents}
               >
-                <FieldBlock error={getFieldError("documents.proofOfIdentity")} label="Proof of Identity" required>
+                {/* Applicant Photo Row */}
+                <Controller
+                  control={control}
+                  name="documents.applicantPhoto"
+                  render={(props) => (
+                    <FileUploadField
+                      error={getFieldError("documents.applicantPhoto")}
+                      id="applicant-photo"
+                      isUploading={!!uploadingFields["documents.applicantPhoto"]}
+                      label="Upload Applicant Photo"
+                      onDelete={() => clearUploadedFile("documents.applicantPhoto", props.onChange)}
+                      onUpload={(event) => uploadFile(event, "documents.applicantPhoto", props.onChange)}
+                      value={props.value}
+                    />
+                  )}
+                />
+                <FieldBlock label="Click Applicant Photo">
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button type="button" className="document-action-btn" onClick={() => setShowCamera(true)}>
+                      <CameraIcon /> Click Photo
+                    </button>
+                    {watch("documents.applicantPhoto")?.fileStoreId && (
+                      <React.Fragment>
+                        <button
+                          type="button"
+                          className="document-action-btn"
+                          style={{ width: "50px" }}
+                          onClick={() => handleView(watch("documents.applicantPhoto")?.fileStoreId, stateId)}
+                          title="View Photo"
+                        >
+                          <ViewIcon />
+                        </button>
+                      </React.Fragment>
+                    )}
+                  </div>
+                  {watch("documents.applicantPhoto")?.fileStoreId && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        background: "#F3F4F6",
+                        padding: "4px 12px",
+                        borderRadius: "20px",
+                        width: "fit-content",
+                      }}
+                    >
+                      <span style={{ fontSize: "14px", fontWeight: "500", color: "#0B0C0C" }}>
+                        {watch("documents.applicantPhoto")?.fileName || "Applicant_Photo.jpg"}
+                      </span>
+                    </div>
+                  )}
+                </FieldBlock>
+
+                <FieldBlock error={getFieldError("documents.proofOfIdentity")} label="Proof of Identity *" required>
                   <Controller
                     control={control}
                     name="documents.proofOfIdentity"
@@ -2134,15 +2738,11 @@ const NewApplication = () => {
                     )}
                   />
                 </FieldBlock>
-
-                <FieldBlock error={getFieldError("propertyAddress.proofOfIdentity")} label="Proof of Identity Document" required>
-                  <TextInput
-                    errorStyle={!!getFieldError("propertyAddress.proofOfIdentity")}
-                    inputRef={register()}
-                    name="propertyAddress.proofOfIdentity"
-                  />
+                <FieldBlock error={getFieldError("documents.identityProofNumber")} label="Proof of Identity Document *" required>
+                  <TextInput name="documents.identityProofNumber" inputRef={register({ required: "Proof of Identity Document Number is required." })} placeholder="Identity No." />
                 </FieldBlock>
 
+                {/* Identity Upload Row */}
                 <Controller
                   control={control}
                   name="documents.identityProofFile"
@@ -2150,10 +2750,9 @@ const NewApplication = () => {
                   render={(props) => (
                     <FileUploadField
                       error={getFieldError("documents.identityProofFile")}
-                      helperText="Max size 5 MB. Allowed types: PDF, PNG, JPG, JPEG."
                       id="identity-proof-file"
                       isUploading={!!uploadingFields["documents.identityProofFile"]}
-                      label="Upload Identity Proof"
+                      label="Proof of Identity Upload Document *"
                       onDelete={() => clearUploadedFile("documents.identityProofFile", props.onChange)}
                       onUpload={(event) => uploadFile(event, "documents.identityProofFile", props.onChange)}
                       required
@@ -2161,28 +2760,33 @@ const NewApplication = () => {
                     />
                   )}
                 />
+                <FieldBlock label="View Document">
+                  <button
+                    type="button"
+                    className="document-action-btn"
+                    onClick={() => handleView(watch("documents.identityProofFile")?.fileStoreId, stateId)}
+                    disabled={!watch("documents.identityProofFile")?.fileStoreId}
+                  >
+                    <ViewIcon /> View
+                  </button>
+                </FieldBlock>
 
-                <FieldBlock error={getFieldError("propertyAddress.otherDocument")}></FieldBlock>
-
-                <FieldBlock error={getFieldError("documents.ownershipStatus")} label="Ownership Proof" required>
+                {/* Proof of Ownership Row */}
+                <FieldBlock error={getFieldError("documents.ownershipStatus")} label="Proof of Ownership *" required>
                   <Controller
                     control={control}
                     name="documents.ownershipStatus"
-                    rules={{ required: "Ownership Status is required." }}
+                    rules={{ required: "Ownership Proof is required." }}
                     render={(props) => (
-                      <Dropdown option={OWNERSHIP_STATUS_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                      <Dropdown option={OWNERSHIP_DOCUMENTS_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
                 </FieldBlock>
-
-                <FieldBlock error={getFieldError("propertyAddress.ownershipStatus")} label="Proof of Identity Ownership Document" required>
-                  <TextInput
-                    errorStyle={!!getFieldError("propertyAddress.ownershipStatus")}
-                    inputRef={register()}
-                    name="propertyAddress.ownershipStatus"
-                  />
+                <FieldBlock error={getFieldError("documents.ownershipDocumentNumber")} label="Proof of Ownership Document *" required>
+                  <TextInput name="documents.ownershipDocumentNumber" inputRef={register({ required: "Proof of Ownership Document Number is required." })} placeholder="Ownership No." />
                 </FieldBlock>
 
+                {/* Ownership Upload Row */}
                 <Controller
                   control={control}
                   name="documents.ownershipDocumentFile"
@@ -2190,10 +2794,9 @@ const NewApplication = () => {
                   render={(props) => (
                     <FileUploadField
                       error={getFieldError("documents.ownershipDocumentFile")}
-                      helperText="Max size 5 MB. Allowed types: PDF, PNG, JPG, JPEG."
                       id="ownership-document-file"
                       isUploading={!!uploadingFields["documents.ownershipDocumentFile"]}
-                      label="Upload Ownership Document"
+                      label="Proof of Ownership Upload Document *"
                       onDelete={() => clearUploadedFile("documents.ownershipDocumentFile", props.onChange)}
                       onUpload={(event) => uploadFile(event, "documents.ownershipDocumentFile", props.onChange)}
                       required
@@ -2201,44 +2804,57 @@ const NewApplication = () => {
                     />
                   )}
                 />
+                <FieldBlock label="View Document">
+                  <button
+                    type="button"
+                    className="document-action-btn"
+                    onClick={() => handleView(watch("documents.ownershipDocumentFile")?.fileStoreId, stateId)}
+                    disabled={!watch("documents.ownershipDocumentFile")?.fileStoreId}
+                  >
+                    <ViewIcon /> View
+                  </button>
+                </FieldBlock>
 
-                <FieldBlock error={getFieldError("propertyAddress.otherDocument")}></FieldBlock>
-
-                <FieldBlock error={getFieldError("documents.otherDocument")} label="Other Document" required>
+                {/* Other Row */}
+                <FieldBlock error={getFieldError("documents.otherDocument")} label="Other">
                   <Controller
                     control={control}
                     name="documents.otherDocument"
-                    rules={{ required: "Other Document is required." }}
                     render={(props) => (
-                      <Dropdown option={OWNERSHIP_STATUS_OPTIONS} optionKey="name" selected={props.value} select={props.onChange} t={t} />
+                      <Dropdown option={selectedApplicantType?.code === "TENANT" ? OTHER_DOCUMENTS_OPTIONS : OTHER_DOCUMENTS_OPTIONS.filter(opt => opt.code !== "NOC_FROM_OWNER")} optionKey="name" selected={props.value} select={props.onChange} t={t} />
                     )}
                   />
                 </FieldBlock>
-
-                <FieldBlock error={getFieldError("propertyAddress.otherDocument")} label="Other Document" required>
-                  <TextInput
-                    errorStyle={!!getFieldError("propertyAddress.otherDocument")}
-                    inputRef={register()}
-                    name="propertyAddress.otherDocument"
-                  />
+                <FieldBlock error={getFieldError("documents.otherDocumentNumber")} label="Other Document">
+                  <TextInput name="documents.otherDocumentNumber" inputRef={register()} placeholder="Other Document No." />
                 </FieldBlock>
 
+                {/* Other Upload Row */}
                 <Controller
                   control={control}
                   name="documents.otherDocumentFile"
                   render={(props) => (
                     <FileUploadField
                       error={getFieldError("documents.otherDocumentFile")}
-                      helperText="Optional. Max size 5 MB. Allowed types: PDF, PNG, JPG, JPEG."
                       id="other-document-file"
                       isUploading={!!uploadingFields["documents.otherDocumentFile"]}
-                      label="Other Document"
+                      label="Other Upload Document"
                       onDelete={() => clearUploadedFile("documents.otherDocumentFile", props.onChange)}
                       onUpload={(event) => uploadFile(event, "documents.otherDocumentFile", props.onChange)}
                       value={props.value}
                     />
                   )}
                 />
+                <FieldBlock label="View Document">
+                  <button
+                    type="button"
+                    className="document-action-btn"
+                    onClick={() => handleView(watch("documents.otherDocumentFile")?.fileStoreId, stateId)}
+                    disabled={!watch("documents.otherDocumentFile")?.fileStoreId}
+                  >
+                    <ViewIcon /> View
+                  </button>
+                </FieldBlock>
               </SectionCard>
               <SectionCard
                 description="Declaration and undertaking to be signed by the applicant."
@@ -2280,7 +2896,6 @@ const NewApplication = () => {
                 <Controller
                   control={control}
                   name="declaration.signatureFile"
-                  rules={{ validate: (value) => !!value || "Signature upload is required." }}
                   render={(props) => (
                     <FileUploadField
                       error={getFieldError("declaration.signatureFile")}
@@ -2289,7 +2904,6 @@ const NewApplication = () => {
                       label="Upload Signature"
                       onDelete={() => clearUploadedFile("declaration.signatureFile", props.onChange)}
                       onUpload={(event) => uploadFile(event, "declaration.signatureFile", props.onChange)}
-                      required
                       value={props.value}
                     />
                   )}
@@ -2308,7 +2922,7 @@ const NewApplication = () => {
                 title="Application Selection"
                 onEditClick={() => handleSectionEdit("application")}
               >
-                <PreviewItem label="ZRO Location" value={formValues?.zro} />
+                {/* <PreviewItem label="ZRO Location" value={formValues?.zro} /> */}
                 <PreviewItem label="Service Type" value={formValues?.applicationSelection?.serviceType} />
                 <PreviewItem label="Applicant Type" value={formValues?.applicationSelection?.applicantType} />
                 <PreviewItem label="Connection Type" value={formValues?.applicationSelection?.connectionType} />
@@ -2329,9 +2943,14 @@ const NewApplication = () => {
                 {formValues?.applicationSelection?.subCategory?.code === "COMMERCIAL" && (
                   <React.Fragment>
                     <PreviewItem label="Commercial Type" value={formValues?.applicationSelection?.commercialType} />
-                    <PreviewItem label="Organization Name" value={formValues?.applicationSelection?.govtOrganization?.organizationName} />
-                    <PreviewItem label="Nature of Work" value={formValues?.applicationSelection?.govtOrganization?.natureOfWork} />
-                    <PreviewItem label="Organization Document" value={formValues?.applicationSelection?.govtOrganization?.organizationDocument} />
+                    {formValues?.applicationSelection?.commercialType?.code === "ORGANIZATION" && (
+                      <React.Fragment>
+                        <PreviewItem label="Department Type" value={formValues?.applicationSelection?.departmentType} />
+                        <PreviewItem label="Organization Name" value={formValues?.applicationSelection?.govtOrganization?.organizationName} />
+                        <PreviewItem label="Nature of Work" value={formValues?.applicationSelection?.govtOrganization?.natureOfWork} />
+                        <PreviewItem label="Organization Document" value={formValues?.applicationSelection?.govtOrganization?.organizationDocument} />
+                      </React.Fragment>
+                    )}
                   </React.Fragment>
                 )}
               </SectionCard>
@@ -2383,9 +3002,33 @@ const NewApplication = () => {
                 {formValues?.djbEmployee?.isDjbEmployee ? (
                   <React.Fragment>
                     <PreviewItem label="Employee ID" value={formValues?.djbEmployee?.employeeId} />
-                    <PreviewItem label="Date of Retirement" value={formValues?.djbEmployee?.retirementDate} />
                     <PreviewItem isFullWidth label="Office Name & Address" value={formValues?.djbEmployee?.officeNameAndAddress} />
                   </React.Fragment>
+                ) : null}
+              </SectionCard>
+
+              <SectionCard
+                description="Divyangjan/Person with Disability declaration."
+                isOpen={collapsedSections.disability}
+                onToggle={toggleSection}
+                sectionKey="disability"
+                title="Divyangjan/Person with Disability?"
+                onEditClick={() => handleSectionEdit("disability")}
+              >
+                <PreviewItem label="Divyangjan/Person with Disability?" value={formValues?.disability?.isDivyangjan} />
+              </SectionCard>
+
+              <SectionCard
+                description="Rain Water Harvesting Certificate declaration."
+                isOpen={collapsedSections.rainWaterHarvesting}
+                onToggle={toggleSection}
+                sectionKey="rainWaterHarvesting"
+                title="Rain Water Harvesting Certificate"
+                onEditClick={() => handleSectionEdit("rainWaterHarvesting")}
+              >
+                <PreviewItem label="Rain Water Harvesting Certificate" value={formValues?.rainWaterHarvesting?.hasCertificate} />
+                {formValues?.rainWaterHarvesting?.hasCertificate ? (
+                  <PreviewItem label="Having Rain water harvesting Adequacy certificate?" value={formValues?.rainWaterHarvesting?.hasAdequacyCertificate} />
                 ) : null}
               </SectionCard>
 
@@ -2437,9 +3080,11 @@ const NewApplication = () => {
                 <PreviewItem label="Plot Area (Sq. m.)" value={formValues?.useDetails?.plotArea} />
                 <PreviewItem label="Built-up Area (Sq. m.)" value={formValues?.useDetails?.builtUpArea} />
                 <PreviewItem label="Number of Floors" value={formValues?.useDetails?.noOfFloors} />
-                <PreviewItem label="Number of Dwelling Units" value={formValues?.useDetails?.NumberofDwellingUnits} />
+                {String(formValues?.useDetails?.propertyCategory?.code || formValues?.useDetails?.propertyCategory?.name || formValues?.useDetails?.propertyCategory || "").toUpperCase().includes("RESIDENTIAL") ? (
+                  <PreviewItem label="Number of Dwelling Units" value={formValues?.useDetails?.NumberofDwellingUnits} />
+                ) : null}
                 {formValues?.useDetails?.propertyType?.code === "HOSPITAL" ||
-                formValues?.useDetails?.propertyType?.code === "HOSPITAL_NURSING_HOME" ? (
+                  formValues?.useDetails?.propertyType?.code === "HOSPITAL_NURSING_HOME" ? (
                   <PreviewItem label="No. of Beds" value={formValues?.useDetails?.hospitalBeds} />
                 ) : null}
                 <PreviewItem label="Year of Construction" value={formValues?.useDetails?.SelectYearofConstruction} />
@@ -2468,11 +3113,16 @@ const NewApplication = () => {
                 title="Documents to be Attached"
                 onEditClick={() => handleSectionEdit("documents")}
               >
+                <PreviewItem label="Applicant Photo" value={formValues?.documents?.applicantPhoto} />
                 <PreviewItem label="Proof of Identity" value={formValues?.documents?.proofOfIdentity} />
+                <PreviewItem label="Identity No." value={formValues?.documents?.identityProofNumber} />
                 <PreviewItem label="Upload Identity Proof" value={formValues?.documents?.identityProofFile} />
                 <PreviewItem label="Ownership Status" value={formValues?.documents?.ownershipStatus} />
+                <PreviewItem label="Ownership No." value={formValues?.documents?.ownershipDocumentNumber} />
                 <PreviewItem label="Upload Ownership Document" value={formValues?.documents?.ownershipDocumentFile} />
-                <PreviewItem label="Other Document" value={formValues?.documents?.otherDocumentFile} />
+                <PreviewItem label="Other" value={formValues?.documents?.otherDocument} />
+                <PreviewItem label="Other Document No." value={formValues?.documents?.otherDocumentNumber} />
+                <PreviewItem label="Other Upload Document" value={formValues?.documents?.otherDocumentFile} />
               </SectionCard>
 
               <SectionCard
@@ -2496,17 +3146,18 @@ const NewApplication = () => {
         {!previewMode ? (
           <React.Fragment>
             <SubmitBar label="Reset" onSubmit={onReset} style={secondaryButtonStyle} />
-            <SubmitBar disabled={hasPendingUpload} label={hasPendingUpload ? "Uploading..." : "Preview"} onSubmit={handleSubmit(onPreview)} />
+            <SubmitBar disabled={hasPendingUpload || !formValues?.declaration?.agree} label={hasPendingUpload ? "Uploading..." : "Preview"} onSubmit={handleSubmit(onPreview)} />
           </React.Fragment>
         ) : (
           <React.Fragment>
             <SubmitBar label="Edit Details" onSubmit={onEdit} style={secondaryButtonStyle} />
-            <SubmitBar disabled={hasPendingUpload} label={hasPendingUpload ? "Uploading..." : "Submit"} onSubmit={handleSubmit(onSubmit)} />
+            <SubmitBar disabled={hasPendingUpload || !formValues?.declaration?.agree} label={hasPendingUpload ? "Uploading..." : "Submit"} onSubmit={handleSubmit(onSubmit)} />
           </React.Fragment>
         )}
       </ActionBar>
 
       {showToast ? <Toast error={showToast?.key === "error"} label={showToast?.message} onClose={closeToast} warning={showToast?.warning} /> : null}
+      {showCamera && <CameraCaptureModal onCapture={handleCapture} onClose={() => setShowCamera(false)} t={t} />}
     </div>
   );
 };

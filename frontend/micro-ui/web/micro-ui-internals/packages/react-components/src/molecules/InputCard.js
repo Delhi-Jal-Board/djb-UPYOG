@@ -1,7 +1,5 @@
 import React from "react";
 import PropTypes from "prop-types";
-
-import Card from "../atoms/Card";
 import CardHeader from "../atoms/CardHeader";
 import CardText from "../atoms/CardText";
 import SubmitBar from "../atoms/SubmitBar";
@@ -22,15 +20,16 @@ const InputCard = ({
   isMultipleAllow = false,
   cardStyle = {},
   className,
+  noGrid=false
 }) => {
   const isMobile = window.Digit.Utils.browser.isMobile();
   // TODO: inputs handle
   return (
-    <Card className={className || ""} style={cardStyle}>
+    <div className={className || ""} style={cardStyle}>
       {texts.headerCaption && <CardCaption>{t(texts.headerCaption)}</CardCaption>}
       {texts?.header && <CardHeader>{t(texts.header)}</CardHeader>}
       {texts?.cardText && <CardText>{t(texts.cardText)}</CardText>}
-      <div className="formcomposer-section-grid">{children}</div>
+      <div className={noGrid?"":"formcomposer-section-grid"}>{children}</div>
 
       {texts.submitBarLabel ? (
         <div className="formcomposer-section-button">
@@ -40,7 +39,7 @@ const InputCard = ({
       {texts.skipLabel ? <CardText style={{ marginTop: "10px", textAlign: isMobile ? "center" : "left" }}> {t(texts.skipLabel)} </CardText> : null}
       {texts.skipText ? <LinkButton label={t(texts.skipText)} onClick={onSkip} /> : null}
       {isMultipleAllow && texts.addMultipleText ? <LinkButton label={t(texts.addMultipleText)} onClick={onAdd} /> : null}
-    </Card>
+    </div>
   );
 };
 

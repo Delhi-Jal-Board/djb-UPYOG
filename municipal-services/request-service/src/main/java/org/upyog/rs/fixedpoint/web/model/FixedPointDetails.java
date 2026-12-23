@@ -19,6 +19,9 @@ public class FixedPointDetails {
     @JsonProperty("fixed_point_code")
     private String fixedPointCode;
 
+    @JsonProperty("fillingPointId")
+    private String fillingPointId;
+
     @JsonProperty("day")
     private List<String> day;
     @JsonProperty("day_value")
@@ -52,4 +55,9 @@ public class FixedPointDetails {
     @JsonProperty("audit_details")
     private AuditDetails auditDetails;
 
+    @JsonProperty("fixed_point_name")
+    private String fixedPointName;
+
+    @JsonProperty("fixed_point_id")
+    private String fixedointId;
 }

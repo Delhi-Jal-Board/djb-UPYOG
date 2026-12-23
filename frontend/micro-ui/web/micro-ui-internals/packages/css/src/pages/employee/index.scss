@@ -1,26 +1,13 @@
 @import "./login.scss";
+@import "./EmployeeModuleCard.scss";
+@import "./ekycDashboard.scss";
+@import "./dashboard.scss";
+@import "./ws-calculation.scss";
 
 /* TODO: convert using tailwind */
 .employee {
   .breadcrumb {
     @apply ml-sm mb-lg;
-  }
-
-  .ground-container {
-    width: 100%;
-    height: 100%;
-
-    @media (max-width: 768px) {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* @apply flex flex-col; */
-    @media (min-width: 325px) and (max-width: 768px) {
-      padding-top: 11px;
-      padding-inline: 10px;
-    }
   }
 
   .card-home {
@@ -70,6 +57,23 @@
   }
 }
 
+.ground-container {
+  width: 100%;
+  height: 100%;
+
+  @media (max-width: 768px) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* @apply flex flex-col; */
+  @media (min-width: 325px) and (max-width: 768px) {
+    padding-top: 11px;
+    padding-inline: 10px;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -92,8 +96,13 @@
 
 .employee-main-application-details {
   width: 100%;
-  overflow-y: scroll;
-  margin-bottom: 62px;
+  overflow-y: auto;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
 }
 
 .employee-form-content {
@@ -127,6 +136,15 @@
   gap: 16px;
   @media (max-width: 768px) {
     flex-direction: column;
+    height: auto;
+    overflow-y: visible;
+
+    > form {
+      height: auto !important;
+      min-height: auto !important;
+      overflow-y: visible !important;
+      flex: none !important;
+    }
   }
 }
 
@@ -211,7 +229,7 @@
       justify-content: space-between;
       align-items: center;
       padding: 20px;
-      font-size: 14px;
+      font-size: 0.875rem;
 
       &.level-0 {
         margin: 0 0.3rem 0 0.3rem;
@@ -286,7 +304,7 @@
       align-items: center;
       text-decoration: none;
       color: theme(colors.white);
-      font-size: 14px;
+      font-size: 0.875rem;
 
       .actions {
         .tooltiptext {
@@ -400,7 +418,7 @@
 
   .historyTableDateLabel {
     color: rgba(0, 0, 0, 0.87);
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 700;
     line-height: 17px;
     text-align: left;
@@ -414,7 +432,7 @@
 
   .historyTableDate {
     color: rgba(0, 0, 0, 0.87);
-    font-size: 19px;
+    font-size: 1.1875rem;
     font-weight: 400;
     line-height: 17px;
     text-align: left;
@@ -431,7 +449,7 @@
 
   .smallText {
     font-weight: 500;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 
@@ -449,8 +467,8 @@
 }
 
 .link {
-  @apply text-primary-main cursor-pointer;
-
+  @apply cursor-pointer;
+  color: #667eea !important;
   :hover {
     @apply text-primary-dark;
   }
@@ -522,7 +540,7 @@
 
     .greeting-title {
       margin: 0;
-      font-size: 28px;
+      font-size: 1.75rem;
       font-weight: 800;
       color: #ffffff;
       letter-spacing: -0.5px;
@@ -532,14 +550,14 @@
       gap: 10px;
 
       .greeting-emoji {
-        font-size: 24px;
+        font-size: 1.5rem;
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
       }
     }
 
     .greeting-date {
       margin-left: 40px;
-      font-size: 15px;
+      font-size: 0.9375rem;
       font-weight: 500;
       color: rgba(255, 255, 255, 0.9);
       letter-spacing: 0.5px;
@@ -585,7 +603,7 @@
       background: transparent;
       border: none;
       color: #ffffff;
-      font-size: 15px;
+      font-size: 0.9375rem;
       font-weight: 500;
       padding: 10px 0;
       outline: none;
@@ -599,7 +617,7 @@
     .omni-search-shortcut {
       background: rgba(255, 255, 255, 0.2);
       color: #ffffff;
-      font-size: 12px;
+      font-size: 0.75rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 8px;
@@ -620,7 +638,7 @@
     justify-content: flex-start;
     color: #fff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 500;
 
     .icon {
@@ -637,7 +655,7 @@
 
     .iconn {
       font-feature-settings: "kern";
-      font-size: 16px;
+      font-size: 1rem;
       margin: 0 8px;
       color: #fff;
     }
@@ -674,7 +692,7 @@
 }
 
 .hover-button:hover {
-  border: 2px solid #a82227 !important;
+  border: 2px solid #00497e !important;
 }
 
 .hover-button-round:hover {
@@ -682,6 +700,17 @@
 }
 
 @media (min-width: 640px) {
+  .add-details-link {
+    color: #00497e;
+    cursor: pointer;
+    text-decoration: underline;
+    display: flex;
+    width: fit-content;
+    &:hover {
+      padding: 0 32px;
+      margin-left: 0;
+    }
+  }
   .employee {
     display: flex;
     flex-direction: column;
@@ -707,38 +736,30 @@
       /* width: calc(100%-83px); */
     }
 
-    .add-details-link {
-      color: #a82227;
-      cursor: pointer;
-      text-decoration: underline;
-      display: flex;
-      width: fit-content;
-      &:hover {
-        padding: 0 32px;
-        margin-left: 0;
-      }
-    }
-
     .citizen-home-container {
       display: flex;
       flex-direction: unset !important;
       width: unset !important;
       margin-left: unset !important;
-      padding-top: 58px;
+      padding-top: 72px;
     }
   }
 
   .citizen {
     .main {
       width: 100%;
-      padding-top: 58px;
+      padding-top: 72px;
       display: flex;
       justify-content: center;
       height: 100vh;
     }
+  }
+}
 
-    .center-container {
-    }
+@media (max-width: 780px) {
+  .citizen .main,
+  .employee .main {
+    padding-top: 60px !important;
   }
 }
 
@@ -925,7 +946,7 @@
 
   .title-icon {
     color: #6177ec;
-    font-size: 24px;
+    font-size: 1.5rem;
     margin-right: 10px;
     background: rgba(97, 119, 236, 0.1);
     padding: 6px;
@@ -934,7 +955,7 @@
 
   h3 {
     margin: 0;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 700;
     color: #2c3e50;
     flex: 1;
@@ -945,7 +966,7 @@
     border: none;
     color: #6177ec;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 0.875rem;
     cursor: pointer;
     transition: all 0.2s ease;
 
@@ -998,7 +1019,7 @@
   background: none;
   border: none;
   color: #94a3b8;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -1036,7 +1057,7 @@
 }
 
 .compact-title {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: #1e293b;
   font-weight: 500;
   flex: 1;
@@ -1045,7 +1066,7 @@
 .compact-badge {
   background-color: #e0f2fe;
   color: #0369a1;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 12px;
@@ -1053,7 +1074,7 @@
 }
 
 .compact-right-text {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: #64748b;
   white-space: nowrap;
 }
@@ -1154,7 +1175,7 @@
 
 .ra-modal-header h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
   color: #1a67a3;
 }
@@ -1208,14 +1229,14 @@
 
 .ra-header h3 {
   margin: 0 0 4px 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   color: #1a67a3;
 }
 
 .ra-subtitle {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #64748b;
 }
 
@@ -1226,7 +1247,7 @@
   background: transparent;
   border: none;
   color: rgb(0, 51, 102);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   padding: 8px 12px;
@@ -1304,7 +1325,7 @@
 
 .ra-text {
   margin: 0 0 8px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: #334155;
   line-height: 1.4;
 }
@@ -1322,7 +1343,7 @@
 
 .ra-module {
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
   background: rgba(255, 255, 255, 0.4);
   color: #1e293b;
   padding: 4px 8px;
@@ -1333,7 +1354,7 @@
 }
 
 .ra-time {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #94a3b8;
   font-weight: 500;
 }
@@ -1473,7 +1494,7 @@
   background: transparent;
   border: none;
   color: #3b82f6;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   padding: 8px 16px;
@@ -1535,7 +1556,7 @@
 
 .custom-modal-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   color: #1a67a3;
 }
@@ -1616,7 +1637,7 @@
       margin-top: auto;
 
       .employeeCard-link {
-        font-size: 13px;
+        font-size: 0.8125rem;
         padding: 4px 0;
         font-weight: 500;
         color: #1a67a3;
@@ -1624,7 +1645,7 @@
     }
 
     .employeeCard-title {
-      font-size: 15px !important;
+      font-size: 0.9375rem !important;
       font-weight: 700;
       color: #1a67a3 !important;
       margin-bottom: 8px;
@@ -1639,12 +1660,12 @@
       flex-direction: column;
       margin-top: 8px;
       margin-bottom: 8px;
-      font-size: 12px;
+      font-size: 0.75rem;
       color: #64748b;
     }
 
     .employeeCard-kpi-count {
-      font-size: 16px !important;
+      font-size: 1rem !important;
       font-weight: 700;
       color: #f97316 !important;
     }

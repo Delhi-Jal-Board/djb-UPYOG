@@ -81,6 +81,11 @@ const Inbox = ({
       });
 
   useEffect(() => {
+    if (rest?.revalidate) rest?.revalidate();
+    if (rest?.refetch) rest?.refetch();
+  }, []);
+
+  useEffect(() => {
     setPageOffset(0);
   }, [searchParams]);
 
@@ -148,6 +153,22 @@ const Inbox = ({
 
     if (searchParams?.bookingNo) {
       moduleSearchCriteria.bookingNo = searchParams.bookingNo;
+    }
+
+    if (searchParams?.vendorName) {
+      moduleSearchCriteria.vendorName = searchParams.vendorName;
+    }
+
+    if (searchParams?.vehicleName) {
+      moduleSearchCriteria.vehicleName = searchParams.vehicleName;
+    }
+
+    if (searchParams?.driverName) {
+      moduleSearchCriteria.driverName = searchParams.driverName;
+    }
+
+    if (searchParams?.fillingPointId) {
+      moduleSearchCriteria.fillingPointId = searchParams.fillingPointId;
     }
 
     if (Array.isArray(searchParams?.locality) && searchParams.locality.length > 0) {
@@ -222,7 +243,7 @@ const Inbox = ({
           parentRoute={parentRoute}
           searchParams={searchParams}
             sortParams={sortParams}
-            linkPrefix={`${parentRoute}/application-details/`}
+            linkPrefix={detailRoute ? `${detailRoute}/` : `${parentRoute}/booking-details/`}
             tableConfig={rest?.tableConfig ? rest.tableConfig : TableConfig(t)[moduleCode]}
             filterComponent={filterComponent}
             EmptyResultInboxComp={EmptyResultInboxComp}

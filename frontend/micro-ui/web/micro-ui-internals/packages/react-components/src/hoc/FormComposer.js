@@ -5,7 +5,7 @@ import Card from "../atoms/Card";
 import CardLabel from "../atoms/CardLabel";
 import CardText from "../atoms/CardText";
 import CardSubHeader from "../atoms/CardSubHeader";
-import CardSectionHeader from "../atoms/CardSectionHeader";
+// import CardSectionHeader from "../atoms/CardSectionHeader";
 import CardLabelDesc from "../atoms/CardLabelDesc";
 import CardLabelError from "../atoms/CardLabelError";
 import TextArea from "../atoms/TextArea";
@@ -94,7 +94,7 @@ export const FormComposer = (props) => {
     props.onFormValueChange && props.onFormValueChange(setValue, formData, formState);
   }, [formData]);
 
-  const fieldSelector = (type, populators, isMandatory, disable = false, component, config) => {
+  const fieldSelector = (type, populators, isMandatory, disable = false, component, config, props) => {
     const Component = typeof component === "string" ? Digit.ComponentRegistryService.getComponent(component) : component;
 
     switch (type) {
@@ -144,11 +144,16 @@ export const FormComposer = (props) => {
           />
         );
       case "component":
+        if (!Component) {
+          console.error(`FormComposer: Component "${component}" is not registered or is undefined.`);
+          return null;
+        }
         return (
           <Controller
-            render={(props) => (
+            render={(prop) => (
               <Component
                 userType={"employee"}
+                isInline={true}
                 t={t}
                 setValue={setValue}
                 onSelect={setValue}
@@ -157,18 +162,18 @@ export const FormComposer = (props) => {
                 formData={formData}
                 register={register}
                 errors={errors}
-                props={props}
+                props={prop}
                 setError={setError}
                 clearErrors={clearErrors}
                 formState={formState}
-                onBlur={props.onBlur}
+                onBlur={prop.onBlur}
+                {...props}
               />
             )}
             name={config.key}
             control={control}
           />
         );
-
       case "form":
         return (
           <form className={props.formClassName}>
@@ -186,6 +191,7 @@ export const FormComposer = (props) => {
               clearErrors={clearErrors}
               formState={formState}
               control={control}
+              {...props}
             />
           </form>
         );
@@ -231,36 +237,39 @@ export const FormComposer = (props) => {
           marginBottom: "20px",
           borderTop: "0px",
         };
+      default:
     }
   };
 
-  const titleStyle = { color: "#505A5F", fontWeight: "700", fontSize: "16px" };
+  // const titleStyle = { color: "#505A5F", fontWeight: "700", fontSize: "16px" };
 
   // Section headers span both columns in the grid
-  const getCombinedComponent = (section) => {
-    if (section.head && section.subHead) {
-      return (
-        <div className="grid-title">
-          <CardSectionHeader style={props?.sectionHeadStyle ? props?.sectionHeadStyle : { margin: "5px 0px" }} id={section.headId}>
-            {t(section.head)}
-          </CardSectionHeader>
-          <CardSectionHeader style={titleStyle} id={`${section.headId}_DES`}>
-            {t(section.subHead)}
-          </CardSectionHeader>
-        </div>
-      );
-    } else if (section.head) {
-      return (
-        <div className="grid-title">
-          <CardSectionHeader style={props?.sectionHeadStyle ? props?.sectionHeadStyle : {}} id={section.headId}>
-            {t(section.head)}
-          </CardSectionHeader>
-        </div>
-      );
-    } else {
-      return <React.Fragment></React.Fragment>;
-    }
-  };
+  // const getCombinedComponent = (section) => {
+  //   if (section.head && section.subHead) {
+  //     return (
+  //       <div className="grid-title">
+  //         <CardSectionHeader style={props?.sectionHeadStyle ? props?.sectionHeadStyle : { margin: "5px 0px" }} id={section.headId}>
+  //           {t(section.head)}
+  //         </CardSectionHeader>
+  //         <CardSectionHeader style={titleStyle} id={`${section.headId}_DES`}>
+  //           {t(section.subHead)}
+  //         </CardSectionHeader>
+  //       </div>
+  //     );
+  //   } else if (section.head) {
+  //     return (
+  //       <div className="grid-title">
+  //         <CardSectionHeader style={props?.sectionHeadStyle ? props?.sectionHeadStyle : {}} id={section.headId}>
+  //           {t(section.head)}
+  //         </CardSectionHeader>
+  //       </div>
+  //     );
+  //   } else {
+  //     return null;
+  //   }
+  // };
+
+  const isDisabled = props.isDisabled || false;
 
   const formFields = useMemo(
     () =>
@@ -275,11 +284,13 @@ export const FormComposer = (props) => {
             */}
             {section?.isCollapsible ? (
               <CollapsibleCardPage title={t(section.head)} defaultOpen={section.isDefaultOpen}>
-                <div className={`formcomposer-section-grid ${props.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""}`}>
+                <div
+                  className={`formcomposer-section-grid ${section.className ? section.className : ""} ${props.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""
+                    }`}
+                >
                   {section.body.map((field, index) => {
                     const Component =
                       typeof field?.component === "string" ? Digit.ComponentRegistryService.getComponent(field?.component) : field?.component;
-
                     if (props.inline) {
                       return (
                         <React.Fragment key={index}>
@@ -291,12 +302,9 @@ export const FormComposer = (props) => {
                           >
                             <LabelFieldPair>
                               {!field.withoutLabel && (
-                                <CardLabel
-                                  style={{ color: field.isSectionText ? "#505A5F" : "" }}
-                                  className={field?.disable ? "disabled-label" : ""}
-                                >
+                                <CardLabel style={{ color: field.isSectionText ? "#505A5F" : "" }} className={field?.disable ? "disabled-label" : ""}>
                                   {t(field.label)}
-                                  {field.isMandatory ? " * " : null}
+                                  {field.isMandatory ? <span className="check-page-link-button"> * </span> : null}
                                   {field.labelChildren && field.labelChildren}
                                 </CardLabel>
                               )}
@@ -316,12 +324,13 @@ export const FormComposer = (props) => {
                     return (
                       <Fragment key={index}>
                         {field.type === "component" ? (
-                          <Controller
-                            name={field.key}
-                            control={control}
-                            render={(props) => {
-                              return (
-                                <>
+                          Component ? (
+                            <Controller
+                              name={field.key}
+                              control={control}
+                              defaultValue={props.defaultValues?.[field.key]}
+                              render={(props) => {
+                                const renderedComponent = (
                                   <Component
                                     userType={"employee"}
                                     t={t}
@@ -331,22 +340,35 @@ export const FormComposer = (props) => {
                                     data={formData}
                                     formData={{
                                       ...formData,
-                                      [field.key]: props.value || {}, // ✅ inject latest value
+                                      [field.key]: formData[field.key] !== undefined ? formData[field.key] : props.value,
                                     }}
                                     register={register}
                                     errors={errors}
                                     setError={setError}
                                     clearErrors={clearErrors}
                                     formState={formState}
+                                    {...field?.props}
+                                  />
+                                );
+                                if (!field?.colSpan || field.colSpan === "contents") {
+                                  return renderedComponent;
+                                }
+                                return (
+                                  <div
                                     style={{
-                                      gridColumn: field?.colSpan ? field.colSpan : "span 1",
+                                      gridColumn: field.colSpan,
+                                      width: "100%",
                                       ...props?.fieldStyle,
                                     }}
-                                  />
-                                </>
-                              );
-                            }}
-                          />
+                                  >
+                                    {renderedComponent}
+                                  </div>
+                                );
+                              }}
+                            />
+                          ) : (
+                            (console.error(`FormComposer: Component "${field?.component}" is not registered or is undefined.`), null)
+                          )
                         ) : (
                           <div>
                             <LabelFieldPair
@@ -362,24 +384,20 @@ export const FormComposer = (props) => {
                                   }}
                                 >
                                   {t(field.label)}
-                                  {field.isMandatory ? " * " : null}
+                                  {field.isMandatory ? <span className="check-page-link-button"> * </span> : null}
                                   {field.labelChildren && field.labelChildren}
                                 </CardLabel>
                               )}
                               <div style={field.withoutLabel ? { width: "100%", ...props?.fieldStyle } : {}} className="field">
                                 {fieldSelector(field.type, field.populators, field.isMandatory, field?.disable, field?.component, field)}
-                                {field?.description && (
-                                  <CardText style={{ fontSize: "14px", marginTop: "-24px" }}>{t(field?.description)}</CardText>
-                                )}
+                                {field?.description && <CardText style={{ fontSize: "14px", marginTop: "-24px" }}>{t(field?.description)}</CardText>}
                               </div>
                             </LabelFieldPair>
                             {field?.populators?.name &&
-                            errors &&
-                            errors[field?.populators?.name] &&
-                            Object.keys(errors[field?.populators?.name]).length ? (
-                              <CardLabelError
-                                style={{ gridColumn: field?.colSpan ? field.colSpan : "span 1", fontSize: "12px", marginTop: "8px" }}
-                              >
+                              errors &&
+                              errors[field?.populators?.name] &&
+                              Object.keys(errors[field?.populators?.name]).length ? (
+                              <CardLabelError style={{ gridColumn: field?.colSpan ? field.colSpan : "span 1", fontSize: "12px", marginTop: "8px" }}>
                                 {t(field?.populators?.error || errors[field?.populators?.name]?.message)}
                               </CardLabelError>
                             ) : null}
@@ -389,15 +407,22 @@ export const FormComposer = (props) => {
                     );
                   })}
                 </div>
+                {props.submitInForm && (
+                  <div className="formcomposer-section-button">
+                    <SubmitBar label={t(props.label)} style={{ ...props?.buttonStyle }} submit="submit" disabled={isDisabled} className="w-full" />
+                  </div>
+                )}
               </CollapsibleCardPage>
             ) : (
-              <div className={`formcomposer-section-grid ${props.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""}`}>
-                {section && getCombinedComponent(section)}
+              <div
+                className={`formcomposer-section-grid ${section.className ? section.className : ""} ${props.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""
+                  }`}
+              >
+                {/* {section && getCombinedComponent(section)} */}
 
                 {section.body.map((field, index) => {
                   const Component =
                     typeof field?.component === "string" ? Digit.ComponentRegistryService.getComponent(field?.component) : field?.component;
-
                   if (props.inline) {
                     return (
                       <React.Fragment key={index}>
@@ -411,7 +436,7 @@ export const FormComposer = (props) => {
                             {!field.withoutLabel && (
                               <CardLabel style={{ color: field.isSectionText ? "#505A5F" : "" }} className={field?.disable ? "disabled-label" : ""}>
                                 {t(field.label)}
-                                {field.isMandatory ? " * " : null}
+                                {field.isMandatory ? <span className="check-page-link-button"> * </span> : null}
                                 {field.labelChildren && field.labelChildren}
                               </CardLabel>
                             )}
@@ -431,12 +456,13 @@ export const FormComposer = (props) => {
                   return (
                     <Fragment key={index}>
                       {field.type === "component" ? (
-                        <Controller
-                          name={field.key}
-                          control={control}
-                          render={(props) => {
-                            return (
-                              <>
+                        Component ? (
+                          <Controller
+                            name={field.key}
+                            control={control}
+                            defaultValue={props.defaultValues?.[field.key]}
+                            render={(props) => {
+                              const renderedComponent = (
                                 <Component
                                   userType={"employee"}
                                   t={t}
@@ -446,26 +472,39 @@ export const FormComposer = (props) => {
                                   data={formData}
                                   formData={{
                                     ...formData,
-                                    [field.key]: props.value || {}, // ✅ inject latest value
+                                    [field.key]: formData[field.key] !== undefined ? formData[field.key] : props.value,
                                   }}
                                   register={register}
                                   errors={errors}
                                   setError={setError}
                                   clearErrors={clearErrors}
                                   formState={formState}
-                                  style={{
-                                    gridColumn: field?.colSpan ? field.colSpan : "span 1",
-                                    ...props?.fieldStyle,
-                                  }}
+                                  {...field?.props}
                                 />
-                              </>
-                            );
-                          }}
-                        />
+                              );
+                              if (!field?.colSpan || field.colSpan === "contents") {
+                                return renderedComponent;
+                              }
+                              return (
+                                <div
+                                  style={{
+                                    gridColumn: field.colSpan,
+                                    width: "100%",
+                                  }}
+                                >
+                                  {renderedComponent}
+                                </div>
+                              );
+                            }}
+                          />
+                        ) : (
+                          (console.error(`FormComposer: Component "${field?.component}" is not registered or is undefined.`), null)
+                        )
                       ) : (
-                        <div>
+                        <div style={{
+                          gridColumn: field?.colSpan ? field.colSpan : "span 1",
+                        }}>
                           <LabelFieldPair
-                            key={index}
                             style={{
                               gridColumn: field?.colSpan ? field.colSpan : "span 1",
                             }}
@@ -477,7 +516,7 @@ export const FormComposer = (props) => {
                                 }}
                               >
                                 {t(field.label)}
-                                {field.isMandatory ? " * " : null}
+                                {field.isMandatory ? <span className="check-page-link-button"> * </span> : null}
                                 {field.labelChildren && field.labelChildren}
                               </CardLabel>
                             )}
@@ -487,12 +526,10 @@ export const FormComposer = (props) => {
                             </div>
                           </LabelFieldPair>
                           {field?.populators?.name &&
-                          errors &&
-                          errors[field?.populators?.name] &&
-                          Object.keys(errors[field?.populators?.name]).length ? (
-                            <CardLabelError
-                              style={{ gridColumn: field?.colSpan ? field.colSpan : "span 1", fontSize: "12px", marginTop: "8px" }}
-                            >
+                            errors &&
+                            errors[field?.populators?.name] &&
+                            Object.keys(errors[field?.populators?.name]).length ? (
+                            <CardLabelError style={{ gridColumn: field?.colSpan ? field.colSpan : "span 1", fontSize: "12px", marginTop: "8px" }}>
                               {t(field?.populators?.error || errors[field?.populators?.name]?.message)}
                             </CardLabelError>
                           ) : null}
@@ -501,6 +538,11 @@ export const FormComposer = (props) => {
                     </Fragment>
                   );
                 })}
+                {props.submitInForm && (
+                  <div className="formcomposer-section-button">
+                    <SubmitBar label={t(props.label)} style={{ ...props?.buttonStyle }} submit="submit" disabled={isDisabled} className="w-full" />
+                  </div>
+                )}
               </div>
             )}
 
@@ -517,7 +559,6 @@ export const FormComposer = (props) => {
     return styles;
   };
 
-  const isDisabled = props.isDisabled || false;
   const checkKeyDown = (e) => {
     const keyCode = e.keyCode ? e.keyCode : e.key ? e.key : e.which;
     if (keyCode === 13) {
@@ -532,20 +573,14 @@ export const FormComposer = (props) => {
           {!props.childrenAtTheBottom && props.children}
           {props.description && <CardLabelDesc className={"repos"}> {props.description} </CardLabelDesc>}
           {props.text && <CardText>{props.text}</CardText>}
-          <div
-            className={`formcomposer-grid-container-form ${props?.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""}`}
-          >
+          <div className={`formcomposer-grid-container-form ${props?.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""}`}>
             {formFields}
           </div>
           {props.childrenAtTheBottom && props.children}
           {props.submitInForm && (
-            <SubmitBar
-              label={t(props.label)}
-              style={{ ...props?.buttonStyle }}
-              submit="submit"
-              disabled={isDisabled}
-              className="w-full"
-            />
+            // <div className="formcomposer-section-button">
+            <SubmitBar label={t(props.label)} style={{ ...props?.buttonStyle }} submit="submit" disabled={isDisabled} className="w-full" />
+            // </div>
           )}
           {props.secondaryActionLabel && (
             <div className="primary-label-btn" style={{ margin: "20px auto 0 auto" }} onClick={onSecondayActionClick}>
@@ -553,12 +588,10 @@ export const FormComposer = (props) => {
             </div>
           )}
           {!props.submitInForm && props.label && (
-            <ActionBar>
+            <div className="formcomposer-section-button">
               <SubmitBar label={t(props.label)} submit="submit" disabled={isDisabled} />
-              {props.onSkip && props.showSkip && (
-                <LinkButton style={props?.skipStyle} label={t(`CS_SKIP_CONTINUE`)} onClick={props.onSkip} />
-              )}
-            </ActionBar>
+              {props.onSkip && props.showSkip && <LinkButton style={props?.skipStyle} label={t(`CS_SKIP_CONTINUE`)} onClick={props.onSkip} />}
+            </div>
           )}
         </CollapsibleCardPage>
       ) : (
@@ -567,33 +600,23 @@ export const FormComposer = (props) => {
           {props.heading && <CardSubHeader style={{ ...props.headingStyle }}> {props.heading} </CardSubHeader>}
           {props.description && <CardLabelDesc className={"repos"}> {props.description} </CardLabelDesc>}
           {props.text && <CardText>{props.text}</CardText>}
-          <div
-            className={`formcomposer-grid-container-form ${props?.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""}`}
-          >
+          <div className={`formcomposer-grid-container-form ${props?.cardFormWrapperClassName ? props.cardFormWrapperClassName : ""}`}>
             {formFields}
           </div>
           {props.childrenAtTheBottom && props.children}
-          {props.submitInForm && (
-            <SubmitBar
-              label={t(props.label)}
-              style={{ ...props?.buttonStyle }}
-              submit="submit"
-              disabled={isDisabled}
-              className="w-full"
-            />
-          )}
+
           {props.secondaryActionLabel && (
             <div className="primary-label-btn" style={{ margin: "20px auto 0 auto" }} onClick={onSecondayActionClick}>
               {props.secondaryActionLabel}
             </div>
           )}
           {!props.submitInForm && props.label && (
-            <ActionBar>
-              <SubmitBar label={t(props.label)} submit="submit" disabled={isDisabled} />
-              {props.onSkip && props.showSkip && (
-                <LinkButton style={props?.skipStyle} label={t(`CS_SKIP_CONTINUE`)} onClick={props.onSkip} />
-              )}
-            </ActionBar>
+            <div className="formcomposer-section-button">
+              <ActionBar>
+                <SubmitBar label={t(props.label)} submit="submit" disabled={isDisabled} />
+                {props.onSkip && props.showSkip && <LinkButton style={props?.skipStyle} label={t(`CS_SKIP_CONTINUE`)} onClick={props.onSkip} />}
+              </ActionBar>
+            </div>
           )}
         </React.Fragment>
       )}

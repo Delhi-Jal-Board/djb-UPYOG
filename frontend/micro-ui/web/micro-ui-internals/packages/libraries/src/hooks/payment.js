@@ -75,13 +75,14 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
     /*  Currently enabled the logic to get bill no and expiry date for PT Module  */
     if (businessService?.includes("PT") || businessService?.includes("SW") || businessService?.includes("WS")) {
       const fetchedBill = await Digit.PaymentService.fetchBill(tenantId, { consumerCode, businessService });
-      const billdetail = fetchedBill?.Bill?.[0]?.billDetails?.sort((a, b) => b.fromPeriod - a.fromPeriod)?.[0] || {};
-      fetchedBill.Bill[0].billDetails = fetchedBill?.Bill[0]?.billDetails?.map((ele) => ({
-        ...ele,
-        currentBillNo: fetchedBill?.Bill?.[0]?.billNumber,
-        currentExpiryDate: billdetail?.expiryDate,
-      }));
-      if (fetchedBill && fetchedBill?.Bill?.[0]?.billDetails?.length > 1) {
+      if (fetchedBill?.Bill?.length > 0) {
+        const billdetail = fetchedBill?.Bill?.[0]?.billDetails?.sort((a, b) => b.fromPeriod - a.fromPeriod)?.[0] || {};
+        fetchedBill.Bill[0].billDetails = fetchedBill?.Bill[0]?.billDetails?.map((ele) => ({
+          ...ele,
+          currentBillNo: fetchedBill?.Bill?.[0]?.billNumber,
+          currentExpiryDate: billdetail?.expiryDate,
+        }));
+        if (fetchedBill && fetchedBill?.Bill?.[0]?.billDetails?.length > 1) {
         fetchedBill?.Bill?.[0]?.billDetails?.map(async (billdet) => {
           const searchBill = await Digit.PaymentService.searchBill(tenantId, {
             consumerCode,
@@ -93,6 +94,7 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
           billdet.expiryDate = searchBill?.Bill?.[0]?.billDetails?.[0]?.expiryDate;
           billdet.billNumber = searchBill?.Bill?.[0]?.billNumber;
         });
+        }
       }
       return fetchedBill;
     } else {
@@ -113,16 +115,16 @@ export const useFetchPayment = ({ tenantId, consumerCode, businessService }, con
   };
 };
 
-export const usePaymentUpdate = ({ egId }, businessService, config) => {
-  const getPaymentData = async (egId) => {
-    const transaction = await Digit.PaymentService.updateCitizenReciept(egId);
+export const usePaymentUpdate = ({ egId, tenantId }, businessService, config) => {
+  const getPaymentData = async (egId, tenantId) => {
+    const transaction = await Digit.PaymentService.updateCitizenReciept(egId, tenantId);
     const payments = await Digit.PaymentService.getReciept(transaction.Transaction[0].tenantId, businessService, {
       consumerCodes: transaction.Transaction[0].consumerCode,
     });
     return { payments, applicationNo: transaction.Transaction[0].consumerCode, txnStatus: transaction.Transaction[0].txnStatus };
   };
 
-  return useQuery(["paymentUpdate", egId], () => getPaymentData(egId), config);
+  return useQuery(["paymentUpdate", egId], () => getPaymentData(egId, tenantId), config);
 };
 
 export const useGetPaymentRulesForBusinessServices = (tenantId) => {
@@ -164,7 +166,7 @@ export const useDemandSearch = ({ consumerCode, businessService, tenantId }, con
 
 export const useAssetQrCode = ({ tenantId, ...params }, config = {}) => {     
   return useQuery(
-    ["assets_Reciept_Search", { tenantId, params },config],
+    ["assets_Reciept_Search", tenantId, params],
     () => Digit.PaymentService.useAssetQrCodeService(tenantId, params),
     {
       refetchOnMount: false,
@@ -175,7 +177,7 @@ export const useAssetQrCode = ({ tenantId, ...params }, config = {}) => {
 
 export const useRecieptSearch = ({ tenantId, businessService, ...params }, config = {}) => {
   return useQuery(
-    ["reciept_search", { tenantId, businessService, params },config],
+    ["reciept_search", tenantId, businessService, params],
     () => Digit.PaymentService.recieptSearch(tenantId, businessService, params),
     {
       refetchOnMount: false,
@@ -185,7 +187,7 @@ export const useRecieptSearch = ({ tenantId, businessService, ...params }, confi
 };
 export const useRecieptSearchNew = ({ tenantId, ...params }, config = {}) => {
   return useQuery(
-    ["obps_Reciept_Search", { tenantId, params },config],
+    ["obps_Reciept_Search", tenantId, params],
     () => Digit.PaymentService.recieptSearchNew(tenantId, params),
     {
       refetchOnMount: false,

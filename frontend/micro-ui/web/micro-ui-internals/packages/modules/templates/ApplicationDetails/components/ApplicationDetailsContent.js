@@ -14,7 +14,7 @@ import {
   ViewsIcon,
   // DeleteIcon,
 } from "@djb25/digit-ui-react-components";
-import React, { Fragment, useState } from "react";
+import React, { Fragment, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import BPADocuments from "./BPADocuments";
@@ -38,6 +38,9 @@ import InfoDetails from "./InfoDetails";
 import ViewBreakup from "./ViewBreakup";
 import ArrearSummary from "../../../common/src/payments/citizen/bills/routes/bill-details/arrear-summary";
 import RenewPopup from "../../../asset/src/components/RenewPopup";
+import DueVerification from "./DueVerification";
+import InspectionInformation from "./InspectionInformation";
+import WSApprovalChecklist, { hasDAVerifiedInWorkflow, checkCameFromCitizenAction } from "./WSApprovalChecklist";
 
 function ApplicationDetailsContent({
   applicationDetails,
@@ -52,12 +55,17 @@ function ApplicationDetailsContent({
   paymentsList,
   oldValue,
   isInfoLabel = false,
+  approvalChecklist,
+  onApprovalChecklistChange,
+  showApprovalChecklist = false,
+  isApprovalChecklistReadOnly = false,
 }) {
   const { t } = useTranslation();
   var base_url = window.location.origin;
   // const history = useHistory();
   // const location = useLocation();
   const [showPopup, setShowPopup] = useState(false);
+  const [unmaskedDocRows, setUnmaskedDocRows] = useState({});
   // const [selectedData, setSelectedData] = useState(null);
   // const searchParams = new URLSearchParams(location.search);
   let { id: applicationNo } = useParams(); // Extracts PG-1013-2025-I-001019
@@ -118,7 +126,17 @@ function ApplicationDetailsContent({
     return `${day}/${month}/${year}`;
   };
   const getTimelineCaptions = (checkpoint, index = 0, timeline) => {
-    if (checkpoint.state === "OPEN" || (checkpoint.status === "INITIATED" && !window.location.href.includes("/obps/"))) {
+    let actualIndex = 0;
+    let actualTimeline = [];
+    if (Array.isArray(index)) {
+      actualTimeline = index;
+      actualIndex = 0;
+    } else {
+      actualIndex = typeof index === "number" ? index : 0;
+      actualTimeline = Array.isArray(timeline) ? timeline : [];
+    }
+
+    if (checkpoint?.state === "OPEN" || (checkpoint?.status === "INITIATED" && !window.location.href.includes("/obps/"))) {
       const caption = {
         date: convertEpochToDateDMY(applicationData?.auditDetails?.createdTime),
         source: applicationData?.channel || "",
@@ -138,12 +156,12 @@ function ApplicationDetailsContent({
           isArray: false,
           d: (res) => {
             let resultstring = "";
-            resultstring = `+91 ${_.get(res, `ProcessInstances[${index}].assignes[0].mobileNumber`)}`;
+            resultstring = `+91 ${_.get(res, `ProcessInstances[${actualIndex}].assignes[0].mobileNumber`)}`;
             return resultstring;
           },
         },
       };
-      const previousCheckpoint = timeline[index - 1];
+      const previousCheckpoint = actualTimeline?.[actualIndex - 1];
       const caption = {
         date: checkpoint?.auditDetails?.lastModified,
         name: checkpoint?.assignes?.[0]?.name,
@@ -187,9 +205,9 @@ function ApplicationDetailsContent({
 
   const getRowStyles = () => {
     if (window.location.href.includes("employee/obps") || window.location.href.includes("employee/noc")) {
-      return { justifyContent: "space-between", fontSize: "16px", lineHeight: "19px", color: "#0B0C0C" };
+      return { justifyContent: "space-between", gap: "24px", fontSize: "16px", lineHeight: "19px", color: "#0B0C0C" };
     } else if (checkLocation) {
-      return { justifyContent: "space-between", fontSize: "16px", lineHeight: "19px", color: "#0B0C0C" };
+      return { justifyContent: "space-between", gap: "24px", fontSize: "16px", lineHeight: "19px", color: "#0B0C0C" };
     } else {
       return {};
     }
@@ -219,10 +237,25 @@ function ApplicationDetailsContent({
     }
   };
 
+  const maskDocNumber = (val) => {
+    if (!val || val === "NA" || val === t("NA") || val === t("N/A")) return val || "";
+    const str = String(val).trim();
+    if (!str || str === "NA" || str === t("NA") || str === t("N/A")) return str;
+    if (str.length <= 4) return str;
+    return "*".repeat(str.length - 4) + str.slice(-4);
+  };
+
   const getTextValue = (value) => {
-    if (value?.skip) return value.value;
-    else if (value?.isUnit) return value?.value ? `${getTranslatedValues(value?.value, value?.isNotTranslated)} ${t(value?.isUnit)}` : t("N/A");
-    else return value?.value ? getTranslatedValues(value?.value, value?.isNotTranslated) : t("N/A");
+    let result = "";
+    if (value?.skip) result = value.value;
+    else if (value?.isUnit) result = value?.value ? `${getTranslatedValues(value?.value, value?.isNotTranslated)} ${t(value?.isUnit)}` : t("N/A");
+    else result = value?.value ? getTranslatedValues(value?.value, value?.isNotTranslated) : t("N/A");
+
+    const titleLower = String(value?.title || "").toLowerCase();
+    if (titleLower.includes("document number") || titleLower.includes("document no")) {
+      return maskDocNumber(result);
+    }
+    return result;
   };
 
   const getClickInfoDetails = () => {
@@ -272,13 +305,207 @@ function ApplicationDetailsContent({
       });
   };
 
+  const downloadFilePDF = (fileId, fileName = "Document.pdf") => {
+    Digit.UploadServices.Filefetch([fileId], Digit.ULBService.getStateId())
+      .then((res) => {
+        const concatenatedUrls = res?.data?.fileStoreIds?.[0]?.url;
+        if (concatenatedUrls) {
+          const urlArray = concatenatedUrls.split(",");
+          const fileUrl = urlArray[0];
+          if (fileUrl) {
+            const anchor = document.createElement("a");
+            anchor.href = fileUrl;
+            anchor.download = fileName;
+            anchor.target = "_blank";
+            document.body.appendChild(anchor);
+            anchor.click();
+            document.body.removeChild(anchor);
+          }
+        }
+      })
+      .catch((error) => {
+        console.error("Error downloading file:", error);
+      });
+  };
+
   const handleViewClick = (data) => {
     // setSelectedData(data);
     setShowPopup(true);
   };
 
+  const documentsDetailIndex = applicationDetails?.applicationDetails?.findIndex((detail) => detail?.additionalDetails?.documents);
+  const isDisconnectionExecuted = applicationData?.applicationStatus === "DISCONNECTION_EXECUTED" && applicationData?.applicationType?.includes("DISCONNECT");
+
+  const [docCheckedMap, setDocCheckedMap] = useState({});
+
+  const isEmployeeSide = typeof window !== "undefined" && !window.location.href.includes("/citizen");
+
+  const currentWorkflowStatus =
+    workflowDetails?.data?.actionState?.state ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.state ||
+    workflowDetails?.data?.ProcessInstances?.[0]?.state?.state ||
+    applicationData?.applicationStatus ||
+    applicationData?.status;
+
+  const isMutation = Boolean(
+    applicationData?.applicationType?.includes("MUTATION") ||
+    applicationData?.applicationStatus?.includes("MUTATION") ||
+    applicationData?.additionalDetails?.reasonForNameChange ||
+    businessService?.toUpperCase()?.includes("MUTATION") ||
+    applicationData?.businessService?.toUpperCase()?.includes("MUTATION") ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.state?.includes("MUTATION") ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.applicationStatus?.includes("MUTATION") ||
+    workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION")
+  );
+
+  const isNewConn =
+    !isMutation && (
+      applicationData?.applicationType?.includes("NEW_") ||
+      applicationData?.applicationType === "NEW_WATER_CONNECTION" ||
+      businessService?.toUpperCase() === "NEWWS1" ||
+      applicationData?.businessService?.toUpperCase() === "NEWWS1" ||
+      applicationData?.applicationNo?.includes("WS_AP") ||
+      applicationData?.applicationNo?.includes("SW_AP") ||
+      (typeof window !== "undefined" && window.location.href.includes("WS_AP"))
+    );
+
+  const isDAState =
+    currentWorkflowStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+    currentWorkflowStatus === "WF_PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+    currentWorkflowStatus === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+    currentWorkflowStatus === "WF_PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+    currentWorkflowStatus === "PENDING_FOR_DA_VERIFICATION" ||
+    currentWorkflowStatus === "WF_PENDING_FOR_DA_VERIFICATION" ||
+    String(currentWorkflowStatus).toUpperCase().includes("DEALING_ASSIST") ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+    workflowDetails?.data?.actionState?.state === "WF_PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+    workflowDetails?.data?.actionState?.state === "WF_PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_DA_VERIFICATION" ||
+    workflowDetails?.data?.actionState?.state === "WF_PENDING_FOR_DA_VERIFICATION" ||
+    String(workflowDetails?.data?.actionState?.state).toUpperCase().includes("DEALING_ASSIST");
+
+  const isZROState =
+    currentWorkflowStatus === "PENDING_FOR_ZRO_APPROVAL" ||
+    currentWorkflowStatus === "WF_PENDING_FOR_ZRO_APPROVAL" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_ZRO_APPROVAL" ||
+    workflowDetails?.data?.actionState?.state === "WF_PENDING_FOR_ZRO_APPROVAL" ||
+    String(currentWorkflowStatus).toUpperCase().includes("ZRO_APPROVAL") ||
+    String(workflowDetails?.data?.actionState?.state).toUpperCase().includes("ZRO_APPROVAL");
+
+  const hasDAVerified = hasDAVerifiedInWorkflow(applicationData, workflowDetails);
+  const cameFromCitizenAction = checkCameFromCitizenAction(applicationData, workflowDetails);
+
+  const isJEState =
+    currentWorkflowStatus === "PENDING_FOR_JE_VERIFICATION" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_JE_VERIFICATION" ||
+    String(currentWorkflowStatus).toUpperCase().includes("JE_VERIF") ||
+    String(workflowDetails?.data?.actionState?.state).toUpperCase().includes("JE_VERIF");
+
+  const isEEState =
+    currentWorkflowStatus === "PENDING_FOR_EE_APPROVAL" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_EE_APPROVAL" ||
+    String(currentWorkflowStatus).toUpperCase().includes("EE_APPROVAL") ||
+    String(workflowDetails?.data?.actionState?.state).toUpperCase().includes("EE_APPROVAL");
+
+  const isZROFirstTime =
+    isNewConn &&
+    isZROState &&
+    !hasDAVerified &&
+    !cameFromCitizenAction;
+
+  const canVerifyDocuments = isEmployeeSide && !isJEState && !isEEState && !isZROFirstTime;
+
+  const isConnectionActivationState =
+    currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    workflowDetails?.data?.actionState?.state === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    String(currentWorkflowStatus || "").toUpperCase().includes("CONNECTION_ACTIVATION") ||
+    String(workflowDetails?.data?.actionState?.state || "").toUpperCase().includes("CONNECTION_ACTIVATION");
+
+  const isCheckboxDisabled = !isEmployeeSide || isZROState || isConnectionActivationState;
+
+  const defaultChecked =
+    currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    (!cameFromCitizenAction && isZROState && hasDAVerified);
+
+  const handleDocCheck = (fileStoreId, checked) => {
+    if (!fileStoreId) return;
+    setDocCheckedMap((prev) => ({
+      ...prev,
+      [fileStoreId]: checked,
+    }));
+  };
+
+  const allRequiredDocsMap = new Map();
+  applicationDetails?.applicationDetails?.forEach((detail) => {
+    // 1. Section document rows (DJB Employee ID, RWH, STP)
+    detail?.values?.forEach((val) => {
+      if (val?.isDocumentRow && val?.fileStoreId) {
+        allRequiredDocsMap.set(val.fileStoreId, val);
+      }
+    });
+    // 2. Upload Documents from PropertyDocuments
+    detail?.additionalDetails?.documents?.forEach((element) => {
+      element?.values?.forEach((val) => {
+        const isMeter =
+          val.title === "WS_METER_PHOTO_UPLOAD_LABEL" ||
+          val?.documentType?.includes("METER_PHOTO") ||
+          val.title === "WS_METER_WARRANTY_REPORT_INVOICE_LABEL" ||
+          val?.documentType?.includes("METER_WARRANTY") ||
+          val?.documentType?.includes("METER");
+        const isSectionDoc =
+          val.title === "WS_DJB_EMPLOYEE_ID" ||
+          val?.documentType?.includes("DJB_EMPLOYEE") ||
+          val?.documentType?.includes("EMPLOYEE_ID") ||
+          val?.documentType?.includes("SEWER") ||
+          val?.documentType?.includes("STP") ||
+          val?.documentType?.includes("RAIN") ||
+          val?.documentType?.includes("HARVEST");
+        if (!val.isPhoto && !isMeter && !isSectionDoc && val?.fileStoreId) {
+          allRequiredDocsMap.set(val.fileStoreId, val);
+        }
+      });
+    });
+  });
+
+  const allRequiredDocs = Array.from(allRequiredDocsMap.values());
+
+  const isDocChecked = (doc) => {
+    if (docCheckedMap[doc.fileStoreId] !== undefined) return docCheckedMap[doc.fileStoreId];
+    return doc?.isVerified ?? doc?.originalDoc?.isVerified ?? defaultChecked;
+  };
+
+  const allDocumentsVerified =
+    allRequiredDocs.length === 0 ||
+    allRequiredDocs.every((doc) => isDocChecked(doc) === true);
+
+  const isDocVerifState =
+    isNewConn
+      ? isDAState || (isZROState && hasDAVerified) || (isZROState && cameFromCitizenAction)
+      : [
+          "PENDING_FOR_DOCUMENT_VERIFICATION",
+          "PENDING_APPROVAL_FOR_MUTATION",
+          "PENDING_FOR_ZRO_APPROVAL",
+          "PENDING_FOR_CITIZEN_ACTION",
+          "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+          "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
+        ].includes(currentWorkflowStatus);
+
+  const finalVerified = isDocVerifState ? allDocumentsVerified : true;
+
+  if (typeof window !== "undefined" && isEmployeeSide && isDocVerifState) {
+    window.isDocumentsVerified = finalVerified;
+  }
+
+  useEffect(() => {
+    if (isEmployeeSide && isDocVerifState) {
+      window.isDocumentsVerified = finalVerified;
+      window.dispatchEvent(new CustomEvent("DOCUMENTS_VERIFIED", { detail: finalVerified }));
+    }
+  }, [docCheckedMap, finalVerified, isEmployeeSide, isDocVerifState]);
+
   return (
-    <Card style={{ position: "relative" }} className={"employeeCard-override"}>
+    <Card className={"employeeCard-override"}>
       {/* For UM-4418 changes */}
       {isInfoLabel ? (
         <InfoDetails
@@ -302,7 +529,7 @@ function ApplicationDetailsContent({
                   style={
                     index === 0 && checkLocation
                       ? { marginBottom: "16px", fontSize: "24px" }
-                      : { marginBottom: "16px", marginTop: "32px", fontSize: "24px" }
+                      : { marginBottom: "16px", marginTop: "16px", fontSize: "24px" }
                   }
                 >
                   {t(detail.title)}
@@ -392,6 +619,60 @@ function ApplicationDetailsContent({
               {detail?.title &&
                 !detail?.title.includes("NOC") &&
                 detail?.values?.map((value, index) => {
+                  if (value?.isDocumentRow && value?.fileStoreId) {
+                    const isChecked = isDocChecked(value);
+                    return (
+                      <div key={index}>
+                        <Row
+                          key={t(value.title)}
+                          label={t(value.title)}
+                          text={
+                            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                              <div
+                                onClick={() => openFilePDF(value.fileStoreId)}
+                                style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
+                                title={t("CS_COMMON_VIEW") || "View"}
+                              >
+                                <ViewsIcon />
+                              </div>
+                              <div
+                                onClick={() => downloadFilePDF(value.fileStoreId, `${value.title || "Document"}.pdf`)}
+                                title="Download Document"
+                                style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                              </div>
+                              {canVerifyDocuments && (
+                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#0B0C0C", margin: 0 }}>
+                                  <input
+                                    key={`chk-sec-${value.fileStoreId}`}
+                                    type="checkbox"
+                                    className="verify-doc-checkbox"
+                                    style={{
+                                      width: "18px",
+                                      height: "18px",
+                                      accentColor: "#1a67a3",
+                                      cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                                    }}
+                                    disabled={isCheckboxDisabled}
+                                    checked={isChecked}
+                                    onChange={(e) => {
+                                      const checked = e.target.checked;
+                                      value.isVerified = checked;
+                                      handleDocCheck(value.fileStoreId, checked);
+                                    }}
+                                  />
+                                  {t("Check Verified")}
+                                </label>
+                              )}
+                            </div>
+                          }
+                          className="border-none"
+                          rowContainerStyle={getRowStyles()}
+                        />
+                      </div>
+                    );
+                  }
                   if (value.map === true && value.value !== "N/A") {
                     return (
                       <Row
@@ -456,7 +737,37 @@ function ApplicationDetailsContent({
                         <Row
                           key={t(value.title)}
                           label={t(value.title)}
-                          text={getTextValue(value)}
+                          text={
+                            value?.isMaskedToggle && value?.unmaskedValue ? (
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" }}>
+                                <span style={{ whiteSpace: "nowrap" }}>{unmaskedDocRows[`${detail?.title}_${index}`] ? value.unmaskedValue : value.value}</span>
+                                <span
+                                  onClick={() =>
+                                    setUnmaskedDocRows((prev) => ({
+                                      ...prev,
+                                      [`${detail?.title}_${index}`]: !prev[`${detail?.title}_${index}`],
+                                    }))
+                                  }
+                                  title={unmaskedDocRows[`${detail?.title}_${index}`] ? "Hide" : "Show"}
+                                  style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F", flexShrink: 0 }}
+                                >
+                                  {unmaskedDocRows[`${detail?.title}_${index}`] ? (
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                      <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                  ) : (
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                      <line x1="1" y1="1" x2="23" y2="23"></line>
+                                    </svg>
+                                  )}
+                                </span>
+                              </span>
+                            ) : (
+                              getTextValue(value)
+                            )
+                          }
                           last={index === detail?.values?.length - 1}
                           caption={value.caption}
                           className="border-none" // privacy object set to the Row Component
@@ -502,7 +813,6 @@ function ApplicationDetailsContent({
              </div>
           )) } */}
           {detail?.additionalDetails?.floors && <PropertyFloors floors={detail?.additionalDetails?.floors} />}
-          {detail?.additionalDetails?.owners && <PropertyOwners owners={detail?.additionalDetails?.owners} />}
           {detail?.additionalDetails?.units && <TLTradeUnits units={detail?.additionalDetails?.units} />}
           {detail?.additionalDetails?.accessories && <TLTradeAccessories units={detail?.additionalDetails?.accessories} />}
           {detail?.additionalDetails?.permissions && workflowDetails?.data?.nextActions?.length > 0 && (
@@ -532,8 +842,75 @@ function ApplicationDetailsContent({
           {detail?.additionalDetails?.subOccupancyTableDetails && (
             <SubOccupancyTable edcrDetails={detail?.additionalDetails} applicationData={applicationDetails?.applicationData} />
           )}
-          {detail?.additionalDetails?.documentsWithUrl && <DocumentsPreview documents={detail?.additionalDetails?.documentsWithUrl} />}
-          {detail?.additionalDetails?.documents && <PropertyDocuments documents={detail?.additionalDetails?.documents} />}
+          {!isDisconnectionExecuted && detail?.additionalDetails?.documentsWithUrl && <DocumentsPreview documents={detail?.additionalDetails?.documentsWithUrl} />}
+          {!isDisconnectionExecuted && detail?.additionalDetails?.documents && index === documentsDetailIndex && (
+            <PropertyDocuments
+              documents={detail?.additionalDetails?.documents}
+              applicationStatus={currentWorkflowStatus}
+              applicationData={applicationData}
+              businessService={businessService}
+              workflowDetails={workflowDetails}
+              docCheckedMap={docCheckedMap}
+              onDocCheck={handleDocCheck}
+              parentHandlesVerification={true}
+            />
+          )}
+          {!isDisconnectionExecuted && detail?.additionalDetails?.documents &&
+            !applicationData?.applicationType?.includes("MUTATION") &&
+            !businessService?.includes("MUTATION") &&
+            !(
+              (applicationData?.applicationType?.includes("NEW_") ||
+                applicationData?.applicationType === "NEW_WATER_CONNECTION" ||
+                businessService?.toUpperCase() === "NEWWS1" ||
+                applicationData?.businessService?.toUpperCase() === "NEWWS1" ||
+                applicationData?.applicationNo?.includes("WS_AP") ||
+                applicationData?.applicationNo?.includes("SW_AP") ||
+                (typeof window !== "undefined" && window.location.href.includes("WS_AP"))) &&
+              !(
+                applicationData?.applicationStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+                applicationData?.applicationStatus === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+                applicationData?.applicationStatus === "PENDING_FOR_DA_VERIFICATION" ||
+                workflowDetails?.data?.actionState?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+                workflowDetails?.data?.actionState?.state === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+                workflowDetails?.data?.actionState?.state === "PENDING_FOR_DA_VERIFICATION" ||
+                workflowDetails?.data?.processInstances?.[0]?.state?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+                workflowDetails?.data?.processInstances?.[0]?.state?.state === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION" ||
+                workflowDetails?.data?.processInstances?.[0]?.state?.state === "PENDING_FOR_DA_VERIFICATION" ||
+                ((applicationData?.applicationStatus === "PENDING_FOR_ZRO_APPROVAL" ||
+                  workflowDetails?.data?.actionState?.state === "PENDING_FOR_ZRO_APPROVAL" ||
+                  workflowDetails?.data?.processInstances?.[0]?.state?.state === "PENDING_FOR_ZRO_APPROVAL") &&
+                  hasDAVerifiedInWorkflow(applicationData, workflowDetails) &&
+                  !applicationData?.additionalDetails?.isDueVerificationRemoved &&
+                  applicationData?.additionalDetails?.hasDueVerification !== false &&
+                  (
+                    (Array.isArray(applicationData?.dueVerification) && applicationData.dueVerification.length > 0) ||
+                    (Array.isArray(applicationData?.additionalDetails?.dueVerification) && applicationData.additionalDetails.dueVerification.length > 0)
+                  ))
+              )
+            ) &&
+            (
+              [
+                "PENDING_FOR_FIELD_INSPECTION",
+                "PENDING_APPROVAL_FOR_CONNECTION",
+                "PENDING_FOR_CONNECTION_ACTIVATION",
+                "PENDING_FOR_RECONNECTION",
+                "PENDING_FOR_DUE_VERIFICATION",
+                "PENDING_FOR_BILLING_CLERK_REVIEW",
+                "PENDING_FOR_ASO_APPROVAL",
+                "PENDING_FOR_ZRO_APPROVAL",
+                "PENDING_FOR_AE_APPROVAL",
+                "PENDING_FOR_FINAL_PAYMENT",
+                "CONNECTION_ACTIVATED",
+                "PENDING_FOR_CONNECTION_ACTIVATION",
+                "PENDING_FOR_CITIZEN_ACTION",
+                "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION",
+                "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
+                "PENDING_FOR_DA_VERIFICATION",
+                "PENDING_FOR_JE_VERIFICATION",
+              ].includes(applicationData?.applicationStatus) ||
+              (applicationData?.dueVerification && applicationData.dueVerification.length > 0) ||
+              (applicationData?.additionalDetails?.dueVerification && applicationData.additionalDetails.dueVerification.length > 0)
+            ) && <DueVerification applicationData={applicationData} workflowDetails={workflowDetails} />}
           {detail?.additionalDetails?.taxHeadEstimatesCalculation && (
             <PropertyEstimates taxHeadEstimatesCalculation={detail?.additionalDetails?.taxHeadEstimatesCalculation} />
           )}
@@ -544,10 +921,43 @@ function ApplicationDetailsContent({
               <span className="add-details-link hover-button">{detail?.additionalDetails?.redirectUrl?.title}</span>
             </Link>
           )}
-          {detail?.additionalDetails?.estimationDetails && <WSFeeEstimation wsAdditionalDetails={detail} workflowDetails={workflowDetails} />}
-          {detail?.additionalDetails?.estimationDetails && <ViewBreakup wsAdditionalDetails={detail} workflowDetails={workflowDetails} />}
+          {detail?.additionalDetails?.estimationDetails && (
+            <WSFeeEstimation
+              wsAdditionalDetails={detail}
+              workflowDetails={workflowDetails}
+              onlyReconnectionFee={
+                detail?.additionalDetails?.onlyReconnectionFee ||
+                ((applicationData?.applicationType?.includes("RECONNECT") ||
+                  businessService?.includes("Reconnection") ||
+                  applicationData?.applicationNo?.includes("RC")) &&
+                  ["PENDING_FOR_PAYMENT", "PENDING_APPROVAL_FOR_RECONNECTION", "PENDING_FOR_RECONNECTION_EXECUTION", "CONNECTION_ACTIVATED"].includes(
+                    applicationData?.applicationStatus
+                  ))
+              }
+            />
+          )}
+          {detail?.additionalDetails?.estimationDetails &&
+            !detail?.additionalDetails?.onlyReconnectionFee &&
+            !(
+              (applicationData?.applicationType?.includes("RECONNECT") ||
+                businessService?.includes("Reconnection") ||
+                applicationData?.applicationNo?.includes("RC")) &&
+              ["PENDING_FOR_PAYMENT", "PENDING_APPROVAL_FOR_RECONNECTION", "PENDING_FOR_RECONNECTION_EXECUTION", "CONNECTION_ACTIVATED"].includes(
+                applicationData?.applicationStatus
+              )
+            ) && <ViewBreakup wsAdditionalDetails={detail} workflowDetails={workflowDetails} />}
         </React.Fragment>
       ))}
+      {showApprovalChecklist && (
+        <WSApprovalChecklist
+          applicationData={applicationData}
+          workflowDetails={workflowDetails}
+          showApprovalChecklist={showApprovalChecklist}
+          values={approvalChecklist}
+          onChange={onApprovalChecklistChange}
+          isReadOnly={isApprovalChecklistReadOnly}
+        />
+      )}
       {showTimeLine && workflowDetails?.data?.timeline?.length > 0 && (
         <React.Fragment>
           <BreakLine />
@@ -562,7 +972,7 @@ function ApplicationDetailsContent({
                   <CheckPoint
                     isCompleted={true}
                     label={t(`${timelineStatusPrefix}${workflowDetails?.data?.timeline[0]?.state}`)}
-                    customChild={getTimelineCaptions(workflowDetails?.data?.timeline[0], workflowDetails?.data?.timeline)}
+                    customChild={getTimelineCaptions(workflowDetails?.data?.timeline[0], 0, workflowDetails?.data?.timeline)}
                   />
                 ) : (
                   <ConnectingCheckPoints>

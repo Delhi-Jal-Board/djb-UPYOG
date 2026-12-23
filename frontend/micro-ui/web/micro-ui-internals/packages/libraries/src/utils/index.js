@@ -130,7 +130,7 @@ const pgrAccess = () => {
 
 const fsmAccess = () => {
   const userInfo = Digit.UserService.getUser();
-  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
+  const userRoles = userInfo?.info?.roles?.map((roleData) => (roleData?.code || roleData)?.toUpperCase());
   const fsmRoles = [
     "FSM_CREATOR_EMP",
     "FSM_EDITOR_EMP",
@@ -142,11 +142,17 @@ const fsmAccess = () => {
     "FSM_DRIVER",
     "FSM_EMP_FSTPO",
     "FSM_COLLECTOR",
+    "FSM_CEMP",
+    "FSM_EMPLOYEE",
+    "CEMP",
+    "EMPLOYEE",
+    "SUPERUSER",
+    "ADMIN",
   ];
 
-  const FSM_ACCESS = userRoles?.filter((role) => fsmRoles?.includes(role));
+  const FSM_ACCESS = userRoles?.filter((role) => fsmRoles?.includes(role) || role?.includes("FSM"));
 
-  return FSM_ACCESS?.length > 0;
+  return FSM_ACCESS?.length > 0 || userInfo?.info?.type === "EMPLOYEE";
 };
 
 const NOCAccess = () => {
@@ -201,7 +207,6 @@ const BPAAccess = () => {
 
 const ptAccess = () => {
   const userInfo = Digit.UserService.getUser();
-  console.log("userInfo", userInfo);
   const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
   const ptRoles = ["PT_APPROVER", "PT_CEMP", "PT_DOC_VERIFIER", "PT_FIELD_INSPECTOR"];
   const PT_ACCESS = userRoles?.filter((role) => ptRoles?.includes(role));
@@ -337,6 +342,27 @@ const dashboardAccess = () => {
   return DASHBOARD_ACCESS?.length > 0;
 };
 
+const ekycAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code?.toUpperCase());
+  const EKYC_ACCESS = userRoles?.filter((role) => role?.includes("EKYC"));
+  return EKYC_ACCESS?.length > 0;
+};
+
+const formioAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code?.toUpperCase());
+  const FORMIO_ACCESS = userRoles?.filter((role) => role?.includes("FORMIO"));
+  return FORMIO_ACCESS?.length > 0;
+};
+
+const rwhAccess = () => {
+  const userInfo = Digit.UserService.getUser();
+  const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code?.toUpperCase());
+  const RWH_ACCESS = userRoles?.filter((role) => role?.includes("RWH"));
+  return RWH_ACCESS?.length > 0;
+};
+
 const wsAccess = () => {
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles?.map((roleData) => roleData?.code);
@@ -363,6 +389,51 @@ const vendorAccess = () => {
   const vendorRoles = ["VENDOR"];
   const VENDOR_ACCESS = userRoles?.filter((role) => vendorRoles?.includes(role));
   return VENDOR_ACCESS?.length > 0;
+};
+
+const hasEmployeeModuleAccess = (module) => {
+  const accessCheckers = {
+    ADS: adsAccess,
+    ASSET: assetAccess,
+    BPA: BPAAccess,
+    BPAREG: BPAREGAccess,
+    CHB: chbAccess,
+    COMMONPT: ptAccess,
+    DASHBOARD: dashboardAccess,
+    DSS: () => Digit.UserService.hasAccess(["NATADMIN"]),
+    DOCUMENTS: engagementAccess,
+    ENGAGEMENT: engagementAccess,
+    EVENTS: engagementAccess,
+    EKYC: ekycAccess,
+    EW: ewAccess,
+    FORMIO: formioAccess,
+    FSM: fsmAccess,
+    HRMS: hrmsAccess,
+    MCOLLECT: mCollectAccess,
+    MT: mtAccess,
+    "NATIONAL DASHBOARD": () => Digit.UserService.hasAccess(["NATADMIN"]),
+    NATIONAL_DASHBOARD: () => Digit.UserService.hasAccess(["NATADMIN"]),
+    NDSS: () => Digit.UserService.hasAccess(["NATADMIN"]),
+    NOC: NOCAccess,
+    PGR: pgrAccess,
+    PT: ptAccess,
+    PTR: ptrAccess,
+    RWH: rwhAccess,
+    NATIONALDASHBOARD: dashboardAccess,
+    SURVEYS: engagementAccess,
+    SV: svAccess,
+    SW: swAccess,
+    TL: tlAccess,
+    USER: hrmsAccess,
+    USERMANAGEMENT: hrmsAccess,
+    VENDOR: () => vendorAccess() || Digit.UserService.hasAccess(["WT_VENDOR", "MT_VENDOR", "EKYC_VENDOR", "EKYC_SUPERVISOR"]),
+    WT: wtAccess,
+    WS: wsAccess,
+  };
+
+  const moduleCode = module?.code?.toUpperCase();
+  const accessChecker = accessCheckers[moduleCode];
+  return !accessChecker || accessChecker();
 };
 
 export default {
@@ -410,5 +481,9 @@ export default {
   svAccess,
   vendorAccess,
   dashboardAccess,
+  ekycAccess,
+  formioAccess,
+  rwhAccess,
+  hasEmployeeModuleAccess,
   ...privacy,
 };

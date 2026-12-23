@@ -42,15 +42,17 @@ const ModifyApplication = () => {
   );
 
   useEffect(() => {
-   if (!isConfigLoading) {
+   if (!isConfigLoading && newConfig && Array.isArray(newConfig)) {
      // const config = newConfigLocal.find((conf) => conf.hideInCitizen && conf.isModify);
      const config = newConfig.find((conf) => conf.hideInCitizen && conf.isModify);
-     config.head = "WS_WATER_AND_SEWERAGE_MODIFY_CONNECTION_LABEL";
-     let bodyDetails = [];
-     config?.body?.forEach(data => { if (data?.isModifyConnection) bodyDetails.push(data); });
-     bodyDetails.forEach(bdyData => { if (bdyData?.head == "WS_COMMON_PROPERTY_DETAILS") bdyData.head = ""; })
-     config.body = bodyDetails;
-     setConfig(config);
+     if (config) {
+       config.head = "WS_WATER_AND_SEWERAGE_MODIFY_CONNECTION_LABEL";
+       let bodyDetails = [];
+       config?.body?.forEach(data => { if (data?.isModifyConnection) bodyDetails.push(data); });
+       bodyDetails.forEach(bdyData => { if (bdyData?.head == "WS_COMMON_PROPERTY_DETAILS") bdyData.head = ""; })
+       config.body = bodyDetails;
+       setConfig(config);
+     }
    }
   }, [newConfig]);
 
@@ -162,6 +164,7 @@ const ModifyApplication = () => {
           onSuccess: async (data, variables) => {
             let response = await updatePayloadOfWS(data?.WaterConnection?.[0], "WATER");
             let waterConnectionUpdate = { WaterConnection: response, reconnectRequest:false, disconnectRequest:false };
+            await new Promise((resolve) => setTimeout(resolve, 5000));
             waterUpdateMutation(waterConnectionUpdate, {
               onError: (error, variables) => {
                 setIsEnableLoader(false);
@@ -191,6 +194,7 @@ const ModifyApplication = () => {
           onSuccess: async (data, variables) => {
             let response = await updatePayloadOfWS(data?.SewerageConnections?.[0], "SEWERAGE");
             let sewerageConnectionUpdate = { SewerageConnection: response,reconnectRequest:false, disconnectRequest:false  };
+            await new Promise((resolve) => setTimeout(resolve, 5000));
             await sewerageUpdateMutation(sewerageConnectionUpdate, {
               onError: (error, variables) => {
                 setIsEnableLoader(false);

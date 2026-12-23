@@ -83,6 +83,8 @@ public class WSCalculationConstant {
 	public static final String WS_WATER_CESS = "WS_WATER_CESS";
 
 	public static final String WS_CHARGE = "WS_CHARGE";
+
+	public static final String WS_DISCONNECTION_FEE = "WS_DISCONNECTION_FEE";
 	
 	public static final String WS_TIME_REBATE="WS_TIME_REBATE";
 
@@ -361,4 +363,199 @@ public class WSCalculationConstant {
 	
 	public static final String TENANTID_MDC_STRING = "TENANTID";
 
+
+	//mutation
+	public static final int MUTATION_CONNECTION = 5;
+	public static final String MUTATION_WATER_CONNECTION = "MUTATION_WATER_CONNECTION";
+
+	public static final String ACTION_APPLY_MUTATION = "APPLY_MUTATION";
+	public static final String ACTION_ACTIVATE_MUTATION = "ACTIVATE_MUTATION";
+	public static final String MUTATION_FINAL_STATE = "MUTATION_ACTIVATED";
+
+	public static final String ACTION_APPROVE_MUTATION = "APPROVE_MUTATION";
+
+	public static final String MDMS_WC_MUTATIONREASON = "MutationReason";
+
+	public static final String MUTATION_REASON_FOR_TRANSFER = "reasonForTransfer";
+	public static final String MUTATION_DOCUMENT_NUMBER = "documentNumber";
+	public static final String MUTATION_DOCUMENT_DATE = "documentDate";
+	public static final String MUTATION_DOCUMENT_VALUE = "documentValue";
+	public static final String MUTATION_MARKET_VALUE = "marketValue";
+	public static final String MUTATION_RELATION_TYPE = "relationType";
+
+	public static final String RELATION_TYPE_BLOOD = "BLOOD";
+	public static final String RELATION_TYPE_NON_BLOOD = "NON_BLOOD";
+	public static final String WC_MUTATIONFEESLAB_MASTER = "MutationFeeSlab";
+
+	public static final String WS_MUTATION_FEE = "WS_MUTATION_FEE";
+	public static final String WS_WATER_ADVANCE = "WS_WATER_ADVANCE";
+	public static final String WS_REOPENING_FEE = "WS_REOPENING_FEE";
+	public static final String WS_MUTATION_TRADE_SECURITY = "WS_MUTATION_TRADE_SECURITY";
+	public static final String WS_OCCUPY_SECURITY_CHARGE = "WS_OCCUPY_SECURITY_CHARGE";
+	public static final String MUTATION_BUSINESS_SERVICE = "WS.MUTATION";
+	public static final String MUTATION_WS_BUSINESS_SERVICE = "mutationWSConnection";
+	public static final String WS_MUTATION_PENALTY = "WS_MUTATION_PENALTY";
+	public static final String WS_MUTATION_REBATE = "WS_MUTATION_REBATE";
+
+	// -----------------------------------------
+	// Fee Slab JSON Keys :- Added By - UMESH
+	// -----------------------------------------
+
+	public static final String FEE_COMPONENT = "feeComponent";
+	public static final String TAX_HEAD_CODE = "taxHeadCode";
+	public static final String AMOUNT = "amount";
+	public static final String CONNECTION_CATEGORY = "connectionCategory";
+	public static final String COLONY_CATEGORIES = "colonyCategories";
+	public static final String CONNECTION_TYPE = "connectionType";
+	public static final String EFFECTIVE_FROM = "effectiveFrom";
+	public static final String EFFECTIVE_TO = "effectiveTo";
+	public static final String ACTIVE = "active";
+
+	// ------------------------------
+	// Fee Components
+	// ------------------------------
+
+	public static final String FORM_FEE = "FORM_FEE";
+	public static final String SCRUTINY_FEE = "SCRUTINY_FEE";
+	public static final String METER_FEE = "METER_FEE";
+	public static final String OTHER_CHARGE = "OTHER_CHARGE";
+	public static final String NEW_CONNECTION_FEE = "NEW_CONNECTION_FEE";
+	public static final String WATER_ADVANCE = "WATER_ADVANCE";
+	public static final String MUTATION_FEE = "MUTATION_FEE";
+	public static final String REOPENING_FEE = "REOPENING_FEE";
+	public static final String MUTATION_TRADE_SECURITY = "MUTATION_TRADE_SECURITY";
+	public static final String OCCUPY_SECURITY_CHARGE = "OCCUPY_SECURITY_CHARGE";
+
+	// ------------------------------
+	// Infrastructure Charge Master
+	// ------------------------------
+
+	public static final String WC_INFRASTRUCTURE_CHARGE_MASTER = "InfrastructureCharge";
+	public static final String WATER_DEMAND_NORMS_V2 = "WaterDemandNorms2";
+
+	public static final String WATER_RATE_PER_LPD = "waterRatePerLPD";
+	public static final String SEWER_RATE_PER_LPD = "sewerRatePerLPD";
+	public static final String ANNUAL_INCREMENT = "annualIncrementPercentage";
+	public static final String MINIMUM_PLOT_AREA = "minimumPlotArea";
+	public static final String COLONY_REBATES = "colonyRebates";
+	public static final String REBATE_PERCENTAGE = "percentage";
+
+	// ------------------------------
+	// New Tax Heads
+	// ------------------------------
+
+	public static final String WS_NEW_CONNECTION_FEE = "WS_NEW_CONNECTION_FEE";
+	public static final String WS_INFRASTRUCTURE_CHARGE = "WS_INFRASTRUCTURE_CHARGE";
+	public static final String WS_ADDITIONAL_INFRASTRUCTURE_CHARGE = "WS_ADDITIONAL_INFRASTRUCTURE_CHARGE";
+	
+	public static final String TEMPORARY_DISCONNECTION_FEE_CONST = "TEMPORARY_DISCONNECTION_FEE";
+	public static final String NON_PAYMENT_DISCONNECTION_FEE_CONST = "NON_PAYMENT_DISCONNECTION_FEE";
+	public static final String PERMANENT_DISCONNECTION_FEE_CONST = "PERMANENT_DISCONNECTION_FEE";
+	public static final String LOCALITY_CATEGORY_MAP = "LOCALITY_CATEGORY_MAP";
+
+	public static final String TAX_PERCENTAGE = "TAX_PERCENTAGE";
+
+	public static final String ROAD_TYPE_BERM_CUTTING_KATCHA = "BERMCUTTINGKATCHA";
+	public static final String ROAD_TYPE_BM_PREMIX_ROAD = "BMPREMIXROAD";
+
+	public static final String REBATES = "rebates";
+	public static final String CATEGORIES = "categories";
+	public static final String DESCRIPTION = "description";
+
+
+	// =========================================================================
+	// DELHI JAL BOARD (DJB) WATER REQUIREMENT MATRIX CONSTANTS (UPDATED)
+	// =========================================================================
+
+	public static final int DIVISION_SCALE = 4;
+	public static final int RESULT_SCALE = 2;
+
+	// --- Group A: Residential (Lodging / Rooming / Dwellings) ---
+	public static final String BUILT_UP_AREA = "builtUpArea";
+
+	// A-1 & A-3 Baseline
+	public static final BigDecimal RESIDENTIAL_AREA_PER_PERSON = BigDecimal.valueOf(25);
+	public static final BigDecimal RESIDENTIAL_LPCD = BigDecimal.valueOf(135);
+	public static final BigDecimal RESIDENTIAL_POTABLE = BigDecimal.valueOf(90);
+	public static final BigDecimal RESIDENTIAL_NON_POTABLE = BigDecimal.valueOf(45);
+
+	// A-2 & A-4 Specifics (HIG / MIG vs LIG / EWS)
+	public static final BigDecimal RESIDENTIAL_DU_PERSONS = BigDecimal.valueOf(5);
+	public static final BigDecimal RESIDENTIAL_HIG_MIG_LPCD = BigDecimal.valueOf(225); // Group A-2 / A-4 (HIG/MIG)
+	public static final BigDecimal RESIDENTIAL_LIG_EWS_LPCD = BigDecimal.valueOf(90);  // Group A-2 / A-4 (LIG/EWS)
+
+	// Legacy DU mapping structures synchronized to 5 P/DU as per DJB Matrix
+	public static final BigDecimal APARTMENT_PERSONS_PER_DU = BigDecimal.valueOf(5);
+	public static final BigDecimal JANTA_PERSONS_PER_DU = BigDecimal.valueOf(5);
+	public static final BigDecimal LIG_PERSONS_PER_DU = BigDecimal.valueOf(5);
+	public static final BigDecimal MIG_PERSONS_PER_DU = BigDecimal.valueOf(5);
+	public static final BigDecimal HIG_PERSONS_PER_DU = BigDecimal.valueOf(5);
+	public static final BigDecimal GROUP_HOUSING_PERSONS_PER_DU = BigDecimal.valueOf(5);
+	public static final BigDecimal EWS_PERSONS_PER_DU = BigDecimal.valueOf(5);
+
+	// --- Group B: Educational (Colleges / Schools / Institutions) ---
+
+	public static final BigDecimal EDUCATIONAL_AREA_PER_PERSON = BigDecimal.valueOf(4); // 1 P / 4 sqm FAR area criteria
+	public static final BigDecimal EDUCATIONAL_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal SCHOOL_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal COLLEGE_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal UNIVERSITY_LPCD = BigDecimal.valueOf(45);
+
+	// --- Group C: Institutional (Hospitals / Sanatoria) ---
+	public static final BigDecimal HOSPITAL_LPCD = BigDecimal.valueOf(340); // Base tier: 340 LPCD up to 100 beds
+	public static final BigDecimal HOSPITAL_HIGH_TIER_LPCD = BigDecimal.valueOf(450); // Upper tier: 450 LPCD above 100 beds
+
+	// --- Group E: Business / Offices / Establishments ---
+	// Mapped directly from DJB Group E: 1 P / 10 Sqm of FAR area @ 45 LPCD
+	public static final BigDecimal OFFICE_AREA_PER_PERSON = BigDecimal.valueOf(10); // Updated from 13 to 10
+	public static final BigDecimal OFFICE_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal BUSINESS_AREA_PER_PERSON = BigDecimal.valueOf(10);
+	public static final BigDecimal BUSINESS_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal BANK_AREA_PER_PERSON = BigDecimal.valueOf(10);
+	public static final BigDecimal BANK_LPCD = BigDecimal.valueOf(45);
+
+	// --- Group F: Mercantile (Shops, Stores, Departmental Markets, Malls) ---
+	// Mapped directly from DJB Group F: 1 P / 4.5 Sqm of FAR area @ 45 LPCD
+	public static final BigDecimal SHOP_AREA_PER_PERSON = BigDecimal.valueOf(4.5); // Updated from 15 to 4.5
+	public static final BigDecimal SHOP_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal MALL_AREA_PER_PERSON = BigDecimal.valueOf(4.5); // Updated from 15 to 4.5
+	public static final BigDecimal MALL_LPCD = BigDecimal.valueOf(45);
+
+	// --- Group D: Assembly / Restaurants / Cinema ---
+	public static final BigDecimal RESTAURANT_AREA_PER_PERSON = BigDecimal.valueOf(1.5); // 1 person per 1.5 sqm of total plot area
+	public static final BigDecimal RESTAURANT_LPCD = BigDecimal.valueOf(70); // Group D-8 Restuarants requirement
+	public static final BigDecimal CINEMA_AREA_PER_PERSON = BigDecimal.valueOf(1.5); // Group D-1 & D-2 Theater requirement
+	public static final BigDecimal CINEMA_LPCD = BigDecimal.valueOf(15);
+
+	// --- Hotels & Accommodation ---
+	public static final BigDecimal HOTEL_LPCD = BigDecimal.valueOf(180);  // Group A-5 Hotels non-starred
+	public static final BigDecimal HOTEL_STARRED_LPCD = BigDecimal.valueOf(320); // Group A-6 Starred Hotels
+	public static final BigDecimal PERSONS_PER_ROOM = BigDecimal.valueOf(2);
+	public static final BigDecimal HOSTEL_LPCD = BigDecimal.valueOf(135);  // Group A-3 Dormitories/Hostels
+
+	// --- Group G & H: Industrial / Storage & Parkings ---
+	public static final BigDecimal INDUSTRIAL_AREA_PER_PERSON = BigDecimal.valueOf(10); // Group G: Assembly plants 1P/10 Sqm
+	public static final BigDecimal INDUSTRIAL_LPCD = BigDecimal.valueOf(45);
+	public static final BigDecimal STORAGE_AREA_PER_PERSON = BigDecimal.valueOf(30); // Group H: Warehouses 1P/30 Sqm
+	public static final BigDecimal STORAGE_LPCD = BigDecimal.valueOf(45);
+
+	public static final String WC_PROPERTY_TYPE_MASTER = "PropertyType";
+	public static final String WC_PROPERTY_NEW_USAGE_TYPE_MASTER = "PropertyNewUsageType";
+	public static final String PROPERTY_TAX_MODULE = "PropertyTax";
+
+	// Institutional / Section 12AB Rebate Constants
+	public static final String INSTITUTIONAL_REBATE = "institutionalRebate";
+	public static final String INSTITUTIONAL_REBATE_PERCENTAGE = "percentage";
+	public static final String ELIGIBLE_USAGE_CODES = "eligibleUsageCodes";
+	public static final String ELIGIBLE_FLAGS = "eligibleFlags";
+	public static final String IS_SECTION_12AB = "isSection12ABRegistered";
+	public static final String SECTION_12AB_CERTIFICATE = "OWNER.OTHERDOCUMENTS.12_AB_CERTIFICATE";
+
+	public static final String DWELLING_UNIT_REBATE = "dwellingUnitRebate";
+	public static final String DWELLING_UNIT_REBATE_PERCENTAGE = "percentage";
+	public static final String DWELLING_MAX_BUILTUP_AREA = "maxBuiltUpAreaSqm";
+	public static final String DWELLING_ELIGIBLE_USAGE_CODES = "eligibleUsageCodes";
+
 }
+
+

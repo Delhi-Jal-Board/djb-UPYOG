@@ -3,5 +3,7 @@ package org.egov.domain.model;
 public enum  OtpRequestType {
 	REGISTER,
 	PASSWORD_RESET,
-	LOGIN
+	LOGIN,
+	EKYC,
+	EMAIL_VERIFICATION
 }

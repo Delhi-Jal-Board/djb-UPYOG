@@ -1,7 +1,10 @@
 package org.upyog.rs.service;
 
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.egov.common.contract.request.RequestInfo;
@@ -14,9 +17,7 @@ import org.upyog.rs.config.RequestServiceConfiguration;
 import org.upyog.rs.enums.RequestServiceStatus;
 import org.upyog.rs.repository.IdGenRepository;
 import org.upyog.rs.repository.RequestServiceRepository;
-import org.upyog.rs.util.IdgenUtil;
-import org.upyog.rs.util.RequestServiceUtil;
-import org.upyog.rs.util.UserUtil;
+import org.upyog.rs.util.*;
 import org.upyog.rs.web.models.Address;
 import org.upyog.rs.web.models.ApplicantDetail;
 import org.upyog.rs.web.models.AuditDetails;
@@ -27,14 +28,11 @@ import org.upyog.rs.web.models.mobileToilet.MobileToiletBookingDetail;
 import org.upyog.rs.web.models.mobileToilet.MobileToiletBookingRequest;
 import org.upyog.rs.web.models.user.AddressV2;
 import org.upyog.rs.web.models.user.User;
-import org.upyog.rs.web.models.waterTanker.WaterTankerBookingDetail;
-import org.upyog.rs.web.models.waterTanker.WaterTankerBookingRequest;
+import org.upyog.rs.web.models.waterTanker.*;
 import org.apache.commons.lang3.StringUtils;
 
 import digit.models.coremodels.IdResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.upyog.rs.web.models.waterTanker.WaterTankerFixedPointDetail;
-import org.upyog.rs.web.models.waterTanker.WaterTankerFixedPointRequest;
 
 @Service
 @Slf4j
@@ -55,7 +53,14 @@ public class EnrichmentService {
 	@Autowired
 	private RequestServiceRepository requestServiceRepository;
 
+	@Autowired
+	private VendorUtil vendorUtil;
 
+	@Autowired
+	private com.fasterxml.jackson.databind.ObjectMapper mapper;
+
+	@Autowired
+	private DriverTripReportUtil driverTripReportUtil;
 
 	public void enrichCreateWaterTankerRequest(WaterTankerBookingRequest waterTankerRequest) {
 		String bookingId = RequestServiceUtil.getRandonUUID();
@@ -64,7 +69,18 @@ public class EnrichmentService {
 		WaterTankerBookingDetail waterTankerDetail = waterTankerRequest.getWaterTankerBookingDetail();
 		RequestInfo requestInfo = waterTankerRequest.getRequestInfo();
 		String userUuid = requestInfo.getUserInfo().getUuid();
-		String applicantUuid = RequestServiceUtil.getRandonUUID();
+//		String applicantUuid = RequestServiceUtil.getRandonUUID();
+		String businessService =
+				waterTankerDetail.getWorkflow().getBusinessService();
+		String applicantUuid;
+		if ("watertanker-fixedpoint".equalsIgnoreCase(businessService)) {
+
+			applicantUuid = waterTankerDetail.getApplicantId();
+
+		} else {
+
+			applicantUuid = RequestServiceUtil.getRandonUUID();
+		}
 		String bookingCreateBy = waterTankerRequest.getRequestInfo().getUserInfo().getUserName();
 		AuditDetails auditDetails = RequestServiceUtil.getAuditDetails(requestInfo.getUserInfo().getUuid(), true);
 		if (config.getIsUserProfileEnabled()) {
@@ -81,8 +97,11 @@ public class EnrichmentService {
 			if (StringUtils.isBlank(applicantDetailId)) {
 				enrichUserDetails(waterTankerRequest);
 			}
-			if (StringUtils.isBlank(addressDetailId)) {
-				enrichAddressDetails(waterTankerRequest, waterTankerDetail);
+
+			if (!"watertanker-fixedpoint".equalsIgnoreCase(businessService)) {
+				if (StringUtils.isBlank(addressDetailId)) {
+					enrichAddressDetails(waterTankerRequest, waterTankerDetail);
+				}
 			}
 		} else {
 			/*
@@ -96,36 +115,16 @@ public class EnrichmentService {
 				enrichUserDetails(waterTankerRequest);
 			}
 			waterTankerDetail.setApplicantUuid(null);
-			waterTankerDetail.setAddressDetailId(null);
+			if (waterTankerDetail.getAddress() != null) {
+
+				String existingAddressId =
+						waterTankerDetail.getAddress().getAddressId();
+
+				waterTankerDetail.setAddressDetailId(existingAddressId);
+				waterTankerDetail.getAddress().setAddressId(existingAddressId);
+			}
 			log.info("User profile is not enabled, using generated applicantUuid for both tables");
 		}
-
-
-		WaterTankerBookingDetail existingWaterTankerDetail =
-				requestServiceRepository.getBookingByMobileNumber(
-						waterTankerRequest.getWaterTankerBookingDetail()
-								.getApplicantDetail().getMobileNumber());
-
-		if (existingWaterTankerDetail != null) {
-
-
-
-			waterTankerDetail.setBookingId(existingWaterTankerDetail.getBookingId());
-
-			waterTankerDetail.setBookingNo(existingWaterTankerDetail.getBookingNo());
-
-			waterTankerDetail.setApplicantId(existingWaterTankerDetail.getApplicantId());
-
-			waterTankerDetail.getAddress().setAddressId(RequestServiceUtil.getRandonUUID());
-			waterTankerDetail.getAddress().setApplicantId(existingWaterTankerDetail.getApplicantId());
-			waterTankerDetail.getApplicantDetail().setAuditDetails(auditDetails);
-
-			waterTankerDetail.getApplicantDetail().setApplicantId(existingWaterTankerDetail.getApplicantId());
-			waterTankerDetail.getApplicantDetail().setBookingId(existingWaterTankerDetail.getBookingId());
-
-		} else {
-
-			// ================= NEW =================
 
 			List<String> customIds = getIdList(
 					requestInfo,
@@ -137,12 +136,50 @@ public class EnrichmentService {
 
 			waterTankerDetail.setBookingId(bookingId);
 			waterTankerDetail.setBookingNo(customIds.get(0));
-			waterTankerDetail.setApplicantId(applicantUuid);
 			waterTankerDetail.getApplicantDetail().setApplicantId(applicantUuid);
-			waterTankerDetail.getApplicantDetail().setBookingId(bookingId);
-			waterTankerDetail.getAddress().setAddressId(RequestServiceUtil.getRandonUUID());
-			waterTankerDetail.getAddress().setApplicantId(applicantUuid);
+		if (!"watertanker-fixedpoint".equalsIgnoreCase(businessService)) {
 
+			waterTankerDetail.setApplicantId(applicantUuid);
+
+			if (waterTankerDetail.getApplicantDetail() != null) {
+
+				waterTankerDetail.getApplicantDetail().setApplicantId(applicantUuid);
+
+				waterTankerDetail.getApplicantDetail().setBookingId(bookingId);
+			}
+		}
+		if (waterTankerDetail.getAddress() != null) {
+
+			if (!"watertanker-fixedpoint".equalsIgnoreCase(businessService)) {
+
+				if (StringUtils.isBlank(
+						waterTankerDetail.getAddress().getAddressId())) {
+
+					waterTankerDetail.getAddress()
+							.setAddressId(RequestServiceUtil.getRandonUUID());
+				}
+
+				waterTankerDetail.getAddress()
+						.setApplicantId(applicantUuid);
+			}
+
+			// save existing address id in booking table
+			waterTankerDetail.setAddressDetailId(
+					waterTankerDetail.getAddress().getAddressId()
+			);
+		}
+		if (waterTankerDetail.getWorkflow() == null || StringUtils.isBlank(waterTankerDetail.getWorkflow().getBusinessService())) {
+			throw new CustomException("INVALID_REQUEST", "Business Service is missing in Workflow object");
+		}
+
+		if ("watertanker".equalsIgnoreCase(businessService)) {
+			waterTankerDetail.getWorkflow().setAction("APPLY");
+		} else if ("watertanker-fixedpoint".equalsIgnoreCase(businessService)) {
+			waterTankerDetail.getWorkflow().setAction("CREATE");
+			waterTankerDetail.setBookingStatus("SCHEDULED");
+		} else {
+			throw new CustomException("INVALID_BUSINESS_SERVICE",
+					"Unknown business service: " + businessService);
 		}
 
 		waterTankerDetail.setMobileNumber(
@@ -197,17 +234,18 @@ public class EnrichmentService {
 		waterTankerDetail.setFillingPointId(waterTankerRequest.getWaterTankerBookingDetail().getFillingPointId());
 		waterTankerDetail.setDeliveryDate(waterTankerRequest.getWaterTankerBookingDetail().getDeliveryDate());
 		waterTankerDetail.setDeliveryTime(waterTankerRequest.getWaterTankerBookingDetail().getDeliveryTime());
+		waterTankerDetail.setApplicationType(waterTankerDetail.getWorkflow().getBusinessService());
+		waterTankerDetail.getApplicantDetail().setType(null);
+		waterTankerDetail.getApplicantDetail().setFixedPointId(null);
 
 
 		waterTankerDetail.setBookingCreatedBy(bookingCreateBy);
 
 
 
-		// Handle filling point mapping
 		if (waterTankerRequest.getWaterTankerBookingDetail().getFillingPointMetadata() != null
 				&& waterTankerRequest.getWaterTankerBookingDetail().getFillingPointMetadata().getId() != null) {
 
-			// Case 1: frontend sends full object
 			waterTankerDetail.setFillingPointId(
 					waterTankerRequest.getWaterTankerBookingDetail()
 							.getFillingPointMetadata()
@@ -216,7 +254,6 @@ public class EnrichmentService {
 
 		} else if (waterTankerRequest.getWaterTankerBookingDetail().getFillingPointId() != null) {
 
-			// Case 2: frontend sends direct ID
 			waterTankerDetail.setFillingPointId(
 					waterTankerRequest.getWaterTankerBookingDetail().getFillingPointId()
 			);
@@ -515,6 +552,29 @@ public class EnrichmentService {
 		
 	}
 
+	public void enrichWaterTankerBookingEmergecnyUpdate(
+			WaterTankerBookingRequest waterTankerRequest, String currentDbStatus) {
+
+		WaterTankerBookingDetail waterTankerDetail = waterTankerRequest.getWaterTankerBookingDetail();
+		RequestInfo requestInfo = waterTankerRequest.getRequestInfo();
+
+		if (waterTankerDetail.getBookingStatus() == null) {
+			waterTankerDetail.setBookingStatus(currentDbStatus);
+		}
+
+		if (waterTankerDetail.getBookingStatus() == null) {
+			waterTankerDetail.setBookingStatus("SCHEDULED");
+		}
+
+		if (waterTankerDetail.getAuditDetails() == null) {
+			AuditDetails auditDetails = RequestServiceUtil.getAuditDetails(requestInfo.getUserInfo().getUuid(), true);
+			waterTankerDetail.setAuditDetails(auditDetails);
+		} else {
+			waterTankerDetail.getAuditDetails().setLastModifiedBy(requestInfo.getUserInfo().getUuid());
+			waterTankerDetail.getAuditDetails().setLastModifiedTime(System.currentTimeMillis());
+		}
+	}
+
 	public void enrichMobileToiletBookingUponUpdate(String bookingStatus, MobileToiletBookingRequest mobileToiletRequest) {
 		MobileToiletBookingDetail mobileToiletDetail = mobileToiletRequest.getMobileToiletBookingDetail();
 		mobileToiletDetail.setVendorId(mobileToiletRequest.getMobileToiletBookingDetail().getVendorId());
@@ -546,7 +606,9 @@ public class EnrichmentService {
 			fp.setCreatedTime(now);
 			fp.setLastModifiedTime(now);
 			fp.setFillingPointId(referenceList.get(0));
-
+			if (fp.getStatus() == null) {
+				fp.setStatus(true);
+			}
 			if (fp.getAddress() != null) {
 				fp.getAddress().setAddressId(RequestServiceUtil.getRandonUUID());
 				fp.getAddress().setApplicantId(fp.getId());
@@ -566,6 +628,9 @@ public class EnrichmentService {
 		for (FillingPoint fp : request.getFillingPoints()) {
 			fp.setLastModifiedBy(userId);
 			fp.setLastModifiedTime(now);
+			if (fp.getStatus() == null) {
+				fp.setStatus(true);
+			}
 
 			// address audit not needed — just ensure type is set
 			if (fp.getAddress() != null && fp.getAddress().getType() == null) {
@@ -645,7 +710,234 @@ public class EnrichmentService {
 		waterTankerFixedPointDetail.getApplicantDetail().setAuditDetails(auditDetails);
 		waterTankerFixedPointDetail.getAddress().setApplicantId(waterTankerFixedPointDetail.getApplicantDetail().getApplicantId());
 
+		if (address != null) {
+
+			if (address.getLocalityCode() == null || address.getLocalityCode().trim().isEmpty()) {
+				address.setLocalityCode(address.getLocality());
+			}
+
+			if (address.getLocality() == null || address.getLocality().trim().isEmpty()) {
+				address.setLocality(address.getLocalityCode());
+			}
+		}
 		log.info("Enriched application request data :" + waterTankerFixedPointDetail);
 
+	}
+	public void enrichSearchCriteriaWithIds(RequestInfo requestInfo, WaterTankerBookingSearchCriteria criteria) {
+
+		boolean skipVendorCall = false;
+		if (requestInfo.getUserInfo() != null && !CollectionUtils.isEmpty(requestInfo.getUserInfo().getRoles())) {
+			List<String> roleCodes = requestInfo.getUserInfo().getRoles().stream()
+					.map(role -> role.getCode().toUpperCase())
+					.collect(Collectors.toList());
+
+			boolean hasDriverOrVendor = roleCodes.contains("WT_DRIVER") || roleCodes.contains("WT_VENDOR");
+			boolean hasEmployee = roleCodes.contains("EMPLOYEE");
+
+			// Skip ONLY if they are a driver/vendor and NOT an employee
+			if (hasDriverOrVendor && !hasEmployee) {
+				skipVendorCall = true;
+			}
+		}
+
+		if (skipVendorCall) {
+			log.info("Skipping vendor/vehicle search criteria enrichment for user with WT_DRIVER/WT_VENDOR role and no EMPLOYEE role");
+			return;
+		}
+		String tenantId = criteria.getTenantId();
+
+		if (!StringUtils.isEmpty(criteria.getVendorName())) {
+			Object response = vendorUtil.searchVendor(requestInfo, tenantId, null, criteria.getVendorName());
+			// Note: Replace "vendor" below with "vendorInfo" or whatever array key the Vendor API actually returns
+			List<String> vendorIds = extractIdsFromResponse(response, "vendor");
+			criteria.setVendorIds(vendorIds);
+		}
+
+		// CASE 2: Vehicle registration number search → find which vendor has this vehicle,
+		// then extract the vehicleId from vendor's vehicles list
+		if (!StringUtils.isEmpty(criteria.getVehicleName())) {
+			Object response = vendorUtil.searchVendor(requestInfo, tenantId, null, null);
+			List<String> vehicleIds = extractVehicleIdsByRegistrationNumber(response, criteria.getVehicleName());
+			criteria.setVehicleIds(vehicleIds);
+		}
+
+		// CASE 3: Driver name search → find which vendor has this driver,
+		// then extract the driverOwnerUuid (used as driverId in booking table)
+		if (!StringUtils.isEmpty(criteria.getDriverName())) {
+			Object response = vendorUtil.searchVendor(requestInfo, tenantId, null, null);
+			List<String> driverIds = extractDriverOwnerUuidsByName(response, criteria.getDriverName());
+			criteria.setDriverIds(driverIds);
+		}
+	}
+	public void enrichCrossServiceDetails(RequestInfo requestInfo, List<WaterTankerBookingDetail> bookings) {
+		if (CollectionUtils.isEmpty(bookings)) return;
+
+		boolean skipVendorCall = false;
+		if (requestInfo.getUserInfo() != null && !CollectionUtils.isEmpty(requestInfo.getUserInfo().getRoles())) {
+			List<String> roleCodes = requestInfo.getUserInfo().getRoles().stream()
+					.map(role -> role.getCode().toUpperCase())
+					.collect(Collectors.toList());
+
+			boolean hasDriverOrVendor = roleCodes.contains("WT_DRIVER") || roleCodes.contains("WT_VENDOR");
+			boolean hasEmployee = roleCodes.contains("EMPLOYEE");
+
+			// Skip ONLY if they are a driver/vendor and NOT an employee
+			if (hasDriverOrVendor && !hasEmployee) {
+				skipVendorCall = true;
+			}
+		}
+
+		if (skipVendorCall) {
+			log.info("Skipping cross-service vendor enrichment for user with WT_DRIVER/WT_VENDOR role and no EMPLOYEE role");
+			return;
+		}
+
+		String tenantId = bookings.get(0).getTenantId();
+
+		// 1. Gather all unique IDs from the list of bookings (Bulk approach prevents API spam)
+		List<String> vendorIds = bookings.stream().map(WaterTankerBookingDetail::getVendorId)
+				.filter(java.util.Objects::nonNull).distinct().collect(Collectors.toList());
+
+		// 2. Fetch full objects in bulk
+		Map<String, Object> vendorMap = new HashMap<>();
+		if (!vendorIds.isEmpty()) {
+			Object vendorResponse = vendorUtil.searchVendor(requestInfo, tenantId, vendorIds, null);
+			vendorMap = createLookupMap(vendorResponse, "vendor", "id");
+		}
+
+		// 3. Map the objects back to the @Transient fields
+		for (WaterTankerBookingDetail booking : bookings) {
+			if (booking.getVendorId() != null) {
+				booking.setVendor(vendorMap.get(booking.getVendorId()));
+			}
+			// TODO: Do the same for vehicle and driver maps...
+		}
+	}
+
+	// --- JSON Utility Helper Methods ---
+
+	private List<String> extractIdsFromResponse(Object response, String jsonArrayKey) {
+		List<String> ids = new ArrayList<>();
+		try {
+			Map<String, Object> responseMap = mapper.convertValue(response, Map.class);
+			if (responseMap.containsKey(jsonArrayKey)) {
+				List<Map<String, Object>> entities = (List<Map<String, Object>>) responseMap.get(jsonArrayKey);
+				for (Map<String, Object> entity : entities) {
+					ids.add(entity.get("id").toString());
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error parsing IDs from cross-service response", e);
+		}
+		return ids;
+	}
+
+	private Map<String, Object> createLookupMap(Object response, String jsonArrayKey, String idField) {
+		Map<String, Object> map = new HashMap<>();
+		try {
+			Map<String, Object> responseMap = mapper.convertValue(response, Map.class);
+			if (responseMap.containsKey(jsonArrayKey)) {
+				List<Map<String, Object>> entities = (List<Map<String, Object>>) responseMap.get(jsonArrayKey);
+				for (Map<String, Object> entity : entities) {
+					if (entity.containsKey(idField)) {
+						map.put(entity.get(idField).toString(), entity);
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error creating lookup map for enrichment", e);
+		}
+		return map;
+	}
+	/**
+	 * Searches through all vendors' vehicle lists and returns vehicleIds
+	 * where the registration number matches the search term (case-insensitive, partial match).
+	 */
+	private List<String> extractVehicleIdsByRegistrationNumber(Object response, String vehicleRegNumber) {
+		List<String> vehicleIds = new ArrayList<>();
+		try {
+			Map<String, Object> responseMap = mapper.convertValue(response, Map.class);
+			if (!responseMap.containsKey("vendor")) return vehicleIds;
+
+			List<Map<String, Object>> vendors = (List<Map<String, Object>>) responseMap.get("vendor");
+			for (Map<String, Object> vendor : vendors) {
+				if (!vendor.containsKey("vehicles")) continue;
+
+				List<Map<String, Object>> vehicles = (List<Map<String, Object>>) vendor.get("vehicles");
+				for (Map<String, Object> vehicle : vehicles) {
+					String regNumber = (String) vehicle.get("registrationNumber");
+					if (regNumber != null &&
+							regNumber.toLowerCase().contains(vehicleRegNumber.toLowerCase())) {
+						vehicleIds.add(vehicle.get("id").toString());
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error extracting vehicle IDs by registration number", e);
+		}
+		return vehicleIds;
+	}
+
+	public void enrichWithTripReportDetails(RequestInfo requestInfo,
+											List<WaterTankerBookingDetail> bookings) {
+		if (CollectionUtils.isEmpty(bookings)) return;
+
+		for (WaterTankerBookingDetail booking : bookings) {
+			if (booking.getBookingNo() == null) continue;
+
+			try {
+				Object tripReportResponse = driverTripReportUtil.searchTripReport(
+						requestInfo,
+						booking.getTenantId(),
+						booking.getBookingNo()
+				);
+
+				// Extract only the driverTripReports list, not the full response wrapper
+				if (tripReportResponse != null) {
+					Map<String, Object> responseMap = mapper.convertValue(tripReportResponse, Map.class);
+					Object tripReportList = responseMap.get("driverTripReports");
+					booking.setDriverTripReport(tripReportList);  // will be [] or a list of reports
+				}
+
+			} catch (Exception e) {
+				log.error("Failed to enrich trip report for bookingNo: {}", booking.getBookingNo(), e);
+			}
+		}
+	}
+
+	/**
+	 * Searches through all vendors' drivers lists and returns the driver owner UUIDs
+	 * where the driver name matches the search term (case-insensitive, partial match).
+	 * NOTE: booking table stores driver owner UUID (from owner.uuid), not the driver entity id.
+	 */
+	private List<String> extractDriverOwnerUuidsByName(Object response, String driverName) {
+		List<String> driverOwnerUuids = new ArrayList<>();
+		try {
+			Map<String, Object> responseMap = mapper.convertValue(response, Map.class);
+			if (!responseMap.containsKey("vendor")) return driverOwnerUuids;
+
+			List<Map<String, Object>> vendors = (List<Map<String, Object>>) responseMap.get("vendor");
+			for (Map<String, Object> vendor : vendors) {
+				if (!vendor.containsKey("drivers")) continue;
+
+				List<Map<String, Object>> drivers = (List<Map<String, Object>>) vendor.get("drivers");
+				if (drivers == null) continue;
+
+				for (Map<String, Object> driver : drivers) {
+					String name = (String) driver.get("name");
+					if (name != null &&
+							name.toLowerCase().contains(driverName.toLowerCase())) {
+						// booking table stores owner.uuid as driverId, not driver entity id
+						Map<String, Object> owner = (Map<String, Object>) driver.get("owner");
+						if (owner != null && owner.get("uuid") != null) {
+							driverOwnerUuids.add(owner.get("uuid").toString());
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error extracting driver owner UUIDs by name", e);
+		}
+		return driverOwnerUuids;
 	}
 }

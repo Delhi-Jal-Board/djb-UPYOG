@@ -69,6 +69,9 @@ public class WorkflowIntegrator {
 				|| (waterConnectionRequest.getWaterConnection().getApplicationStatus().equalsIgnoreCase(WCConstants.DISCONNECTION_FINAL_STATE))) {
 			wfBusinessServiceName = config.getWsWorkflowReconnectionName();
 		}
+		else if(wsUtil.isMutationConnectionRequest(waterConnectionRequest)) {
+			wfBusinessServiceName = config.getMutationWSBusinessServiceName();
+		}
 		else if(wsUtil.isModifyConnectionRequest(waterConnectionRequest)) {
 			wfBusinessServiceName = config.getModifyWSBusinessServiceName();
 		}
@@ -77,7 +80,8 @@ public class WorkflowIntegrator {
 				.businessId(waterConnectionRequest.getWaterConnection().getApplicationNo())
 				.tenantId(property.getTenantId())
 				.businessService(wfBusinessServiceName).moduleName(MODULENAMEVALUE)
-				.action(waterConnectionRequest.getWaterConnection().getProcessInstance().getAction()).build();
+				.action(waterConnectionRequest.getWaterConnection().getProcessInstance().getAction())
+				.build();
 		if (!StringUtils.isEmpty(waterConnectionRequest.getWaterConnection().getProcessInstance())) {
 			if (!CollectionUtils
 					.isEmpty(waterConnectionRequest.getWaterConnection().getProcessInstance().getAssignes())) {

@@ -20,6 +20,7 @@ import org.upyog.rs.web.models.waterTanker.WaterTankerBookingDetail;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class FillingPointServiceImpl implements FillingPointService {
@@ -45,10 +46,14 @@ public class FillingPointServiceImpl implements FillingPointService {
     @Autowired
     private FillingPointVendorMapRepository vendorMapRepository;
 
+    @Autowired
+    private org.upyog.rs.validator.FillingPointValidator validator;
+
 
     @Override
     public List<FillingPoint> create(FillingPointRequest request) {
 
+        validator.validateCreate(request);
         enrichmentService.enrichCreateFillingPointRequest(request);
 
         for (FillingPoint fp : request.getFillingPoints()) {
@@ -84,6 +89,7 @@ public class FillingPointServiceImpl implements FillingPointService {
         fp.setAeName(meta.getAeName());
         fp.setAeEmail(meta.getAeEmailId());
         fp.setAeMobile(meta.getAeMobileNumber());
+        fp.setStatus(meta.getStatus());
 
         fp.setTenantId(wt.getTenantId());
 
@@ -92,6 +98,7 @@ public class FillingPointServiceImpl implements FillingPointService {
 
         request.setFillingPoints(Collections.singletonList(fp));
 
+        validator.validateCreate(request);
         enrichmentService.enrichCreateFillingPointRequest(request);
 
         FillingPointKafkaRequest kafkaRequest = new FillingPointKafkaRequest();
@@ -135,6 +142,7 @@ public class FillingPointServiceImpl implements FillingPointService {
     @Override
     public List<FillingPoint> update(FillingPointRequest request) {
 
+        validator.validateUpdate(request);
         enrichmentService.enrichUpdateFillingPointRequest(request);
 
         for (FillingPoint fp : request.getFillingPoints()) {
@@ -147,11 +155,20 @@ public class FillingPointServiceImpl implements FillingPointService {
         return request.getFillingPoints();
     }
     public List<FillingPointVendorMap> mapVendor(FillingPointVendorMapRequest request) {
-
+        if (request.getMappings() == null || request.getMappings().isEmpty()) {
+            return Collections.emptyList();
+        }
+        String tenantId = request.getMappings().get(0).getTenantId();
+        // 1. Extract unique vendor IDs
+        List<String> vendorIds = request.getMappings().stream()
+                .map(FillingPointVendorMap::getVendorId)
+                .distinct()
+                .collect(Collectors.toList());
+        Object vendorResponse = vendorUtil.searchVendor(request.getRequestInfo(), tenantId, vendorIds, null);
         // 1. Validate: Ensure all vendor IDs in the request actually exist in the system
-        request.getMappings().forEach(map -> {
-            vendorUtil.validateVendor(map.getVendorId(), map.getTenantId());
-        });
+//        request.getMappings().forEach(map -> {
+//            vendorUtil.validateVendor(map.getVendorId(), map.getTenantId());
+//        });
 
         // 2. Enrichment: Assign UUIDs and AuditDetails to new mappings
         enrichmentUtil.enrichCreate(request);

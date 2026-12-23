@@ -22,6 +22,9 @@ public class FixedPointTimeTableDetail {
     @JsonProperty("fixedPointCode")
     private String fixedPointCode;
 
+    @JsonProperty("fillingPointName")
+    private String fillingPointName;
+
     @JsonProperty("day")
     private String day;
 
@@ -66,6 +69,9 @@ public class FixedPointTimeTableDetail {
 
     @JsonProperty("fixedPointId")
     private String fixedPointId;
+
+    @JsonProperty("fillingPointId")
+    private String fillingPointId;
 
     @JsonProperty("auditDetails")
     private AuditDetails auditDetails;

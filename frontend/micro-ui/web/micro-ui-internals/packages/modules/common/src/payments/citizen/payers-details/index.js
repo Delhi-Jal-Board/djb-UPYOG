@@ -43,7 +43,13 @@ const SelectPaymentType = (props) => {
   const isLoggedIn = Digit.UserService.getUser()
 
 
-  const { data, isLoading } = state?.bill ? { isLoading: false } : Digit.Hooks.useFetchPayment({ tenantId, businessService, consumerCode });
+  const { data, isLoading } = state?.bill
+    ? { isLoading: false }
+    : Digit.Hooks.useFetchPayment({
+        tenantId,
+        businessService,
+        consumerCode: wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode,
+      });
 
   let Useruuid = data?.Bill?.[0]?.userId || "";
   let requestCriteria = [
@@ -99,27 +105,46 @@ const SelectPaymentType = (props) => {
   }, [ccfData]);
 
   const onLinkClick = (e) => {
-    setMdmsConfig(e.target.id)
-}
+    setMdmsConfig(e.target.id);
+  };
 
   const checkLabels = () => {
-    return <span>
-      {isCCFEnabled?.checkBoxLabels?.map((data, index) => {
-        return <span>
-          {/* {index == 0 && "CCF"} */}
-          {data?.linkPrefix && <span>{t(`${data?.linkPrefix}_`)}</span>}
-          {data?.link && <span id={data?.linkId} onClick={(e) => { onLinkClick(e) }} style={{ color: "#a82227", cursor: "pointer" }}>{t(`${data?.link}_`)}</span>}
-          {data?.linkPostfix && <span>{t(`${data?.linkPostfix}_`)}</span>}
-          {(index == isCCFEnabled?.checkBoxLabels?.length - 1) && t("LABEL")}
-        </span>
-      })}
-    </span>
-  }
+    return (
+      <span>
+        {isCCFEnabled?.checkBoxLabels?.map((data, index) => {
+          const combinedKey = `${data?.linkPrefix}_${data?.link}_LABEL`;
+          const isCombinedLocalized = t(combinedKey) !== combinedKey;
+
+          if (isCombinedLocalized) {
+            return (
+              <span key={index}>
+                <span>
+                  {t(combinedKey)}
+                </span>
+              </span>
+            );
+          }
+
+          return (
+            <span key={index}>
+              {data?.linkPrefix && <span>{t(data?.linkPrefix)} </span>}
+              {data?.link && (
+                <span>
+                  {t(data?.link)}
+                </span>
+              )}
+              {data?.linkPostfix && <span> {t(data?.linkPostfix)}</span>}
+            </span>
+          );
+        })}
+      </span>
+    );
+  };
   
 
   useEffect(() => {
     if (!bill && data) {
-      let requiredBill = data?.Bill?.filter((e) => e.consumerCode == consumerCode)[0];
+      let requiredBill = data?.Bill?.filter((e) => e.consumerCode == (wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode))[0];
       setBill(requiredBill);
     }
   }, [isLoading]);
@@ -167,10 +192,10 @@ const SelectPaymentType = (props) => {
 
   return (
     <React.Fragment>
-      <BackButton>{t("CS_COMMON_BACK")}</BackButton>
+      {/* <BackButton>{t("CS_COMMON_BACK")}</BackButton> */}
       <form onSubmit={handleSubmit(onSubmit)}>
         {/*  <Header>{t("PAYMENT_CS_HEADER")}</Header> */}
-        <Header>{t("PAYERS_DETAILS_HEADER")}</Header>
+        {/* <Header>{t("PAYERS_DETAILS_HEADER")}</Header> */}
         <Card>
           <span className="card-label-error">{t(mobileNumberError)}</span>
           <RadioButtons
@@ -206,15 +231,15 @@ const SelectPaymentType = (props) => {
           </div>
 
           {isCCFEnabled?.isCitizenConsentFormEnabled && !isLoggedIn?.access_token && <div>
-            <CheckBox
-              className="form-field"
-              label={checkLabels()}
-              value={isCheckBox}
-              checked={isCheckBox}
-              style={{ marginTop: "5px", marginLeft: "55px" }}
-              styles={{marginBottom: "30px"}}
-              onChange={setTermsAndPolicyDetails}
-            />
+            <div style={{ marginTop: "10px" }}>
+              <CheckBox
+                className="form-field"
+                label={checkLabels()}
+                value={isCheckBox ? "true" : "false"}
+                checked={isCheckBox}
+                onChange={setTermsAndPolicyDetails}
+              />
+            </div>
 
             <CitizenConsentForm
               styles={{}}

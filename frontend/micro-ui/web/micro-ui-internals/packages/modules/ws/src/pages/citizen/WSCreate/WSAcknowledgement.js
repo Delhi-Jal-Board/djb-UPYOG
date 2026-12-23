@@ -55,7 +55,7 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
   const SWmutation = Digit.Hooks.ws.useWSUpdateAPI(
    "SEWERAGE"
   );
-  let isEdit = window.location.href.includes("/edit-application/") || window.location.href.includes("/modify-connection/");
+  let isEdit = window.location.href.includes("/edit-application") || window.location.href.includes("/modify-connection");
  
   const { data: storeData } = Digit.Hooks.useStore.getInitData();
   const { tenants } = storeData || {};
@@ -69,35 +69,54 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
 
   })
 
+  const mutationTriggeredRef = React.useRef(false);
+  const swMutationTriggeredRef = React.useRef(false);
+
+  const handleSuccess = (res) => {
+    sessionStorage.removeItem("WS_EDIT_APPLICATION_V5");
+    sessionStorage.removeItem("WaterInitialObject");
+    sessionStorage.removeItem("SewerageInitialObject");
+    sessionStorage.removeItem("IS_PROPERTY_UPDATED");
+    sessionStorage.removeItem("WS_WORKFLOW_ACTION");
+    if (data?.propertyId) {
+      sessionStorage.removeItem("IS_PROPERTY_UPDATED_" + data.propertyId);
+    }
+    if (data?.cpt?.details?.propertyId) {
+      sessionStorage.removeItem("IS_PROPERTY_UPDATED_" + data.cpt.details.propertyId);
+    }
+    if (onSuccess) onSuccess(res);
+  };
+
   useEffect(() => {
+    if (mutationTriggeredRef.current) return;
     try {
-        let tenantId;
-     if(data?.serviceName?.code === "WATER" || data?.serviceName?.code === "BOTH"){
+      let tenantId;
+      if (data?.serviceName?.code === "WATER" || data?.serviceName?.code === "BOTH") {
+        mutationTriggeredRef.current = true;
         tenantId = data?.cpt?.details?.tenantId || tenantId;
         let formdata = isEdit ? convertToEditWSUpdate(data) : convertToWSUpdate(data);
-       const formdataNew = {...formdata,disconnectRequest:false, reconnectRequest:false}
+        const formdataNew = { ...formdata, disconnectRequest: false, reconnectRequest: false };
         WSmutation.mutate(formdataNew, {
-          onSuccess,
-        })
-    }
-     
+          onSuccess: handleSuccess,
+        });
+      }
     } catch (err) {
+      console.error("Error executing WS mutation", err);
     }
   }, [data]);
 
   useEffect(() => {
-
-    if(data?.serviceName?.code === "SEWERAGE" || (data?.serviceName?.code === "BOTH" && WSmutation.isSuccess))
-      {
-        let tenantId = data?.cpt?.details?.tenantId || tenantId;
-        let formdata = isEdit ? convertToEditSWUpdate(data) : convertToSWUpdate(data);
-        const formdataNew = {...formdata,disconnectRequest:false, reconnectRequest:false}
-        SWmutation.mutate(formdataNew, {
-          onSuccess,
-        })
-      }
-    
-  },[data,WSmutation.isSuccess])
+    if (swMutationTriggeredRef.current) return;
+    if (data?.serviceName?.code === "SEWERAGE" || (data?.serviceName?.code === "BOTH" && WSmutation.isSuccess)) {
+      swMutationTriggeredRef.current = true;
+      let tenantId = data?.cpt?.details?.tenantId || tenantId;
+      let formdata = isEdit ? convertToEditSWUpdate(data) : convertToSWUpdate(data);
+      const formdataNew = { ...formdata, disconnectRequest: false, reconnectRequest: false };
+      SWmutation.mutate(formdataNew, {
+        onSuccess: handleSuccess,
+      });
+    }
+  }, [data, WSmutation.isSuccess]);
 
   const handleDownloadPdfWater = () => {
     const WSmutationdata =  WSmutation?.data?.WaterConnection?.[0];
@@ -161,12 +180,12 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
           onClick={handleDownloadPdf}
         />)} */}
       {/* {mutation2?.data?.Licenses[0]?.status === "PENDINGPAYMENT" && <Link to={{
-        pathname: `/digit-ui/citizen/payment/collect/${mutation2.data.Licenses[0].businessService}/${mutation2.data.Licenses[0].applicationNumber}`,
+        pathname: `/digit-ui/${window.location.pathname.includes("employee") ? "employee" : "citizen"}/payment/collect/${mutation2.data.Licenses[0].businessService}/${mutation2.data.Licenses[0].applicationNumber}`,
         state: { tenantId: mutation2.data.Licenses[0].tenantId },
       }}>
         <SubmitBar label={t("COMMON_MAKE_PAYMENT")} />
       </Link>} */}
-      {(data?.serviceName?.code === "WATER" || data?.serviceName?.code === "BOTH") && WSmutation.isSuccess && <LinkButton
+      {/* {(data?.serviceName?.code === "WATER" || data?.serviceName?.code === "BOTH") && WSmutation.isSuccess && <LinkButton
       label={
         <div className="response-download-button">
           <span>
@@ -193,9 +212,31 @@ const WSAcknowledgement = ({ data, onSuccess, clearParams }) => {
       }
       //style={{ width: "100px" }}
       onClick={handleDownloadPdfSewerage}
-    />}
+    />} */}
+      {((WSmutation?.data?.WaterConnection?.[0]?.applicationStatus?.includes("INFRA_PAYMENT") ||
+         WSmutation?.data?.WaterConnection?.[0]?.applicationStatus === "PENDING_FOR_PAYMENT") ||
+        (SWmutation?.data?.SewerageConnections?.[0]?.applicationStatus?.includes("INFRA_PAYMENT") ||
+         SWmutation?.data?.SewerageConnections?.[0]?.applicationStatus === "PENDING_FOR_PAYMENT")) && (
+        <div style={{ marginTop: "10px", marginBottom: "10px" }}>
+          <Link
+            to={{
+              pathname: `/digit-ui/citizen/payment/collect/${
+                WSmutation?.data?.WaterConnection?.[0]?.applicationNo ? "WS.ONE_TIME_FEE" : "SW.ONE_TIME_FEE"
+              }/${(WSmutation?.data?.WaterConnection?.[0]?.applicationNo || SWmutation?.data?.SewerageConnections?.[0]?.applicationNo || "").replace(/\//g, "+")}`,
+              search: `?workflow=WNS&tenantId=${
+                data?.cpt?.details?.tenantId ||
+                WSmutation?.data?.WaterConnection?.[0]?.tenantId ||
+                SWmutation?.data?.SewerageConnections?.[0]?.tenantId
+              }&consumerCode=${WSmutation?.data?.WaterConnection?.[0]?.applicationNo || SWmutation?.data?.SewerageConnections?.[0]?.applicationNo}`,
+              state: { fromAcknowledgement: true },
+            }}
+          >
+            <SubmitBar label={t("MAKE_PAYMENT")} />
+          </Link>
+        </div>
+      )}
       <Link to={{
-        pathname: `/digit-ui/citizen`,
+        pathname: `/digit-ui/${window.location.pathname.includes("employee") ? "employee" : "citizen"}`,
       }}>
         <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
       </Link>

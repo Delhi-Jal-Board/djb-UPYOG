@@ -22,27 +22,115 @@ const WSDocumentDetails = ({ t, config, onSelect, userType, formData, setError: 
 
   useEffect(() => {
     let count = 0;
-    wsDocs?.Documents.map((doc) => {
+    wsDocs?.Documents?.map((doc) => {
       let isRequired = false;
+      const isDocRequired = doc?.code?.toUpperCase().includes("OTHER") ? false : doc.required;
       documents.map((data) => {
-        if (doc.required && data?.documentType.includes(doc.code)) isRequired = true;
+        if (isDocRequired && data?.documentType.includes(doc.code)) isRequired = true;
       });
-      if (!isRequired && doc.required) count = count + 1;
+      if (!isRequired && isDocRequired) count = count + 1;
     });
     if ((count == "0" || count == 0) && documents.length > 0) setEnableSubmit(false);
     else setEnableSubmit(true);
   }, [documents, checkRequiredFields]);
+
+  const downloadDocument = async () => {
+    const ENVIRONMENT_FILE_STORE_IDS = {
+      uat: "261542df-8dae-41e7-aa17-00cd288faf3b",
+      dev: "0d394691-45ed-4036-97e8-8de8b0f166b1",
+    };
+    const hostname = window.location.hostname.toLowerCase();
+    const fileStoreId = hostname.includes("uat") ? ENVIRONMENT_FILE_STORE_IDS.uat : ENVIRONMENT_FILE_STORE_IDS.dev;
+    const downloaded = await Digit.UploadServices.DownloadFile(fileStoreId, "dl", "NOC for New Delhi Jal Board Connection.pdf");
+    if (!downloaded) {
+      setError(t("CS_FILE_DOWNLOAD_ERROR") || "PDF download failed");
+    }
+  };
+
+  const checkIsTenant = (val) => {
+    if (!val) return false;
+    const code = typeof val === "object" ? val?.code || val?.name || val?.value : val;
+    return String(code).toUpperCase() === "TENANT";
+  };
+
+  const isTenant =
+    checkIsTenant(formData?.ConnectionDetails?.[0]?.applicantType) ||
+    checkIsTenant(formData?.ConnectionDetails?.applicantType) ||
+    checkIsTenant(formData?.applicationSelection?.applicantType) ||
+    checkIsTenant(formData?.applicationSelection?.[0]?.applicantType) ||
+    checkIsTenant(formData?.connectionHolders?.[0]?.applicantType) ||
+    checkIsTenant(formData?.ConnectionHolderDetails?.[0]?.applicantType) ||
+    checkIsTenant(formData?.additionalDetails?.applicantType);
+
+  const nocDownloadSection = isTenant ? (
+    <div style={{ marginBottom: "20px", display: "flex", alignItems: "center", justifyContent: "space-between", backgroundColor: "#eaf3fa", padding: "16px", borderRadius: "8px", border: "1px solid #00497e" }}>
+      <div style={{ color: "#00497e", fontWeight: "bold" }}>
+        {t("WS_NOC_DOCUMENT_DOWNLOAD_DESC")}
+      </div>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          downloadDocument();
+        }}
+        style={{
+          cursor: "pointer",
+          color: "#fff",
+          fontWeight: "bold",
+          padding: "6px 14px",
+          border: "1px solid #00497e",
+          borderRadius: "4px",
+          backgroundColor: "#00497e",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {t("WS_DOWNLOAD_DOCUMENT")}
+      </button>
+    </div>
+  ) : null;
 
   return (
     <div>
       {userType === "citizen" && <Timeline currentStep={3} />}
       {!wsDocsLoading ? (
         <FormStep t={t} config={config} onSelect={handleSubmit} onSkip={onSkip} isDisabled={enableSubmit} onAdd={onAdd}>
+          {nocDownloadSection}
           {wsDocs?.Documents?.map((document, index) => {
+            let modifiedDocument = { ...document };
+            const isOther = document?.code?.includes("OTHERDOCUMENTS");
+            if (modifiedDocument?.code?.toUpperCase().includes("OTHER")) {
+              modifiedDocument.required = false;
+            }
+            if (isOther && modifiedDocument.dropdownData) {
+              if (isTenant) {
+                modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
+                  const code = opt.code || "";
+                  const name = opt.name || "";
+                  return code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner");
+                });
+                if (modifiedDocument.dropdownData.length === 0) {
+                  modifiedDocument.dropdownData = [
+                    {
+                      code: "OWNER.OTHERDOCUMENTS.NOC_FROM_OWNER",
+                      i18nKey: "OWNER_OTHERDOCUMENTS_NOC_FROM_OWNER",
+                      name: "NOC from Owner",
+                      active: true,
+                    },
+                  ];
+                }
+              } else {
+                modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
+                  const code = opt.code || "";
+                  const name = opt.name || "";
+                  return !(code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner"));
+                });
+              }
+            }
+
             return (
               <SelectDocument
                 key={index}
-                document={document}
+                document={modifiedDocument}
                 t={t}
                 error={error}
                 setError={setError}
@@ -132,7 +220,7 @@ function SelectDocument({ t, key, document: doc, setDocuments, error, setError, 
       <UploadFile
         id={`noc-doc-${key}`}
         extraStyleName={"propertyCreate"}
-        accept= "image/*, .pdf, .png, .jpeg, .jpg"
+        accept="image/*, .pdf, .png, .jpeg, .jpg"
         onUpload={selectfile}
         onDelete={() => {
           setUploadedFile(null);
@@ -140,6 +228,11 @@ function SelectDocument({ t, key, document: doc, setDocuments, error, setError, 
         }}
         message={uploadedFile ? `1 ${t(`CS_ACTION_FILEUPLOADED`)}` : t(`ES_NO_FILE_SELECTED_LABEL`)}
         error={error}
+        uploadedFiles={uploadedFile ? [[file?.name || filteredDocument?.documentType || "Document", { fileStoreId: uploadedFile }]] : []}
+        removeTargetedFile={() => {
+          setUploadedFile(null);
+          setCheckRequiredFields(true);
+        }}
       />
     </div>
   );

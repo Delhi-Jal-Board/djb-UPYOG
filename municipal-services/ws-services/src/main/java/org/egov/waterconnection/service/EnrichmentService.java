@@ -57,11 +57,11 @@ public class EnrichmentService {
 
 	@Autowired
 	private ObjectMapper mapper;
-	
+
 	@Lazy
 	@Autowired
 	private WaterDaoImpl waterDao;
-	
+
 	@Autowired
 	private UserService userService;
 
@@ -97,16 +97,16 @@ public class EnrichmentService {
 		waterConnectionRequest.getWaterConnection().setId(UUID.randomUUID().toString());
 		waterConnectionRequest.getWaterConnection().setStatus(StatusEnum.ACTIVE);
 
-		if(waterConnectionRequest.getWaterConnection().getChannel() == null){
-			if(waterConnectionRequest.getRequestInfo().getUserInfo().getType().equalsIgnoreCase("EMPLOYEE") )
+		if (waterConnectionRequest.getWaterConnection().getChannel() == null) {
+			if (waterConnectionRequest.getRequestInfo().getUserInfo().getType().equalsIgnoreCase("EMPLOYEE"))
 				waterConnectionRequest.getWaterConnection().setChannel("CFC_COUNTER");
-			if(waterConnectionRequest.getRequestInfo().getUserInfo().getType().equalsIgnoreCase("CITIZEN") )
+			if (waterConnectionRequest.getRequestInfo().getUserInfo().getType().equalsIgnoreCase("CITIZEN"))
 				waterConnectionRequest.getWaterConnection().setChannel("CITIZEN");
-			if(waterConnectionRequest.getRequestInfo().getUserInfo().getType().equalsIgnoreCase("SYSTEM") )
+			if (waterConnectionRequest.getRequestInfo().getUserInfo().getType().equalsIgnoreCase("SYSTEM"))
 				waterConnectionRequest.getWaterConnection().setChannel("SYSTEM");
 		}
 
-		//Application creation date
+		// Application creation date
 		HashMap<String, Object> additionalDetail = new HashMap<>();
 		if (waterConnectionRequest.getWaterConnection().getAdditionalDetails() == null) {
 			for (String constValue : WCConstants.ADDITIONAL_OBJ_CONSTANT) {
@@ -118,25 +118,23 @@ public class EnrichmentService {
 		}
 		additionalDetail.put(WCConstants.APP_CREATED_DATE, BigDecimal.valueOf(System.currentTimeMillis()));
 		waterConnectionRequest.getWaterConnection().setAdditionalDetails(additionalDetail);
-	    //Setting ApplicationType
-		String applicationType=null;
+		// Setting ApplicationType
+		String applicationType = null;
 
+		if (reqType == WCConstants.CREATE_APPLICATION) {
+			applicationType = WCConstants.NEW_WATER_CONNECTION;
+		} else if (reqType == WCConstants.DISCONNECT_CONNECTION) {
+			applicationType = WCConstants.DISCONNECT_WATER_CONNECTION;
+		} else if (reqType == WCConstants.RECONNECTION) {
+			applicationType = WCConstants.WATER_RECONNECTION;
+		} else if (reqType == WCConstants.MUTATION_CONNECTION) {
+			applicationType = WCConstants.MUTATION_WATER_CONNECTION;
+		} else {
+			applicationType = WCConstants.MODIFY_WATER_CONNECTION;
+		}
 
-		if(reqType==WCConstants.CREATE_APPLICATION) {
-			applicationType=WCConstants.NEW_WATER_CONNECTION;
-		}
-		else if(reqType==WCConstants.DISCONNECT_CONNECTION) {
-			applicationType=WCConstants.DISCONNECT_WATER_CONNECTION;
-		}
-		else if (reqType == WCConstants.RECONNECTION) {
-			applicationType=WCConstants.WATER_RECONNECTION;
-		}
-		else {
-			applicationType=WCConstants.MODIFY_WATER_CONNECTION;
-		}
-		
 		waterConnectionRequest.getWaterConnection().setApplicationType(applicationType);
-		
+
 		setApplicationIdGenIds(waterConnectionRequest);
 		setStatusForCreate(waterConnectionRequest);
 
@@ -150,7 +148,9 @@ public class EnrichmentService {
 			});
 		}
 
-		if (applicationType.equalsIgnoreCase(MODIFY_WATER_CONNECTION) || applicationType.equalsIgnoreCase(DISCONNECT_WATER_CONNECTION)) {
+		if (applicationType.equalsIgnoreCase(MODIFY_WATER_CONNECTION)
+				|| applicationType.equalsIgnoreCase(DISCONNECT_WATER_CONNECTION)
+				|| applicationType.equalsIgnoreCase(WCConstants.MUTATION_WATER_CONNECTION)) {
 			if (!CollectionUtils.isEmpty(connection.getPlumberInfo())) {
 				connection.getPlumberInfo().forEach(plumberInfo -> {
 					plumberInfo.setId(null);
@@ -194,15 +194,36 @@ public class EnrichmentService {
 				}
 			}
 		}
+
+		// Enrich zone from property
+		try {
+			String propertyId = waterConnectionRequest.getWaterConnection().getPropertyId();
+			String tenantId = waterConnectionRequest.getWaterConnection().getTenantId();
+			if (!StringUtils.isEmpty(propertyId) && !StringUtils.isEmpty(tenantId)) {
+				PropertyCriteria propertyCriteria = new PropertyCriteria();
+				propertyCriteria.setPropertyIds(Collections.singleton(propertyId));
+				propertyCriteria.setTenantId(tenantId);
+				List<Property> propertyList = waterServicesUtil.searchPropertyOnId(propertyCriteria, waterConnectionRequest.getRequestInfo());
+				if (!CollectionUtils.isEmpty(propertyList)) {
+					String rawZone = waterServicesUtil.getPropertyZone(propertyList.get(0));
+					String normalizedZone = waterServicesUtil.normalizeZone(rawZone);
+					if (!StringUtils.isEmpty(normalizedZone)) {
+						additionalDetail.put("zone", normalizedZone);
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Failed to fetch property zone for additional details enrichment", e);
+		}
+
 		waterConnectionRequest.getWaterConnection().setAdditionalDetails(additionalDetail);
 	}
-	
 
 	/**
 	 * Sets the WaterConnectionId for given WaterConnectionRequest
 	 *
 	 * @param request
-	 *            WaterConnectionRequest which is to be created
+	 *                WaterConnectionRequest which is to be created
 	 */
 	private void setApplicationIdGenIds(WaterConnectionRequest request) {
 		WaterConnection waterConnection = request.getWaterConnection();
@@ -234,8 +255,7 @@ public class EnrichmentService {
 
 		return idResponses.stream().map(IdResponse::getId).collect(Collectors.toList());
 	}
-	
-	
+
 	/**
 	 * Enrich update water connection
 	 * 
@@ -275,7 +295,7 @@ public class EnrichmentService {
 		}
 		enrichingAdditionalDetails(waterConnectionRequest);
 	}
-	
+
 	/**
 	 * Enrich water connection request and add connection no if status is approved
 	 * 
@@ -296,17 +316,21 @@ public class EnrichmentService {
 	public void postForMeterReading(WaterConnectionRequest waterConnectionrequest, int reqType) {
 		if (!StringUtils.isEmpty(waterConnectionrequest.getWaterConnection().getConnectionType())
 				&& WCConstants.METERED_CONNECTION
-				.equalsIgnoreCase(waterConnectionrequest.getWaterConnection().getConnectionType())) {
+						.equalsIgnoreCase(waterConnectionrequest.getWaterConnection().getConnectionType())) {
 			if (reqType == WCConstants.UPDATE_APPLICATION && WCConstants.ACTIVATE_CONNECTION
 					.equalsIgnoreCase(waterConnectionrequest.getWaterConnection().getProcessInstance().getAction())) {
 				waterDao.postForMeterReading(waterConnectionrequest);
-			} else if (WCConstants.MODIFY_CONNECTION == reqType && WCConstants.APPROVE_CONNECTION.
-					equals(waterConnectionrequest.getWaterConnection().getProcessInstance().getAction())) {
+			} else if (WCConstants.MODIFY_CONNECTION == reqType && WCConstants.APPROVE_CONNECTION
+					.equals(waterConnectionrequest.getWaterConnection().getProcessInstance().getAction())) {
 				SearchCriteria criteria = SearchCriteria.builder()
 						.tenantId(waterConnectionrequest.getWaterConnection().getTenantId())
-						.connectionNumber(Stream.of(waterConnectionrequest.getWaterConnection().getConnectionNo().toString()).collect(Collectors.toSet())).isCountCall(false)
+						.connectionNumber(
+								Stream.of(waterConnectionrequest.getWaterConnection().getConnectionNo().toString())
+										.collect(Collectors.toSet()))
+						.isCountCall(false)
 						.build();
-				List<WaterConnection> connections = waterService.search(criteria, waterConnectionrequest.getRequestInfo());
+				List<WaterConnection> connections = waterService.search(criteria,
+						waterConnectionrequest.getRequestInfo());
 				if (!CollectionUtils.isEmpty(connections)) {
 					WaterConnection connection = connections.get(connections.size() - 1);
 					if (!connection.getConnectionType().equals(WCConstants.METERED_CONNECTION)) {
@@ -339,12 +363,15 @@ public class EnrichmentService {
 	 */
 	public void enrichFileStoreIds(WaterConnectionRequest waterConnectionRequest) {
 		try {
-			log.info("ACTION " + waterConnectionRequest.getWaterConnection().getProcessInstance().getAction());
+			String action = waterConnectionRequest.getWaterConnection().getProcessInstance() != null
+					? waterConnectionRequest.getWaterConnection().getProcessInstance().getAction() : "";
+			log.info("ACTION " + action);
 			log.info("ApplicationStatus " + waterConnectionRequest.getWaterConnection().getApplicationStatus());
 			if (waterConnectionRequest.getWaterConnection().getApplicationStatus()
 					.equalsIgnoreCase(WCConstants.PENDING_APPROVAL_FOR_CONNECTION_CODE)
-					|| waterConnectionRequest.getWaterConnection().getProcessInstance().getAction()
-					.equalsIgnoreCase(WCConstants.ACTION_PAY)) {
+					|| action.equalsIgnoreCase(WCConstants.ACTION_PAY)
+					|| action.equalsIgnoreCase(WCConstants.APPROVE_CONNECTION_CONST)
+					|| action.equalsIgnoreCase(WCConstants.APPROVE_CONNECTION)) {
 				waterDao.enrichFileStoreIds(waterConnectionRequest);
 			}
 		} catch (Exception ex) {
@@ -388,44 +415,55 @@ public class EnrichmentService {
 		userSearchRequest.setUuid(connectionHolderIds);
 
 		PlainAccessRequest apiPlainAccessRequest = userSearchRequest.getRequestInfo().getPlainAccessRequest();
-		/* Creating a PlainAccessRequest object to get unmasked data from user service */
-		List<String> plainRequestFieldsList = new ArrayList<String>() {{
-			add("userName");
-			add("mobileNumber");
-			add("correspondenceAddress");
-			add("guardian");
-			add("fatherOrHusbandName");
-			add("name");
-		}};
-		PlainAccessRequest plainAccessRequest = PlainAccessRequest.builder().recordId(connectionHolderIds.iterator().next())
+		/*
+		 * Creating a PlainAccessRequest object to get unmasked data from user service
+		 */
+		List<String> plainRequestFieldsList = new ArrayList<String>() {
+			{
+				add("userName");
+				add("mobileNumber");
+				add("correspondenceAddress");
+				add("guardian");
+				add("fatherOrHusbandName");
+				add("name");
+			}
+		};
+		PlainAccessRequest plainAccessRequest = PlainAccessRequest.builder()
+				.recordId(connectionHolderIds.iterator().next())
 				.plainRequestFields(plainRequestFieldsList).build();
 
 		userSearchRequest.getRequestInfo().setPlainAccessRequest(plainAccessRequest);
 
 		UserDetailResponse userDetailResponse = userService.getUser(userSearchRequest);
 
-		//Re-setting the original PlainAccessRequest object that came from api request
+		// Re-setting the original PlainAccessRequest object that came from api request
 		requestInfo.setPlainAccessRequest(apiPlainAccessRequest);
 
 		// Encrypting and decrypting the data as per ws-service requirement
 		/* encrypt here */
 		if (!criteria.getIsInternalCall()) {
-			userDetailResponse.setUser((List<OwnerInfo>) encryptionDecryptionUtil.encryptObject(userDetailResponse.getUser(), WNS_OWNER_ENCRYPTION_MODEL, OwnerInfo.class));
+			userDetailResponse.setUser((List<OwnerInfo>) encryptionDecryptionUtil
+					.encryptObject(userDetailResponse.getUser(), WNS_OWNER_ENCRYPTION_MODEL, OwnerInfo.class));
 
 			/* decrypt here */
 			if (!criteria.getIsSkipLevelSearch()) {
-				userDetailResponse.setUser(encryptionDecryptionUtil.decryptObject(userDetailResponse.getUser(), WNS_OWNER_ENCRYPTION_MODEL, OwnerInfo.class, requestInfo));
+				userDetailResponse.setUser(encryptionDecryptionUtil.decryptObject(userDetailResponse.getUser(),
+						WNS_OWNER_ENCRYPTION_MODEL, OwnerInfo.class, requestInfo));
 			}
 		}
 		enrichConnectionHolderInfo(userDetailResponse, waterConnectionList, requestInfo);
 	}
 
 	/**
-	 * Populates the owner fields inside of the water connection objects from the response got from calling user api
+	 * Populates the owner fields inside of the water connection objects from the
+	 * response got from calling user api
+	 * 
 	 * @param userDetailResponse
-	 * @param waterConnectionList List of water connection whose owner's are to be populated from userDetailsResponse
+	 * @param waterConnectionList List of water connection whose owner's are to be
+	 *                            populated from userDetailsResponse
 	 */
-	public void enrichConnectionHolderInfo(UserDetailResponse userDetailResponse, List<WaterConnection> waterConnectionList, RequestInfo requestInfo) {
+	public void enrichConnectionHolderInfo(UserDetailResponse userDetailResponse,
+			List<WaterConnection> waterConnectionList, RequestInfo requestInfo) {
 		List<OwnerInfo> connectionHolderInfos = userDetailResponse.getUser();
 		Map<String, OwnerInfo> userIdToConnectionHolderMap = new HashMap<>();
 		connectionHolderInfos.forEach(user -> userIdToConnectionHolderMap.put(user.getUuid(), user));
@@ -436,12 +474,24 @@ public class EnrichmentService {
 						throw new CustomException("OWNER SEARCH ERROR", "The owner of the water application"
 								+ waterConnection.getApplicationNo() + " is not coming in user search");
 					else {
+						// Save DB-persisted name parts before egov-user response overwrites them with
+						// null
+						String dbMiddleName = holderInfo.getMiddleName();
+						String dbLastName = holderInfo.getLastName();
+
 						Boolean isOpenSearch = isSearchOpen(requestInfo.getUserInfo());
 						if (isOpenSearch)
-							holderInfo.addUserDetail(getMaskedOwnerInfo(userIdToConnectionHolderMap.get(holderInfo.getUuid())));
+							holderInfo.addUserDetail(
+									getMaskedOwnerInfo(userIdToConnectionHolderMap.get(holderInfo.getUuid())));
 						else
 							holderInfo.addUserDetail(userIdToConnectionHolderMap.get(holderInfo.getUuid()));
 
+						// Restore from DB if egov-user returned null (egov-user has no
+						// middleName/lastName columns)
+						if (holderInfo.getMiddleName() == null && dbMiddleName != null)
+							holderInfo.setMiddleName(dbMiddleName);
+						if (holderInfo.getLastName() == null && dbLastName != null)
+							holderInfo.setLastName(dbLastName);
 					}
 
 				});
@@ -513,6 +563,8 @@ public class EnrichmentService {
 
 		Set<String> propertyIds = new HashSet<>();
 		Map<String, List<OwnerInfo>> propertyToOwner = new HashMap<>();
+		Map<String, Property> propertyMap = new HashMap<>();
+
 		for (WaterConnection waterConnection : waterConnectionList) {
 			if (!StringUtils.isEmpty(waterConnection.getPropertyId()))
 				propertyIds.add(waterConnection.getPropertyId());
@@ -529,10 +581,28 @@ public class EnrichmentService {
 			if (!CollectionUtils.isEmpty(propertyList)) {
 				for (Property property : propertyList) {
 					propertyToOwner.put(property.getPropertyId(), property.getOwners());
+					propertyMap.put(property.getPropertyId(), property);
 				}
 			}
 
+			// Get employee zone filter if request user is EMPLOYEE
+			String tenantId = !StringUtils.isEmpty(criteria.getTenantId()) ? criteria.getTenantId() : (requestInfo != null && requestInfo.getUserInfo() != null ? requestInfo.getUserInfo().getTenantId() : null);
+			Set<String> employeeZones = waterServicesUtil.getEmployeeZones(requestInfo, tenantId);
+
 			for (WaterConnection waterConnection : waterConnectionList) {
+				Property property = propertyMap.get(waterConnection.getPropertyId());
+
+				// Apply employee zone filtering if zones are assigned to the employee
+				if (!CollectionUtils.isEmpty(employeeZones)) {
+					String propZoneRaw = waterServicesUtil.getPropertyZone(property);
+					String normalizedPropZone = waterServicesUtil.normalizeZone(propZoneRaw);
+					if (StringUtils.isEmpty(normalizedPropZone) || !employeeZones.contains(normalizedPropZone)) {
+						log.info("Filtering out water connection {} as property zone '{}' (normalized: '{}') does not match employee zones {}",
+								waterConnection.getApplicationNo(), propZoneRaw, normalizedPropZone, employeeZones);
+						continue;
+					}
+				}
+
 				HashMap<String, Object> additionalDetail = new HashMap<>();
 				HashMap<String, Object> addDetail = mapper
 						.convertValue(waterConnection.getAdditionalDetails(), HashMap.class);
@@ -631,17 +701,16 @@ public class EnrichmentService {
 
 			}
 
-
 		}
-
 
 	}
 
 	/**
-	 * Method to take un-mask the connectionHolder details coming in from _update api
+	 * Method to take un-mask the connectionHolder details coming in from _update
+	 * api
 	 *
 	 * @param waterConnection WaterConnection
-	 * @param requestInfo RequestInfo
+	 * @param requestInfo     RequestInfo
 	 * @return unmasked ConnectionHolder details
 	 */
 	public OwnerInfo getConnectionHolderDetailsForUpdateCall(WaterConnection waterConnection, RequestInfo requestInfo) {
@@ -665,5 +734,50 @@ public class EnrichmentService {
 		return userDetailResponse.getUser().get(0);
 	}
 
+	/**
+	 * Enriches the Document objects inside WaterConnection with documentNumber from additionalDetails.
+	 *
+	 * @param waterConnectionList List of WaterConnection
+	 */
+	public void enrichDocumentNumbers(List<WaterConnection> waterConnectionList) {
+		if (CollectionUtils.isEmpty(waterConnectionList))
+			return;
+
+		for (WaterConnection waterConnection : waterConnectionList) {
+			if (waterConnection.getAdditionalDetails() == null || CollectionUtils.isEmpty(waterConnection.getDocuments()))
+				continue;
+
+			try {
+				Map<String, Object> additionalDetailsMap = mapper.convertValue(waterConnection.getAdditionalDetails(), Map.class);
+				if (CollectionUtils.isEmpty(additionalDetailsMap))
+					continue;
+
+				String identityProofNumber = additionalDetailsMap.get("identityProofNumber") != null ? String.valueOf(additionalDetailsMap.get("identityProofNumber")) : null;
+				String ownershipDocumentNumber = additionalDetailsMap.get("ownershipDocumentNumber") != null ? String.valueOf(additionalDetailsMap.get("ownershipDocumentNumber")) : null;
+				String otherDocumentNumber = additionalDetailsMap.get("otherDocumentNumber") != null ? String.valueOf(additionalDetailsMap.get("otherDocumentNumber")) : null;
+
+				for (Document document : waterConnection.getDocuments()) {
+					if (document == null || StringUtils.isEmpty(document.getDocumentType()))
+						continue;
+
+					if (!StringUtils.isEmpty(document.getDocumentNumber()))
+						continue;
+
+					String docType = document.getDocumentType().toUpperCase();
+					if (docType.contains("IDENTITYPROOF") || docType.contains("IDENTITY")) {
+						document.setDocumentNumber(identityProofNumber);
+					} else if (docType.contains("ADDRESSPROOF") || docType.contains("OWNERSHIP") || docType.contains("PROPERTY")) {
+						document.setDocumentNumber(ownershipDocumentNumber);
+					} else if (docType.contains("OTHER") || docType.contains("ELECTRICITY") || docType.contains("PLUMBER") || docType.contains("BUILDING") || docType.contains("TAX")) {
+						document.setDocumentNumber(otherDocumentNumber);
+					}
+				}
+			} catch (Exception e) {
+				log.error("Error while enriching document numbers: ", e);
+			}
+		}
+	}
+
 }
+
 

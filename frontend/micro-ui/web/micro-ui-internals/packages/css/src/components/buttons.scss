@@ -1,9 +1,16 @@
 .selector-button-primary {
-  @apply h-8 bg-primary-main text-center border-b-2 border-input-border border-solid outline-none px-lg;
+  @apply h-8 text-center border-b-2 border-input-border border-solid outline-none px-lg;
+  background-color: #065297 !important;
+
+  &:hover {
+    background-color: #176cb6 !important;
+  }
 
   &:focus {
     @apply outline-none;
   }
+
+
 
   h2 {
     @apply font-rc font-medium text-legend text-white;
@@ -13,6 +20,11 @@
 .selector-button-border {
   @apply h-8 bg-border text-center border-b-2 border-input-border border-solid outline-none px-lg;
 
+  &:hover {
+    h2 {
+      color: #fff;
+    }
+  }
   &:focus {
     @apply outline-none;
   }
@@ -59,7 +71,7 @@
   color: theme(colors.primary.main);
   display: flex;
   align-items: center;
-  font-size: 19px;
+  font-size: 1.1875rem;
   cursor: pointer;
   border-radius: 6px;
 
@@ -78,7 +90,7 @@
   display: flex;
   align-items: center;
   cursor: pointer;
-  font-size: 19px;
+  font-size: 1.1875rem;
   border-radius: 6px;
 
   svg {
@@ -88,7 +100,7 @@
 
 .jk-digit-disabled-btn {
   opacity: 0.5;
-  font-size: 19px;
+  font-size: 1.1875rem;
   cursor: not-allowed;
 }
 

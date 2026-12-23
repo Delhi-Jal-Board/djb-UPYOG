@@ -1,4 +1,5 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import WorkflowTimeline from "../../components/WorkflowTimeline";
 import { Toast } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import ApplicationDetailsTemplate from "../../../../templates/ApplicationDetails";
@@ -16,11 +17,12 @@ const ApplicationDetails = () => {
   const [showToast, setShowToast] = useState(null);
   const [showWaringToast, setShowWaringToast] = useState(null);
   const [showOptions, setShowOptions] = useState(false);
-  let filters = func.getQueryStringParams(location.search);
+  let filters = func.getQueryStringParams(window.location.search);
 
   const applicationNumber = filters?.applicationNumber;
   const serviceType = filters?.service;
   const menuRef = useRef();
+  const [hideTimeline, setHideTimeline] = React.useState(typeof window !== "undefined" ? window.innerWidth < 768 : false);
 
   sessionStorage.removeItem("Digit.PT_CREATE_EMP_WS_NEW_FORM");
   sessionStorage.removeItem("IsDetailsExists");
@@ -119,6 +121,18 @@ const ApplicationDetails = () => {
     mutate,
   } = Digit.Hooks.ws.useWSApplicationActions(serviceType);
 
+  const { data: reciept_data, isLoading: recieptDataLoading } = Digit.Hooks.useRecieptSearch(
+    {
+      tenantId: tenantId,
+      businessService: serviceType == "WATER" ? "WS.ONE_TIME_FEE" : "SW.ONE_TIME_FEE",
+      consumerCodes: applicationDetails?.applicationData?.applicationNo,
+    },
+    {
+      enabled: applicationDetails?.applicationData?.applicationType?.includes("NEW_") ? true : false,
+      privacy: Digit.Utils.getPrivacyObject(),
+    }
+  );
+
   const clearDataDetails = () => {
     clearSessionFormData();
     setSessionFormData({});
@@ -131,41 +145,117 @@ const ApplicationDetails = () => {
   };
 
   const checkWSAdditionalDetails = () => {
-    if (
-      applicationDetails?.processInstancesDetails?.[0]?.businessService === "WSReconnection" ||
-      applicationDetails?.processInstancesDetails?.[0]?.businessService === "SWReconnection"
-    ) {
-      return true;
-    } else {
-      const connectionType = applicationDetails?.applicationData?.connectionType || applicationDetails?.applicationData?.additionalDetails?.connectionType;
-      const noOfTaps = (applicationDetails?.applicationData?.noOfTaps === 0 ? null : applicationDetails?.applicationData?.noOfTaps) || applicationDetails?.applicationData?.proposedTaps;
-      const pipeSize = (applicationDetails?.applicationData?.pipeSize === 0 ? null : applicationDetails?.applicationData?.pipeSize) || applicationDetails?.applicationData?.proposedPipeSize;
-      const waterSource = applicationDetails?.applicationData?.waterSource;
-      const noOfWaterClosets =
-        (applicationDetails?.applicationData?.noOfWaterClosets === 0 ? null : applicationDetails?.applicationData?.noOfWaterClosets) || applicationDetails?.applicationData?.proposedWaterClosets;
-      const noOfToilets = (applicationDetails?.applicationData?.noOfToilets === 0 ? null : applicationDetails?.applicationData?.noOfToilets) || applicationDetails?.applicationData?.proposedToilets;
-      const plumberDetails = applicationDetails?.applicationData?.additionalDetails?.detailsProvidedBy;
-      const roadCuttingInfo = applicationDetails?.applicationData?.roadCuttingInfo;
-
-      if (!connectionType || !((noOfTaps && pipeSize && waterSource) || (noOfWaterClosets && noOfToilets))) {
-        return false;
-      }
-      return true;
-    }
+    return true;
   };
   let dowloadOptions = [],
     appStatus = applicationDetails?.applicationData?.applicationStatus || "";
 
-  workflowDetails?.data?.actionState?.nextActions?.forEach((action) => {
-    if (action?.action === "ACTIVATE_CONNECTION") {
-      action.redirectionUrll = {
-        action: "ACTIVATE_CONNECTION",
-        pathname: `/digit-ui/employee/ws/activate-connection?applicationNumber=${applicationNumber}&service=${serviceType}&action=ACTIVATE_CONNECTION`,
-        state: applicationDetails?.applicationData,
-      };
+  const timeline =
+    workflowDetails?.data?.processInstances ||
+    workflowDetails?.ProcessInstances ||
+    applicationDetails?.processInstancesDetails ||
+    [];
+
+  const allTimelineSteps = workflowDetails?.data?.timeline || [];
+
+  const isSendBackToCitizen =
+    (Array.isArray(timeline) &&
+      timeline.some(
+        (step) =>
+          step?.action === "SEND_BACK_TO_CITIZEN" ||
+          step?.action === "SEND_BACK_TO_CITIZEN_DIRECT"
+      )) ||
+    (Array.isArray(allTimelineSteps) &&
+      allTimelineSteps.some(
+        (step) =>
+          step?.performedAction === "SEND_BACK_TO_CITIZEN" ||
+          step?.performedAction === "SEND_BACK_TO_CITIZEN_DIRECT"
+      ));
+
+  const hasPaymentInTimeline =
+    (Array.isArray(timeline) &&
+      timeline.some(
+        (step) =>
+          step?.action === "PAY" ||
+          step?.state?.state === "PENDING_FOR_PAYMENT" ||
+          step?.state?.applicationStatus === "PENDING_FOR_PAYMENT" ||
+          step?.state?.state === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.state?.state === "PENDING_FOR_EE_APPROVAL" ||
+          step?.state?.applicationStatus === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.state?.applicationStatus === "PENDING_FOR_EE_APPROVAL"
+      )) ||
+    (Array.isArray(allTimelineSteps) &&
+      allTimelineSteps.some(
+        (step) =>
+          step?.performedAction === "PAY" ||
+          step?.state === "PENDING_FOR_PAYMENT" ||
+          step?.status === "PENDING_FOR_PAYMENT" ||
+          step?.state === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.state === "PENDING_FOR_EE_APPROVAL" ||
+          step?.status === "PENDING_FOR_ZRO_APPROVAL" ||
+          step?.status === "PENDING_FOR_EE_APPROVAL"
+      ));
+
+  const isCitizenActionPostPayment =
+    (appStatus === "PENDING_FOR_CITIZEN_ACTION" || appStatus === "PENDING FOR CITIZEN ACTION") &&
+    (isSendBackToCitizen || hasPaymentInTimeline);
+
+  const isFeePaid =
+    reciept_data?.Payments?.length > 0 ||
+    isCitizenActionPostPayment ||
+    (appStatus &&
+      appStatus !== "INITIATED" &&
+      appStatus !== "PENDING_FOR_DOCUMENT_VERIFICATION" &&
+      (appStatus !== "PENDING_FOR_CITIZEN_ACTION" || isCitizenActionPostPayment) &&
+      appStatus !== "PENDING_FOR_FIELD_INSPECTION" &&
+      appStatus !== "PENDING_FOR_PAYMENT" &&
+      appStatus !== "PENDING_FOR_FINAL_PAYMENT" &&
+      appStatus !== "PENDING_FOR_ADDITIONAL_PAYMENT" &&
+      appStatus !== "PENDING_APPROVAL_FOR_MUTATION");
+
+  const feeEstimationSection = applicationDetails?.applicationDetails?.find((section) => section?.title === "WS_TASK_DETAILS_FEE_ESTIMATE");
+  if (feeEstimationSection?.additionalDetails && isFeePaid) {
+    feeEstimationSection.additionalDetails.isPaid = true;
+  }
+
+  if (
+    workflowDetails?.data &&
+    applicationDetails?.processInstancesDetails?.[0]?.businessService === "NewWS1" &&
+    appStatus === "PENDING_FOR_BILLING_CLERK_REVIEW"
+  ) {
+    const plotArea = Number(applicationDetails?.propertyDetails?.additionalDetails?.plotArea ?? 0);
+    // Filter actionState.nextActions
+    if (workflowDetails?.data?.actionState?.nextActions) {
+      workflowDetails.data.actionState.nextActions = workflowDetails.data.actionState.nextActions.filter((action) => {
+        if (action.action === "VERIFY_AND_FORWARD_TO_AE") {
+          return plotArea > 200;
+        }
+        if (action.action === "VERIFY_AND_FORWARD_TO_ASO") {
+          return plotArea <= 200;
+        }
+        return true;
+      });
     }
+
+    // Filter nextActions
+    if (workflowDetails?.data?.nextActions) {
+      workflowDetails.data.nextActions = workflowDetails.data.nextActions.filter((action) => {
+        if (action.action === "VERIFY_AND_FORWARD_TO_AE") {
+          return plotArea > 200;
+        }
+        if (action.action === "VERIFY_AND_FORWARD_TO_ASO") {
+          return plotArea <= 200;
+        }
+        return true;
+      });
+    }
+  }
+  [workflowDetails?.data?.actionState?.nextActions, workflowDetails?.data?.nextActions].forEach((actionsList) => actionsList?.forEach((action) => {
     if (action?.action === "RESUBMIT_APPLICATION") {
-      let pathName = `/digit-ui/employee/ws/edit-application?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
+      const isMutation = applicationDetails?.applicationData?.applicationType?.includes("MUTATION");
+      let pathName = isMutation
+        ? `/digit-ui/employee/ws/mutation-application?applicationNumber=${applicationNumber}&tenantId=${tenantId}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`
+        : `/digit-ui/employee/ws/edit-application?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
 
       const userConfig = servicesMasterData?.["ws-services-masters"]?.WSEditApplicationByConfigUser || [];
       const editApplicationUserRole = userConfig?.[0]?.roles || [];
@@ -178,7 +268,7 @@ const ApplicationDetails = () => {
         else return true;
       });
 
-      if (isFieldInspector && appStatus === mdmsApplicationStatus) {
+      if (!isMutation && isFieldInspector && appStatus === mdmsApplicationStatus) {
         pathName = `/digit-ui/employee/ws/edit-application-by-config?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
       }
 
@@ -198,24 +288,31 @@ const ApplicationDetails = () => {
         state: applicationDetails,
       };
     }
-  });
+  }));
 
-  if (
-    workflowDetails?.data?.nextActions?.length > 0 &&
-    workflowDetails?.data?.actionState?.nextActions?.length > 0 &&
-    !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "EDIT") &&
-    !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "RESUBMIT_APPLICATION") &&
-    !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "ACTIVATE_CONNECTION") &&
-    !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "SUBMIT_APPLICATION")
-  ) {
-    workflowDetails?.data?.nextActions?.forEach((data) => {
-      if (data.action === "EDIT") workflowDetails.data.actionState.nextActions.push(data);
-    });
-  }
+  // if (
+  //   workflowDetails?.data?.nextActions?.length > 0 &&
+  //   workflowDetails?.data?.actionState?.nextActions?.length > 0 &&
+  //   // !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "EDIT") &&
+  //   !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "RESUBMIT_APPLICATION") &&
+  //   !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "ACTIVATE_CONNECTION") &&
+  //   !workflowDetails?.data?.actionState?.nextActions?.find((e) => e.action === "SUBMIT_APPLICATION")
+  // ) {
+  //   workflowDetails?.data?.nextActions?.forEach((data) => {
+  //     if (data.action === "EDIT") workflowDetails.data.actionState.nextActions.push(data);
+  //   });
+  // }
 
   workflowDetails?.data?.actionState?.nextActions?.forEach((action) => {
+    if (action?.action === "ACTIVATE_CONNECTION") {
+      delete action.redirectionUrll;
+      delete action.redirectionUrl;
+    }
     if (action?.action === "EDIT") {
-      let pathName = `/digit-ui/employee/ws/edit-application?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
+      const isMutation = applicationDetails?.applicationData?.applicationType?.includes("MUTATION");
+      let pathName = isMutation
+        ? `/digit-ui/employee/ws/mutation-application?applicationNumber=${applicationNumber}&tenantId=${tenantId}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`
+        : `/digit-ui/employee/ws/edit-application?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
 
       const userConfig = servicesMasterData?.["ws-services-masters"]?.WSEditApplicationByConfigUser || [];
       const editApplicationUserRole = userConfig?.[0]?.roles || [];
@@ -228,7 +325,7 @@ const ApplicationDetails = () => {
         else return true;
       });
 
-      if (isFieldInspector && appStatus === mdmsApplicationStatus) {
+      if (!isMutation && isFieldInspector && appStatus === mdmsApplicationStatus) {
         pathName = `/digit-ui/employee/ws/edit-application-by-config?applicationNumber=${applicationNumber}&service=${serviceType}&propertyId=${applicationDetails?.propertyDetails?.propertyId}`;
       }
 
@@ -270,9 +367,8 @@ const ApplicationDetails = () => {
         };
       } else {
         action.redirectionUrll = {
-          pathname: `${getBusinessService(filters)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${
-            applicationDetails?.tenantId
-          }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
+          pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${applicationDetails?.tenantId
+            }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
           state: applicationDetails?.tenantId,
         };
       }
@@ -293,9 +389,8 @@ const ApplicationDetails = () => {
         };
       } else {
         action.redirectionUrll = {
-          pathname: `${getBusinessService(filters)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${
-            applicationDetails?.tenantId
-          }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
+          pathname: `${getBusinessService(filters, applicationDetails)}/${applicationDetails?.applicationNo}/${applicationDetails?.tenantId}?tenantId=${applicationDetails?.tenantId
+            }&ISWSAPP&applicationNumber=${applicationDetails?.applicationNo}`,
           state: applicationDetails?.tenantId,
         };
       }
@@ -446,37 +541,297 @@ const ApplicationDetails = () => {
     return a.order - b.order;
   });
 
+  const isMutationApp = Boolean(
+    applicationDetails?.applicationData?.applicationType === "MUTATION_WATER_CONNECTION" ||
+    applicationDetails?.applicationData?.applicationType?.includes("MUTATION") ||
+    applicationDetails?.applicationData?.applicationStatus?.includes("MUTATION") ||
+    applicationDetails?.applicationData?.additionalDetails?.reasonForNameChange ||
+    applicationDetails?.applicationData?.additionalDetails?.relationshipWithExistingConsumer ||
+    applicationDetails?.processInstancesDetails?.[0]?.businessService?.toLowerCase()?.includes("mutation") ||
+    applicationDetails?.processInstancesDetails?.[0]?.state?.state?.includes("MUTATION") ||
+    applicationDetails?.processInstancesDetails?.[0]?.state?.applicationStatus?.includes("MUTATION") ||
+    workflowDetails?.data?.processInstances?.[0]?.businessService?.toLowerCase()?.includes("mutation") ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.state?.includes("MUTATION") ||
+    workflowDetails?.data?.processInstances?.[0]?.state?.applicationStatus?.includes("MUTATION") ||
+    workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION") ||
+    workflowDetails?.data?.timeline?.[0]?.status?.includes("MUTATION")
+  );
+
+  const getMaskedMeterNumber = (meter) => {
+    if (!meter || meter === "NA") return t("NA");
+    const str = String(meter).trim();
+    if (str.length <= 4) return "****";
+    return `******${str.slice(-4)}`;
+  };
+
+  const getMaskedDocNumber = (doc) => {
+    if (!doc || doc === "NA") return t("NA");
+    const str = String(doc).trim();
+    if (str.length <= 4) return "****";
+    return `******${str.slice(-4)}`;
+  };
+
+  const getMaskedName = (name) => {
+    if (!name) return t("NA");
+    return String(name)
+      .split("")
+      .map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char))
+      .join("");
+  };
+
+  const getMaskedPhone = (phone) => {
+    if (!phone || String(phone).length < 10) return t("NA");
+    const str = String(phone).replace(/\D/g, "").slice(-10);
+    return `******${str.slice(-4)}`;
+  };
+
+  const getRelationshipName = (code) => {
+    if (!code) return t("NA");
+    if (code?.code) return t(code.i18nKey || code.name || code.code);
+    const map = { BLOOD_RELATION: t("Blood Relation"), LEGAL_HEIR: t("Legal Heir"), OTHER: t("Other") };
+    return map[code] || t(code);
+  };
+
+  const getReasonName = (code) => {
+    if (!code) return t("NA");
+    if (code?.code) return t(code.i18nKey || code.name || code.code);
+    const map = { SALE_PURCHASE: t("Purchase of Property"), DEVOLUTION_INHERITANCE: t("Inheritance"), OTHER: t("Devolution/Other") };
+    return map[code] || t(code);
+  };
+
+  let renderedApplicationDetails = applicationDetails;
+  if (isMutationApp && applicationDetails?.applicationData && Array.isArray(applicationDetails?.applicationDetails)) {
+    const appData = applicationDetails.applicationData;
+    const propData = applicationDetails.propertyDetails || {};
+    const addDetails = appData.additionalDetails || {};
+    const transfereeHolder = appData.connectionHolders?.[0] || {};
+
+    // 1. Header Section
+    let headerSection = {
+      title: " ",
+      asSectionHeader: true,
+      values: [
+        { title: t("PDF_STATIC_LABEL_APPLICATION_NUMBER_LABEL", "Application Number"), value: appData.applicationNo || t("NA") },
+      ],
+    };
+
+    // 2. Fee Estimation Section
+    const feeSection = applicationDetails.applicationDetails.find((s) => s?.title === "WS_TASK_DETAILS_FEE_ESTIMATE");
+
+    // 3. Existing Consumer / Connection Details
+    let existingConsumerDetails = applicationDetails.applicationDetails.find(
+      (s) =>
+        s?.title === "WS_EXISTING_CONSUMER_DETAILS_HEADER" ||
+        s?.title === t("WS_EXISTING_CONSUMER_DETAILS_HEADER", "Existing Consumer / Connection Details")
+    );
+    if (!existingConsumerDetails) {
+      existingConsumerDetails = {
+        title: t("WS_EXISTING_CONSUMER_DETAILS_HEADER", "Existing Consumer / Connection Details"),
+        asSectionHeader: true,
+        values: [
+          {
+            title: t("WS_ACK_COMMON_CONNECTION_NO", "Consumer Number"),
+            value: appData.connectionNo || t("NA"),
+          },
+          {
+            title: t("WS_REGISTERED_CONSUMER_NAME", "Registered Consumer Name"),
+            value: getMaskedName(
+              addDetails?.existingUser ||
+              addDetails?.ownerName ||
+              propData?.owners?.[0]?.name ||
+              appData?.connectionHolders?.find((h) => h?.isPrimaryOwner)?.name ||
+              appData?.connectionHolders?.[0]?.name
+            ),
+          },
+          {
+            title: t("WS_REGISTERED_MOBILE_NUMBER", "Registered Mobile Number"),
+            value: getMaskedPhone(
+              addDetails?.ownerContactNumber ||
+              propData?.owners?.[0]?.mobileNumber ||
+              addDetails?.ownerMobileNumber ||
+              appData?.mobileNumber
+            ),
+          },
+          {
+            title: t("WS_SERV_DETAIL_METER_NO", "Meter Number"),
+            value: getMaskedMeterNumber(appData?.meterId || addDetails?.meterNo || addDetails?.meterId),
+          },
+          {
+            title: t("WS_PROPERTY_ADDRESS_LABEL", "Property Address"),
+            value:
+              addDetails?.completeAddress ||
+              addDetails?.addressType ||
+              func.getAddress?.(propData?.address, t) ||
+              t("NA"),
+          },
+        ],
+      };
+    }
+
+    // 4. Transferee (New Owner) Details
+    let newConsumerDetails = applicationDetails.applicationDetails.find(
+      (s) =>
+        s?.title === "WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER" ||
+        s?.title === t("WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER", "Transferee (New Owner) Details")
+    );
+    if (!newConsumerDetails) {
+      const reasonChange = addDetails?.reasonForNameChange || addDetails?.reason || t("NA");
+      const relationShip =
+        transfereeHolder?.relationship ||
+        addDetails?.relationshipWithExistingConsumer ||
+        addDetails?.relationship ||
+        t("NA");
+
+      newConsumerDetails = {
+        title: t("WS_MUTATION_NEW_CONSUMER_DETAILS_HEADER", "Transferee (New Owner) Details"),
+        asSectionHeader: true,
+        values: [
+          {
+            title: t("WS_NEW_CONSUMER_NAME", "New Consumer Name"),
+            value:
+              [transfereeHolder?.name, transfereeHolder?.middleName, transfereeHolder?.lastName].filter(Boolean).join(" ") ||
+              addDetails?.proposedNewConsumerName ||
+              t("NA"),
+          },
+          {
+            title: t("CORE_COMMON_MOBILE_NUMBER", "Mobile Number"),
+            value: transfereeHolder?.mobileNumber || addDetails?.newOwnerMobileNumber || t("NA"),
+          },
+          {
+            title: t("WS_EMAIL_ID", "Email ID"),
+            value: transfereeHolder?.emailId || addDetails?.emailId || t("NA"),
+          },
+          {
+            title: t("WS_CONN_HOLDER_OWN_DETAIL_GENDER_LABEL", "Gender"),
+            value: transfereeHolder?.gender
+              ? t(`GENDER_${transfereeHolder?.gender}`, transfereeHolder?.gender)
+              : t("NA"),
+          },
+          // {
+          //   title: t("WS_REASON_FOR_TRANSFER", "Reason for Name Change / Mutation"),
+          //   value: getReasonName(reasonChange),
+          // },
+        ],
+      };
+    }
+
+    // 5. Documents Section (Strictly from API documents array only)
+    const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const isValidDocNum = (val, d) =>
+      val &&
+      typeof val === "string" &&
+      val.trim() &&
+      val.trim().toUpperCase() !== "NA" &&
+      val.trim() !== d?.fileStoreId &&
+      val.trim() !== d?.id &&
+      !uuidRegex.test(val.trim());
+
+    const mutationDocs = Array.isArray(appData?.documents)
+      ? appData.documents
+          .filter((d) => {
+            if (!d?.fileStoreId || d?.status === "INACTIVE") return false;
+            const dt = (d?.documentType || "").toUpperCase();
+            return (
+              !dt.includes("METER") &&
+              !dt.includes("SIGNATURE") &&
+              !dt.includes("SIGN")
+            );
+          })
+          .map((d) => {
+            const dt = (d?.documentType || "").toUpperCase();
+            const isIdentity =
+              dt.includes("IDENTITY") ||
+              dt.includes("AADHAAR") ||
+              dt.includes("PAN") ||
+              dt.includes("VOTER") ||
+              dt.includes("DRIVING") ||
+              dt.includes("PASSPORT");
+            const cleanNum = isValidDocNum(d?.documentNumber, d)
+              ? d.documentNumber.trim()
+              : isValidDocNum(d?.documentUid, d)
+              ? d.documentUid.trim()
+              : "";
+            return {
+              title: isIdentity ? "WS_IDENTITY_PROOF" : "WS_REASON_BASED_DOCUMENT",
+              categoryLabel: isIdentity ? "Proof of Identity" : "Supporting Document",
+              documentType: d?.documentType,
+              documentUid: cleanNum,
+              documentNumber: cleanNum,
+              fileStoreId: d?.fileStoreId,
+              numberLabel: isIdentity ? "Identity Proof Document Number" : "",
+              originalDoc: d,
+            };
+          })
+      : [];
+
+    const docSection = {
+      title: "WS_DOCUMENTS",
+      asSectionHeader: true,
+      additionalDetails: {
+        documents: [
+          {
+            title: "",
+            values: mutationDocs,
+          },
+        ],
+      },
+    };
+
+    renderedApplicationDetails = {
+      ...applicationDetails,
+      applicationDetails: [
+        headerSection,
+        feeSection,
+        existingConsumerDetails,
+        newConsumerDetails,
+        docSection,
+      ].filter(Boolean),
+    };
+  }
+
   return (
     <React.Fragment>
-      <div className={"employee-main-application-details"}>
-        <ApplicationDetailsTemplate
-          applicationDetails={applicationDetails}
-          isLoading={isLoading || isBillingServiceLoading || isCommonmastersLoading || isServicesMasterLoading}
-          isDataLoading={isLoading || isBillingServiceLoading || isCommonmastersLoading || isServicesMasterLoading}
-          applicationData={applicationDetails?.applicationData}
-          mutate={mutate}
-          id={"timeline"}
-          workflowDetails={workflowDetails}
-          businessService={applicationDetails?.processInstancesDetails?.[0]?.businessService?.toUpperCase()}
-          moduleCode="WS"
-          showToast={showToast}
-          setShowToast={setShowToast}
-          closeToast={closeToast}
-          timelineStatusPrefix={`WF_${applicationDetails?.processInstancesDetails?.[0]?.businessService?.toUpperCase()}_`}
-          oldValue={res}
-          isInfoLabel={checkforPrivacyenablement()}
-          clearDataDetails={clearDataDetails}
-        />
-        {showWaringToast && (
-          <Toast
-            style={{ zIndex: "10000" }}
-            warning={showWaringToast?.isWarning}
-            error={showWaringToast?.isWarning ? false : true}
-            label={t(showWaringToast?.message)}
-            onClose={() => setShowWaringToast(null)}
-            isDleteBtn={true}
+      <div className={"employee-main-application-details"} style={{ display: "flex", gap: "20px" }}>
+        {/* Left Column: Workflow Timeline */}
+        <div
+          className={`workflow-timeline-wrapper no-scrollbar ${hideTimeline ? "hide-workflow" : ""}`}
+          style={{ flex: "1 1 300px", maxWidth: hideTimeline ? "fit-content" : "400px", transition: "max-width 0.3s" }}
+        >
+          <WorkflowTimeline workflowDetails={workflowDetails} hideTimeline={hideTimeline} setHideTimeline={setHideTimeline} />
+        </div>
+
+        {/* Right Column: Application Details */}
+        <div style={{ flex: "2 1 500px", minWidth: "min(300px, 100%)" }}>
+          <ApplicationDetailsTemplate
+            applicationDetails={renderedApplicationDetails}
+            isLoading={isLoading || isBillingServiceLoading || isCommonmastersLoading || isServicesMasterLoading}
+            isDataLoading={isLoading || isBillingServiceLoading || isCommonmastersLoading || isServicesMasterLoading}
+            applicationData={renderedApplicationDetails?.applicationData}
+            mutate={mutate}
+            id={"timeline"}
+            workflowDetails={workflowDetails}
+            businessService={renderedApplicationDetails?.processInstancesDetails?.[0]?.businessService?.toUpperCase()}
+            moduleCode="WS"
+            showToast={showToast}
+            setShowToast={setShowToast}
+            closeToast={closeToast}
+            timelineStatusPrefix={`WF_${renderedApplicationDetails?.processInstancesDetails?.[0]?.businessService?.toUpperCase()}_`}
+            oldValue={res}
+            isInfoLabel={checkforPrivacyenablement()}
+            clearDataDetails={clearDataDetails}
+            showTimeLine={false}
           />
-        )}
+          {showWaringToast && (
+            <Toast
+              style={{ zIndex: "10000" }}
+              warning={showWaringToast?.isWarning}
+              error={showWaringToast?.isWarning ? false : true}
+              label={t(showWaringToast?.message)}
+              onClose={() => setShowWaringToast(null)}
+              isDleteBtn={true}
+            />
+          )}
+        </div>
       </div>
     </React.Fragment>
   );

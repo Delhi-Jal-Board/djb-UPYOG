@@ -1,7 +1,7 @@
 import { AppContainer, PrivateRoute, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation } from "react-router-dom";
+import { Switch, useLocation, Redirect } from "react-router-dom";
 import Inbox from "./Inbox";
 import SearchApp from "./SearchApp";
 import FixedPointScheduleManagement from "./FixedPointScheduleManagement";
@@ -15,7 +15,17 @@ import Reports from "../../components/Reports";
 const EmployeeApp = ({ path }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const fixedPointInboxLabel = t("WT_FIXED_POINT") !== "WT_FIXED_POINT" ? `${t("WT_FIXED_POINT")} ${t("ES_COMMON_INBOX")}` : "Fixed Point Inbox";
+
+  const hasWtEmployeeAccess =
+    Digit?.Utils?.wtAccess?.() ||
+    Digit?.Utils?.mtAccess?.() ||
+    Digit?.UserService?.hasAccess(["WT_CEMP", "MT_CEMP", "TP_CEMP", "WT_APPROVER", "WT_VERIFIER", "WT_ADMIN", "WT_VENDOR", "MT_VENDOR"]);
+
+  if (!hasWtEmployeeAccess) {
+    return <Redirect to="/digit-ui/access-denied" />;
+  }
+
+  const fixedPointInboxLabel = t("Emergency Inbox") !== "Emergency Inbox" ? `${t("Emergency Inbox")} ${t("ES_COMMON_INBOX")}` : "Emergency Inbox";
   const emergencyRequestLabel =
     t("WT_EMERGENCY_WATER_TANKER_REQUEST") !== "WT_EMERGENCY_WATER_TANKER_REQUEST"
       ? t("WT_EMERGENCY_WATER_TANKER_REQUEST")
@@ -139,7 +149,7 @@ const EmployeeApp = ({ path }) => {
             leftContent={
               <React.Fragment>
                 <ArrowLeft className="icon" />
-                Back
+                {t("CS_COMMON_BACK")}
               </React.Fragment>
             }
             onLeftClick={() => window.history.back()}
@@ -222,12 +232,27 @@ const EmployeeApp = ({ path }) => {
               {/* Booking Details */}
               <PrivateRoute
                 path={`${path}/fixed-point/booking-details/:id`}
-                component={(props) => <ApplicationDetails {...props} parentRoute={path} />}
+                component={(props) => (
+                  <LayoutWrapper layoutClass="action">
+                    <ApplicationDetails {...props} parentRoute={path} />
+                  </LayoutWrapper>
+                )}
               />
-              <PrivateRoute path={`${path}/booking-details/:id`} component={(props) => <ApplicationDetails {...props} parentRoute={path} />} />
+              <PrivateRoute
+                path={`${path}/booking-details/:id`}
+                component={(props) => (
+                  <LayoutWrapper layoutClass="action">
+                    <ApplicationDetails {...props} parentRoute={path} />
+                  </LayoutWrapper>
+                )}
+              />
               <PrivateRoute
                 path={`${path}/bookingsearch/booking-details/:id`}
-                component={(props) => <ApplicationDetails {...props} parentRoute={path} />}
+                component={(props) => (
+                  <LayoutWrapper layoutClass="normal">
+                    <ApplicationDetails {...props} parentRoute={path} />
+                  </LayoutWrapper>
+                )}
               />
               {/* My Bookings */}
               <PrivateRoute path={`${path}/my-bookings`} component={(props) => <SearchApp {...props} parentRoute={path} moduleCode="WT" />} />

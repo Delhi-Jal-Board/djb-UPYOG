@@ -22,6 +22,7 @@ module.exports = function (app) {
     "/filestore",
     "/egov-hrms",
     "/user-otp",
+    "/otp",
     "/user",
     "/fsm",
     "/billing-service",
@@ -103,6 +104,7 @@ module.exports = function (app) {
     "/asset-services/v1/assets/assignment/_search",
     "/request-service/water-tanker/v1/_search",
     "/request-service/water-tanker/v1/_update",
+    "/request-service/water-tanker/v1/emergency/_update",
     "/request-service/water-tanker/fixed-point/v1/_create",
     "/request-service/water-tanker/fixed-point/v1/_search",
     "/request-service/water-tanker/fixed-point/v1/_update",
@@ -122,9 +124,12 @@ module.exports = function (app) {
     "/request-service/mobile-toilet/v1/_create",
     "/request-service/mobile-toilet/v1/_update",
     "/request-service/mobile-toilet/v1/_search",
+    "/request-service/v1/driver-trip-report/_search",
     "/vendor-management/api/v1/vendorPlusAdditional/_search",
     "/user/_updateAddress",
     "/ekyc-service",
+    "/requester-services-dx",
+    "/digit-ui/requester-services-dx"
   ].forEach((location) => app.use(location, createProxy));
   ["/pb-egov-assets"].forEach((location) => app.use(location, assetsProxy));
 };

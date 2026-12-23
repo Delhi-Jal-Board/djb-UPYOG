@@ -36,7 +36,27 @@ public class QueryBuilder {
 			"LEFT JOIN upyog_rs_water_tanker_filling_point fp ON veh.filling_point_id = fp.id ";
 	private static final String VEH_EXISTS_QUERY = " SELECT COUNT(*) FROM eg_vehicle WHERE tenantid=? AND registrationNumber=? AND STATUS= ?";
 
+	private static final String DRIVER_MAPPING_COUNT_QUERY =
+			"SELECT COUNT(*) " +
+					"FROM eg_vehicle_driver_mapping " +
+					"WHERE driver_id = ? " +
+					"AND vehicle_id != ?";
+
+	private static final String VEHICLE_MAPPING_COUNT_QUERY =
+			"SELECT COUNT(*) " +
+					"FROM eg_vehicle_driver_mapping " +
+					"WHERE vehicle_id = ? " +
+					"AND driver_id != ?";
+
+	private static final String VEHICLE_NO_DRIVER_QUERY =
+			"SELECT DISTINCT(vehicle.id) " +
+					"FROM eg_vehicle vehicle " +
+					"LEFT JOIN eg_vehicle_driver_mapping driver_map " +
+					"ON vehicle.id = driver_map.vehicle_id" ;
+
 	private static final String VEHICLE_NO_VENDOR_QUERY = " SELECT DISTINCT (vehicle.id) FROM EG_VEHICLE vehicle LEFT JOIN eg_vendor_vehicle vendor_vehicle ON vehicle.id=vendor_vehicle.vechile_id";
+
+
 
 	/**
 	 *
@@ -85,7 +105,7 @@ public class QueryBuilder {
 	private void addOrderByClause(StringBuilder builder, VehicleSearchCriteria criteria) {
 
 		if (StringUtils.isEmpty(criteria.getSortBy()))
-			builder.append(" ORDER BY lastmodifiedtime ");
+			builder.append(" ORDER BY veh.createdtime ");
 
 		else if (criteria.getSortBy() == VehicleSearchCriteria.SortBy.type)
 			builder.append(" ORDER BY type ");
@@ -274,6 +294,20 @@ public class QueryBuilder {
 		preparedStmtList.add(vehicle.getTenantId());
 		preparedStmtList.add(vehicle.getRegistrationNumber());
 		return VEH_EXISTS_QUERY;
+
+	}
+
+
+	public String getDriverMappingCountQuery(String driverId, String vehicleId, List<Object> preparedStmtList) {
+		preparedStmtList.add(driverId);
+		preparedStmtList.add(vehicleId);
+		return DRIVER_MAPPING_COUNT_QUERY;
+	}
+
+	public String getVehicleMappingCountQuery(String vehicleId, String driverId, List<Object> preparedStmtList) {
+		preparedStmtList.add(vehicleId);
+		preparedStmtList.add(driverId);
+		return VEHICLE_MAPPING_COUNT_QUERY;
 	}
 
 	public String getVehicleLikeQuery(VehicleSearchCriteria criteria, List<Object> preparedStmtList) {
@@ -309,6 +343,37 @@ public class QueryBuilder {
 		}
 		return builder.toString();
 	}
+
+
+	public String getVehicleIdsWithNoDriverQuery(@Valid VehicleSearchCriteria criteria,
+	                                             List<Object> preparedStmtList) {
+
+		StringBuilder builder = new StringBuilder(VEHICLE_NO_DRIVER_QUERY);
+
+		// Tenant filter
+		if (criteria.getTenantId() != null) {
+			addClauseIfRequired(preparedStmtList, builder);
+			builder.append(" vehicle.tenantid = ? ");
+			preparedStmtList.add(criteria.getTenantId());
+		}
+		// Vehicle status filter
+		List<String> status = criteria.getStatus();
+		if (!CollectionUtils.isEmpty(status)) {
+			addClauseIfRequired(preparedStmtList, builder);
+			builder.append(" vehicle.status IN (")
+					.append(createQuery(status))
+					.append(") ");
+			addToPreparedStatement(preparedStmtList, status);
+		}
+
+		addClauseIfRequired(preparedStmtList, builder);
+		builder.append(" (driver_map.driver_id IS NULL OR driver_map.status='INACTIVE') ");
+		return builder.toString();
+	}
+
+
+
+
 
 	public String getVehicleIdsWithNoVendorQuery(@Valid VehicleSearchCriteria criteria, List<Object> preparedStmtList) {
 

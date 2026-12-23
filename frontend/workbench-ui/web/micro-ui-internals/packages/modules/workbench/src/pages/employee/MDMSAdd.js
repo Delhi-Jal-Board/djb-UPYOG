@@ -1,4 +1,4 @@
-import { Loader, FormComposerV2, Toast } from "@egovernments/digit-ui-react-components";
+import { Loader, FormComposerV2, Toast } from "@djb25/workbench-ui-react-components";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { mdmsSchema } from "../../configs/sampleschema";
@@ -34,12 +34,34 @@ const MDMSAdd = ({ FormSession }) => {
       },
     },
   };
+  const { isLoading, data: schema, isFetching } = Digit.Hooks.useCustomAPIHook(reqCriteria);
+
+  const reqCriteriaData = {
+    url: `/${Digit.Hooks.workbench.getMDMSContextPath()}/v2/_search`,
+    params: {},
+    body: {
+      MdmsCriteria: {
+        tenantId: stateId,
+        schemaCode: `${moduleName}.${masterName}`,
+        limit: 1,
+      },
+    },
+    config: {
+      enabled: moduleName && masterName && true,
+      select: (data) => {
+        return data?.mdms?.[0]?.tenantId;
+      },
+    },
+    changeQueryName: "dataTenantId",
+  };
+  const { data: dataTenantId } = Digit.Hooks.useCustomAPIHook(reqCriteriaData);
+
   const reqCriteriaAdd = {
     url: `/${Digit.Hooks.workbench.getMDMSContextPath()}/v2/_create/${moduleName}.${masterName}`,
     params: {},
     body: {
       Mdms: {
-        tenantId: stateId,
+        tenantId: dataTenantId || schema?.tenantId || stateId,
         schemaCode: `${moduleName}.${masterName}`,
         uniqueIdentifier: null,
         data: {},
@@ -53,11 +75,14 @@ const MDMSAdd = ({ FormSession }) => {
       },
     },
   };
-  const { isLoading, data: schema, isFetching } = Digit.Hooks.useCustomAPIHook(reqCriteria);
   const mutation = Digit.Hooks.useCustomAPIMutationHook(reqCriteriaAdd);
   const onSubmit = (data) => {
     const formattedData = Digit.Utils.workbench.getFormattedData(data);
     const onSuccess = (resp) => {
+      if (resp?.error || resp?.ResponseInfo?.status === "FAILED") {
+        setShowErrorToast(`Error :: ${resp?.data?.Errors?.[0]?.code || resp?.message}`);
+        return;
+      }
       setTimeout(()=>{setSessionFormData({})},1500);
       setShowToast(`Success ::  ${ resp?.mdms?.[0]?.id}`);
     };
@@ -70,7 +95,7 @@ const MDMSAdd = ({ FormSession }) => {
         params: {},
         body: {
           Mdms: {
-            tenantId: stateId,
+            tenantId: dataTenantId || schema?.tenantId || stateId,
             schemaCode: `${moduleName}.${masterName}`,
             uniqueIdentifier: null,
             data: { ...formattedData },

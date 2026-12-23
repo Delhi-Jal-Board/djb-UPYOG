@@ -7,6 +7,7 @@ import CardLabelError from "../atoms/CardLabelError";
 import TextInput from "../atoms/TextInput";
 import InputCard from "./InputCard";
 import CollapsibleCardPage from "../hoc/CollapsibleCardPage";
+
 const FormStep = ({
   t,
   children,
@@ -28,8 +29,9 @@ const FormStep = ({
   className,
   isCollapsible = true,
   defaultOpen = true,
+  formClassName,
 }) => {
-  const { register, watch, errors, handleSubmit } = useForm({
+  const { register, errors, handleSubmit } = useForm({
     defaultValues: _defaultValues,
   });
 
@@ -74,7 +76,6 @@ const FormStep = ({
         </React.Fragment>
       );
     if (input.type === "date") {
-      console.log("datedatedate");
       return (
         <React.Fragment key={index}>
           <CardLabel>
@@ -99,13 +100,14 @@ const FormStep = ({
         </React.Fragment>
       );
     }
+    return null;
   });
 
   const _isCollapsible = config.isCollapsible !== undefined ? config.isCollapsible : isCollapsible;
   const _defaultOpen = config.defaultOpen !== undefined ? config.defaultOpen : defaultOpen;
 
   return (
-    <form style={{ flex: "1" }} onSubmit={handleSubmit(goNext)}>
+    <form className={`${formClassName} no-scrollbar`} style={{ flex: "1" }} onSubmit={handleSubmit(goNext)}>
       {_isCollapsible ? (
         <CollapsibleCardPage title={t(config?.texts?.header)} defaultOpen={_defaultOpen}>
           <InputCard
@@ -117,6 +119,7 @@ const FormStep = ({
             {...{ onSkip: onSkip, onAdd: onAdd }}
             t={t}
             className={className || ""}
+            noGrid={config.noGrid || false}
           >
             {!childrenAtTheBottom && children}
             {inputs}

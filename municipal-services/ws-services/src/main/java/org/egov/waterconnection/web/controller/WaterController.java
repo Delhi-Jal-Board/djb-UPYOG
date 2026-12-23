@@ -5,6 +5,9 @@ import javax.validation.Valid;
 
 import org.egov.tracer.model.CustomException;
 import org.egov.waterconnection.service.WaterEncryptionService;
+import org.egov.waterconnection.web.models.DueVerification;
+import org.egov.waterconnection.web.models.DueVerificationRequest;
+import org.egov.waterconnection.web.models.DueVerificationResponse;
 import org.egov.waterconnection.web.models.RequestInfoWrapper;
 import org.egov.waterconnection.web.models.SearchCriteria;
 import org.egov.waterconnection.web.models.WaterConnection;
@@ -53,12 +56,17 @@ public class WaterController {
 				.build();
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
-
 	@RequestMapping(value = "/_search", method = RequestMethod.POST)
 	public ResponseEntity<WaterConnectionResponse> search(@Valid @RequestBody RequestInfoWrapper requestInfoWrapper,
-			@Valid @ModelAttribute SearchCriteria criteria) {
+	                                                      @Valid @ModelAttribute SearchCriteria criteria) {
 		List<WaterConnection> waterConnectionList = waterService.search(criteria, requestInfoWrapper.getRequestInfo());
-		Integer count = waterService.countAllWaterApplications(criteria, requestInfoWrapper.getRequestInfo());
+		if (!Boolean.TRUE.equals(criteria.getIsInternalCall())
+				&& !Boolean.TRUE.equals(criteria.getSkipDetailsEnrichment())) {
+			waterService.enrichDueVerificationWithBillAmount(waterConnectionList, requestInfoWrapper.getRequestInfo());
+		}
+		Integer count = Boolean.TRUE.equals(criteria.getSkipDetailsEnrichment())
+				? waterConnectionList.size()
+				: waterService.countAllWaterApplications(criteria, requestInfoWrapper.getRequestInfo());
 		WaterConnectionResponse response = WaterConnectionResponse.builder().waterConnection(waterConnectionList)
 				.totalCount(count)
 				.responseInfo(responseInfoFactory.createResponseInfoFromRequestInfo(requestInfoWrapper.getRequestInfo(),
@@ -66,7 +74,6 @@ public class WaterController {
 				.build();
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
-
 	@RequestMapping(value = "/_update", method = RequestMethod.POST, produces = "application/json")
 	public ResponseEntity<WaterConnectionResponse> updateWaterConnection(
 			@Valid @RequestBody WaterConnectionRequest waterConnectionRequest) {
@@ -100,7 +107,7 @@ public class WaterController {
 	/* To be executed only once */
 	@RequestMapping(value = "/_encryptOldData", method = RequestMethod.POST)
 	public ResponseEntity<WaterConnectionResponse> encryptOldData(@Valid @RequestBody RequestInfoWrapper requestInfoWrapper,
-			@Valid @ModelAttribute SearchCriteria criteria){
+																  @Valid @ModelAttribute SearchCriteria criteria){
 		throw new CustomException("EG_WS_ENC_OLD_DATA_ERROR", "Privacy disabled: The encryption of old data is disabled");
 		/* Un-comment the below code to enable Privacy */
 /*		WaterConnectionResponse waterConnectionResponse = waterEncryptionService.updateOldData(criteria, requestInfoWrapper.getRequestInfo());
@@ -109,4 +116,25 @@ public class WaterController {
 		return new ResponseEntity<>(waterConnectionResponse, HttpStatus.OK);*/
 	}
 
+
+	@RequestMapping(value = "/due-verification/_search", method = RequestMethod.POST)
+	public ResponseEntity<DueVerificationResponse> dueVerification(@Valid @RequestBody DueVerificationRequest dueVerificationRequest) {
+		List<DueVerification> dueVerifications = waterService.fetchDueVerification(dueVerificationRequest);
+		DueVerificationResponse response = DueVerificationResponse.builder()
+				.dueVerifications(dueVerifications)
+				.responseInfo(responseInfoFactory.createResponseInfoFromRequestInfo(dueVerificationRequest.getRequestInfo(), true))
+				.build();
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
+
+	@RequestMapping(value = {"/site-inspection/_submit", "/_siteInspection"}, method = RequestMethod.POST, produces = "application/json")
+	public ResponseEntity<WaterConnectionResponse> submitSiteInspection(
+			@Valid @RequestBody WaterConnectionRequest waterConnectionRequest) {
+		List<WaterConnection> waterConnections = waterService.submitSiteInspection(waterConnectionRequest);
+		WaterConnectionResponse response = WaterConnectionResponse.builder()
+				.waterConnection(waterConnections)
+				.responseInfo(responseInfoFactory.createResponseInfoFromRequestInfo(waterConnectionRequest.getRequestInfo(), true))
+				.build();
+		return new ResponseEntity<>(response, HttpStatus.OK);
+	}
 }

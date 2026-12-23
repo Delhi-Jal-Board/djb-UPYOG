@@ -10,6 +10,7 @@ const useInboxMobileCardsData = ({ parentRoute, table }) => {
     value === "Active" || value > 0 ? <span className="sla-cell-success">{value}</span> : <span className="sla-cell-error">{value}</span>;
 
   const GetStatusLinkCell = (value, tenantId, applicationType) => {
+    const resolvedTenantId = tenantId || Digit.ULBService.getCurrentTenantId();
     let service = value?.includes("WS")?"WATER":"SEWERAGE";
     let application = "application";
     if (applicationType?.toUpperCase()?.includes("DISCONNECT")) {
@@ -19,7 +20,7 @@ const useInboxMobileCardsData = ({ parentRoute, table }) => {
     }
     return (
       <div>
-        <Link to={`/digit-ui/employee/ws/${application}-details?applicationNumber=${value}&tenantId=${tenantId}&service=${service}`}>
+        <Link to={`/digit-ui/employee/ws/${application}-details?applicationNumber=${value}&tenantId=${resolvedTenantId}&service=${service}`}>
           {" "}
           <span className="link">{value}</span>
         </Link>

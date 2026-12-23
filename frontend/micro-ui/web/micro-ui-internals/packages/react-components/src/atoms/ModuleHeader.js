@@ -120,8 +120,14 @@ const ModuleHeader = ({ leftContent, breadcrumbs = [], rightContent, onLeftClick
               const Icon = item.icon;
 
               const handleClick = () => {
-                if (item.path) history.push(item.path);
-                else if (item.onClick) item.onClick();
+                if (item.path) {
+                  history.push(item.path);
+                } else if (index === 1) {
+                  const moduleCode = window.location.pathname.split("/")[3];
+                  history.push("/digit-ui/employee/module/details", { moduleName: moduleCode ? moduleCode.toUpperCase() : "" });
+                } else if (item.onClick) {
+                  item.onClick();
+                }
               };
 
               return (
@@ -166,8 +172,14 @@ const ModuleHeader = ({ leftContent, breadcrumbs = [], rightContent, onLeftClick
               const Icon = item.icon;
 
               const handleClick = () => {
-                if (item.path) history.push(item.path);
-                else if (item.onClick) item.onClick();
+                if (item.path) {
+                  history.push(item.path);
+                } else if (index === 1) {
+                  const moduleCode = window.location.pathname.split("/")[3];
+                  history.push("/digit-ui/employee/module/details", { moduleName: moduleCode ? moduleCode.toUpperCase() : "" });
+                } else if (item.onClick) {
+                  item.onClick();
+                }
               };
 
               return (

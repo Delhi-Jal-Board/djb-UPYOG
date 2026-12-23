@@ -2,9 +2,9 @@ import React, { useEffect, useState, Fragment, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ApplicationDetailsTemplate from "../../../../../templates/ApplicationDetails";
 import { useHistory } from "react-router-dom";
-import { Header, ActionBar, MultiLink, SubmitBar, Menu, Modal,  Toast } from "@djb25/digit-ui-react-components";
+import { Header, ActionBar, MultiLink, SubmitBar, Menu, Modal, Toast, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import * as func from "../../../utils";
-import { ifUserRoleExists,  downloadAndOpenPdf } from "../../../utils";
+import { ifUserRoleExists, downloadAndOpenPdf } from "../../../utils";
 import WSInfoLabel from "../../../pageComponents/WSInfoLabel";
 import getConnectionDetailsPDF from "../../../utils/getConnectionDetails";
 
@@ -22,7 +22,8 @@ const GetConnectionDetails = () => {
   const connectionType = filters?.connectionType;
   const [showOptions, setShowOptions] = useState(false);
   const stateCode = Digit.ULBService.getStateId();
-  const actionConfig = ["MODIFY_CONNECTION_BUTTON", "BILL_AMENDMENT_BUTTON", "DISCONNECTION_BUTTON"];
+  const actionConfig = ["BILL_AMENDMENT_BUTTON", "DISCONNECTION_BUTTON"];
+
   const { isLoading, isError, data: applicationDetails, error } = Digit.Hooks.ws.useConnectionDetail(t, tenantId, applicationNumber, serviceType, {
     privacy: Digit.Utils.getPrivacyObject(),
   });
@@ -32,8 +33,8 @@ const GetConnectionDetails = () => {
   Digit.SessionStorage.del("PT_CREATE_EMP_WS_NEW_FORM");
 
   const { isLoading: isLoadingDemand, data: demandData } = Digit.Hooks.useDemandSearch(
-    { consumerCode: applicationDetails?.applicationData?.connectionNo, businessService: serviceType === "WATER" ? "WS" : "SW", tenantId },
-    { enabled: !!applicationDetails?.applicationData?.applicationNo }
+    { consumerCode: applicationDetails?.applicationData?.connectionNo || applicationNumber, businessService: serviceType === "WATER" ? "WS" : "SW", tenantId },
+    { enabled: !!(applicationDetails?.applicationData?.connectionNo || applicationNumber) }
   );
 
   const [showModal, setshowModal] = useState(false);
@@ -114,7 +115,7 @@ const GetConnectionDetails = () => {
       });
       return;
     }
-    if (applicationDetails?.fetchBillsData[0]?.totalAmount > 0) {
+    if (applicationDetails?.fetchBillsData?.[0]?.totalAmount > 0) {
       setshowActionToast({
         key: "error",
         label: "WS_DUE_AMOUNT_SHOULD_BE_ZERO",
@@ -153,8 +154,11 @@ const GetConnectionDetails = () => {
       return;
     }
 
+    const finalTenantId = getTenantId || tenantId || applicationDetails?.applicationData?.tenantId;
+    const connNo = applicationDetails?.applicationData?.connectionNo || applicationNumber;
+    const finalServiceType = serviceType || (connNo?.includes("SW") ? "SEWERAGE" : "WATER");
     history.push(
-      `/digit-ui/employee/ws/required-documents?connectionNumber=${applicationDetails?.applicationData?.connectionNo}&tenantId=${getTenantId}&service=${serviceType}`,
+      `/digit-ui/employee/ws/required-documents?connectionNumber=${connNo}&tenantId=${finalTenantId}&service=${finalServiceType}`,
       JSON.stringify({ data: applicationDetails })
     );
   };
@@ -178,10 +182,10 @@ const GetConnectionDetails = () => {
         label: "WORKFLOW_IN_PROGRESS",
       });
     } else {
-      console.log("due", due, applicationDetails);
       if (billData[0]?.status === "ACTIVE" || applicationDetails?.fetchBillsData?.length <= 0 || due == "0" || due < 0) {
         Digit.SessionStorage.set("WS_DISCONNECTION", applicationDetails);
-        history.push(`${pathname}`);
+        const connectionNumber = applicationDetails?.applicationData?.connectionNo || applicationNumber;
+        history.push(`${pathname}?from=connection-details&connectionNumber=${encodeURIComponent(connectionNumber)}`);
       } else {
         setshowModal(true);
       }
@@ -196,22 +200,21 @@ const GetConnectionDetails = () => {
         label: "WORKFLOW_IN_PROGRESS",
       });
     } else {
-      if (billData[0]?.status === "ACTIVE" || applicationDetails?.fetchBillsData?.length <= 0 || due === "0") {
-        Digit.SessionStorage.set("WS_DISCONNECTION", applicationDetails);
-        history.push(`${pathname}`);
+      if (billData[0]?.status === "ACTIVE" || applicationDetails?.fetchBillsData?.length <= 0 || due === "0" || due == "0" || due < 0) {
+        Digit.SessionStorage.set("WS_DISCONNECTION", { ...applicationDetails, serviceType });
+        const connectionNumber = applicationDetails?.applicationData?.connectionNo || applicationNumber;
+        history.push(`${pathname}?from=connection-details&connectionNumber=${encodeURIComponent(connectionNumber)}`);
       } else {
         setshowModal(true);
       }
     }
   };
   function onActionSelect(action) {
-    if (action === "MODIFY_CONNECTION_BUTTON") {
-      getModifyConnectionButton();
-    } else if (action === "BILL_AMENDMENT_BUTTON") {
+    if (action === "BILL_AMENDMENT_BUTTON") {
       getBillAmendmentButton();
     } else if (action === "DISCONNECTION_BUTTON") {
       getDisconnectionButton();
-    } else if (action === "RESTORATION_BUTTON") {
+    } else if (action === "RESTORATION_BUTTON" || action === "RECONNECTION_BUTTON") {
       getRestorationButton();
     }
   }
@@ -219,6 +222,12 @@ const GetConnectionDetails = () => {
   //all options needs to be shown
   //const showAction = due !== "0" ? actionConfig : actionConfig.filter((item) => item !== "BILL_AMENDMENT_BUTTON");
   const checkApplicationStatusForDisconnection = applicationDetails?.applicationData?.status === "Active" ? true : false;
+  const isDisconnectedOrInactive =
+    !checkApplicationStatus ||
+    applicationDetails?.applicationData?.status?.toLowerCase() === "inactive" ||
+    applicationDetails?.applicationData?.applicationStatus === "DISCONNECTION_EXECUTED" ||
+    applicationDetails?.isDisconnectionDone ||
+    applicationDetails?.applicationData?.isDisconnectionTemporary;
   const showAction = checkApplicationStatusForDisconnection ? actionConfig : actionConfig.filter((item) => item !== "DISCONNECTION_BUTTON");
   const showActionRestoration = ["RESTORATION_BUTTON"];
 
@@ -282,29 +291,20 @@ const GetConnectionDetails = () => {
   };
   return (
     <Fragment>
-      <div>
-        <div className={"employee-application-details"} style={{ marginBottom: "15px" }}>
-          <style>{`.multilinkWrapper employee-mulitlink-main-divNew { max-width:100%; maegin-top:-20px}`}</style>
-          <div style={{ display: "flex" }}>
-            <div style={{ width: "80%" }}>
-              <Header styles={{ marginLeft: "0px", paddingTop: "10px", fontSize: "32px" }}>{t("WS_CONNECTION_DETAILS")}</Header>
-            </div>
-            {dowloadOptions && dowloadOptions.length > 0 && (
-              <div style={{ maxWidth: "100% !imnportant", zIndex: "10" }}>
-                <MultiLink
-                  className="multilinkWrapper employee-mulitlink-main-divNew"
-                  onHeadClick={() => setShowOptions(!showOptions)}
-                  displayOptions={showOptions}
-                  options={dowloadOptions}
-                  downloadBtnClassName={"employee-download-btn-className"}
-                  optionsClassName={"employee-options-btn-className"}
-                  ref={menuRef}
-                  style={{ maxWidth: "100%" }}
-                />
-              </div>
-            )}
+      <div style={{ position: "relative", width: "100%", height: "100%", overflowY: "visible" }}>
+        {dowloadOptions && dowloadOptions.length > 0 && (
+          <div style={{ position: "absolute", right: "24px", zIndex: 11 }}>
+            <MultiLink
+              className="multilinkWrapper employee-mulitlink-main-divNew"
+              onHeadClick={() => setShowOptions(!showOptions)}
+              displayOptions={showOptions}
+              options={dowloadOptions}
+              downloadBtnClassName={"employee-download-btn-className"}
+              optionsClassName={"employee-options-btn-className"}
+              ref={menuRef}
+            />
           </div>
-        </div>
+        )}
         <ApplicationDetailsTemplate
           applicationDetails={applicationDetails}
           isLoading={isLoading}
@@ -319,64 +319,62 @@ const GetConnectionDetails = () => {
           isInfoLabel={checkifPrivacyenabled}
           labelComponent={<WSInfoLabel t={t} />}
         />
-        {ifUserRoleExists("WS_CEMP") && checkApplicationStatus && !applicationDetails?.isDisconnectionDone ? (
-          <ActionBar>
-            {displayMenu ? <Menu options={showAction} localeKeyPrefix={"WS"} t={t} onSelect={onActionSelect} /> : null}
-
-            <SubmitBar ref={actionMenuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
-          </ActionBar>
-        ) : applicationDetails?.applicationData?.isDisconnectionTemporary &&
-          applicationDetails?.applicationData?.status !== "Active" &&
-          applicationDetails?.applicationData?.applicationStatus == "DISCONNECTION_EXECUTED" ? (
-          <ActionBar>
-            {displayMenu ? <Menu options={showActionRestoration} localeKeyPrefix={"WS"} t={t} onSelect={onActionSelect} /> : null}
-
-            <SubmitBar ref={actionMenuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
-          </ActionBar>
-        ) : (
-          <ActionBar>
-            {displayMenu ? <Menu options={showAction} localeKeyPrefix={"WS"} t={t} onSelect={onActionSelect} /> : null}
-
-            <SubmitBar ref={actionMenuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
-          </ActionBar>
-        )}
-
-        {showModal ? (
-          <Modal
-            open={showModal}
-            headerBarMain={<Heading label={t("WS_PENDING_DUES_LABEL")} />}
-            headerBarEnd={<CloseBtn onClick={() => setshowModal(false)} />}
-            center
-            formId="modal-action"
-            actionCancelOnSubmit={() => setshowModal(false)}
-            actionCancelLabel={t(`${"CS_COMMON_CANCEL"}`)}
-            actionSaveLabel={t(`${"WS_COMMON_COLLECT_LABEL"}`)}
-            actionSaveOnSubmit={() => {
-              history.push(
-                `/digit-ui/employee/payment/collect/${serviceType === "WATER" ? "WS" : "SW"}/${encodeURIComponent(
-                  applicationNumber
-                )}/${getTenantId}?tenantId=${getTenantId}&ISWSCON`
-              );
-              setshowModal(false);
-            }}
-            popupStyles={mobileView ? { width: "720px" } : {}}
-            style={
-              !mobileView
-                ? { minHeight: "45px", height: "auto", width: "107px", paddingLeft: "0px", paddingRight: "0px" }
-                : { minHeight: "45px", height: "auto", width: "44%" }
-            }
-            popupModuleMianStyles={mobileView ? { paddingLeft: "5px" } : {}}
-          >
-            <div className="modal-header-ws">{t("WS_CLEAR_DUES_DISCONNECTION_SUB_HEADER_LABEL")} </div>
-            <div className="modal-body-ws">
-              <span>
-                {t("WS_COMMON_TABLE_COL_AMT_DUE_LABEL")}: ₹{due ? due : applicationDetails?.fetchBillsData?.[0]?.totalAmount}
-              </span>
-            </div>
-          </Modal>
-        ) : null}
-        {showActionToast && <Toast error={showActionToast.key} label={t(`${showActionToast.label}`)} onClose={closeBillToast} />}
       </div>
+      {ifUserRoleExists("WS_CEMP") && checkApplicationStatus && !applicationDetails?.isDisconnectionDone ? (
+        <ActionBar>
+          {displayMenu ? <Menu options={showAction} localeKeyPrefix={"WS"} t={t} onSelect={onActionSelect} /> : null}
+
+          <SubmitBar ref={actionMenuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+        </ActionBar>
+      ) : isDisconnectedOrInactive ? (
+        <ActionBar>
+          {displayMenu ? <Menu options={showActionRestoration} localeKeyPrefix={"WS"} t={t} onSelect={onActionSelect} /> : null}
+
+          <SubmitBar ref={actionMenuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+        </ActionBar>
+      ) : (
+        <ActionBar>
+          {displayMenu ? <Menu options={showAction} localeKeyPrefix={"WS"} t={t} onSelect={onActionSelect} /> : null}
+
+          <SubmitBar ref={actionMenuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+        </ActionBar>
+      )}
+
+      {showModal ? (
+        <Modal
+          open={showModal}
+          headerBarMain={<Heading label={t("WS_PENDING_DUES_LABEL")} />}
+          headerBarEnd={<CloseBtn onClick={() => setshowModal(false)} />}
+          center
+          formId="modal-action"
+          actionCancelOnSubmit={() => setshowModal(false)}
+          actionCancelLabel={t(`${"CS_COMMON_CANCEL"}`)}
+          actionSaveLabel={t(`${"WS_COMMON_COLLECT_LABEL"}`)}
+          actionSaveOnSubmit={() => {
+            history.push(
+              `/digit-ui/employee/payment/collect/${serviceType === "WATER" ? "WS" : "SW"}/${encodeURIComponent(
+                applicationNumber
+              )}/${getTenantId}?tenantId=${getTenantId}&ISWSCON`
+            );
+            setshowModal(false);
+          }}
+          popupStyles={mobileView ? { width: "95%", maxWidth: "720px" } : {}}
+          style={
+            !mobileView
+              ? { minHeight: "45px", height: "auto", width: "107px", paddingLeft: "0px", paddingRight: "0px" }
+              : { minHeight: "45px", height: "auto", width: "44%" }
+          }
+          popupModuleMianStyles={mobileView ? { paddingLeft: "5px" } : {}}
+        >
+          <div className="modal-header-ws">{t("WS_CLEAR_DUES_DISCONNECTION_SUB_HEADER_LABEL")} </div>
+          <div className="modal-body-ws">
+            <span>
+              {t("WS_COMMON_TABLE_COL_AMT_DUE_LABEL")}: ₹{due ? due : applicationDetails?.fetchBillsData?.[0]?.totalAmount}
+            </span>
+          </div>
+        </Modal>
+      ) : null}
+      {showActionToast && <Toast error={showActionToast.key} label={t(`${showActionToast.label}`)} onClose={closeBillToast} />}
     </Fragment>
   );
 };

@@ -10,6 +10,7 @@ import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.PlainAccessRequest;
 import org.egov.common.contract.request.RequestInfo;
+import org.egov.common.contract.request.Role;
 import org.egov.tracer.model.CustomException;
 import org.egov.waterconnection.config.WSConfiguration;
 import org.egov.waterconnection.constants.WCConstants;
@@ -23,6 +24,9 @@ import org.egov.waterconnection.validator.MDMSValidator;
 import org.egov.waterconnection.validator.ValidateProperty;
 import org.egov.waterconnection.validator.WaterConnectionValidator;
 import org.egov.waterconnection.web.models.*;
+import org.egov.waterconnection.web.models.collection.Bill;
+import org.egov.waterconnection.web.models.collection.BillResponse;
+import java.math.BigDecimal;
 import org.egov.waterconnection.web.models.Connection.StatusEnum;
 import org.egov.waterconnection.web.models.workflow.BusinessService;
 import org.egov.waterconnection.web.models.workflow.ProcessInstance;
@@ -34,6 +38,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -88,6 +93,12 @@ public class WaterServiceImpl implements WaterService {
 	private WaterServicesUtil wsUtil;
 
 	@Autowired
+	private org.egov.waterconnection.repository.ServiceRequestRepository serviceRequestRepository;
+
+	@Autowired
+	private com.fasterxml.jackson.databind.ObjectMapper mapper;
+
+	@Autowired
 	EncryptionDecryptionUtil encryptionDecryptionUtil;
 
 	@Autowired
@@ -95,6 +106,9 @@ public class WaterServiceImpl implements WaterService {
 
 	@Autowired
 	private UnmaskingUtil unmaskingUtil;
+
+	@Autowired
+	private org.egov.waterconnection.repository.SiteInspectionRepository siteInspectionRepository;
 
 	/**
 	 *
@@ -107,6 +121,7 @@ public class WaterServiceImpl implements WaterService {
 
 		int reqType = WCConstants.CREATE_APPLICATION;
 
+
 		if (waterConnectionRequest.isDisconnectRequest() || (waterConnectionRequest.getWaterConnection().getApplicationType() !=null && waterConnectionRequest.getWaterConnection().getApplicationType().equalsIgnoreCase(WCConstants.DISCONNECT_WATER_CONNECTION))) {
 			reqType = WCConstants.DISCONNECT_CONNECTION;
 			validateDisconnectionRequest(waterConnectionRequest);
@@ -116,6 +131,38 @@ public class WaterServiceImpl implements WaterService {
 			validateReconnectionRequest(waterConnectionRequest);
 		}
 
+		else if (wsUtil.isMutationConnectionRequest(waterConnectionRequest)) {
+			reqType = WCConstants.MUTATION_CONNECTION;
+			List<WaterConnection> previousConnectionsList = getAllWaterApplications(waterConnectionRequest);
+			// Validate any process Instance exists with WF
+			if (!CollectionUtils.isEmpty(previousConnectionsList)) {
+				workflowService.validateInProgressWF(previousConnectionsList, waterConnectionRequest.getRequestInfo(),
+						waterConnectionRequest.getWaterConnection().getTenantId());
+				waterConnectionValidator.validateConnectionStatus(previousConnectionsList, waterConnectionRequest, reqType);
+			}
+			swapConnHolders(waterConnectionRequest,previousConnectionsList);
+
+			//Swap masked Plumber info with unmasked plumberInfo from previous applications
+			if(!ObjectUtils.isEmpty(previousConnectionsList.get(0).getPlumberInfo()))
+				unmaskingUtil.getUnmaskedPlumberInfo(waterConnectionRequest.getWaterConnection().getPlumberInfo(), previousConnectionsList.get(0).getPlumberInfo());
+
+			// Validate any process Instance exists with WF
+			if (!CollectionUtils.isEmpty(previousConnectionsList)) {
+				workflowService.validateInProgressWF(previousConnectionsList, waterConnectionRequest.getRequestInfo(),
+						waterConnectionRequest.getWaterConnection().getTenantId());
+			}
+			String action = waterConnectionRequest.getWaterConnection().getProcessInstance().getAction();
+			if (WCConstants.ACTION_INITIATE.equalsIgnoreCase(action)) {
+				boolean hasPendingDues = calculationService.hasPendingWaterDues(waterConnectionRequest.getWaterConnection().getTenantId(),
+						waterConnectionRequest.getWaterConnection().getConnectionNo(),
+						waterConnectionRequest.getRequestInfo());
+				if (hasPendingDues) {
+					throw new CustomException("PENDING_WATER_DUES",
+							"Mutation cannot be initiated because there are pending water bills for connection number: "
+									+ waterConnectionRequest.getWaterConnection().getConnectionNo());
+				}
+			}
+		}
 		else if (wsUtil.isModifyConnectionRequest(waterConnectionRequest)) {
 			List<WaterConnection> previousConnectionsList = getAllWaterApplications(waterConnectionRequest);
 			// Validate any process Instance exists with WF
@@ -147,6 +194,17 @@ public class WaterServiceImpl implements WaterService {
 		if (config.getIsExternalWorkFlowEnabled())
 			wfIntegrator.callWorkFlow(waterConnectionRequest, property);
 
+		// Save middleName/lastName before encryption — the encryption service drops fields
+		// not in its MDMS model definition, so they must be restored after decrypt.
+		Map<String, String[]> holderNameParts = new HashMap<>();
+		if (!CollectionUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionHolders())) {
+			waterConnectionRequest.getWaterConnection().getConnectionHolders().forEach(h -> {
+				if (h.getUuid() != null) {
+					holderNameParts.put(h.getUuid(), new String[]{ h.getMiddleName(), h.getLastName() });
+				}
+			});
+		}
+
 		/* encrypt here */
 		waterConnectionRequest.setWaterConnection(encryptConnectionDetails(waterConnectionRequest.getWaterConnection()));
 		/* encrypt here for connection holder details */
@@ -159,24 +217,40 @@ public class WaterServiceImpl implements WaterService {
 		//PlumberInfo masked during Create call of New Application
 		if (reqType == 0)
 			waterConnectionRequest.setWaterConnection(encryptionDecryptionUtil.decryptObject(waterConnectionRequest.getWaterConnection(), WNS_PLUMBER_ENCRYPTION_MODEL, WaterConnection.class, waterConnectionRequest.getRequestInfo()));
-		//PlumberInfo unmasked during create call of Disconnect/Modify Applications
+			//PlumberInfo unmasked during create call of Disconnect/Modify Applications
 		else
 			waterConnectionRequest.setWaterConnection(encryptionDecryptionUtil.decryptObject(waterConnectionRequest.getWaterConnection(), "WnSConnectionPlumberDecrypDisabled", WaterConnection.class, waterConnectionRequest.getRequestInfo()));
 
 		List<OwnerInfo> connectionHolders = waterConnectionRequest.getWaterConnection().getConnectionHolders();
-		if (!CollectionUtils.isEmpty(connectionHolders))
+		if (!CollectionUtils.isEmpty(connectionHolders)) {
 			waterConnectionRequest.getWaterConnection().setConnectionHolders(encryptionDecryptionUtil.decryptObject(connectionHolders, WNS_OWNER_ENCRYPTION_MODEL, OwnerInfo.class, waterConnectionRequest.getRequestInfo()));
+			// Restore middleName/lastName that were dropped by the encryption service
+			waterConnectionRequest.getWaterConnection().getConnectionHolders().forEach(h -> {
+				String[] parts = holderNameParts.get(h.getUuid());
+				if (parts != null) {
+					h.setMiddleName(parts[0]);
+					h.setLastName(parts[1]);
+				}
+			});
+		}
 
 		return Arrays.asList(waterConnectionRequest.getWaterConnection());
 	}
 
 	private void validateDisconnectionRequest(WaterConnectionRequest waterConnectionRequest) {
-		if (!waterConnectionRequest.getWaterConnection().getStatus().toString().equalsIgnoreCase(WCConstants.ACTIVE)) {
+		if (waterConnectionRequest.getWaterConnection().getStatus() == null ||
+				!waterConnectionRequest.getWaterConnection().getStatus().toString().equalsIgnoreCase(WCConstants.ACTIVE)) {
 			throw new CustomException("INVALID_REQUEST",
 					"Water connection must be active for disconnection request");
 		}
 
 		List<WaterConnection> previousConnectionsList = getAllWaterApplications(waterConnectionRequest);
+		if (CollectionUtils.isEmpty(previousConnectionsList)) {
+			throw new CustomException("INVALID_CONNECTION_NO",
+					"Water connection not found for connection number: "
+							+ waterConnectionRequest.getWaterConnection().getConnectionNo());
+		}
+
 		swapConnHolders(waterConnectionRequest,previousConnectionsList);
 
 		//Swap masked Plumber info with unmasked plumberInfo from previous applications
@@ -187,6 +261,20 @@ public class WaterServiceImpl implements WaterService {
 			if(!(connection.getApplicationStatus().equalsIgnoreCase(WCConstants.STATUS_APPROVED) ||  connection.getApplicationStatus().equalsIgnoreCase(WCConstants.DISCONNECTION_FINAL_STATE) || connection.getApplicationStatus().equalsIgnoreCase(WCConstants.MODIFIED_FINAL_STATE))) {
 				throw new CustomException("INVALID_REQUEST",
 						"No application should be in progress while applying for disconnection");
+			}
+		}
+
+		String action = waterConnectionRequest.getWaterConnection().getProcessInstance() != null
+				? waterConnectionRequest.getWaterConnection().getProcessInstance().getAction()
+				: null;
+		if (action == null || WCConstants.ACTION_INITIATE.equalsIgnoreCase(action)) {
+			boolean hasPendingDues = calculationService.hasPendingWaterDues(waterConnectionRequest.getWaterConnection().getTenantId(),
+					waterConnectionRequest.getWaterConnection().getConnectionNo(),
+					waterConnectionRequest.getRequestInfo());
+			if (hasPendingDues) {
+				throw new CustomException("PENDING_WATER_DUES",
+						"Disconnection cannot be initiated because there are pending water bills for connection number: "
+								+ waterConnectionRequest.getWaterConnection().getConnectionNo());
 			}
 		}
 
@@ -253,17 +341,22 @@ public class WaterServiceImpl implements WaterService {
 		}
 		
 		log.info("Filtered connection after search" +waterConnectionList.size() );
-		if ((criteria.getIsPropertyDetailsRequired() != null) && criteria.getIsPropertyDetailsRequired()) {
+		if (!Boolean.TRUE.equals(criteria.getIsInternalCall())
+				&& !Boolean.TRUE.equals(criteria.getSkipDetailsEnrichment())) {
 			waterConnectionList = enrichmentService.enrichPropertyDetails(waterConnectionList, criteria, requestInfo);
 		}
-		waterConnectionValidator.validatePropertyForConnection(waterConnectionList);
-		enrichmentService.enrichConnectionHolderDeatils(waterConnectionList, criteria, requestInfo);
-		enrichmentService.enrichProcessInstance(waterConnectionList, criteria, requestInfo);
-//		enrichmentService.enrichDocumentDetails(waterConnectionList, criteria, requestInfo);
+		if (!Boolean.TRUE.equals(criteria.getSkipDetailsEnrichment())) {
+			waterConnectionValidator.validatePropertyForConnection(waterConnectionList);
+			enrichmentService.enrichConnectionHolderDeatils(waterConnectionList, criteria, requestInfo);
+			enrichmentService.enrichProcessInstance(waterConnectionList, criteria, requestInfo);
+//			enrichmentService.enrichDocumentDetails(waterConnectionList, criteria, requestInfo);
+			enrichmentService.enrichDocumentNumbers(waterConnectionList);
+		}
 
 		requestInfo.setPlainAccessRequest(apiPlainAccessRequest);
 		/* decrypt here */
-		if (criteria.getIsInternalCall()) {
+		if (Boolean.TRUE.equals(criteria.getIsInternalCall())
+				|| Boolean.TRUE.equals(criteria.getSkipDetailsEnrichment())) {
 			waterConnectionList = encryptionDecryptionUtil.decryptObject(waterConnectionList, "WnSConnectionPlumberDecrypDisabled", WaterConnection.class, requestInfo);
 			requestInfo.setPlainAccessRequest(apiPlainAccessRequestCopy);
 			return encryptionDecryptionUtil.decryptObject(waterConnectionList, "WnSConnectionDecrypDisabled", WaterConnection.class, requestInfo);
@@ -325,6 +418,9 @@ public class WaterServiceImpl implements WaterService {
 		else if (waterConnectionRequest.isReconnectRequest() || waterConnectionRequest.getWaterConnection().getApplicationType().equalsIgnoreCase(WCConstants.WATER_RECONNECTION)) {
 			return updateWaterConnectionForReconnectFlow(waterConnectionRequest);
 		}
+		else if (wsUtil.isMutationConnectionRequest(waterConnectionRequest)) {
+			return updateWaterConnectionForMutationFlow(waterConnectionRequest);
+		}
 		SearchCriteria criteria = new SearchCriteria();
 		log.info("con" + wsUtil.isModifyConnectionRequest(waterConnectionRequest));
 		log.info("isDisconnection" +waterConnectionRequest.getWaterConnection().getIsDisconnectionTemporary());
@@ -336,7 +432,7 @@ public class WaterServiceImpl implements WaterService {
 		mDMSValidator.validateMasterData(waterConnectionRequest,WCConstants.UPDATE_APPLICATION );
 		Property property = validateProperty.getOrValidateProperty(waterConnectionRequest);
 		validateProperty.validatePropertyFields(property,waterConnectionRequest.getRequestInfo());
-		BusinessService businessService = workflowService.getBusinessService(waterConnectionRequest.getWaterConnection().getTenantId(), 
+		BusinessService businessService = workflowService.getBusinessService(waterConnectionRequest.getWaterConnection().getTenantId(),
 				waterConnectionRequest.getRequestInfo(), config.getBusinessServiceValue());
 
 		WaterConnection searchResult = getConnectionForUpdateRequest(waterConnectionRequest.getWaterConnection().getTenantId(), waterConnectionRequest.getWaterConnection().getId(), waterConnectionRequest.getRequestInfo());
@@ -362,20 +458,15 @@ public class WaterServiceImpl implements WaterService {
 		criteria.setTenantId(waterConnectionRequest.getWaterConnection().getTenantId());
 		waterConnectionRequest.setWaterConnection(enrichmentService.enrichPropertyDetails(waterConnectionList, criteria, waterConnectionRequest.getRequestInfo()).get(0));
 
-		//Call workflow
-		wfIntegrator.callWorkFlow(waterConnectionRequest, property);
 		//call calculator service to generate the demand for one time fee
 		calculationService.calculateFeeAndGenerateDemand(waterConnectionRequest, property);
-		//check for edit and send edit notification
+		//Call workflow
+		wfIntegrator.callWorkFlow(waterConnectionRequest, property);
 		waterDaoImpl.pushForEditNotification(waterConnectionRequest, isStateUpdatable);
-		//Enrich file store Id After payment
 		enrichmentService.enrichFileStoreIds(waterConnectionRequest);
-//		userService.createUser(waterConnectionRequest);
 		enrichmentService.postStatusEnrichment(waterConnectionRequest);
 
-		/* encrypt here */
 		waterConnectionRequest.setWaterConnection(encryptConnectionDetails(waterConnectionRequest.getWaterConnection()));
-		/* encrypt here for connection holder details */
 		waterConnectionRequest.setWaterConnection(encryptConnectionHolderDetails(waterConnectionRequest.getWaterConnection()));
 
 		waterDao.updateWaterConnection(waterConnectionRequest, isStateUpdatable);
@@ -385,11 +476,11 @@ public class WaterServiceImpl implements WaterService {
 			criteria.setTenantId(waterConnectionRequest.getWaterConnection().getTenantId());
 		enrichmentService.enrichProcessInstance(Arrays.asList(waterConnectionRequest.getWaterConnection()), criteria, waterConnectionRequest.getRequestInfo());
 
-		/* decrypt here */
 		waterConnectionRequest.setWaterConnection(decryptConnectionDetails(waterConnectionRequest.getWaterConnection(), waterConnectionRequest.getRequestInfo()));
 
 		return Arrays.asList(waterConnectionRequest.getWaterConnection());
-    }
+	}
+
 
 	public List<WaterConnection> updateWaterConnectionForDisconnectFlow(WaterConnectionRequest waterConnectionRequest) {
 
@@ -399,7 +490,7 @@ public class WaterServiceImpl implements WaterService {
 		
 		Property property = validateProperty.getOrValidateProperty(waterConnectionRequest);
 		validateProperty.validatePropertyFields(property,waterConnectionRequest.getRequestInfo());
-		BusinessService businessService = workflowService.getBusinessService(waterConnectionRequest.getWaterConnection().getTenantId(), 
+		BusinessService businessService = workflowService.getBusinessService(waterConnectionRequest.getWaterConnection().getTenantId(),
 		waterConnectionRequest.getRequestInfo(), config.getDisconnectBusinessServiceName());
 		WaterConnection searchResult = getConnectionForUpdateRequest(waterConnectionRequest.getWaterConnection().getTenantId(),waterConnectionRequest.getWaterConnection().getId(), waterConnectionRequest.getRequestInfo());
 
@@ -474,7 +565,7 @@ public class WaterServiceImpl implements WaterService {
 		
 		Property property = validateProperty.getOrValidateProperty(waterConnectionRequest);
 		validateProperty.validatePropertyFields(property,waterConnectionRequest.getRequestInfo());
-		BusinessService businessService = workflowService.getBusinessService(waterConnectionRequest.getWaterConnection().getTenantId(), 
+		BusinessService businessService = workflowService.getBusinessService(waterConnectionRequest.getWaterConnection().getTenantId(),
 		waterConnectionRequest.getRequestInfo(), config.getReconnectBusinessServiceName());
 		WaterConnection searchResult = getConnectionForUpdateRequest(waterConnectionRequest.getWaterConnection().getTenantId(),waterConnectionRequest.getWaterConnection().getId(), waterConnectionRequest.getRequestInfo());
 
@@ -503,6 +594,8 @@ public class WaterServiceImpl implements WaterService {
 		if (WCConstants.APPROVE_CONNECTION_CONST.equalsIgnoreCase(processInstance.getAction()) ) {
 			isNoPayment = calculationService.fetchBillForReconnect(waterConnection.getTenantId(), waterConnection.getApplicationNo(), waterConnectionRequest.getRequestInfo());
 			if (isNoPayment) {
+
+				log.info(processInstance.getAction()+"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
 				processInstance.setComment(WORKFLOW_NO_PAYMENT_CODE);
 			}
 		}
@@ -527,6 +620,7 @@ public class WaterServiceImpl implements WaterService {
 
 		//Updating the workflow from approve for disconnection to pending for disconnection execution when there are no dues
 		if(WCConstants.APPROVE_CONNECTION_CONST.equalsIgnoreCase(processInstance.getAction()) && isNoPayment){
+			log.info(processInstance.getAction() + isNoPayment + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
 			paymentUpdateService.noPaymentWorkflow(waterConnectionRequest, property, waterConnectionRequest.getRequestInfo());
 		}
 
@@ -616,7 +710,8 @@ public class WaterServiceImpl implements WaterService {
 	}
 
 	public void markOldApplication(WaterConnectionRequest waterConnectionRequest) {
-		if (waterConnectionRequest.getWaterConnection().getProcessInstance().getAction().equalsIgnoreCase(APPROVE_CONNECTION)) {
+		String action = waterConnectionRequest.getWaterConnection().getProcessInstance().getAction();
+		if (APPROVE_CONNECTION.equalsIgnoreCase(action) || ACTIVATE_MUTATION_CONST.equalsIgnoreCase(action)) {
 			String currentModifiedApplicationNo = waterConnectionRequest.getWaterConnection().getApplicationNo();
 			List<WaterConnection> previousConnectionsList = getAllWaterApplications(waterConnectionRequest);
 
@@ -637,6 +732,7 @@ public class WaterServiceImpl implements WaterService {
 		waterConnection.setWaterConnection(enrichmentService.enrichPropertyDetails(waterConnection.getWaterConnection(), criteria, requestInfo));
 		waterConnectionValidator.validatePropertyForConnection(waterConnection.getWaterConnection());
 		enrichmentService.enrichConnectionHolderDeatils(waterConnection.getWaterConnection(), criteria, requestInfo);
+		enrichmentService.enrichDocumentNumbers(waterConnection.getWaterConnection());
 		return waterConnection;
 	}
 
@@ -725,4 +821,656 @@ public class WaterServiceImpl implements WaterService {
 		return waterConnection;
 	}
 
+	private List<WaterConnection> updateWaterConnectionForMutationFlow(WaterConnectionRequest waterConnectionRequest) {
+		waterConnectionValidator.validateWaterConnection(waterConnectionRequest, WCConstants.MUTATION_CONNECTION);
+		mDMSValidator.validateMasterData(waterConnectionRequest, WCConstants.MUTATION_CONNECTION);
+		BusinessService businessService = workflowService.getBusinessService(
+				waterConnectionRequest.getWaterConnection().getTenantId(), waterConnectionRequest.getRequestInfo(),
+				config.getMutationWSBusinessServiceName());
+		WaterConnection searchResult = getConnectionForUpdateRequest(waterConnectionRequest.getWaterConnection().getTenantId(),
+				waterConnectionRequest.getWaterConnection().getId(), waterConnectionRequest.getRequestInfo());
+
+		boolean isPlumberSwapped = unmaskingUtil.getUnmaskedPlumberInfo(waterConnectionRequest.getWaterConnection().getPlumberInfo(), searchResult.getPlumberInfo());
+		if (isPlumberSwapped)
+			waterConnectionRequest.setWaterConnection(encryptionDecryptionUtil.decryptObject(waterConnectionRequest.getWaterConnection(), "WnSConnectionPlumberDecrypDisabled", WaterConnection.class, waterConnectionRequest.getRequestInfo()));
+
+		Property property = validateProperty.getOrValidateProperty(waterConnectionRequest);
+		validateProperty.validatePropertyFields(property,waterConnectionRequest.getRequestInfo());
+		String previousApplicationStatus = workflowService.getApplicationStatus(waterConnectionRequest.getRequestInfo(),
+				waterConnectionRequest.getWaterConnection().getApplicationNo(),
+				waterConnectionRequest.getWaterConnection().getTenantId(), config.getMutationWSBusinessServiceName());
+		enrichmentService.enrichUpdateWaterConnection(waterConnectionRequest);
+		actionValidator.validateUpdateRequest(waterConnectionRequest, businessService, previousApplicationStatus);
+		userService.updateUser(waterConnectionRequest, searchResult);
+		waterConnectionValidator.validateUpdate(waterConnectionRequest, searchResult, WCConstants.MUTATION_CONNECTION);
+		
+		String action = waterConnectionRequest.getWaterConnection().getProcessInstance().getAction();
+		if (WCConstants.APPROVE_MUTATION_CONST.equalsIgnoreCase(action)) {
+			boolean hasPendingDues = calculationService.hasPendingWaterDues(waterConnectionRequest.getWaterConnection().getTenantId(),
+					waterConnectionRequest.getWaterConnection().getConnectionNo(),
+					waterConnectionRequest.getRequestInfo());
+			if (hasPendingDues) {
+				throw new CustomException("PENDING_WATER_DUES",
+						"Mutation cannot be approved because there are pending water bills for connection number: "
+								+ waterConnectionRequest.getWaterConnection().getConnectionNo());
+			}
+		}
+		// Call calculator service to generate demand for mutation fee
+		calculationService.calculateFeeAndGenerateDemand(waterConnectionRequest, property);
+
+		wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+		if (WCConstants.APPROVE_MUTATION_CONST.equalsIgnoreCase(action)) {
+			// Auto-chain ACTIVATE_MUTATION after APPROVE_MUTATION so ZRO does not need a second manual activation step
+			try {
+				Thread.sleep(10000);
+			} catch (InterruptedException e) {
+				log.error("Interrupted while waiting for mutation workflow persistence", e);
+				Thread.currentThread().interrupt();
+			}
+			waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.ACTIVATE_MUTATION_CONST);
+			wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+		}
+		boolean isStateUpdatable = waterServiceUtil.getStatusForUpdate(businessService, previousApplicationStatus);
+
+		//check for edit and send edit notification
+		waterDaoImpl.pushForEditNotification(waterConnectionRequest, isStateUpdatable);
+
+		/* encrypt here */
+		waterConnectionRequest.setWaterConnection(encryptConnectionDetails(waterConnectionRequest.getWaterConnection()));
+		/* encrypt here for connection holder details */
+		waterConnectionRequest.setWaterConnection(encryptConnectionHolderDetails(waterConnectionRequest.getWaterConnection()));
+
+		waterDao.updateWaterConnection(waterConnectionRequest, isStateUpdatable);
+
+		// setting oldApplication Flag
+		markOldApplication(waterConnectionRequest);
+		enrichmentService.postForMeterReading(waterConnectionRequest, WCConstants.MUTATION_CONNECTION);
+
+		/* decrypt here */
+		waterConnectionRequest.setWaterConnection(decryptConnectionDetails(waterConnectionRequest.getWaterConnection(), waterConnectionRequest.getRequestInfo()));
+
+		return Arrays.asList(waterConnectionRequest.getWaterConnection());
+	}
+
+	@Override
+	public List<DueVerification> fetchDueVerification(DueVerificationRequest dueVerificationRequest) {
+
+		if (dueVerificationRequest == null || dueVerificationRequest.getDueVerification() == null) {
+			throw new CustomException("INVALID_REQUEST", "Request payload or DueVerification object cannot be null.");
+		}
+
+		DueVerification searchDv = dueVerificationRequest.getDueVerification();
+		RequestInfo requestInfo = dueVerificationRequest.getRequestInfo();
+
+		String tenantId = (requestInfo != null && requestInfo.getUserInfo() != null)
+				? requestInfo.getUserInfo().getTenantId() : null;
+		if (StringUtils.isEmpty(tenantId)) {
+			throw new CustomException("INVALID_TENANT", "Tenant ID is mandatory for due verification.");
+		}
+
+		boolean hasKno = !StringUtils.isEmpty(searchDv.getKno());
+		boolean hasApplicationNo = !StringUtils.isEmpty(searchDv.getApplicationNo());
+
+		if (!hasKno && !hasApplicationNo) {
+			throw new CustomException("INVALID_REQUEST", "Either kno or applicationNo is mandatory.");
+		}
+
+		Set<String> excludedKnos = new HashSet<>();
+		if (!CollectionUtils.isEmpty(searchDv.getExcludedKnos())) {
+			for (String k : searchDv.getExcludedKnos()) {
+				if (!StringUtils.isEmpty(k)) {
+					excludedKnos.add(k.trim());
+				}
+			}
+		}
+		if (Boolean.FALSE.equals(searchDv.getIsActive()) && !StringUtils.isEmpty(searchDv.getKno())) {
+			excludedKnos.add(searchDv.getKno().trim());
+		}
+
+		List<WaterConnection> connections;
+
+		if (hasKno) {
+			String requestedKno = searchDv.getKno().trim();
+
+			// If applicationNo is also supplied, check if application has saved excludedKnos in additionalDetails
+			if (hasApplicationNo) {
+				String appNo = searchDv.getApplicationNo().trim();
+				SearchCriteria appCriteria = SearchCriteria.builder()
+						.tenantId(tenantId)
+						.applicationNumber(Collections.singleton(appNo))
+						.build();
+				List<WaterConnection> appMatches = safeSearch(appCriteria, requestInfo, "APPLICATION_SEARCH_FAILED");
+				if (!CollectionUtils.isEmpty(appMatches)) {
+					if (appMatches.get(0).getAdditionalDetails() != null) {
+						extractExcludedKnosFromAdditionalDetails(appMatches.get(0).getAdditionalDetails(), excludedKnos);
+					}
+					if (!CollectionUtils.isEmpty(appMatches.get(0).getDueVerification())) {
+						for (DueVerification existingDv : appMatches.get(0).getDueVerification()) {
+							if (existingDv != null && Boolean.FALSE.equals(existingDv.getIsActive()) && !StringUtils.isEmpty(existingDv.getKno())) {
+								excludedKnos.add(existingDv.getKno().trim());
+							}
+						}
+					}
+				}
+			}
+
+			if (excludedKnos.contains(requestedKno)) {
+				log.info("KNO: {} is excluded/crossed for application: {}, returning empty result.", requestedKno, searchDv.getApplicationNo());
+				return Collections.emptyList();
+			}
+
+			// existing single-KNO flow (unchanged behavior)
+			SearchCriteria criteria = SearchCriteria.builder()
+					.connectionNumber(Collections.singleton(requestedKno))
+					.tenantId(tenantId)
+					.applicationStatus(Collections.singleton(WCConstants.STATUS_APPROVED))
+					.status("Active")
+					.build();
+			connections = safeSearch(criteria, requestInfo, "CONNECTION_SEARCH_FAILED");
+
+			if (CollectionUtils.isEmpty(connections)) {
+				throw new CustomException("CONNECTION_NOT_FOUND",
+						"No active Water Connection found with connection number: " + searchDv.getKno());
+			}
+			List<DueVerification> single = new ArrayList<>();
+			DueVerification dv = calculateDueForConnection(connections.get(0), tenantId, requestInfo, searchDv.getApplicationNo());
+			if (dv != null) {
+				dv.setExcludedKnos(new ArrayList<>(excludedKnos));
+				single.add(dv);
+			}
+			return single;
+		}
+
+		// ---- applicationNo flow: applicationNo -> propertyId -> all connections on that property ----
+		String applicationNo = searchDv.getApplicationNo().trim();
+
+		SearchCriteria appCriteria = SearchCriteria.builder()
+				.tenantId(tenantId)
+				.applicationNumber(Collections.singleton(applicationNo))
+				.build();
+
+		List<WaterConnection> appMatches = safeSearch(
+				appCriteria,
+				requestInfo,
+				"APPLICATION_SEARCH_FAILED");
+
+		if (CollectionUtils.isEmpty(appMatches)
+				|| StringUtils.isEmpty(appMatches.get(0).getPropertyId())) {
+
+			throw new CustomException(
+					"APPLICATION_NOT_FOUND",
+					"No application/property found for applicationNo: " + applicationNo);
+		}
+
+		if (appMatches.get(0).getAdditionalDetails() != null) {
+			extractExcludedKnosFromAdditionalDetails(appMatches.get(0).getAdditionalDetails(), excludedKnos);
+		}
+		if (!CollectionUtils.isEmpty(appMatches.get(0).getDueVerification())) {
+			for (DueVerification existingDv : appMatches.get(0).getDueVerification()) {
+				if (existingDv != null && Boolean.FALSE.equals(existingDv.getIsActive()) && !StringUtils.isEmpty(existingDv.getKno())) {
+					excludedKnos.add(existingDv.getKno().trim());
+				}
+			}
+		}
+
+		String propertyId = appMatches.get(0).getPropertyId();
+
+		SearchCriteria propCriteria = SearchCriteria.builder()
+				.tenantId(tenantId)
+				.propertyIds(Collections.singleton(propertyId))
+				.applicationStatus(new HashSet<>(Arrays.asList(
+						"CONNECTION_ACTIVATED",
+						"MUTATION_ACTIVATED"
+				)))
+				.status("Active")
+				.build();
+
+		connections = safeSearch(
+				propCriteria,
+				requestInfo,
+				"CONNECTION_SEARCH_FAILED");
+
+		if (CollectionUtils.isEmpty(connections)) {
+			return Collections.emptyList();
+		}
+
+
+// ============================================================
+// STEP 1: Remove duplicate KNOs and filter out excluded KNOs
+// ============================================================
+
+		Map<String, WaterConnection> uniqueConnections = new LinkedHashMap<>();
+
+		for (WaterConnection connection : connections) {
+
+			if (connection == null
+					|| StringUtils.isEmpty(connection.getConnectionNo())) {
+				continue;
+			}
+
+			String kno = connection.getConnectionNo().trim();
+
+			if (excludedKnos.contains(kno)) {
+				log.info("Skipping excluded/crossed KNO: {}", kno);
+				continue;
+			}
+
+			uniqueConnections.putIfAbsent(kno, connection);
+		}
+
+
+// ============================================================
+// STEP 2: Collect all unique KNOs
+// ============================================================
+
+		Set<String> knos = uniqueConnections.keySet();
+
+
+// ============================================================
+// STEP 3: ONE billing-service call for all KNOs
+// ============================================================
+
+		Map<String, List<Bill>> billsByKno =
+				fetchBillsForConnections(
+						knos,
+						tenantId,
+						requestInfo);
+
+
+// ============================================================
+// STEP 4: Calculate dues locally
+// ============================================================
+
+		List<DueVerification> results = new ArrayList<>();
+
+		for (WaterConnection connection : uniqueConnections.values()) {
+
+			String kno = connection.getConnectionNo().trim();
+
+			List<Bill> bills = billsByKno.getOrDefault(
+					kno,
+					Collections.emptyList());
+
+			BigDecimal totalAmount = BigDecimal.ZERO;
+			BigDecimal totalDue = BigDecimal.ZERO;
+
+			for (Bill bill : bills) {
+
+				if (bill == null) {
+					continue;
+				}
+
+				BigDecimal billAmount =
+						bill.getTotalAmount() != null
+								? bill.getTotalAmount()
+								: BigDecimal.ZERO;
+
+				BigDecimal amountPaid =
+						bill.getAmountPaid() != null
+								? bill.getAmountPaid()
+								: BigDecimal.ZERO;
+
+				totalAmount = totalAmount.add(billAmount);
+
+				BigDecimal pending =
+						billAmount.subtract(amountPaid);
+
+				if (pending.compareTo(BigDecimal.ZERO) > 0) {
+					totalDue = totalDue.add(pending);
+				}
+			}
+
+			// Only KNOs having outstanding dues
+			if (totalDue.compareTo(BigDecimal.ZERO) > 0) {
+
+				String fullName = "";
+
+				if (!CollectionUtils.isEmpty(
+						connection.getConnectionHolders())) {
+
+					OwnerInfo holder =
+							connection.getConnectionHolders().get(0);
+
+					if (holder != null && holder.getName() != null) {
+						fullName = holder.getName();
+					}
+				}
+
+				String fullAddress =
+						wsUtil.extractFullAddress(
+								connection.getPropertyId(),
+								tenantId,
+								requestInfo,
+								kno);
+
+				results.add(
+						DueVerification.builder()
+								.kno(kno)
+								.fullName(fullName)
+								.fullAddress(
+										fullAddress != null
+												? fullAddress
+												: "")
+								.dueAmount(totalDue.toString())
+								.totalAmount(totalAmount.toString())
+								.applicationNo(applicationNo)
+								.excludedKnos(new ArrayList<>(excludedKnos))
+								.build());
+			}
+		}
+
+		return results;
+	}
+
+	private void extractExcludedKnosFromAdditionalDetails(Object additionalDetails, Set<String> excludedKnos) {
+		if (additionalDetails == null) return;
+		try {
+			Map<String, Object> addDetails = mapper.convertValue(additionalDetails, Map.class);
+			if (addDetails != null && addDetails.get("excludedKnos") instanceof List) {
+				List<?> list = (List<?>) addDetails.get("excludedKnos");
+				for (Object item : list) {
+					if (item != null && !StringUtils.isEmpty(item.toString().trim())) {
+						excludedKnos.add(item.toString().trim());
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error reading excludedKnos from additionalDetails: ", e);
+		}
+	}
+
+	private List<WaterConnection> safeSearch(SearchCriteria criteria, RequestInfo requestInfo, String errorCode) {
+		try {
+			return search(criteria, requestInfo);
+		} catch (CustomException ce) {
+			throw ce;
+		} catch (Exception e) {
+			log.error("Search failed [{}]", errorCode, e);
+			throw new CustomException(errorCode, "Unable to fetch water connection(s).");
+		}
+	}
+
+	private DueVerification calculateDueForConnection(WaterConnection connection, String tenantId, RequestInfo requestInfo, String applicationNo) {
+
+		String kno = connection.getConnectionNo();
+		String fullName = "";
+
+		if (!CollectionUtils.isEmpty(connection.getConnectionHolders())) {
+			OwnerInfo holder = connection.getConnectionHolders().get(0);
+			if (holder != null) {
+				fullName = holder.getName() != null ? holder.getName() : "";
+			}
+		}
+
+		String fullAddress = wsUtil.extractFullAddress(connection.getPropertyId(), tenantId, requestInfo, kno);
+
+		BigDecimal totalAmount = BigDecimal.ZERO;
+		BigDecimal totalDue = BigDecimal.ZERO;
+
+		try {
+			String billSearchUrl = UriComponentsBuilder.fromHttpUrl(config.getBillingServiceHost())
+					.path(config.getSearchBillEndPoint())
+					.queryParam("tenantId", tenantId)
+					.queryParam("consumerCode", kno)
+					.queryParam("service", WCConstants.WATER_TAX_SERVICE_CODE)
+					.queryParam("status", "ACTIVE")
+					.toUriString();
+
+			Object result = serviceRequestRepository.fetchResult(new StringBuilder(billSearchUrl),
+					RequestInfoWrapper.builder().requestInfo(requestInfo).build());
+			BillResponse billResponse = mapper.convertValue(result, BillResponse.class);
+
+			if (billResponse != null && !CollectionUtils.isEmpty(billResponse.getBill())) {
+				for (Bill bill : billResponse.getBill()) {
+					if (bill == null || !Bill.StatusEnum.ACTIVE.equals(bill.getStatus())) continue;
+					if (StringUtils.isEmpty(bill.getConsumerCode()) || !kno.equalsIgnoreCase(bill.getConsumerCode().trim())) continue;
+
+					BigDecimal billAmount = bill.getTotalAmount() != null ? bill.getTotalAmount() : BigDecimal.ZERO;
+					BigDecimal amountPaid = bill.getAmountPaid() != null ? bill.getAmountPaid() : BigDecimal.ZERO;
+					totalAmount = totalAmount.add(billAmount);
+					BigDecimal pending = billAmount.subtract(amountPaid);
+					if (pending.compareTo(BigDecimal.ZERO) > 0) totalDue = totalDue.add(pending);
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error searching bills for KNO: {}", kno, e);
+			throw new CustomException("BILL_SEARCH_FAILED", "Unable to verify dues for K-Number: " + kno);
+		}
+
+		return DueVerification.builder()
+				.kno(kno)
+				.fullName(fullName)
+				.fullAddress(fullAddress != null ? fullAddress : "")
+				.dueAmount(totalDue.toString())
+				.totalAmount(totalAmount.toString())
+				.applicationNo(applicationNo)
+				.isActive(true)
+				.build();
+	}
+
+	private Map<String, List<Bill>> fetchBillsForConnections(
+			Set<String> knos,
+			String tenantId,
+			RequestInfo requestInfo) {
+
+		if (CollectionUtils.isEmpty(knos)) {
+			return Collections.emptyMap();
+		}
+
+		try {
+			String consumerCodes = knos.stream()
+					.filter(Objects::nonNull)
+					.map(String::trim)
+					.filter(code -> !code.isEmpty())
+					.collect(Collectors.joining(","));
+
+			if (StringUtils.isEmpty(consumerCodes)) {
+				return Collections.emptyMap();
+			}
+
+			String billSearchUrl = UriComponentsBuilder
+					.fromHttpUrl(config.getBillingServiceHost())
+					.path(config.getSearchBillEndPoint())
+					.queryParam("tenantId", tenantId)
+					.queryParam("consumerCode", consumerCodes)
+					.queryParam("service", WCConstants.WATER_TAX_SERVICE_CODE)
+					.queryParam("status", "ACTIVE")
+					.toUriString();
+
+			log.info("Fetching bills for {} unique KNOs in one batch request", knos.size());
+			log.debug("Bill search URL: {}", billSearchUrl);
+
+			long startTime = System.currentTimeMillis();
+
+			Object result = serviceRequestRepository.fetchResult(
+					new StringBuilder(billSearchUrl),
+					RequestInfoWrapper.builder()
+							.requestInfo(requestInfo)
+							.build());
+
+			long elapsedTime = System.currentTimeMillis() - startTime;
+
+			log.info("Batch billing search completed in {} ms for {} KNOs",
+					elapsedTime, knos.size());
+
+			BillResponse billResponse =
+					mapper.convertValue(result, BillResponse.class);
+
+			if (billResponse == null
+					|| CollectionUtils.isEmpty(billResponse.getBill())) {
+
+				log.info("No active bills found for {} KNOs", knos.size());
+				return Collections.emptyMap();
+			}
+
+			Map<String, List<Bill>> billsByKno = billResponse.getBill().stream()
+					.filter(Objects::nonNull)
+					.filter(bill ->
+							Bill.StatusEnum.ACTIVE.equals(bill.getStatus()))
+					.filter(bill ->
+							!StringUtils.isEmpty(bill.getConsumerCode()))
+					.collect(Collectors.groupingBy(
+							bill -> bill.getConsumerCode().trim()
+					));
+
+			log.info("Batch billing search returned {} bills for {} KNOs",
+					billResponse.getBill().size(),
+					billsByKno.size());
+
+			return billsByKno;
+
+		} catch (Exception e) {
+			log.error("Error fetching bills for {} KNOs", knos.size(), e);
+
+			throw new CustomException(
+					"BILL_SEARCH_FAILED",
+					"Unable to verify dues for the selected K-Numbers.");
+		}
+	}
+	
+	
+	@Override
+	public void enrichDueVerificationWithBillAmount(List<WaterConnection> waterConnectionList,RequestInfo requestInfo) {
+
+	    if (CollectionUtils.isEmpty(waterConnectionList)) return;
+
+	    for (WaterConnection waterConnection : waterConnectionList) {
+
+	        if (waterConnection == null) continue;
+
+	        List<DueVerification> duesList = waterConnection.getDueVerification();
+
+	        if (CollectionUtils.isEmpty(duesList)) continue;
+
+	        String tenantId = waterConnection.getTenantId();
+
+	        for (DueVerification dueVerification : duesList) {
+
+	            if (dueVerification == null || StringUtils.isEmpty(dueVerification.getKno())) {
+	                continue;
+	            }
+	            if (Boolean.FALSE.equals(dueVerification.getIsActive())) {
+	                continue;
+	            }
+	            String kno = dueVerification.getKno().trim();
+
+	            WaterConnection billConnection = new WaterConnection();
+	            billConnection.setConnectionNo(kno);
+	            billConnection.setTenantId(tenantId);
+	            billConnection.setPropertyId(waterConnection.getPropertyId());
+	            billConnection.setConnectionHolders(waterConnection.getConnectionHolders());
+
+	            DueVerification billDue = calculateDueForConnection(billConnection,tenantId,requestInfo,dueVerification.getApplicationNo());
+
+	            if (billDue == null) {
+	                continue;
+	            }
+
+	            dueVerification.setDueAmount(billDue.getDueAmount());
+//	            dueVerification.setTotalAmount(billDue.getTotalAmount());
+	            log.info("Bill amount updated for KNO: {}, dueAmount: {}, totalAmount: {}",kno,billDue.getDueAmount(),billDue.getTotalAmount()
+	            );
+	        }
+	    }
+	}
+
+
+
+	@Override
+	public List<WaterConnection> submitSiteInspection(WaterConnectionRequest waterConnectionRequest) {
+		if (waterConnectionRequest == null || waterConnectionRequest.getWaterConnection() == null) {
+			throw new CustomException("INVALID_REQUEST", "WaterConnectionRequest and WaterConnection cannot be null.");
+		}
+
+		WaterConnection incoming = waterConnectionRequest.getWaterConnection();
+		String applicationNo = incoming.getApplicationNo();
+		String tenantId = incoming.getTenantId();
+
+		if (StringUtils.isEmpty(applicationNo) || StringUtils.isEmpty(tenantId)) {
+			throw new CustomException("INVALID_REQUEST", "Application number and TenantId are mandatory for site inspection.");
+		}
+
+		RequestInfo requestInfo = waterConnectionRequest.getRequestInfo();
+
+		// Step 1: Fetch existing application
+		SearchCriteria criteria = SearchCriteria.builder()
+				.applicationNumber(Collections.singleton(applicationNo.trim()))
+				.tenantId(tenantId.trim())
+				.build();
+
+		List<WaterConnection> existingConnections = safeSearch(criteria, requestInfo, "APPLICATION_SEARCH_FAILED");
+		if (CollectionUtils.isEmpty(existingConnections)) {
+			throw new CustomException("APPLICATION_NOT_FOUND", "No application found for applicationNo: " + applicationNo);
+		}
+
+		WaterConnection existingConnection = existingConnections.get(0);
+		String connectionId = existingConnection.getId();
+
+		// Step 2: Upsert eg_ws_inspection_information
+		if (incoming.getInspectionInformation() != null) {
+			siteInspectionRepository.upsertInspectionInformation(tenantId, applicationNo, incoming.getInspectionInformation(), requestInfo);
+		}
+
+		// Step 3: Safely merge additionalDetails in eg_ws_connection without overwriting existing fields
+		com.fasterxml.jackson.databind.node.ObjectNode mergedDetails;
+		if (existingConnection.getAdditionalDetails() != null) {
+			try {
+				mergedDetails = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(existingConnection.getAdditionalDetails()).deepCopy();
+			} catch (Exception e) {
+				log.warn("Could not copy existing additionalDetails, creating new node", e);
+				mergedDetails = mapper.createObjectNode();
+			}
+		} else {
+			mergedDetails = mapper.createObjectNode();
+		}
+
+		// Merge incoming additionalDetails
+		if (incoming.getAdditionalDetails() != null) {
+			try {
+				com.fasterxml.jackson.databind.JsonNode incomingNode = mapper.valueToTree(incoming.getAdditionalDetails());
+				if (incomingNode.isObject()) {
+					Iterator<Map.Entry<String, com.fasterxml.jackson.databind.JsonNode>> fields = incomingNode.fields();
+					while (fields.hasNext()) {
+						Map.Entry<String, com.fasterxml.jackson.databind.JsonNode> field = fields.next();
+						mergedDetails.set(field.getKey(), field.getValue());
+					}
+				}
+			} catch (Exception e) {
+				log.error("Error parsing incoming additionalDetails", e);
+			}
+		}
+
+		long now = System.currentTimeMillis();
+		String inspectorName = (incoming.getInspectionInformation() != null && !StringUtils.isEmpty(incoming.getInspectionInformation().getInspectorName()))
+				? incoming.getInspectionInformation().getInspectorName()
+				: ((requestInfo != null && requestInfo.getUserInfo() != null) ? requestInfo.getUserInfo().getName() : "INSPECTOR");
+
+		// Explicit site inspection status flags
+		mergedDetails.put("isSiteInspected", true);
+		mergedDetails.put("siteInspectionStatus", "SUBMITTED");
+		mergedDetails.put("siteInspectionSubmittedDate", now);
+		mergedDetails.put("siteInspectionSubmittedBy", inspectorName);
+
+		// If siteInspection node exists, ensure its internal status flags are also set
+		if (mergedDetails.has("siteInspection") && mergedDetails.get("siteInspection").isObject()) {
+			com.fasterxml.jackson.databind.node.ObjectNode siteInspNode = (com.fasterxml.jackson.databind.node.ObjectNode) mergedDetails.get("siteInspection");
+			siteInspNode.put("isSubmitted", true);
+			siteInspNode.put("status", "SUBMITTED");
+			if (!siteInspNode.has("submissionDate") || siteInspNode.get("submissionDate").isNull()) {
+				siteInspNode.put("submissionDate", now);
+			}
+		}
+
+		siteInspectionRepository.updateConnectionAdditionalDetails(tenantId, connectionId, applicationNo, mergedDetails, requestInfo);
+
+		// Step 4: Save documents/photos if provided
+		if (!CollectionUtils.isEmpty(incoming.getDocuments())) {
+			siteInspectionRepository.saveInspectionDocuments(tenantId, connectionId, incoming.getDocuments(), requestInfo);
+		}
+
+		log.info("Site inspection successfully submitted for application: {}", applicationNo);
+
+		// Step 5: Return refreshed connection with all joined data
+		return safeSearch(criteria, requestInfo, "APPLICATION_SEARCH_FAILED");
+	}
 }

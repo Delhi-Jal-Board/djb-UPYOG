@@ -60,6 +60,7 @@ public class WaterRowMapper implements ResultSetExtractor<List<WaterConnection>>
 				currentWaterConnection.setStatus(StatusEnum.fromValue(rs.getString("status")));
 				currentWaterConnection.setConnectionNo(rs.getString("connectionNo"));
 				currentWaterConnection.setOldConnectionNo(rs.getString("oldConnectionNo"));
+				currentWaterConnection.setOldApplication(rs.getBoolean("isoldapplication"));
 				currentWaterConnection.setPipeSize(rs.getDouble("pipeSize"));
 				currentWaterConnection.setNoOfTaps(rs.getInt("noOfTaps"));
 				currentWaterConnection.setProposedPipeSize(rs.getDouble("proposedPipeSize"));
@@ -127,6 +128,8 @@ public class WaterRowMapper implements ResultSetExtractor<List<WaterConnection>>
 		addPlumberInfoToWaterConnection(rs, waterConnection);
 		addHoldersDeatilsToWaterConnection(rs, waterConnection);
 		addRoadCuttingInfotToWaterConnection(rs, waterConnection);
+		addDueVerificationToWaterConnection(rs, waterConnection);
+		addInspectionInformationToWaterConnection(rs, waterConnection);
 	}
 
 	private void addDocumentToWaterConnection(ResultSet rs, WaterConnection waterConnection) throws SQLException {
@@ -142,6 +145,8 @@ public class WaterRowMapper implements ResultSetExtractor<List<WaterConnection>>
 			applicationDocument.setDocumentType(rs.getString("documenttype"));
 			applicationDocument.setFileStoreId(rs.getString("filestoreid"));
 			applicationDocument.setDocumentUid(rs.getString("doc_Id"));
+			applicationDocument.setDocumentNumber(rs.getString("documentnumber"));
+			applicationDocument.setIsVerified(rs.getBoolean("is_verified"));
 			applicationDocument.setStatus(Status.fromValue(isActive));
 			waterConnection.addDocumentsItem(applicationDocument);
 		}
@@ -202,8 +207,71 @@ public class WaterRowMapper implements ResultSetExtractor<List<WaterConnection>>
 			OwnerInfo connectionHolderInfo = OwnerInfo.builder()
 					.relationship(rs.getString("holderrelationship"))
 					.status(Status.fromValue(rs.getString("holderstatus"))).tenantId(rs.getString("holdertenantid"))
-					.ownerType(rs.getString("connectionholdertype")).isPrimaryOwner(isPrimaryOwner).uuid(uuid).build();
+					.ownerType(rs.getString("connectionholdertype")).isPrimaryOwner(isPrimaryOwner).uuid(uuid)
+					.middleName(rs.getString("middlename"))
+					.lastName(rs.getString("lastname"))
+					.build();
 			waterConnection.addConnectionHolderInfo(connectionHolderInfo);
 		}
+	}
+
+	private void addDueVerificationToWaterConnection(ResultSet rs, WaterConnection waterConnection) throws SQLException {
+		String kno = rs.getString("dv_kno");
+		if (StringUtils.isEmpty(kno))
+			return;
+
+		// Duplicate check — a single connection row may appear multiple times due to JOINs
+		List<DueVerification> existing = waterConnection.getDueVerification();
+		if (!CollectionUtils.isEmpty(existing)) {
+			for (DueVerification dv : existing) {
+				if (kno.equals(dv.getKno()))
+					return;
+			}
+		}
+
+		Boolean isActive = rs.getBoolean("dv_isactive");
+		if (rs.wasNull()) {
+			isActive = true;
+		}
+
+		DueVerification dv = DueVerification.builder()
+				.kno(kno)
+				.fullName(rs.getString("dv_fullname"))
+				.fullAddress(rs.getString("dv_fulladdress"))
+				.dueAmount(rs.getString("dv_dueamount"))
+				.totalAmount(rs.getString("dv_totalamount"))
+				.remarks(rs.getString("dv_remarks"))
+				.isActive(isActive)
+				.build();
+
+		if (waterConnection.getDueVerification() == null)
+			waterConnection.setDueVerification(new ArrayList<>());
+		waterConnection.getDueVerification().add(dv);
+	}
+
+	private void addInspectionInformationToWaterConnection(ResultSet rs, WaterConnection waterConnection) throws SQLException {
+		String inspectionType = rs.getString("insp_inspection_type");
+		if (StringUtils.isEmpty(inspectionType))
+			return;
+
+		if (waterConnection.getInspectionInformation() != null)
+			return;
+
+		InspectionType type = InspectionType.builder()
+				.code(inspectionType)
+				.build();
+
+		Long inspectionDate = rs.getLong("insp_inspection_date");
+		if (rs.wasNull()) {
+			inspectionDate = null;
+		}
+
+		InspectionInformation inspectionInformation = InspectionInformation.builder()
+				.inspectionType(type)
+				.inspectionDate(inspectionDate)
+				.inspectorName(rs.getString("insp_inspector_name"))
+				.build();
+
+		waterConnection.setInspectionInformation(inspectionInformation);
 	}
 }

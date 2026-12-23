@@ -32,7 +32,6 @@ import useApplicationStatusGeneral from "./useStatusGeneral";
 import useModuleTenants from "./useModuleTenants";
 import useStore from "./useStore";
 import { useTenants } from "./useTenants";
-import useInbox from "./useInbox";
 import { useEvents, useClearNotifications, useNotificationCount } from "./events";
 import useCreateEvent from "./events/useCreateEvent";
 import useUpdateEvent from "./events/useUpdateEvent";
@@ -92,6 +91,13 @@ import useDriverUpdate from "./fsm/useDriverUpdate";
 import useDriverDetails from "./fsm/useDriverDetails";
 import useVendorSearch from "./fsm/useVendorSearch";
 import useAdvanceBalanceCalulation from "./fsm/useAdvanceBalanceCalculation";
+import useSupervisorSearch from "./fsm/useSupervisorSearch";
+import useSurveyorSearch from "./fsm/useSurveyorSearch";
+import useWorkerSearch from "./fsm/useWorkerSearch";
+import useSupervisorCreate from "./fsm/useSupervisorCreate";
+import useSupervisorUpdate from "./fsm/useSupervisorUpdate";
+import useSurveyorCreate from "./fsm/useSurveyorCreate";
+import useSurveyorUpdate from "./fsm/useSurveyorUpdate";
 
 import useEmployeeSearch from "./useEmployeeSearch";
 
@@ -214,6 +220,8 @@ import useNOCSearchApplication from "./noc/useSearchApplications";
 import WSSearchMdmsTypes from "./ws/WSSearchMdmsTypes";
 import usewsTenants from "./ws/useTenants";
 import useWaterSearch from "./ws/useWaterSearch";
+import useWSZROVerification from "./ws/useWSZROVerification";
+import useWSMeterAccountSearch from "./ws/useWSMeterAccountSearch";
 import useSewarageSearch from "./ws/useSewarageSearch";
 import useMyBillsWaterSearch from "./ws/useMyBillsWaterSearch";
 import useMyBillsSewarageSearch from "./ws/useMyBillsSewarageSearch";
@@ -230,6 +238,7 @@ import useWSDetailsPage from "./ws/useWSDetailsPage";
 import useWSApplicationActions from "./ws/useApplicationActions";
 import useApplicationActionsBillAmendUpdate from "./ws/useApplicationActionsBillAmendUpdate";
 import useWSConsumptionSearch from "./ws/useConsumptionSearch";
+import useWSBillingStatement from "./ws/useWSBillingStatement";
 import useWSMDMS from "./ws/useWSMDMS";
 import useAccessControl from "./useAccessControl";
 import useConnectionDetail from "./ws/useConnectionDetail";
@@ -238,12 +247,14 @@ import useCancelBill from "./bills/useCancelBill";
 import useWaterCreateAPI from "./ws/useWaterCreateAPI";
 import useSewerageCreateAPI from "./ws/useSewerageCreateAPI";
 import useWSUpdateAPI from "./ws/useWSUpdateAPI";
+import useWSCalculater from "./ws/useWSCalculater";
 import useCreateBillAmendment from "./ws/useCreateBillAmendment";
 import useWSApplicationDetailsBillAmendment from "./ws/useWSApplicationDetailsBillAmendment";
 import useWSInbox from "./ws/useInbox";
 import useTenantsBills from "./bills/useTenants";
 import useMeterReadingCreateAPI from "./ws/useMeterConnectionCreateAPI";
 import useGetMeterStatusList from "./ws/useGetMeterStatusList";
+import useDjbReadingQualityCodeList from "./ws/useDjbReadingQualityCode";
 import useGetBillingPeriodValidation from "./ws/useBillingPeriodValidation";
 import useReportMeta from "./reports/useReport";
 import useWaterPropertySearch from "./ws/useWaterPropertySearch";
@@ -251,6 +262,7 @@ import useDisconnectionWorkflow from "./ws/useDisconnectionWorkflow";
 import useDisConnectionDetails from "./ws/useDisConnectionDetails";
 import useWSModifyDetailsPage from "./ws/useWSModifyDetailsPage";
 import useBulkMeterReadingCreateAPI from "./ws/useBulkMeterCreate";
+import useDueVerification from "./ws/useDueVerification";
 
 import useGetHowItWorksJSON from "./useHowItWorksJSON";
 import useGetFAQsJSON from "./useGetFAQsJSON";
@@ -284,7 +296,7 @@ import useAssetdetail from "./asset/useAssetdetail";
 import useAssetCreateAPI from "./asset/useAssetCreateAPI";
 import useAssetApplicationDetail from "./asset/useAssetApplicationDetail";
 import useASSETSearch from "./asset/useASSETSearch";
-import useTenantsASSET from "./asset/useTenants"
+import useTenantsASSET from "./asset/useTenants";
 import useASSETApplicationAction from "./asset/useASSETApplicationAction";
 import useAssetparentSubType from "./asset/useAssetparentSubType";
 import useAssignCreateAPI from "./asset/useAssignCreateAPI";
@@ -325,17 +337,21 @@ import useServiceSearchCHB from "./chb/useServiceSearchCHB";
 // import useChbCommunityHalls from "./chb/useChbCommunityHalls";
 // import useChbHallCode from "./chb/useChbHallCode"
 import useChbSlotSearch from "./chb/useChbSlotSearch";
-import useDemandEstimation from "./chb/useDemandEstimation"
-import useTenantsADS from "./ads/useTenants"
+import useDemandEstimation from "./chb/useDemandEstimation";
+import useTenantsADS from "./ads/useTenants";
 import useADSDocumentsMDMS from "./ads/useADSDocumentsMDMS";
 import useADSDocumentSearch from "./ads/useADSDocumentSearch";
-import useADSDemandEstimation from "./ads/useADSDemandEstimation"
+import useADSDemandEstimation from "./ads/useADSDemandEstimation";
 import useCMSearch from "./cm/useCMSearch";
 import { useCustomBackNavigation } from "./UseCustomBackNavigationProps";
 import useTankerCreateAPI from "./wt/useTankerCreateAPI";
 import useTankerSearchAPI from "./wt/useTankerSearchAPI";
 import useMobileToiletCreateAPI from "./wt/useMobileToiletCreateAPI";
 import useMobileToiletSearchAPI from "./wt/useMobileToiletSearchAPI";
+import useTreePruningCreateAPI from "./wt/useTreePruningCreateAPI";
+import useTreePruningSearchAPI from "./wt/useTreePruningSearchAPI";
+import useTPApplicationAction from "./wt/useTPApplicationAction";
+import useTPApplicationDetail from "./wt/useTPApplicationDetail";
 import useWTApplicationAction from "./wt/useWTApplicationAction";
 import useWTApplicationDetail from "./wt/useWTApplicationDetail";
 import useMTApplicationDetail from "./wt/useMTApplicationDetail";
@@ -348,13 +364,30 @@ import useSelectedMDMS from "./useSelectedMDMS";
 import useVendorAdditionaldetailsAPI from "./vendor/useVendorAdditionaldetailsAPI";
 import useCreateDemand from "./sv/useCreateDemand";
 import useEmpvendorCommonSearch from "./vendor/useEmpvendorCommonSearch";
-import { useSearchConnection, useGetConnectionTypeV2, useGetUserType, useGetFloorCount, useGetPropertyType, useEkycSurveyorDashboard, useEkycApplicationReview, useEkycSearchReview, useEkycApplicationUpdate, useEkycAPI } from "./ekyc/useEkyc";
+import {
+  useInboxRouting,
+  useSearchConnection,
+  useGetConnectionTypeV2,
+  useGetUserType,
+  useGetFloorCount,
+  useGetPropertyType,
+  useEkycSurveyorDashboard,
+  useEkycApplicationReview,
+  useEkycSearchReview,
+  useEkycApplicationUpdate,
+  useEkycWorkflow,
+  useEkycUpdate,
+  useEkycApplicationList,
+  useEkycAssignmentCreate,
+  useEkycAssignmentProgress,
+  useEkycAssignmentReassign,
+} from "./ekyc/useEkyc";
 import { useCreateFixedPoint } from "./wt/createFixedPoint";
 import { useCreateFixedPointSchedule } from "./wt/useCreateFixedPointSchedule";
 import { useUpdateFixedPoint } from "./wt/updateFixedPoint";
 import useFixedPointSearchAPI from "./wt/useFixedPointSearchAPI";
 import useFillPointSearch from "./wt/useFillPointSearch";
-import { useCreateFillPoint } from "./wt/createFillPoint"
+import { useCreateFillPoint } from "./wt/createFillPoint";
 import useFixedPointScheduleSearch from "./wt/useFixedPointScheduleSearch";
 import useVendorFillingMapping from "./wt/useVendorFillingMapping";
 import useUpdateFillPoint from "./wt/updateFillPoint";
@@ -363,9 +396,15 @@ import useLinkFillingPointLocality from "./wt/useLinkFillingPointLocality";
 import useUpdateFillingPointLocality from "./wt/useUpdateFillingPointLocality";
 import { useUpdateFixedPointSchedule } from "./wt/useUpdateFixedPointSchedule";
 import useVendorFillingMap from "./wt/useVendorFillingMap";
-
+import useDriverTripReportSearch from "./wt/useDriverTripReportSearch";
+import useUpdateEmergencyBooking from "./wt/useUpdateEmergencyBooking";
+import useToast from "./useToast";
 
 const wt = {
+  useTreePruningCreateAPI,
+  useTreePruningSearchAPI,
+  useTPApplicationAction,
+  useTPApplicationDetail,
   useTankerCreateAPI,
   useTankerSearchAPI,
   useWTApplicationAction,
@@ -388,7 +427,9 @@ const wt = {
   useLinkFillingPointLocality,
   useUpdateFillingPointLocality,
   useUpdateFixedPointSchedule,
-  useVendorFillingMap
+  useVendorFillingMap,
+  useDriverTripReportSearch,
+  useUpdateEmergencyBooking,
 };
 
 const pgr = {
@@ -436,10 +477,6 @@ const fsm = {
   useVendorUpdate,
   useVehicleDetails,
   useVehicleCreate,
-  useVendorCreate,
-  useVendorUpdate,
-  useVehicleDetails,
-  useVehicleCreate,
   useUpdateVehicle,
   useDriverSearch,
   useDriverCreate,
@@ -447,7 +484,14 @@ const fsm = {
   useDriverDetails,
   useVehicleTripCreate,
   useVendorSearch,
-  useAdvanceBalanceCalulation
+  useAdvanceBalanceCalulation,
+  useSupervisorSearch,
+  useSurveyorSearch,
+  useWorkerSearch,
+  useSupervisorCreate,
+  useSupervisorUpdate,
+  useSurveyorCreate,
+  useSurveyorUpdate,
 };
 const ptr = {
   usePetMDMS,
@@ -462,8 +506,7 @@ const ptr = {
   useServiceSearchPTR,
   usePetDocumentSearch,
   useMyPetPayments,
-  useTenants: useTenantsPTR
-
+  useTenants: useTenantsPTR,
 };
 
 const pt = {
@@ -523,10 +566,16 @@ const ekyc = {
   useGetUserType,
   useGetFloorCount,
   useEkycSurveyorDashboard,
+  useEkycApplicationList,
   useEkycApplicationReview,
   useEkycSearchReview,
   useEkycApplicationUpdate,
-  useEkycAPI,
+  useEkycWorkflow,
+  useEkycUpdate,
+  useInboxRouting,
+  useEkycAssignmentCreate,
+  useEkycAssignmentProgress,
+  useEkycAssignmentReassign,
 };
 
 const hrms = {
@@ -634,6 +683,8 @@ const ws = {
   WSSearchMdmsTypes,
   usewsTenants,
   useWaterSearch,
+  useWSZROVerification,
+  useWSMeterAccountSearch,
   useSewarageSearch,
   useMyBillsWaterSearch,
   useMyBillsSewarageSearch,
@@ -648,11 +699,13 @@ const ws = {
   useWSApplicationActions,
   useApplicationActionsBillAmendUpdate,
   useWSConsumptionSearch,
+  useWSBillingStatement,
   useConnectionDetail,
   useMDMS: useWSMDMS,
   useWaterCreateAPI,
   useSewerageCreateAPI,
   useWSUpdateAPI,
+  useWSCalculater,
   useMypaymentWS,
   useCreateBillAmendment,
   useWSApplicationDetailsBillAmendment,
@@ -660,6 +713,7 @@ const ws = {
   useOldValue,
   useMeterReadingCreateAPI,
   useGetMeterStatusList,
+  useDjbReadingQualityCodeList,
   useGetBillingPeriodValidation,
   useWaterPropertySearch,
   useDisconnectionWorkflow,
@@ -668,6 +722,7 @@ const ws = {
   useToCheckPrivacyEnablement,
   useBulkMeterReadingCreateAPI,
   useWSConfigMDMS: useWSConfigMDMS,
+  useDueVerification,
 };
 
 const reports = {
@@ -698,7 +753,6 @@ const sv = {
   useSvSearchApplication,
   useSVApplicationDetail,
   useSVApplicationAction,
-  useSvSearchApplication,
   useCreateDemand,
 };
 
@@ -826,6 +880,7 @@ const Hooks = {
   ekyc,
   useRouteSubscription,
   useAddress,
+  useToast,
 };
 
 export default Hooks;

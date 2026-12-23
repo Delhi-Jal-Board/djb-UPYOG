@@ -34,19 +34,20 @@ public class ServiceRequestRepository {
 	 * @return
 	 */
 	public Object fetchResult(StringBuilder uri, Object request) {
-    Object response = null;
-    try {
-        response = restTemplate.postForObject(uri.toString(), request, Map.class);
-    } catch (HttpClientErrorException e) {
-        log.error("External Service Call Failed", e);
-        throw new ServiceCallException(e.getResponseBodyAsString());
-    } catch (HttpServerErrorException e) {          // ADD THIS BLOCK
-        log.error("External Service Call Failed", e);
-        throw new ServiceCallException(e.getResponseBodyAsString()); // gets actual error body
-    } catch (Exception e) {
-        log.error("External Service Call Failed", e);
-        throw new ServiceCallException(e.getMessage() != null ? e.getMessage() : e.getClass().getName());
-    }
-    return response;
-}
+		log.info("Sending request to {}: {}", uri, request);
+		Object response = null;
+		try {
+			response = restTemplate.postForObject(uri.toString(), request, Map.class);
+		} catch (HttpClientErrorException e) {
+			log.error("External Service Call Failed", e);
+			throw new ServiceCallException(e.getResponseBodyAsString());
+		} catch (HttpServerErrorException e) {          // ADD THIS BLOCK
+			log.error("External Service Call Failed", e);
+			throw new ServiceCallException(e.getResponseBodyAsString()); // gets actual error body
+		} catch (Exception e) {
+			log.error("External Service Call Failed", e);
+			throw new ServiceCallException(e.getMessage() != null ? e.getMessage() : e.getClass().getName());
+		}
+		return response;
+	}
 }

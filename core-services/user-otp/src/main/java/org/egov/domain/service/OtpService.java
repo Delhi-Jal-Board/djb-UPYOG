@@ -22,23 +22,47 @@ public class OtpService {
     private OtpSMSRepository otpSMSSender;
     private OtpEmailRepository otpEmailRepository;
     private UserRepository userRepository;
+    private OtpRateLimiterService otpRateLimiterService;
 
     @Autowired
     public OtpService(OtpRepository otpRepository, OtpSMSRepository otpSMSSender, OtpEmailRepository otpEmailRepository,
-                      UserRepository userRepository) {
+                      UserRepository userRepository, OtpRateLimiterService otpRateLimiterService) {
         this.otpRepository = otpRepository;
         this.otpSMSSender = otpSMSSender;
         this.otpEmailRepository = otpEmailRepository;
         this.userRepository = userRepository;
+        this.otpRateLimiterService = otpRateLimiterService != null ? otpRateLimiterService : new OtpRateLimiterService();
+    }
+
+    public OtpService(OtpRepository otpRepository, OtpSMSRepository otpSMSSender, OtpEmailRepository otpEmailRepository,
+                      UserRepository userRepository) {
+        this(otpRepository, otpSMSSender, otpEmailRepository, userRepository, new OtpRateLimiterService());
     }
 
     public void sendOtp(OtpRequest otpRequest) {
         otpRequest.validate();
+
+        if (otpRequest.isEmailVerificationRequestType()) {
+            sendOtpForEmailVerification(otpRequest);
+            return;
+        }
+
+        // Enforce anti-flooding / rate-limiting (CWE-400)
+        otpRateLimiterService.validateRateLimit(otpRequest.getMobileNumber());
+
         if (otpRequest.isRegistrationRequestType() || otpRequest.isLoginRequestType()) {
             sendOtpForUserRegistration(otpRequest);
+        } else if (otpRequest.isEkycRequestType()) {
+            sendOtpForEkyc(otpRequest);
         } else {
             sendOtpForPasswordReset(otpRequest);
         }
+    }
+
+    private void sendOtpForEmailVerification(OtpRequest otpRequest) {
+        otpRateLimiterService.validateRateLimit(otpRequest.getEmail());
+        final String otpNumber = otpRepository.fetchOtp(otpRequest);
+        otpEmailRepository.sendEmailOtp(otpRequest.getEmail(), otpNumber);
     }
 
     private void sendOtpForUserRegistration(OtpRequest otpRequest) {
@@ -50,6 +74,11 @@ public class OtpService {
         else if (otpRequest.isLoginRequestType() && null == matchingUser)
             throw new UserNotExistingInSystemException();
 
+        final String otpNumber = otpRepository.fetchOtp(otpRequest);
+        otpSMSSender.send(otpRequest, otpNumber);
+    }
+
+    private void sendOtpForEkyc(OtpRequest otpRequest) {
         final String otpNumber = otpRepository.fetchOtp(otpRequest);
         otpSMSSender.send(otpRequest, otpNumber);
     }

@@ -45,6 +45,10 @@ import io.micrometer.core.ipc.http.HttpSender.Request;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.HttpClientErrorException;
+
 @Service
 @Slf4j
 public class DLRequestService {
@@ -67,10 +71,18 @@ public class DLRequestService {
     	 params.add("state", configurations.getState());
     	 if(module.equalsIgnoreCase("SSO")) {
         	 params.add("redirect_uri", configurations.getRegisterRedirectURL());
-    	 	 params.add("client_id", configurations.getRegisterClientId());}
-
+    	 	 params.add("client_id", configurations.getRegisterClientId());
+    	 	 
+    	 }else if (module.equalsIgnoreCase("EKYC")) {
+    		    params.add("redirect_uri", configurations.getEkycRedirectURL());
+    		    params.add("client_id", configurations.getClientId());
+    	}
+         else if (module.equalsIgnoreCase("MUTATION")) {
+             params.add("redirect_uri", configurations.getMutationRedirectURL());
+             params.add("client_id", configurations.getClientId());
+         }
     	 else {
-    		 params.add("redirect_uri", configurations.getPtRedirectURL());
+    		 params.add("redirect_uri", configurations.getWsRedirectURL());
     	 	 params.add("client_id", configurations.getClientId());
     	 }
     	 params.add("code_challenge",getCodeChallenge(authResponse));
@@ -95,8 +107,8 @@ public class DLRequestService {
     	encoded = encoded.replace("+", "-"); //Replace ’+’ with ’-’     
     	encoded= encoded.replace("/", "_");     
     	log.info("challenge is: " +encoded );        
-    	EncReqObject encReqObject = EncReqObject.builder().tenantId("pg").type("Normal").value(codeVerifier).build();        
-    	EncryptionRequest encryptionRequest = EncryptionRequest.builder().encryptionRequests(Collections.singletonList(encReqObject)).build();        
+    	EncReqObject encReqObject = EncReqObject.builder().tenantId("dl").type("Normal").value(codeVerifier).build();        
+    	EncryptionRequest encryptionRequest = EncryptionRequest.builder().encryptionRequests(Collections.singletonList(encReqObject)).build();
     	String responseBody= restTemplate.postForEntity(configurations.getEncHost() + configurations.getEncEncryptURL(), encryptionRequest, String.class).getBody();     
         try {
        	    String value = new ObjectMapper().readValue(responseBody, String[].class)[0];
@@ -125,7 +137,7 @@ public class DLRequestService {
     
     public TokenRes getToken(TokenReq tokenReq)
     {
-    	
+    	String defaultCodeVerifier = "asbdjhabsdfjhuqweyr748213748hdfihf";
     	 HttpHeaders headers = new HttpHeaders();
          headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
          //headers.set("Authorization", "Basic ZWdvdi11c2VyLWNsaWVudDo=");
@@ -137,10 +149,20 @@ public class DLRequestService {
 	         map.add("redirect_uri", configurations.getRegisterRedirectURL());
 	         map.add("client_secret", configurations.getRegisterClientSecret());
          }
+         else if (tokenReq.getModule().equalsIgnoreCase("EKYC")) {
+             map.add("client_id", configurations.getClientId());
+             map.add("redirect_uri", configurations.getEkycRedirectURL());
+             map.add("client_secret", configurations.getClientSecret());
+         }
+         else if (tokenReq.getModule().equalsIgnoreCase("MUTATION")) {
+             map.add("client_id", configurations.getClientId());
+             map.add("redirect_uri", configurations.getMutationRedirectURL());
+             map.add("client_secret", configurations.getClientSecret());
+         }
     	 else
     	 {
     		 map.add("client_id", configurations.getClientId());
-    	     map.add("redirect_uri", configurations.getPtRedirectURL());
+    	     map.add("redirect_uri", configurations.getWsRedirectURL());
     	     map.add("client_secret", configurations.getClientSecret());
     	 }
          //map.add("code_verifier",tokenReq.getDlReqRef());
@@ -150,16 +172,26 @@ public class DLRequestService {
         
          String responseBody = restTemplate.postForEntity(configurations.getEncHost() + configurations.getEncDecryptURL(), requestEntity, String.class).getBody();
          try {
-        	    String value = new ObjectMapper().readValue(responseBody, String[].class)[0];
-        	    map.add("code_verifier", value);
+        	 String[] values = new ObjectMapper().readValue(responseBody, String[].class);
+        	    String codeVerifier = values != null && values.length > 0 && values[0] != null && !values[0].isBlank() ? values[0].trim() : defaultCodeVerifier;
+        	    map.add("code_verifier", codeVerifier);
         	} catch (Exception e) {
-        	    e.printStackTrace();
+        		log.warn("Failed to extract code_verifier, using default verifier", e);
+        	    map.add("code_verifier", defaultCodeVerifier);
         	}
          HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<MultiValueMap<String, String>>(map,
                  headers);
          
-         TokenRes tokenRes = restTemplate.postForEntity(configurations.getApiHost() + configurations.getTokenOauthURI(), request, TokenRes.class).getBody();         
-         return tokenRes;
+//         TokenRes tokenRes = restTemplate.postForEntity(configurations.getApiHost() + configurations.getTokenOauthURI(), request, TokenRes.class).getBody();         
+//         return tokenRes;
+         try {
+        	    TokenRes tokenRes = restTemplate.postForEntity(configurations.getApiHost() + configurations.getTokenOauthURI(), request, TokenRes.class).getBody();
+        	    log.info("tokenRes: {}", tokenRes);  
+        	    return tokenRes;
+        	} catch (Exception e) {
+        	    log.error("Error occurred while fetching token", e);
+        	    return null;  
+        	}
     }
     
     
@@ -189,26 +221,64 @@ public class DLRequestService {
          IssuedDocumentList issuedDocumentList= restTemplate.postForEntity(configurations.getApiHost() + configurations.getIssuedFilesURI(), request, IssuedDocumentList.class).getBody();
          return issuedDocumentList.getItems();
     }
-    public byte[] getDoc(TokenReq tokenReq,String uri)
-    {
-    	
-    	 HttpHeaders headers = new HttpHeaders();
-         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-         headers.set("Authorization", "Bearer "+tokenReq.getAuthToken());
-         headers.set("Authorization", "Bearer "+tokenReq.getAuthToken());
-         MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+//    public byte[] getDoc(TokenReq tokenReq,String uri)
+//    {
+//    	
+//    	 HttpHeaders headers = new HttpHeaders();
+//         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+//         headers.set("Authorization", "Bearer "+tokenReq.getAuthToken());
+//         headers.set("Authorization", "Bearer "+tokenReq.getAuthToken());
+//         MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+//
+//         map.add("uri",uri);
+//      
+//
+//         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<MultiValueMap<String, String>>(null,
+//                 headers);
+//         //MultipartFile doc= restTemplate.getForEntity(configurations.getApiHost() + configurations.getGetFileURI()+"/"+uri, request);
+//         ResponseEntity<String> entity = restTemplate.exchange(configurations.getApiHost() + configurations.getGetFileURI()+"/"+uri, HttpMethod.GET, 
+//                 request, String.class);
+//               
+//         
+//         return entity.getBody().getBytes();
+//    }
+    
+    public byte[] getDoc(TokenReq tokenReq, String uri) {
 
-         map.add("uri",uri);
-      
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_PDF));
+        headers.setBearerAuth(tokenReq.getAuthToken());
+        HttpEntity<Void> request = new HttpEntity<>(headers);
 
-         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<MultiValueMap<String, String>>(null,
-                 headers);
-         //MultipartFile doc= restTemplate.getForEntity(configurations.getApiHost() + configurations.getGetFileURI()+"/"+uri, request);
-         ResponseEntity<String> entity = restTemplate.exchange(configurations.getApiHost() + configurations.getGetFileURI()+"/"+uri, HttpMethod.GET, 
-                 request, String.class);
-               
-         
-         return entity.getBody().getBytes();
+        String url = configurations.getApiHost() + configurations.getGetFileURI() + "/" + uri;
+        log.info("Requesting DigiLocker file from URL: {}", url);
+
+        try {
+            ResponseEntity<byte[]> entity = restTemplate.exchange(url,HttpMethod.GET,request,byte[].class);
+
+            byte[] document = entity.getBody();
+
+            if (document == null || document.length == 0) {
+                log.error("DigiLocker returned empty document. HTTP status: {}",entity.getStatusCode());
+                throw new RuntimeException("DigiLocker returned an empty document");
+            }
+
+            log.info("DigiLocker response status: {}",entity.getStatusCode());
+            log.info("DigiLocker document size: {} bytes",document.length);
+            if (document.length >= 5) {
+                String header = new String(document,0,5,StandardCharsets.US_ASCII);
+                log.info("DigiLocker document header: {}",header);
+
+                if (!header.startsWith("%PDF-")) {
+                    log.warn("DigiLocker response does not start with %PDF-. Header: {}",header);
+                }
+            }
+            return document;
+
+        } catch (Exception e) {
+            log.error("Error while fetching DigiLocker document from URL: {}",url,e);
+            throw e;
+        }
     }
 
     public Object getOauthToken(RequestInfo requestinfo , TokenRes tokenRes)
@@ -225,11 +295,40 @@ public class DLRequestService {
         CreateUserRequest createUserRequest = new CreateUserRequest();
         createUserRequest.setRequestInfo(requestinfo);
         createUserRequest.setUser(user);
+        // Logging the data of user
+        log.info("tokenRes: {}", tokenRes.toString());
+        log.info("Creating User with the following details:");
+        log.info("Mobile Number: {}", user.getMobileNumber());
+        log.info("Name: {}", user.getName());
+        log.info("DigiLocker ID: {}", user.getDigilockerid());
+        log.info("Tenant ID: {}", user.getTenantId());
+        log.info("Access Token: {}", user.getAccess_token());
+        log.info("requestinfo: {}", requestinfo.toString());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
         
-        Object userOauth= restTemplate.postForEntity(configurations.getUserHost() + configurations.getUserEndpoint(), createUserRequest, Object.class).getBody();
-        return userOauth;
+//        Object userOauth= restTemplate.postForEntity(configurations.getUserHost() + configurations.getUserEndpoint(), createUserRequest, Object.class).getBody();
+//        return userOauth;
+        try {
+            String url = configurations.getUserHost() + configurations.getUserEndpoint();
+            ObjectMapper mapper = new ObjectMapper();
+            log.info("CreateUserRequest JSON: {}", mapper.writeValueAsString(createUserRequest));
+            log.info("Making POST request to URL: {}", url);
+            log.info("Request body: {}", createUserRequest);
+            Object userOauth = restTemplate.postForEntity(url, createUserRequest, Object.class).getBody();     
+            log.info("Received response: {}", userOauth);
+            return userOauth;
+            
+        } catch (HttpClientErrorException e) {
+            
+            log.error("HttpClientErrorException occurred while calling URL: {}", configurations.getUserHost() + configurations.getUserEndpoint());
+            log.error("Error response: {}", e.getResponseBodyAsString(), e);
+            throw e;  
+        } catch (Exception e) {
+            
+            log.error("An unexpected error occurred while calling URL: {}", configurations.getUserHost() + configurations.getUserEndpoint(), e);
+            return null; 
+        }
     }
     
     public HttpEntity<String> decryptReq(List<String> decReqObject){

@@ -3,14 +3,15 @@ import { CardLabel, Dropdown, FormStep, LabelFieldPair, Loader, RadioOrSelect } 
 import Timeline from "../components/TLTimelineInFSM";
 
 const SelectGender = ({ config, onSelect, t, userType, formData }) => {
-  const tenantId = Digit.ULBService.getCurrentTenantId();
   const stateId = Digit.ULBService.getStateId();
   const { data: GenderData, isLoading } = Digit.Hooks.fsm.useMDMS(stateId, "common-masters", "FSMGenderType");
-  const [genderType, setGenderType] = useState(formData?.genderType);
+  const [genderType, setGenderType] = useState(formData?.genderType || formData?.gender);
 
   useEffect(() => {
     if (!isLoading && GenderData) {
-      const preFilledGenderType = GenderData.filter((genderType) => genderType.code === (formData?.selectGender?.code || formData?.selectGender))[0];
+      const preFilledGenderType = GenderData.filter(
+        (genderType) => genderType.code === (formData?.selectGender?.code || formData?.selectGender || formData?.gender?.code)
+      )[0];
       setGenderType(preFilledGenderType);
     }
   }, [formData?.selectGender, GenderData]);
@@ -33,6 +34,36 @@ const SelectGender = ({ config, onSelect, t, userType, formData }) => {
 
   if (isLoading) {
     return <Loader />;
+  }
+
+  const isRegistry = window.location.pathname.includes("/registry/");
+
+  if (isRegistry) {
+    const selectedValue = GenderData?.find(
+      (option) => option.code === (formData?.[config.key]?.code || formData?.[config.key] || genderType?.code || genderType)
+    ) || null;
+
+    return (
+      <LabelFieldPair>
+        <CardLabel>
+          {t(config.label)}
+          {config.isMandatory ? <span className="check-page-link-button"> * </span> : ""}
+        </CardLabel>
+        <Dropdown
+          className="payment-form-text-input-correction"
+          isMandatory={config.isMandatory}
+          selected={selectedValue}
+          option={GenderData?.sort((a, b) => a.code.localeCompare(b.code))}
+          select={(value) => {
+            setGenderType(value);
+            onSelect(config.key, value);
+          }}
+          optionKey="i18nKey"
+          disable={config.disable}
+          t={t}
+        />
+      </LabelFieldPair>
+    );
   }
 
   if (userType === "employee") {

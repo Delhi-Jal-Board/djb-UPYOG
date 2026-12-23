@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FormComposer, Loader, Header } from "@djb25/digit-ui-react-components";
-import { useHistory } from "react-router-dom";
+import { FormComposer, Loader, VerticalTimeline } from "@djb25/digit-ui-react-components";
+import { useHistory, useLocation } from "react-router-dom";
 
 const isConventionalSpecticTank = (tankDimension) => tankDimension === "lbd";
 
@@ -29,101 +29,118 @@ export const NewApplication = ({ parentUrl, heading }) => {
   // const { data: channelMenu } = Digit.Hooks.fsm.useMDMS(tenantId, "FSM", "EmployeeApplicationChannel");
   const { t } = useTranslation();
   const history = useHistory();
+  const location = useLocation();
+  const isCitizen = window.location.pathname.includes("/citizen/");
+  const userInfo = Digit.UserService.getUser()?.info;
+  const [citizenSession] = Digit.Hooks.useSessionStorage("FSM_CITIZEN_FILE_PROPERTY", {});
+  const selectedProperty = location?.state?.property || citizenSession?.cptsearchresults;
+  const effectiveTenantId = isCitizen
+    ? selectedProperty?.tenantId ||
+      Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code ||
+      Digit.ULBService.getCitizenCurrentTenant(true) ||
+      "dl.djb"
+    : tenantId;
 
-  const [canSubmit, setSubmitValve] = useState(false);
+  const [canSubmit, setSubmitValve] = useState(true);
+  const [currentStep, setCurrentStep] = useState(1);
+  const prevAutoStepRef = useRef(1);
+  const formWrapperRef = useRef(null);
   // const [channel, setChannel] = useState(null);
 
   const defaultValues = {
+    paymentPreference: "POST_PAY",
+    channel: { code: isCitizen ? "ONLINE" : "COUNTER" },
+    ...(isCitizen
+      ? {
+          applicationData: {
+            applicantName: userInfo?.name || "",
+            mobileNumber: userInfo?.mobileNumber || "",
+            emailId: userInfo?.emailId || "",
+          },
+          propertyID: {
+            propertyID: selectedProperty?.propertyId || location?.state?.propertyId || "",
+          },
+          ...(selectedProperty ? { cpt: { details: selectedProperty } } : {}),
+        }
+      : {}),
     tripData: {
-      noOfTrips: 1,
+      noOfTrips: isCitizen ? citizenSession?.selectTripNo?.tripNo?.code || 1 : 1,
       amountPerTrip: null,
       amount: null,
     },
   };
 
   const onFormValueChange = (setValue, formData) => {
-    console.log("ProID", formData)
+    const pitDetailValues = formData?.pitDetail ? Object.values(formData?.pitDetail).filter((value) => value > 0) : null;
+    const isPitDimensionsValid =
+      pitDetailValues === null ||
+      pitDetailValues?.length === 0 ||
+      (isConventionalSpecticTank(formData?.pitType?.dimension) ? pitDetailValues?.length >= 3 : pitDetailValues?.length >= 2);
+
+    const isStep1Done = Boolean(
+      formData?.channel &&
+        formData?.applicationData?.applicantName?.trim() &&
+        formData?.applicationData?.mobileNumber
+    );
+    const isStep2Done = Boolean(formData?.propertyType && formData?.subtype);
+    const isStep3Done = Boolean(
+      (formData?.address?.locality?.code || formData?.address?.city?.code) &&
+        formData?.address?.street &&
+        formData?.address?.doorNo
+    );
+    const isStep4Done = Boolean(formData?.pitType && isPitDimensionsValid);
+
+    const nextAutoStep = !isStep1Done ? 1 : !isStep2Done ? 2 : !isStep3Done ? 3 : !isStep4Done ? 4 : 5;
+    if (nextAutoStep !== prevAutoStepRef.current) {
+      prevAutoStepRef.current = nextAutoStep;
+      setCurrentStep(nextAutoStep);
+    }
+
     if (
-      formData?.pitType!==undefined &&
-      formData?.tripData?.vehicleType &&
-      formData?.tripData?.roadWidth!==undefined &&
-      formData?.tripData?.distancefromroad!==undefined &&
+      formData?.channel &&
       formData?.propertyType &&
       formData?.subtype &&
-      formData?.address?.locality?.code || formData?.cpt?.details?.address?.locality?.code &&
-      formData?.tripData?.vehicleType &&
-      formData?.channel &&
-      formData?.pitType &&
-      formData?.tripData?.roadWidth &&
-      formData?.tripData?.distancefromroad &&
+      (formData?.address?.locality?.code || formData?.address?.city?.code) &&
       formData?.address?.street &&
       formData?.address?.doorNo &&
+      formData?.pitType &&
+      formData?.tripData?.vehicleType &&
+      formData?.tripData?.noOfTrips &&
       (formData?.tripData?.amountPerTrip || formData?.tripData?.amountPerTrip === 0)
     ) {
-      console.log("formDataformData",formData)
-      setSubmitValve(true);
-      const pitDetailValues = formData?.pitDetail ? Object.values(formData?.pitDetail).filter((value) => value > 0) : null;
-      let max = Digit.SessionStorage.get("total_amount");
-      let min = Digit.SessionStorage.get("advance_amount");
-      if (formData?.pitType) {
-        if (pitDetailValues === null || pitDetailValues?.length === 0) {
-          setSubmitValve(true);
-        } else if (isConventionalSpecticTank(formData?.pitType?.dimension) && pitDetailValues?.length >= 3) {
-          setSubmitValve(true);
-        } else if (!isConventionalSpecticTank(formData?.pitType?.dimension) && pitDetailValues?.length >= 2) {
-          setSubmitValve(true);
-        } else setSubmitValve(false);
-      }
-      if (
-        formData?.tripData?.amountPerTrip !== 0 &&
-        (formData?.advancepaymentPreference?.advanceAmount < min ||
-          formData?.advancepaymentPreference?.advanceAmount > max ||
-          formData?.advancepaymentPreference?.advanceAmount === "")
-      ) {
-        setSubmitValve(false);
-      }
-      // if (
-      //   formData?.tripData?.amountPerTrip !== 0 &&
-      //   (formData?.advancepaymentPreference?.advanceAmount < min ||
-      //     formData?.advancepaymentPreference?.advanceAmount > max ||
-      //     formData?.advancepaymentPreference?.advanceAmount === "")
-      // ) {
-      //   setSubmitValve(false);
-      // }
+      setSubmitValve(formData?.pitType ? isPitDimensionsValid : true);
     } else {
       setSubmitValve(false);
     }
   };
 
   const onSubmit = (data) => {
-    console.log("data", data)
-    const applicationChannel = data.channel;
+    const applicationChannel = data?.channel || { code: "COUNTER" };
     const sanitationtype = data?.pitType?.code;
     const pitDimension = data?.pitDetail;
-    const applicantName = data.applicationData.applicantName;
-    const mobileNumber = data.applicationData.mobileNumber;
-    const emailId = data.applicationData.emailId;
+    const applicantName = data?.applicationData?.applicantName;
+    const mobileNumber = data?.applicationData?.mobileNumber;
+    const emailId = data?.applicationData?.emailId;
     const pincode = data?.address?.pincode;
     const street = data?.address?.street?.trim();
     const doorNo = data?.address?.doorNo?.trim();
     const slum = data?.address?.slum;
     const landmark = data?.address?.landmark?.trim();
-    const propertyID = data?.propertyID?.propertyID;
+    const propertyID = data?.propertyID?.propertyID || data?.cpt?.details?.propertyId || "";
     const noOfTrips = data?.tripData?.noOfTrips;
-    const amount = data.tripData.amount || data?.tripData?.undefined?.amount;
+    const amount = data?.tripData?.amount !== undefined ? data?.tripData?.amount : data?.tripData?.undefined?.amount;
     const cityCode = data?.address?.city?.code;
     const city = data?.address?.city?.name;
     const state = data?.address?.city?.state;
-    const localityCode = data.cpt?.details?.address?.locality?.code || data?.address?.locality?.code;
-    const localityName = data.cpt?.details?.address?.locality?.name || data?.address?.locality?.name;
-    const gender = data.applicationData.applicantGender;
-    const paymentPreference = amount === 0 ? null : data?.paymentPreference ? data?.paymentPreference : null;
-    const advanceAmount =
-      amount === 0 ? null : data?.advancepaymentPreference?.advanceAmount === null ? 0 : data?.advancepaymentPreference?.advanceAmount;
-    const distancefromroad = data?.tripData?.distancefromroad;
-    const roadWidth = data?.tripData?.roadWidth;
-    const gramPanchayat = data?.address.gramPanchayat;
-    const village = data?.address.village;
+    const localityCode = data?.cpt?.details?.address?.locality?.code || data?.address?.locality?.code;
+    const localityName = data?.cpt?.details?.address?.locality?.name || data?.address?.locality?.name;
+    const gender = data?.applicationData?.applicantGender;
+    const paymentPreference = data?.paymentPreference ? (data?.paymentPreference?.code || data?.paymentPreference) : "POST_PAY";
+    const advanceAmount = data?.advancepaymentPreference?.advanceAmount ?? 0;
+    const distancefromroad = data?.tripData?.distancefromroad || "";
+    const roadWidth = data?.tripData?.roadWidth || "";
+    const gramPanchayat = data?.address?.gramPanchayat;
+    const village = data?.address?.village;
     const propertyLocation = data?.address?.propertyLocation?.code;
     const newLocality = data?.address?.newLocality;
     const newGp = data?.address?.newGp;
@@ -131,20 +148,33 @@ export const NewApplication = ({ parentUrl, heading }) => {
 
     const formData = {
       fsm: {
+        ...(isCitizen && userInfo?.uuid ? { accountId: userInfo.uuid } : {}),
         citizen: {
+          ...(isCitizen && userInfo?.uuid
+            ? {
+                id: userInfo.id,
+                uuid: userInfo.uuid,
+                userName: userInfo.userName || mobileNumber,
+                type: userInfo.type || "CITIZEN",
+                tenantId: userInfo.tenantId || stateId,
+                roles: userInfo?.roles?.length
+                  ? userInfo.roles.map((r) => ({ ...r, tenantId: userInfo.tenantId || stateId }))
+                  : [{ code: "CITIZEN", name: "Citizen", tenantId: userInfo.tenantId || stateId }],
+              }
+            : {}),
           name: applicantName,
           mobileNumber,
           gender: gender,
-          emailId: emailId
+          emailId: emailId,
         },
-        tenantId: tenantId,
+        tenantId: isCitizen ? cityCode || effectiveTenantId : tenantId,
         sanitationtype: sanitationtype,
-        source: applicationChannel.code,
+        source: isCitizen ? "ONLINE" : applicationChannel?.code || "COUNTER",
         additionalDetails: {
           tripAmount: typeof amount === "number" ? JSON.stringify(amount) : amount,
           distancefromroad: distancefromroad,
           roadWidth: roadWidth,
-          propertyID : data?.cpt?.details?.propertyId
+          propertyID: propertyID,
         },
         propertyUsage: data?.subtype,
         vehicleCapacity: data?.tripData?.vehicleType?.capacity,
@@ -187,7 +217,7 @@ export const NewApplication = ({ parentUrl, heading }) => {
         },
         noOfTrips,
         paymentPreference,
-        advanceAmount: typeof advanceAmount === "number" ? JSON.stringify(advanceAmount) : advanceAmount,
+        advanceAmount: typeof advanceAmount === "number" ? JSON.stringify(advanceAmount) : advanceAmount || "0",
       },
       workflow: null,
     };
@@ -197,7 +227,7 @@ export const NewApplication = ({ parentUrl, heading }) => {
     Digit.SessionStorage.set("city_property", null);
     Digit.SessionStorage.set("selected_localities", null);
     Digit.SessionStorage.set("locality_property", null);
-    history.push("/digit-ui/employee/fsm/response", formData);
+    history.push(isCitizen ? "/digit-ui/citizen/fsm/response" : "/digit-ui/employee/fsm/response", formData);
   };
 
   if (isLoading || isTripConfigLoading || isApplicantConfigLoading) {
@@ -206,336 +236,312 @@ export const NewApplication = ({ parentUrl, heading }) => {
 
   const configs = [...preFields, ...commonFields];
   let conf = [
-   
     {
-      "head": "ES_NEW_APPLICATION_PROPERTY_DETAILS",
-      "body": [
+      head: "ES_TITLE_APPLICANT_DETAILS",
+      route: "applicant-details",
+      isCollapsible: true,
+      isDefaultOpen: true,
+      body: [
         {
-          "label": "ES_NEW_APPLICATION_PROPERTY_ID",
-          "isMandatory": true,
-          "component": "CPTPropertySearchNSummary",
-          "withoutLabel": true,
-          "key": "cpt",
-          "type": "component",
-          "hideInCitizen": true
+          label: "ES_NEW_APPLICATION_APPLICATION_CHANNEL",
+          isMandatory: true,
+          type: "component",
+          key: "channel",
+          colSpan: "span 1",
+          component: "SelectChannel",
+          nextStep: "applicantName",
         },
         {
-          "label": "ES_NEW_APPLICATION_PROPERTY_TYPE",
-          "isMandatory": true,
-          "type": "component",
-          "route": "property-type",
-          "key": "propertyType",
-          "component": "SelectPropertyType",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_FILE_APPLICATION_PROPERTY_LABEL",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
-          },
-          "nextStep": "property-subtype"
+          type: "component",
+          key: "applicationData",
+          withoutLabel: true,
+          colSpan: "span 1",
+          fields: ["applicantName"],
+          component: "SelectName",
         },
         {
-          "label": "ES_NEW_APPLICATION_PROPERTY_SUB-TYPE",
-          "isMandatory": true,
-          "type": "component",
-          "route": "property-subtype",
-          "key": "subtype",
-          "component": "SelectPropertySubtype",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_LABEL",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
-          },
-          "nextStep": "map"
-        }
-      ]
+          type: "component",
+          key: "applicationData",
+          withoutLabel: true,
+          colSpan: "span 1",
+          fields: ["mobileNumber"],
+          component: "SelectName",
+        },
+        {
+          type: "component",
+          key: "applicationData",
+          withoutLabel: true,
+          colSpan: "span 1",
+          fields: ["applicantGender"],
+          component: "SelectName",
+        },
+        {
+          type: "component",
+          key: "paymentPreference",
+          withoutLabel: true,
+          colSpan: "span 1",
+          component: "SelectPaymentType",
+        },
+      ],
     },
     {
-      "head": "ES_TITLE_APPLICANT_DETAILS",
-      "body": [
+      head: "ES_NEW_APPLICATION_PROPERTY_DETAILS",
+      route: "property-details",
+      isCollapsible: true,
+      isDefaultOpen: true,
+      body: [
         {
-          "label": "ES_NEW_APPLICATION_APPLICATION_CHANNEL",
-          "isMandatory": true,
-          "type": "component",
-          "key": "channel",
-          "component": "SelectChannel",
-          "nextStep": "applicantName"
+          label: "ES_NEW_APPLICATION_PROPERTY_ID",
+          isMandatory: false,
+          type: "component",
+          key: "propertyID",
+          colSpan: "span 1",
+          component: "SelectPropertyID",
         },
         {
-          "type": "component",
-          "key": "applicationData",
-          "withoutLabel": true,
-          "component": "SelectName"
-        }
-      ]
+          label: "ES_NEW_APPLICATION_PROPERTY_TYPE",
+          isMandatory: true,
+          type: "component",
+          route: "property-type",
+          key: "propertyType",
+          colSpan: "span 1",
+          component: "SelectPropertyType",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PROPERTY_LABEL",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+          },
+          nextStep: "property-subtype",
+        },
+        {
+          label: "ES_NEW_APPLICATION_PROPERTY_SUB-TYPE",
+          isMandatory: true,
+          type: "component",
+          route: "property-subtype",
+          key: "subtype",
+          colSpan: "span 1",
+          component: "SelectPropertySubtype",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_LABEL",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_SUBTYPE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+          },
+          nextStep: "map",
+        },
+      ],
     },
     {
-      "head": "ES_NEW_APPLICATION_LOCATION_DETAILS",
-      "body": [
+      head: "ES_NEW_APPLICATION_LOCATION_DETAILS",
+      route: "location-details",
+      isCollapsible: true,
+      isDefaultOpen: true,
+      body: [
         {
-          "route": "address",
-          "component": "FSMSelectAddress",
-          "withoutLabel": true,
-          "texts": {
-              "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-              "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-              "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
-              "submitBarLabel": "CS_COMMON_NEXT"
+          route: "pincode",
+          component: "FSMSelectPincode",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PINCODE_LABEL",
+            cardText: "CS_FILE_APPLICATION_PINCODE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "key": "address",
-          "nextStep": "locality-gramPanchayat",
-          "isMandatory": true,
-          "type": "component"
-      },
-      {
-          "route": "locality-gramPanchayat",
-          "component": "SelectLocalityOrGramPanchayat",
-          "withoutLabel": true,
-          "texts": {
-              "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-              "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-              "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
-              "submitBarLabel": "CS_COMMON_NEXT"
-          },
-          "key": "address",
-          "nextStep": "select-trip-number",
-          "isMandatory": true,
-          "type": "component"
-      },
-      {
-          "route": "pincode",
-          "component": "FSMSelectPincode",
-          "texts": {
-              "headerCaption": "",
-              "header": "CS_FILE_APPLICATION_PINCODE_LABEL",
-              "cardText": "CS_FILE_APPLICATION_PINCODE_TEXT",
-              "submitBarLabel": "CS_COMMON_NEXT",
-              "skipText": "CORE_COMMON_SKIP_CONTINUE"
-          },
-          "withoutLabel": true,
-          "key": "address",
-          "nextStep": "check-slum",
-          "type": "component"
-      },
-        {
-          "type": "component",
-          "route": "check-slum",
-          "isMandatory": true,
-          "component": "CheckSlum",
-          "texts": {
-            "header": "ES_NEW_APPLICATION_SLUM_CHECK",
-            "submitBarLabel": "CS_COMMON_NEXT"
-          },
-          "key": "address",
-          "withoutLabel": true,
-          "nextStep": "slum-details",
-          "hideInEmployee": true
+          withoutLabel: true,
+          key: "address",
+          colSpan: "span 1",
+          nextStep: "check-slum",
+          type: "component",
         },
         {
-          "type": "component",
-          "route": "slum-details",
-          "isMandatory": true,
-          "component": "SelectSlumName",
-          "texts": {
-            "header": "CS_NEW_APPLICATION_SLUM_NAME",
-            "cardText": "CS_NEW_APPLICATION_SLUM_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
+          route: "address",
+          component: "FSMSelectAddress",
+          withoutLabel: true,
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "withoutLabel": true,
-          "key": "address",
-          "nextStep": "street"
+          key: "address",
+          colSpan: "contents",
+          nextStep: "locality-gramPanchayat",
+          isMandatory: true,
+          type: "component",
         },
         {
-          "type": "component",
-          "route": "street",
-          "component": "FSMSelectStreet",
-          "key": "address",
-          "withoutLabel": true,
-          "texts": {
-            "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-            "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_STREET_DOOR_NO_LABEL",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          route: "locality-gramPanchayat",
+          component: "SelectLocalityOrGramPanchayat",
+          withoutLabel: true,
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_CITY_MOHALLA_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "nextStep": "landmark"
+          key: "address",
+          colSpan: "contents",
+          nextStep: "select-trip-number",
+          isMandatory: true,
+          type: "component",
         },
         {
-          "type": "component",
-          "route": "landmark",
-          "component": "FSMSelectLandmark",
-          "withoutLabel": true,
-          "texts": {
-            "headerCaption": "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
-            "header": "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TITLE",
-            "cardText": "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          type: "component",
+          route: "slum-details",
+          isMandatory: true,
+          component: "SelectSlumName",
+          colSpan: "contents",
+          texts: {
+            header: "CS_NEW_APPLICATION_SLUM_NAME",
+            cardText: "CS_NEW_APPLICATION_SLUM_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "key": "address",
-          "nextStep": "pit-type"
-        }
-      ]
+          withoutLabel: true,
+          key: "address",
+          nextStep: "street",
+        },
+        {
+          type: "component",
+          route: "street",
+          component: "FSMSelectStreet",
+          key: "address",
+          colSpan: "contents",
+          withoutLabel: true,
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_ADDRESS_TEXT",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_STREET_DOOR_NO_LABEL",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
+          },
+          nextStep: "landmark",
+        },
+        {
+          type: "component",
+          route: "landmark",
+          component: "FSMSelectLandmark",
+          withoutLabel: true,
+          colSpan: "span 1",
+          texts: {
+            headerCaption: "CS_FILE_APPLICATION_PROPERTY_LOCATION_LABEL",
+            header: "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TITLE",
+            cardText: "CS_FILE_APPLICATION_PROPERTY_LOCATION_PROVIDE_LANDMARK_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
+          },
+          key: "address",
+          nextStep: "pit-type",
+        },
+      ],
     },
     {
-      "head": "CS_CHECK_PIT_SEPTIC_TANK_DETAILS",
-      "body": [
+      head: "CS_CHECK_PIT_SEPTIC_TANK_DETAILS",
+      route: "pit-details",
+      isCollapsible: true,
+      isDefaultOpen: true,
+      body: [
         {
-          "label": "ES_NEW_APPLICATION_ROAD_WIDTH",
-          "isMandatory": true,
-          "type": "component",
-          "route": "road-details",
-          "key": "roadWidth",
-          "hideInEmployee": true,
-          "component": "SelectRoadDetails",
-          "texts": {
-            "header": "CS_FILE_PROPERTY_ROAD_WIDTH",
-            "cardText": "CS_FILE_PROPERTY_ROAD_WIDTH_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
+          label: "ES_NEW_APPLICATION_PIT_TYPE",
+          isMandatory: true,
+          type: "component",
+          route: "pit-type",
+          key: "pitType",
+          colSpan: "span 1",
+          component: "SelectPitType",
+          texts: {
+            header: "CS_FILE_PROPERTY_PIT_TYPE",
+            cardText: "CS_FILE_PROPERTY_PIT_TYPE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
           },
-          "nextStep": "tank-size"
+          nextStep: "tank-size",
         },
         {
-          "label": "ES_NEW_APPLICATION_PIT_TYPE",
-          "isMandatory": true,
-          "type": "component",
-          "route": "pit-type",
-          "key": "pitType",
-          "component": "SelectPitType",
-          "texts": {
-            "header": "CS_FILE_PROPERTY_PIT_TYPE",
-            "cardText": "CS_FILE_PROPERTY_PIT_TYPE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT"
+          route: "tank-size",
+          component: "SelectTankSize",
+          isMandatory: false,
+          colSpan: "span 1",
+          texts: {
+            headerCaption: "",
+            header: "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TITLE",
+            cardText: "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TEXT",
+            submitBarLabel: "CS_COMMON_NEXT",
+            skipText: "CORE_COMMON_SKIP_CONTINUE",
           },
-          "nextStep": "road-details"
+          type: "component",
+          key: "pitDetail",
+          nextStep: "select-payment-preference",
+          label: "ES_NEW_APPLICATION_PIT_DIMENSION",
         },
-        {
-          "route": "tank-size",
-          "component": "SelectTankSize",
-          "isMandatory": false,
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TITLE",
-            "cardText": "CS_FILE_APPLICATION_PIT_SEPTIC_TANK_SIZE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
-          },
-          "type": "component",
-          "key": "pitDetail",
-          "nextStep": "select-payment-preference",
-          "label": "ES_NEW_APPLICATION_PIT_DIMENSION"
-        },
-        {
-          "type": "component",
-          "key": "tripData",
-          "withoutLabel": true,
-          "component": "SelectTrips"
-        }
-      ]
+      ],
     },
     {
-      "head": "CS_FILE_ADDITIONAL_DETAILS",
-      "hideInEmployee": true,
-      "body": [
+      head: "ES_TITLE_PAYMENT_DETAILS",
+      route: "payment-details",
+      isCollapsible: true,
+      isDefaultOpen: true,
+      body: [
         {
-          "label": "a",
-          "isMandatory": true,
-          "type": "component",
-          "route": "select-trip-number",
-          "key": "selectTripNo",
-          "component": "SelectTripNo",
-          "hideInEmployee": true,
-          "texts": {
-            "headerCaption": "",
-            "header": "ES_FSM_SERVICE_REQUEST",
-            "cardText": "ES_FSM_SERVICE_REQUEST_TEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipLabel": "CS_COMMON_SERVICE_SKIP_INFO"
-          },
-          "nextStep": "property-id"
+          type: "component",
+          key: "tripData",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "SelectTrips",
         },
         {
-          "label": "a",
-          "isMandatory": false,
-          "type": "component",
-          "route": "select-gender",
-          "hideInEmployee": true,
-          "key": "selectGender",
-          "component": "SelectGender",
-          "texts": {
-            "headerCaption": "",
-            "header": "CS_COMMON_CHOOSE_GENDER",
-            "cardText": "CS_COMMON_SELECT_GENDER",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
-          },
-          "nextStep": "select-payment-preference"
+          type: "component",
+          key: "tripData",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "SelectTripData",
         },
         {
-          "label": "a",
-          "isMandatory": false,
-          "type": "component",
-          "route": "select-payment-preference",
-          "key": "selectPaymentPreference",
-          "hideInEmployee": true,
-          "component": "SelectPaymentPreference",
-          "texts": {
-            "headerCaption": "",
-            "header": "ES_FSM_PAYMENT_PREFERENCE_LABEL",
-            "cardText": "ES_FSM_PAYMENT_PREFERENCE_TEXT",
-            "submitBarLabel": "CS_COMMON_NEXT",
-            "skipText": "CORE_COMMON_SKIP_CONTINUE"
-          },
-          "nextStep": null
-        }
-      ]
+          type: "component",
+          key: "advancepaymentPreference",
+          withoutLabel: true,
+          colSpan: "span 2",
+          component: "AdvanceCollection",
+        },
+      ],
     },
-    {
-      "head": "ES_TITLE_PAYMENT_DETAILS",
-      "body": [
-        {
-          "type": "component",
-          "key": "tripData",
-          "withoutLabel": true,
-          "component": "SelectTripData"
-        },
-        {
-          "type": "component",
-          "key": "advancepaymentPreference",
-          "withoutLabel": true,
-          "component": "AdvanceCollection"
-        }
-      ]
+  ];
+  const filteredConfig = conf
+    .filter((i) => !i.hideInEmployee)
+    .map((config) => ({
+      ...config,
+      body: config.body.filter((a) => !a.hideInEmployee),
+    }));
+
+  const timelineConfig = filteredConfig.map((section, index) => ({
+    route: section.route || `step-${index + 1}`,
+    timeLine: [{ actions: section.head, currentStep: index + 1 }],
+  }));
+
+  const handleStepSelect = (_route, index) => {
+    setCurrentStep(index + 1);
+    const cards = formWrapperRef.current?.querySelectorAll(".collapsible-card");
+    if (cards && cards[index]) {
+      cards[index].scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  ]
-  console.log(conf, "confffffffff")
+  };
+
   return (
-    <React.Fragment>
-      <div style={{ marginLeft: "15px" }}>
-        <Header>{t("ES_TITLE_NEW_DESULDGING_APPLICATION")}</Header>
+    <div className="employee-form-section-wrapper">
+      <VerticalTimeline config={timelineConfig} currentActiveIndex={currentStep - 1} showFinalStep={false} onSelect={handleStepSelect} />
+      <div ref={formWrapperRef} className="employee-form-section" style={{ flex: "1", minWidth: 0 }}>
+        <FormComposer
+          heading={heading}
+          isDisabled={!canSubmit}
+          label={t("ES_COMMON_APPLICATION_SUBMIT")}
+          config={filteredConfig}
+          fieldStyle={{ marginRight: 0 }}
+          onSubmit={onSubmit}
+          defaultValues={defaultValues}
+          onFormValueChange={onFormValueChange}
+          noCard={true}
+          noBreakLine={true}
+        />
       </div>
-      <FormComposer
-        isDisabled={!canSubmit}
-        label={t("ES_COMMON_APPLICATION_SUBMIT")}
-        config={conf
-          .filter((i) => !i.hideInEmployee)
-          .map((config) => {
-            return {
-              ...config,
-              body: config.body.filter((a) => !a.hideInEmployee),
-            };
-          })}
-        fieldStyle={{ marginRight: 0 }}
-        formCardStyle={true}
-        onSubmit={onSubmit}
-        defaultValues={defaultValues}
-        onFormValueChange={onFormValueChange}
-        noBreakLine={true}
-        fms_inline
-      />
-    </React.Fragment>
+    </div>
   );
 };

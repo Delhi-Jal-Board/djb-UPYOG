@@ -6,31 +6,53 @@ import { useTranslation } from "react-i18next";
 import ExpandedViewContext from "./ExpandedViewContext";
 import ModuleLinksView from "./ModuleLinksView";
 
+const engagementModuleCodes = [
+  "ENGAGEMENT",
+  "Engagement",
+  "Events",
+  "Documents",
+  "Public Message broadcast",
+  "MessageBroadcast",
+  "Broadcast",
+  "Surveys",
+];
+
 const ExpandedViewPage = ({ modules = [] }) => {
   const { t } = useTranslation();
   const history = useHistory();
   const location = useLocation();
 
-  const locationState = location.state || {};
-  const { moduleName, links = [] } = locationState;
+  const sessionData = Digit.SessionStorage.get("MODULE_DETAILS") || null;
+
+  const locationState = sessionData || location.state || {};
+  // const locationState = location.state || {};
+  const queryParams = new URLSearchParams(location.search);
+  const moduleNameFromQuery = queryParams.get("moduleName");
+
+  const moduleName = locationState.moduleName || moduleNameFromQuery;
+  const links = locationState.links || [];
 
   const [activeModuleCode, setActiveModuleCode] = useState(null);
-  
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const sidebarList = modules.filter(
+    (module) =>
+      !engagementModuleCodes.includes(module.code) &&
+      Digit.Utils.hasEmployeeModuleAccess(module) &&
+      Digit.ComponentRegistryService.getComponent(`${module.code}Card`)
+  );
+
   useEffect(() => {
-    if (!location.state) {
+    if (!moduleName && !location.state) {
       history.push("/digit-ui/employee");
       return;
     }
 
     if (moduleName) {
-      const found = modules.find(
-        (m) =>
-          m.code === moduleName ||
-          t(`ACTION_TEST_${m.code}`) === moduleName ||
-          m.name === moduleName
-      );
+      const found = sidebarList.find((m) => {
+        return m.code === moduleName || t(`ACTION_TEST_${m.code}`) === moduleName || m.name === moduleName;
+      });
 
       if (found) {
         setActiveModuleCode(found.code);
@@ -38,11 +60,7 @@ const ExpandedViewPage = ({ modules = [] }) => {
         setActiveModuleCode(moduleName);
       }
     }
-  }, [location.state, history, modules, moduleName, t]);
-
-  const sidebarList = modules.filter((m) =>
-    Digit.ComponentRegistryService.getComponent(`${m.code}Card`)
-  );
+  }, [location.state, moduleName, history, sidebarList, t]);
 
   const activeModuleLabel = useMemo(() => {
     if (!activeModuleCode) return "";
@@ -53,21 +71,15 @@ const ExpandedViewPage = ({ modules = [] }) => {
       return t(`ACTION_TEST_${foundModule.code}`);
     }
 
-    return (moduleName || activeModuleCode);
+    return moduleName || activeModuleCode;
   }, [activeModuleCode, modules, moduleName, t]);
 
-  const breadcrumbs = [
-    { icon: HomeIcon, path: "/digit-ui/employee" },
-    { label: activeModuleLabel },
-  ];
+  const breadcrumbs = [{ icon: HomeIcon, path: "/digit-ui/employee" }, { label: activeModuleLabel }];
 
   const renderContent = () => {
     if (!activeModuleCode) return null;
 
-    const CardComponent =
-      Digit.ComponentRegistryService.getComponent(
-        `${activeModuleCode}Card`
-      );
+    const CardComponent = Digit.ComponentRegistryService.getComponent(`${activeModuleCode}Card`);
 
     if (CardComponent) {
       return (
@@ -77,62 +89,54 @@ const ExpandedViewPage = ({ modules = [] }) => {
       );
     }
 
-    if (
-      (activeModuleCode === moduleName ||
-        t(`ACTION_TEST_${activeModuleCode}`) === moduleName) &&
-      links.length > 0
-    ) {
-      return (
-        <ModuleLinksView
-          links={links}
-          moduleName={(moduleName || "")}
-        />
-      );
+    if ((activeModuleCode === moduleName || t(`ACTION_TEST_${activeModuleCode}`) === moduleName) && links.length > 0) {
+      return <ModuleLinksView links={links} moduleName={moduleName || ""} />;
     }
 
-    return (
-      <div className="no-links-msg">
-        MODULE CONTENT NOT FOUND FOR {activeModuleCode}.
-      </div>
-    );
+    return <div className="no-links-msg">MODULE CONTENT NOT FOUND FOR {activeModuleCode}.</div>;
   };
 
-  if (!location.state) return null;
+  if (!location.state && !moduleName) return null;
 
+  const handleClick = async (mod) => {
+    Digit.SessionStorage.set("MODULE_DETAILS", {
+      moduleName: mod.code,
+    });
+    setActiveModuleCode(mod.code);
+    setIsMobileMenuOpen(false);
+  };
   return (
     <Fragment>
       <div className="ground-container employee-app-container employee-app-homepage-container">
         <ModuleHeader
           leftContent={
-            <>
+            <Fragment>
               <ArrowLeft className="icon" />
-              BACK
-            </>
+              {t("CS_COMMON_BACK")}
+            </Fragment>
           }
           onLeftClick={() => window.history.back()}
           breadcrumbs={breadcrumbs}
         />
 
         <div className="expanded-page-container">
-          
           <div className="mobile-sidebar-toggle" onClick={() => setIsMobileMenuOpen(true)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="hamburger-icon">
-              <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>{activeModuleLabel || "Select Module"}</span>
           </div>
 
-          {isMobileMenuOpen && (
-            <div className="sidebar-backdrop" onClick={() => setIsMobileMenuOpen(false)}></div>
-          )}
+          {isMobileMenuOpen && <div className="sidebar-backdrop" onClick={() => setIsMobileMenuOpen(false)}></div>}
 
           <div className={`expanded-sidebar ${isMobileMenuOpen ? "open" : ""}`}>
             <div className="sidebar-header">
               <span className="sidebar-title">ALL MODULES</span>
               {/* Close button for mobile */}
-              <button className="mobile-close-btn" onClick={() => setIsMobileMenuOpen(false)}>✕</button>
+              <button className="mobile-close-btn" onClick={() => setIsMobileMenuOpen(false)}>
+                ✕
+              </button>
             </div>
-
             <div className="sidebar-menu">
               {sidebarList.map((mod, idx) => {
                 const displayName = t(`ACTION_TEST_${mod.code}`) || mod.name;
@@ -143,18 +147,11 @@ const ExpandedViewPage = ({ modules = [] }) => {
                     key={idx}
                     className={`sidebar-item ${isActive ? "active" : ""}`}
                     onClick={() => {
-                      setActiveModuleCode(mod.code);
-                      setIsMobileMenuOpen(false); 
+                      handleClick(mod);
                     }}
                   >
                     <div className="sidebar-icon-placeholder">
-                      <svg
-                        className="sidebar-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      >
+                      <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                         <path d="M12 2l8 4.5v11L12 22l-8-4.5v-11L12 2z" />
                         <path d="M12 22v-9.5" />
                         <path d="M20 6.5l-8 4.5-8-4.5" />
@@ -172,7 +169,6 @@ const ExpandedViewPage = ({ modules = [] }) => {
           <div className="expanded-content-area" style={{ flex: 1 }}>
             {renderContent()}
           </div>
-          
         </div>
       </div>
     </Fragment>

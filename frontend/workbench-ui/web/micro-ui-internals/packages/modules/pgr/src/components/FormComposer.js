@@ -12,7 +12,7 @@ import {
   ActionBar,
   SubmitBar,
   LabelFieldPair,
-} from "@egovernments/digit-ui-react-components";
+} from "@djb25/workbench-ui-react-components";
 
 import { useTranslation } from "react-i18next";
 

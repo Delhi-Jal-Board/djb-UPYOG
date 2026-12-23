@@ -1,10 +1,16 @@
 package org.egov.pt.service;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.pt.config.PropertyConfiguration;
@@ -13,16 +19,23 @@ import org.egov.pt.models.Institution;
 import org.egov.pt.models.OwnerInfo;
 import org.egov.pt.models.Property;
 import org.egov.pt.models.PropertyCriteria;
+import org.egov.pt.models.WaterConnectionDetails;
 import org.egov.pt.models.enums.Status;
 import org.egov.pt.models.user.User;
+import org.egov.pt.repository.ServiceRequestRepository;
 import org.egov.pt.util.PTConstants;
 import org.egov.pt.util.PropertyUtil;
 import org.egov.pt.web.contracts.PropertyRequest;
+import org.egov.pt.web.contracts.RequestInfoWrapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
+import org.springframework.util.StringUtils;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 public class EnrichmentService {
 
@@ -38,6 +51,9 @@ public class EnrichmentService {
 
 	@Autowired
 	private UserService userService;
+
+	@Autowired
+	private ServiceRequestRepository serviceRequestRepository;
 
 
 
@@ -118,10 +134,22 @@ public class EnrichmentService {
 			property.setStatus(Status.ACTIVE);
 			property.getAddress().setId(propertyFromDb.getAddress().getId());
 
-		} else if (isWfEnabled && iswfStarting) {
+		}  else if (isWfEnabled && iswfStarting) {
 
-			enrichPropertyForNewWf(requestInfo, property, false);
-		}
+           String ackNo = propertyutil.getIdList(requestInfo, property.getTenantId(),
+            config.getAckIdGenName(), config.getAckIdGenFormat(), 1).get(0);
+            property.setAcknowldgementNumber(ackNo);
+
+             property.setId(propertyFromDb.getId());
+             property.getAddress().setId(propertyFromDb.getAddress().getId());
+
+             property.getOwners().forEach(owner -> {
+             propertyFromDb.getOwners().stream()
+            .filter(oldOwner -> oldOwner.getUuid() != null && oldOwner.getUuid().equals(owner.getUuid()))
+            .findFirst()
+            .ifPresent(oldOwner -> owner.setOwnerInfoUuid(oldOwner.getOwnerInfoUuid()));
+    });
+}
 		
 		if (!CollectionUtils.isEmpty(property.getDocuments()))
 			property.getDocuments().forEach(doc -> {
@@ -335,6 +363,176 @@ public class EnrichmentService {
                     property.getWorkflow().setAssignes(assignes);
             }
     }
+
+	/**
+	 * Enriches water connection details for a list of properties by querying ws-services.
+	 * Supports the 'One Property One Water Connection' rule for new water connections.
+	 *
+	 * @param properties list of properties to enrich
+	 * @param requestInfo caller requestInfo
+	 */
+	public void enrichWaterConnectionDetails(List<Property> properties, RequestInfo requestInfo) {
+		if (CollectionUtils.isEmpty(properties)) {
+			return;
+		}
+
+		for (Property property : properties) {
+			if (property != null && property.getWaterConnectionDetails() == null) {
+				property.setWaterConnectionDetails(getDefaultNotAppliedDetails());
+			}
+		}
+
+		Map<String, List<Property>> tenantPropertyMap = properties.stream()
+				.filter(p -> p != null && !StringUtils.isEmpty(p.getPropertyId()) && !StringUtils.isEmpty(p.getTenantId()))
+				.collect(Collectors.groupingBy(Property::getTenantId));
+
+		for (Map.Entry<String, List<Property>> entry : tenantPropertyMap.entrySet()) {
+			String tenantId = entry.getKey();
+			List<Property> propList = entry.getValue();
+			for (int i = 0; i < propList.size(); i += 30) {
+				enrichWaterConnectionsBatch(tenantId, propList.subList(i, Math.min(i + 30, propList.size())), requestInfo);
+			}
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private void enrichWaterConnectionsBatch(String tenantId, List<Property> batch, RequestInfo requestInfo) {
+		String propertyIdsJoined = batch.stream().map(Property::getPropertyId).collect(Collectors.joining(","));
+		String callerUuid = (requestInfo != null && requestInfo.getUserInfo() != null
+				&& !StringUtils.isEmpty(requestInfo.getUserInfo().getUuid()))
+						? requestInfo.getUserInfo().getUuid()
+						: "SYSTEM";
+
+		RequestInfo internalRequestInfo = RequestInfo.builder()
+				.apiId(requestInfo != null ? requestInfo.getApiId() : null)
+				.ver(requestInfo != null ? requestInfo.getVer() : null)
+				.ts(requestInfo != null ? requestInfo.getTs() : null)
+				.action(requestInfo != null ? requestInfo.getAction() : null)
+				.did(requestInfo != null ? requestInfo.getDid() : null)
+				.key(requestInfo != null ? requestInfo.getKey() : null)
+				.msgId(requestInfo != null ? requestInfo.getMsgId() : null)
+				.authToken(requestInfo != null ? requestInfo.getAuthToken() : null)
+				.correlationId(requestInfo != null ? requestInfo.getCorrelationId() : null)
+				.userInfo(org.egov.common.contract.request.User.builder()
+						.uuid(callerUuid).type("SYSTEM").tenantId(tenantId).roles(Collections.emptyList()).build())
+				.build();
+
+		String host = StringUtils.trimTrailingCharacter(config.getWsHost(), '/');
+		String endpoint = config.getWsSearchEndpoint().startsWith("/")
+				? config.getWsSearchEndpoint() : "/" + config.getWsSearchEndpoint();
+		StringBuilder uri = new StringBuilder(host).append(endpoint)
+				.append("?tenantId=").append(tenantId)
+				.append("&propertyIds=").append(propertyIdsJoined)
+				.append("&searchType=APPLICATION&isInternalCall=true&skipDetailsEnrichment=true");
+
+		try {
+			Optional<Object> response = serviceRequestRepository.fetchResult(uri,
+					RequestInfoWrapper.builder().requestInfo(internalRequestInfo).build());
+			if (!response.isPresent()) {
+				return;
+			}
+			List<Map<String, Object>> connections = (List<Map<String, Object>>) ((Map<String, Object>) response.get())
+					.get("WaterConnection");
+			if (CollectionUtils.isEmpty(connections)) {
+				return;
+			}
+
+			Map<String, List<Map<String, Object>>> propConnectionsMap = new HashMap<>();
+			for (Map<String, Object> conn : connections) {
+				String propId = conn != null ? strVal(conn, "propertyId") : null;
+				if (propId != null) {
+					propConnectionsMap.computeIfAbsent(propId, k -> new ArrayList<>()).add(conn);
+				}
+			}
+
+			for (Property property : batch) {
+				List<Map<String, Object>> connList = propConnectionsMap.get(property.getPropertyId());
+				if (!CollectionUtils.isEmpty(connList)) {
+					property.setWaterConnectionDetails(evaluateWaterConnectionDetails(connList));
+				}
+			}
+		} catch (Exception e) {
+			log.error("Failed to fetch water connections for propertyIds [{}]: {}", propertyIdsJoined, e.getMessage(), e);
+		}
+	}
+
+	private WaterConnectionDetails evaluateWaterConnectionDetails(List<Map<String, Object>> connList) {
+		Map<String, Object> newActivated = null;
+		Map<String, Object> newInProgress = null;
+		Map<String, Object> anyWithConnNo = null;
+
+		for (Map<String, Object> conn : connList) {
+			if (conn == null) continue;
+			String appType = strVal(conn, "applicationType");
+			String appStatus = strVal(conn, "applicationStatus");
+			if (appStatus == null) appStatus = strVal(conn, "status");
+			String connNo = strVal(conn, "connectionNo");
+
+			if (connNo != null && anyWithConnNo == null) {
+				anyWithConnNo = conn;
+			}
+			if (appType == null || "NEW_WATER_CONNECTION".equalsIgnoreCase(appType)) {
+				if (connNo != null || "CONNECTION_ACTIVATED".equalsIgnoreCase(appStatus)
+						|| "APPROVED".equalsIgnoreCase(appStatus)) {
+					if (newActivated == null) newActivated = conn;
+				} else if (!"REJECTED".equalsIgnoreCase(appStatus) && !"CANCELLED".equalsIgnoreCase(appStatus)) {
+					if (newInProgress == null) newInProgress = conn;
+				}
+			}
+		}
+
+		if (newActivated != null) {
+			WaterConnectionDetails details = buildConnectionDetails("CONNECTION_EXISTS", true, true, false,
+					newActivated, "Water connection already exists for this property.");
+			if (details.getConnectionNo() == null && anyWithConnNo != null) {
+				details.setConnectionNo(strVal(anyWithConnNo, "connectionNo"));
+			}
+			return details;
+		}
+		if (anyWithConnNo != null) {
+			return buildConnectionDetails("CONNECTION_EXISTS", true, true, false,
+					anyWithConnNo, "Water connection already exists for this property.");
+		}
+		if (newInProgress != null) {
+			return buildConnectionDetails("APPLICATION_IN_PROGRESS", false, true, false,
+					newInProgress, "A water connection application is already in progress for this property.");
+		}
+		return getDefaultNotAppliedDetails();
+	}
+
+	private WaterConnectionDetails buildConnectionDetails(String status, boolean hasWaterConnection,
+			boolean hasExistingApplication, boolean canApply, Map<String, Object> conn, String message) {
+		String appStatus = strVal(conn, "applicationStatus");
+		if (appStatus == null) appStatus = strVal(conn, "status");
+
+		return WaterConnectionDetails.builder()
+				.status(status)
+				.hasWaterConnection(hasWaterConnection)
+				.hasExistingApplication(hasExistingApplication)
+				.applicationNo(strVal(conn, "applicationNo"))
+				.applicationStatus(appStatus)
+				.connectionNo(strVal(conn, "connectionNo"))
+				.canApply(canApply)
+				.message(message)
+				.build();
+	}
+
+	private String strVal(Map<String, Object> map, String key) {
+		Object val = map.get(key);
+		if (val == null) return null;
+		String s = String.valueOf(val).trim();
+		return (s.isEmpty() || "null".equalsIgnoreCase(s)) ? null : s;
+	}
+
+	private WaterConnectionDetails getDefaultNotAppliedDetails() {
+		return WaterConnectionDetails.builder()
+				.status("NOT_APPLIED")
+				.hasWaterConnection(false)
+				.hasExistingApplication(false)
+				.canApply(true)
+				.message("No existing water connection or application found for this property.")
+				.build();
+	}
 
 
 }

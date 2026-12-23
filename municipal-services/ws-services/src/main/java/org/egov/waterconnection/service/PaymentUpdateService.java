@@ -12,6 +12,7 @@ import org.egov.common.utils.MultiStateInstanceUtil;
 import org.egov.tracer.model.CustomException;
 import org.egov.waterconnection.config.WSConfiguration;
 import org.egov.waterconnection.constants.WCConstants;
+import org.egov.waterconnection.repository.InfrastructureChargeAssessmentRepository;
 import org.egov.waterconnection.repository.ServiceRequestRepository;
 import org.egov.waterconnection.repository.WaterDao;
 import org.egov.waterconnection.util.NotificationUtil;
@@ -21,8 +22,11 @@ import org.egov.waterconnection.web.models.*;
 import org.egov.waterconnection.web.models.collection.PaymentDetail;
 import org.egov.waterconnection.web.models.collection.PaymentRequest;
 import org.egov.waterconnection.web.models.users.UserDetailResponse;
+import org.egov.waterconnection.web.models.workflow.BusinessService;
 import org.egov.waterconnection.web.models.workflow.ProcessInstance;
+import org.egov.waterconnection.web.models.workflow.State;
 import org.egov.waterconnection.workflow.WorkflowIntegrator;
+import org.egov.waterconnection.workflow.WorkflowService;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -57,6 +61,9 @@ public class PaymentUpdateService {
 	private WorkflowIntegrator wfIntegrator;
 
 	@Autowired
+	private WorkflowService workflowService;
+
+	@Autowired
 	private WaterDao repo;
 
 	@Autowired
@@ -80,6 +87,9 @@ public class PaymentUpdateService {
 	@Autowired
 	private MultiStateInstanceUtil centralInstanceUtil;
 
+    @Autowired
+    private InfrastructureChargeAssessmentRepository infraAssessmentRepository;
+
 	/**
 	 * After payment change the application status
 	 *
@@ -96,62 +106,215 @@ public class PaymentUpdateService {
 			boolean isServiceMatched = false;
 			for (PaymentDetail paymentDetail : paymentRequest.getPayment().getPaymentDetails()) {
 				if (WCConstants.WATER_SERVICE_BUSINESS_ID.equals(paymentDetail.getBusinessService()) ||
-            paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptBusinessservice()) || paymentDetail.getBusinessService().equalsIgnoreCase(config.getReconnectBusinessServiceName())) {
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptBusinessservice()) || 
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getReconnectBusinessServiceName()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationWSBusinessServiceName()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationFeeBusinessServiceName())) {
 					isServiceMatched = true;
 				}
 			}
 			if (!isServiceMatched)
 				return;
-			paymentRequest.getRequestInfo().setUserInfo(fetchUser(
-					paymentRequest.getRequestInfo().getUserInfo().getUuid(), paymentRequest.getRequestInfo()));
+			User requestUser = paymentRequest.getRequestInfo().getUserInfo();
+			String userUuid = requestUser != null ? requestUser.getUuid() : null;
+			User resolvedUser = null;
+			if (!StringUtils.isEmpty(userUuid)) {
+				try {
+					resolvedUser = fetchUser(userUuid, paymentRequest.getRequestInfo());
+				} catch (CustomException ex) {
+					log.warn("Failed to fetch user for uuid {}: {}. Falling back to internal microservice user.", userUuid, ex.getMessage());
+				}
+			}
+			if (resolvedUser == null && !StringUtils.isEmpty(config.getEgovInternalMicroserviceUserUuid())
+					&& !config.getEgovInternalMicroserviceUserUuid().equals(userUuid)) {
+				try {
+					resolvedUser = fetchUser(config.getEgovInternalMicroserviceUserUuid(), paymentRequest.getRequestInfo());
+				} catch (CustomException ex) {
+					log.warn("Failed to fetch fallback internal microservice user {}: {}", config.getEgovInternalMicroserviceUserUuid(), ex.getMessage());
+				}
+			}
+			if (resolvedUser != null) {
+				paymentRequest.getRequestInfo().setUserInfo(resolvedUser);
+			} else if (requestUser == null) {
+				paymentRequest.getRequestInfo().setUserInfo(User.builder()
+						.uuid(config.getEgovInternalMicroserviceUserUuid())
+						.type("SYSTEM")
+						.roles(new ArrayList<>())
+						.build());
+			}
 			for (PaymentDetail paymentDetail : paymentRequest.getPayment().getPaymentDetails()) {
 				log.info("Consuming Business Service : {}" , paymentDetail.getBusinessService());
 				SearchCriteria criteria = new SearchCriteria();
-				if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice())) {
-					criteria = SearchCriteria.builder()
-							.tenantId(paymentRequest.getPayment().getTenantId())
-							.connectionNumber(Stream.of(paymentDetail.getBill().getConsumerCode().toString()).collect(Collectors.toSet()))
-							.applicationStatus(Collections.singleton(PENDING_FOR_PAYMENT_STATUS_CODE)).build();
-				}
-				if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptReconnectionBusinessservice()) || paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptBusinessservice())) {
+				if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptReconnectionBusinessservice()) || 
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptBusinessservice()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationWSBusinessServiceName()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationFeeBusinessServiceName())) {
 					criteria = SearchCriteria.builder()
 							.tenantId(paymentRequest.getPayment().getTenantId())
 							.applicationNumber(Stream.of(paymentDetail.getBill().getConsumerCode().toString()).collect(Collectors.toSet())).build();
 				}
 				criteria.setIsInternalCall(Boolean.TRUE);
 				List<WaterConnection> waterConnections = waterService.search(criteria,
-							paymentRequest.getRequestInfo());
-					if (CollectionUtils.isEmpty(waterConnections)) {
-						throw new CustomException("INVALID_RECEIPT",
-								"No waterConnection found for the consumerCode " + criteria.getApplicationNumber());
-					}
-					Optional<WaterConnection> connections = waterConnections.stream().findFirst();
-					WaterConnection connection = connections.get();
-					if (waterConnections.size() > 1) {
-						throw new CustomException("INVALID_RECEIPT",
-								"More than one application found on consumerCode " + criteria.getApplicationNumber());
-					}
-					waterConnections.forEach(waterConnection -> waterConnection.getProcessInstance().setAction((WCConstants.ACTION_PAY)));
-					WaterConnectionRequest waterConnectionRequest = WaterConnectionRequest.builder()
-							.waterConnection(connection).requestInfo(paymentRequest.getRequestInfo()).build();
-					try {
-						log.info("WaterConnection Request " + mapper.writeValueAsString(waterConnectionRequest));
-					} catch (Exception ex) {
-						log.error("Temp Catch Excption:", ex);
-					}
-
-					Property property = validateProperty.getOrValidateProperty(waterConnectionRequest);
-
-					// Enrich tenantId in userInfo for workflow call
-					RequestInfo requestInfo = waterConnectionRequest.getRequestInfo();
-					Role role = Role.builder().code("SYSTEM_PAYMENT").tenantId(property.getTenantId()).build();
-					requestInfo.getUserInfo().getRoles().add(role);
-					if(paymentDetail.getBusinessService().equalsIgnoreCase(config.getReconnectBusinessServiceName()))
-						waterConnectionRequest.setReconnectRequest(true);
-					wfIntegrator.callWorkFlow(waterConnectionRequest, property);
-					enrichmentService.enrichFileStoreIds(waterConnectionRequest);
-					repo.updateWaterConnection(waterConnectionRequest, false);
+						paymentRequest.getRequestInfo());
+				if (CollectionUtils.isEmpty(waterConnections)) {
+					throw new CustomException("INVALID_RECEIPT",
+							"No waterConnection found for consumerCode " + criteria.getApplicationNumber());
 				}
+
+				WaterConnection connection = waterConnections.get(0);
+
+				WaterConnectionRequest waterConnectionRequest = WaterConnectionRequest.builder()
+						.waterConnection(connection).requestInfo(paymentRequest.getRequestInfo()).build();
+
+				Property property = validateProperty.getOrValidateProperty(waterConnectionRequest);
+				RequestInfo requestInfo = waterConnectionRequest.getRequestInfo();
+				if (requestInfo.getUserInfo().getRoles() == null) {
+					requestInfo.getUserInfo().setRoles(new ArrayList<>());
+				} else {
+					requestInfo.getUserInfo().setRoles(new ArrayList<>(requestInfo.getUserInfo().getRoles()));
+				}
+				Role role = Role.builder().code("SYSTEM_PAYMENT").tenantId(property.getTenantId()).build();
+				requestInfo.getUserInfo().getRoles().add(role);
+
+				if(paymentDetail.getBusinessService().equalsIgnoreCase(config.getReconnectBusinessServiceName()))
+					waterConnectionRequest.setReconnectRequest(true);
+
+				String statusBeforePayment = connection.getApplicationStatus();
+
+				waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.ACTION_PAY);
+				wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+				repo.updateWaterConnection(waterConnectionRequest, true);
+				enrichmentService.enrichFileStoreIds(waterConnectionRequest);
+
+				if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationWSBusinessServiceName()) || 
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationFeeBusinessServiceName()) || 
+						waterServiceUtil.isMutationConnectionRequest(waterConnectionRequest)) {
+
+					Map<String, Object> addDetails = connection.getAdditionalDetails() != null 
+							? mapper.convertValue(connection.getAdditionalDetails(), Map.class) : Collections.emptyMap();
+					boolean isOtpVerified = Boolean.parseBoolean(String.valueOf(addDetails.get("isOtpVerified")));
+					if (isOtpVerified) {
+						log.info("Processing OTP-verified mutation auto-activation for application: {}", connection.getApplicationNo());
+
+						// Dynamically fetch roles required for FORWARD_TO_ZRO, APPROVE_MUTATION and ACTIVATE_MUTATION from workflow definition
+						if (requestInfo.getUserInfo().getRoles() == null) {
+							requestInfo.getUserInfo().setRoles(new ArrayList<>());
+						}
+						Set<String> requiredRoles = getRolesForActions(property.getTenantId(), requestInfo,
+								config.getMutationWSBusinessServiceName(),
+								WCConstants.FORWARD_TO_ZRO_CONST,
+								WCConstants.APPROVE_MUTATION_CONST,
+								WCConstants.ACTIVATE_MUTATION_CONST);
+						if (CollectionUtils.isEmpty(requiredRoles)) {
+							requiredRoles = new HashSet<>(Arrays.asList("WS_DEALING_CLERK", "WS_ZRO"));
+						}
+						for (String roleCode : requiredRoles) {
+							boolean hasRole = requestInfo.getUserInfo().getRoles().stream()
+									.anyMatch(r -> roleCode.equalsIgnoreCase(r.getCode()));
+							if (!hasRole) {
+								requestInfo.getUserInfo().getRoles().add(Role.builder().code(roleCode).tenantId(property.getTenantId()).build());
+							}
+						}
+
+						// Step 0: FORWARD_TO_ZRO (PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION -> PENDING_APPROVAL_FOR_MUTATION)
+						if (WCConstants.PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION_STATUS_CODE
+								.equalsIgnoreCase(waterConnectionRequest.getWaterConnection().getApplicationStatus())) {
+							waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.FORWARD_TO_ZRO_CONST);
+							wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+							repo.updateWaterConnection(waterConnectionRequest, true);
+							waitForWorkflowPersistence();
+						}
+
+						// Step 1: APPROVE_MUTATION (PENDING_APPROVAL_FOR_MUTATION -> PENDING_FOR_MUTATION_ACTIVATION)
+						waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.APPROVE_MUTATION_CONST);
+						wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+						repo.updateWaterConnection(waterConnectionRequest, true);
+
+						// Step 2: ACTIVATE_MUTATION (PENDING_FOR_MUTATION_ACTIVATION -> CONNECTION_ACTIVATED)
+						waitForWorkflowPersistence();
+						waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.ACTIVATE_MUTATION_CONST);
+						wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+
+						// Step 3: Archive previous connection applications
+						waterService.markOldApplication(waterConnectionRequest);
+
+						// Step 4: Set terminal active status and persist
+						waterConnectionRequest.getWaterConnection().setApplicationStatus(WCConstants.STATUS_APPROVED);
+						waterConnectionRequest.getWaterConnection().setStatus(Connection.StatusEnum.ACTIVE);
+						repo.updateWaterConnection(waterConnectionRequest, true);
+
+						log.info("Mutation payment with OTP successful. Connection auto-activated to {} for application {}", 
+								WCConstants.STATUS_APPROVED, connection.getApplicationNo());
+					} else {
+						waterConnectionRequest.getWaterConnection().setApplicationStatus(WCConstants.PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION_STATUS_CODE);
+						repo.updateWaterConnection(waterConnectionRequest, true);
+						log.info("Mutation payment without OTP successful. Moving to " + WCConstants.PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION_STATUS_CODE);
+					}
+
+				} else if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice()) ||
+						WCConstants.DISCONNECT_WATER_CONNECTION.equalsIgnoreCase(connection.getApplicationType())) {
+
+					waterConnectionRequest.getWaterConnection().setApplicationStatus(WCConstants.PENDING_APPROVAL_FOR_DISCONNECTION);
+					repo.updateWaterConnection(waterConnectionRequest, false);
+					log.info("Disconnection payment successful. Moving to " + WCConstants.PENDING_APPROVAL_FOR_DISCONNECTION);
+
+				} else if (paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptReconnectionBusinessservice()) ||
+						paymentDetail.getBusinessService().equalsIgnoreCase(config.getReconnectBusinessServiceName()) ||
+						WCConstants.WATER_RECONNECTION.equalsIgnoreCase(connection.getApplicationType()) ||
+						waterConnectionRequest.isReconnectRequest()) {
+
+					waterConnectionRequest.getWaterConnection().setApplicationStatus(WCConstants.PENDING_APPROVAL_FOR_RECONNECTION);
+					repo.updateWaterConnection(waterConnectionRequest, false);
+					log.info("Reconnection payment successful. Moving to " + WCConstants.PENDING_APPROVAL_FOR_RECONNECTION);
+
+				} else if ("PENDING_FOR_PAYMENT".equalsIgnoreCase(statusBeforePayment)) {
+                    // The workflow transition for action 'PAY' in NewWS1 dynamically sets the applicationStatus 
+					// (e.g., PENDING_FOR_EE_APPROVAL) inside wfIntegrator.callWorkFlow(). 
+				    // Removed hardcoded 'PENDING_FOR_DOCUMENT_VERIFICATION' override so that the status returned by the workflow engine is preserved. 
+					repo.updateWaterConnection(waterConnectionRequest, true);
+                   log.info("First payment successful. Moving to " + waterConnectionRequest.getWaterConnection().getApplicationStatus());   
+                } else if (WCConstants.PENDING_FOR_INFRA_PAYMENT_EE_STATUS_CODE.equalsIgnoreCase(statusBeforePayment)
+                        || WCConstants.PENDING_FOR_INFRA_PAYMENT_ZRO_STATUS_CODE.equalsIgnoreCase(statusBeforePayment)) {
+                    // PAY workflow transition should return the application to the reviewer
+                    // encoded by NewWS1. Do not use the final-payment auto-activation path.
+                    repo.updateWaterConnection(waterConnectionRequest, true);
+                    InfrastructureChargeAssessment assessment = infraAssessmentRepository.findByApplication(
+                            connection.getTenantId(), connection.getApplicationNo());
+                    if (assessment != null && "PAYMENT_PENDING".equalsIgnoreCase(assessment.getStatus())) {
+                        assessment.setStatus("ASSESSED");
+                        assessment.setPendingAdditionalAmount(java.math.BigDecimal.ZERO.setScale(2));
+                        assessment.setLastModifiedBy("SYSTEM_PAYMENT");
+                        infraAssessmentRepository.save(assessment);
+                    }
+                    log.info("Additional infrastructure payment successful. applicationNo={}, resumedStatus={}",
+                            connection.getApplicationNo(), waterConnectionRequest.getWaterConnection().getApplicationStatus());
+                } else if ("PENDING_FOR_FINAL_PAYMENT".equalsIgnoreCase(statusBeforePayment) || "PENDING_FOR_ADDITIONAL_PAYMENT".equalsIgnoreCase(statusBeforePayment)) {
+
+					waterConnectionRequest.getWaterConnection().setApplicationStatus("PENDING_FOR_CONNECTION_ACTIVATION");
+
+					if ("NEW_WATER_CONNECTION".equalsIgnoreCase(connection.getApplicationType())) {
+						repo.updateWaterConnection(waterConnectionRequest, true); // Still updatable
+
+						Role clerkRole = Role.builder().code("WS_CLERK").tenantId(property.getTenantId()).build();
+						requestInfo.getUserInfo().getRoles().add(clerkRole);
+
+						waterConnectionRequest.getWaterConnection().getProcessInstance().setAction(WCConstants.ACTIVATE_CONNECTION_CONST);
+						waterConnectionRequest.getWaterConnection().getProcessInstance().setComment("Auto Activation after Manual Payment");
+
+						enrichmentService.postStatusEnrichment(waterConnectionRequest); // Generates K-Number
+						wfIntegrator.callWorkFlow(waterConnectionRequest, property);
+
+						waterConnectionRequest.getWaterConnection().setApplicationStatus("CONNECTION_ACTIVATED");
+						waterConnectionRequest.getWaterConnection().setStatus(Connection.StatusEnum.ACTIVE);
+						repo.updateWaterConnection(waterConnectionRequest, false); // Terminal state
+						log.info("Final payment successful. Auto-Activated and K-Number generated.");
+					} else {
+						repo.updateWaterConnection(waterConnectionRequest, false);
+					}
+				}
+			}
 			sendNotificationForPayment(paymentRequest);
 		} catch (Exception ex) {
 			log.error("Failed to process payment topic message. Exception: ", ex);
@@ -196,7 +359,11 @@ public class PaymentUpdateService {
 			boolean isServiceMatched = false;
 			for (PaymentDetail paymentDetail : paymentRequest.getPayment().getPaymentDetails()) {
 				String businessservice = paymentDetail.getBusinessService();
-				if (WCConstants.WATER_SERVICE_BUSINESS_ID.equals(businessservice) || WATER_SERVICE_ONE_TIME_FEE_BUSINESS_ID.equals(businessservice)) {
+				if (WCConstants.WATER_SERVICE_BUSINESS_ID.equals(businessservice) 
+						|| WATER_SERVICE_ONE_TIME_FEE_BUSINESS_ID.equals(businessservice)
+						|| businessservice.equalsIgnoreCase(config.getMutationWSBusinessServiceName())
+						|| businessservice.equalsIgnoreCase(config.getMutationFeeBusinessServiceName())
+						|| businessservice.equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice())) {
 					isServiceMatched = true;
 				}
 			}
@@ -205,7 +372,10 @@ public class PaymentUpdateService {
 			for (PaymentDetail paymentDetail : paymentRequest.getPayment().getPaymentDetails()) {
 				log.info("Consuming Business Service : {}", paymentDetail.getBusinessService());
 				if (WCConstants.WATER_SERVICE_BUSINESS_ID.equals(paymentDetail.getBusinessService())
-						|| config.getReceiptBusinessservice().equals(paymentDetail.getBusinessService())) {
+						|| config.getReceiptBusinessservice().equals(paymentDetail.getBusinessService())
+						|| paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationWSBusinessServiceName())
+						|| paymentDetail.getBusinessService().equalsIgnoreCase(config.getMutationFeeBusinessServiceName())
+						|| paymentDetail.getBusinessService().equalsIgnoreCase(config.getReceiptDisconnectionBusinessservice())) {
 					SearchCriteria criteria = new SearchCriteria();
 					if (WCConstants.WATER_SERVICE_BUSINESS_ID.equals(paymentDetail.getBusinessService())) {
 						criteria = SearchCriteria.builder()
@@ -232,7 +402,7 @@ public class PaymentUpdateService {
 							.waterConnection(connections.get()).requestInfo(paymentRequest.getRequestInfo())
 							.build();
 					if(!(waterConnectionRequest.getWaterConnection().getApplicationType().equalsIgnoreCase(WCConstants.WATER_RECONNECTION)) && !(waterConnectionRequest.getWaterConnection().getApplicationType().equalsIgnoreCase(WCConstants.DISCONNECT_WATER_CONNECTION)) )
-					sendPaymentNotification(waterConnectionRequest, paymentDetail);
+						sendPaymentNotification(waterConnectionRequest, paymentDetail);
 				}
 			}
 		} catch (Exception ex) {
@@ -271,6 +441,13 @@ public class PaymentUpdateService {
 					notificationUtil.sendSMS(smsRequests, tenantId);
 				}
 
+			}
+		}
+
+		if (config.getWhatsappNotificationsEnabled() != null && config.getWhatsappNotificationsEnabled()) {
+			List<WhatsAppRequest> whatsappRequests = getWhatsAppRequest(waterConnectionRequest, property, paymentDetail);
+			if (!CollectionUtils.isEmpty(whatsappRequests)) {
+				notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
 			}
 		}
 
@@ -590,32 +767,154 @@ public class PaymentUpdateService {
 		return messageToReturn;
 	}
 
+	private List<WhatsAppRequest> getWhatsAppRequest(WaterConnectionRequest waterConnectionRequest,
+										   Property property, PaymentDetail paymentDetail) {
+		if(paymentDetail.getTotalAmountPaid().intValue() == 0)
+			return null;
+
+		Map<String, String> mobileNumbersAndNames = new HashMap<>();
+		Set<String> mobileNumbers = new HashSet<>();
+		Set<String> ownersUuids = new HashSet<>();
+
+		property.getOwners().forEach(owner -> {
+			if (owner.getUuid() != null)
+				ownersUuids.add(owner.getUuid());
+		});
+		if (!CollectionUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionHolders())) {
+			waterConnectionRequest.getWaterConnection().getConnectionHolders().forEach(holder -> {
+				if (!org.apache.commons.lang.StringUtils.isEmpty(holder.getUuid())) {
+					ownersUuids.add(holder.getUuid());
+				}
+			});
+		}
+
+		UserDetailResponse userDetailResponse = workflowNotificationService.fetchUserByUUID(ownersUuids, waterConnectionRequest.getRequestInfo(), waterConnectionRequest.getWaterConnection().getTenantId());
+		if (userDetailResponse != null && !CollectionUtils.isEmpty(userDetailResponse.getUser())) {
+			for (OwnerInfo user : userDetailResponse.getUser()) {
+				mobileNumbersAndNames.put(user.getMobileNumber(), user.getName());
+			}
+		}
+
+		mobileNumbers.addAll(mobileNumbersAndNames.keySet());
+
+		if (waterConnectionRequest.getRequestInfo().getUserInfo() != null && 
+			!org.apache.commons.lang.StringUtils.isEmpty(waterConnectionRequest.getRequestInfo().getUserInfo().getMobileNumber())) {
+			mobileNumbersAndNames.put(waterConnectionRequest.getRequestInfo().getUserInfo().getMobileNumber(), waterConnectionRequest.getRequestInfo().getUserInfo().getName());
+			mobileNumbers.add(waterConnectionRequest.getRequestInfo().getUserInfo().getMobileNumber());
+		}
+
+		List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+		mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+			String citizenName = name != null ? name : "Citizen";
+
+			String appType = waterConnectionRequest.getWaterConnection().getApplicationType();
+			String serviceName = "Water Connection";
+			if (NEW_WATER_CONNECTION.equalsIgnoreCase(appType)) {
+				serviceName = "New Water Connection";
+			} else if (MODIFY_WATER_CONNECTION.equalsIgnoreCase(appType)) {
+				serviceName = "Modify Water Connection";
+			} else if (MUTATION_WATER_CONNECTION.equalsIgnoreCase(appType)) {
+				serviceName = "Water Connection Mutation";
+			} else if (DISCONNECT_WATER_CONNECTION.equalsIgnoreCase(appType)) {
+				serviceName = "Water Connection Disconnection";
+			} else if (WATER_RECONNECTION.equalsIgnoreCase(appType)) {
+				serviceName = "Water Connection Reconnection";
+			} else if (appType != null) {
+				serviceName = appType;
+			}
+
+			String knoOrSrn = !StringUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionNo())
+					? waterConnectionRequest.getWaterConnection().getConnectionNo()
+					: waterConnectionRequest.getWaterConnection().getApplicationNo();
+
+			String amount = paymentDetail.getTotalAmountPaid() != null
+					? paymentDetail.getTotalAmountPaid().toPlainString()
+					: "0";
+
+			Long receiptTimestamp = paymentDetail.getReceiptDate() != null ? paymentDetail.getReceiptDate() : System.currentTimeMillis();
+			LocalDate paymentDate = Instant.ofEpochMilli(receiptTimestamp)
+					.atZone(ZoneId.systemDefault()).toLocalDate();
+			DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy", Locale.ENGLISH);
+			String formattedDate = paymentDate.format(dateFormatter);
+
+			List<String> parameters = Arrays.asList(
+					citizenName,
+					serviceName,
+					knoOrSrn,
+					amount,
+					formattedDate
+			);
+
+			WhatsAppRequest req = WhatsAppRequest.builder()
+					.mobileNumber(mobileNumber)
+					.templateName(config.getPaymentTemplateName())
+					.parameters(parameters)
+					.build();
+			whatsappRequests.add(req);
+		});
+		return whatsappRequests;
+	}
+
 	public void noPaymentWorkflow(WaterConnectionRequest request, Property property, RequestInfo requestInfo) {
-		//Updating the workflow from approve for disconnection to pending for disconnection execution when there are no dues
+		if (!"NEW_WATER_CONNECTION".equalsIgnoreCase(request.getWaterConnection().getApplicationType())) {
+			return;
+		}
+
 		WaterConnection waterRequest = request.getWaterConnection();
-		SearchCriteria criteria = new SearchCriteria();
-		criteria = SearchCriteria.builder()
-				.tenantId(waterRequest.getTenantId())
-				.connectionNumber(Stream.of(waterRequest.getConnectionNo().toString()).collect(Collectors.toSet()))
-				.applicationStatus(Collections.singleton(PENDING_FOR_PAYMENT_STATUS_CODE)).build();
-		List<WaterConnection> waterConnections = waterService.search(criteria,
-				requestInfo);
-		waterConnections.forEach(waterConnection -> waterConnection.getProcessInstance().setAction((WCConstants.ACTION_PAY)));
-		Optional<WaterConnection> connections = waterConnections.stream().findFirst();
-		WaterConnection connection = connections.get();
-		WaterConnectionRequest waterConnectionRequest = WaterConnectionRequest.builder()
-				.waterConnection(connection).requestInfo(requestInfo)
-				.build();
-		ProcessInstance processInstanceReq = waterConnectionRequest.getWaterConnection().getProcessInstance();
-		processInstanceReq.setComment(WORKFLOW_NO_PAYMENT_CODE + " : " +WORKFLOW_NODUE_COMMENT);
-		// Enrich tenantId in userInfo for workflow call
-		Role role = Role.builder().code("SYSTEM_PAYMENT").tenantId(property.getTenantId()).build();
-		Role counterEmployeeRole = Role.builder().name(COUNTER_EMPLOYEE_ROLE_NAME).code(COUNTER_EMPLOYEE_ROLE_CODE).tenantId(property.getTenantId()).build();
-		requestInfo.getUserInfo().getRoles().add(role);
-		requestInfo.getUserInfo().getRoles().add(counterEmployeeRole);
-		//move the workflow
-		wfIntegrator.callWorkFlow(waterConnectionRequest, property);
-		enrichmentService.enrichFileStoreIds(waterConnectionRequest);
-		repo.updateWaterConnection(waterConnectionRequest, false);
+
+		// Action APPROVE_FOR_CONNECTION already transitioned workflow to PENDING_FOR_CONNECTION_ACTIVATION.
+		// Directly trigger ACTIVATE_CONNECTION with WS_CLERK role to auto-activate and generate K-Number.
+		waterRequest.getProcessInstance().setAction(WCConstants.ACTIVATE_CONNECTION_CONST);
+		waterRequest.getProcessInstance().setComment("Auto Activation for Zero Balance");
+
+		Role clerkRole = Role.builder().code("WS_CLERK").tenantId(property.getTenantId()).build();
+		requestInfo.getUserInfo().getRoles().add(clerkRole);
+
+		enrichmentService.postStatusEnrichment(request);
+		wfIntegrator.callWorkFlow(request, property);
+
+		waterRequest.setApplicationStatus("CONNECTION_ACTIVATED");
+		waterRequest.setStatus(Connection.StatusEnum.ACTIVE);
+		repo.updateWaterConnection(request, true);
+	}
+
+	/**
+	 * Dynamically extracts authorized roles for the specified workflow actions from the BusinessService definition.
+	 *
+	 * @param tenantId Tenant ID
+	 * @param requestInfo RequestInfo
+	 * @param businessServiceName Workflow Business Service name (e.g. mutationWSConnection)
+	 * @param actions Target actions (e.g. APPROVE_MUTATION, ACTIVATE_MUTATION)
+	 * @return Set of role codes configured in workflow for the given actions
+	 */
+	private void waitForWorkflowPersistence() {
+		try {
+			Thread.sleep(10000);
+		} catch (InterruptedException e) {
+			log.error("Interrupted while waiting for workflow persistence", e);
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private Set<String> getRolesForActions(String tenantId, RequestInfo requestInfo, String businessServiceName, String... actions) {
+		Set<String> roles = new HashSet<>();
+		try {
+			BusinessService businessService = workflowService.getBusinessService(tenantId, requestInfo, businessServiceName);
+			if (businessService != null && !CollectionUtils.isEmpty(businessService.getStates())) {
+				Set<String> targetActions = new HashSet<>(Arrays.asList(actions));
+				for (State state : businessService.getStates()) {
+					if (!CollectionUtils.isEmpty(state.getActions())) {
+						for (org.egov.waterconnection.web.models.workflow.Action action : state.getActions()) {
+							if (targetActions.contains(action.getAction()) && !CollectionUtils.isEmpty(action.getRoles())) {
+								roles.addAll(action.getRoles());
+							}
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Failed to dynamically fetch workflow roles for businessService: {}", businessServiceName, e);
+		}
+		return roles;
 	}
 }

@@ -14,6 +14,9 @@ import { APPLICATION_PATH } from "../utils";
  */
 const WTCard = () => {
   const { t } = useTranslation();
+  if (!Digit.Utils.wtAccess()) {
+    return null;
+  }
   const tenantId = Digit.ULBService.getCurrentTenantId();
   const emergencyRequestLabel =
     t("WT_EMERGENCY_WATER_TANKER_REQUEST") !== "WT_EMERGENCY_WATER_TANKER_REQUEST"
@@ -100,9 +103,14 @@ const WTCard = () => {
     moduleName: t("WT_MODULE_NAME"),
     kpis: [
       {
-        count: citizenInboxCount,
-        label: t("ES_TITLE_INBOX"),
+        count: isCitizenInboxLoading ? "-" : citizenInboxCount,
+        label: t("WT_ONLINE_INBOX") !== "WT_ONLINE_INBOX" ? t("WT_ONLINE_INBOX") : "General Inbox",
         link: `${APPLICATION_PATH}/employee/wt/inbox`,
+      },
+      {
+        count: isFixedPointInboxLoading ? "-" : fixedPointInboxCount,
+        label: t("WT_EMERGENCY_INBOX") !== "WT_EMERGENCY_INBOX" ? t("WT_EMERGENCY_INBOX") : "Emergency Inbox",
+        link: `${APPLICATION_PATH}/employee/wt/fixed-point/inbox`,
       },
     ],
     links: links.filter((link) => !link?.role || WT_CEMP),

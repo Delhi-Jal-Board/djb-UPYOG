@@ -137,6 +137,9 @@ public class WaterDaoImpl implements WaterDao {
         } else {
             waterConnectionProducer.push(waterConnectionRequest.getWaterConnection().getTenantId(), wsConfiguration.getWorkFlowUpdateTopic(), waterConnectionRequest);
         }
+        if (WCConstants.PENDING_FOR_BILLING_CLERK_REVIEW.equalsIgnoreCase(waterConnectionRequest.getWaterConnection().getApplicationStatus())) {
+            waterConnectionProducer.push(waterConnectionRequest.getWaterConnection().getTenantId(), wsConfiguration.getDueInspectionUpdateTopic(), waterConnectionRequest);
+        }
     }
 
     /**

@@ -1,14 +1,19 @@
 import React, { useState } from "react";
-import { Card, Menu, AddIcon, TextInput, Dropdown, Label, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
+import { Card, Menu, AddIcon, TextInput, Dropdown, Label, SubmitBar, Toast, ToggleSwitch } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory, Link } from "react-router-dom";
+import { useHistory, Link, useLocation } from "react-router-dom";
 import LocalityModal from "./LocalityModal";
 import ApplicationTable from "./inbox/ApplicationTable";
+import PointAddressMap from "./PointAddressMap";
+import { sanitizeForCsv } from "../utils";
 
 const SearchFillingPointAddress = () => {
   const { t } = useTranslation();
   const history = useHistory();
-  const [selectedTab, setSelectedTab] = useState("FIXED_POINT");
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const initialTab = queryParams.get("tab") || "FILLING_POINT";
+  const [selectedTab, setSelectedTab] = useState(initialTab);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
@@ -23,6 +28,8 @@ const SearchFillingPointAddress = () => {
   const [modalMode, setModalMode] = useState("ADD"); // ADD, UPDATE, VIEW
   const [pageSize, setPageSize] = useState(50);
   const [pageOffset, setPageOffset] = useState(0);
+  const [fillingPointStatusOverrides, setFillingPointStatusOverrides] = useState({});
+  const [updatingFillingPointIds, setUpdatingFillingPointIds] = useState({});
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
 
@@ -58,8 +65,20 @@ const SearchFillingPointAddress = () => {
 
   const allFillingPoints = allFillingPointsData?.fillingPoints || [];
 
+  // ✅ Hook to fetch all fixed points for mapping dropdown
+  const { isLoading: isAllFixedPointsLoading, data: allFixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI(
+    {
+      tenantId,
+      filters: { limit: 1000 },
+    },
+    { enabled: true }
+  );
+
+  const allFixedPoints = allFixedPointsData?.waterTankerBookingDetail || [];
+
   // ✅ Hook for Mapping
   const { mutate: mapFixedFilling } = Digit.Hooks.wt.useVendorFillingMapping(tenantId);
+  const { mutate: updateFillingPoint } = Digit.Hooks.wt.useUpdateFillPoint(tenantId);
 
   const isLoading = selectedTab === "FIXED_POINT" ? isFixedLoading : isFillingLoading;
   const tableData = React.useMemo(() => {
@@ -94,6 +113,10 @@ const SearchFillingPointAddress = () => {
       label: "WT_FILLING_POINT_NAME",
       placeholder: "WT_ENTER_FILLING_POINT_NAME",
     },
+    VIEW_ON_MAP: {
+      label: "WT_VIEW_ON_MAP",
+      placeholder: "",
+    },
   };
 
   const statusOptions = [
@@ -126,7 +149,22 @@ const SearchFillingPointAddress = () => {
     setPageOffset(0);
     // Re-trigger search with empty filters for the new tab
     setSearchParams({});
+    try {
+      history.push({
+        pathname: location.pathname,
+        search: `?tab=${tab}`,
+      });
+    } catch (e) {
+      // ignore
+    }
   };
+
+  React.useEffect(() => {
+    const tabFromUrl = new URLSearchParams(location.search).get("tab");
+    if (tabFromUrl && tabFromUrl !== selectedTab && ["FILLING_POINT", "FIXED_POINT", "VIEW_ON_MAP"].includes(tabFromUrl)) {
+      setSelectedTab(tabFromUrl);
+    }
+  }, [location.search]);
 
   const onAddClick = () => {
     setShowAddMenu((prev) => !prev);
@@ -155,10 +193,15 @@ const SearchFillingPointAddress = () => {
   };
 
   const onFillingPointSelect = (row, value) => {
+    if (!value) return;
+    const fixedPtName = row?.original?.applicantDetail?.applicantId || row?.original?.id;
+    const fillingPtName = value?.id || value?.bookingId || value?.fillingPointId || value?.uuid || value?.fillingpointmetadata?.fillingPointId;
+    if (!fixedPtName || !fillingPtName) return;
+
     const payload = {
       fixedFillingPointMapping: {
-        fixed_pt_name: row.original.applicantDetail?.applicantId,
-        filling_pt_name: value.id || value.bookingId || value.fillingPointId || value.uuid || value.fillingpointmetadata?.fillingPointId,
+        fixed_pt_name: fixedPtName,
+        filling_pt_name: fillingPtName,
       },
     };
 
@@ -174,6 +217,104 @@ const SearchFillingPointAddress = () => {
           error: true,
         });
         setTimeout(closeToast, 5000);
+      },
+    });
+  };
+
+  const getFillingPointRowId = (row) => row?.id || row?.bookingId || row?.fillingPointId || row?.uuid;
+
+  const getFillingPointStatus = (row) => {
+    const rowId = getFillingPointRowId(row);
+    if (rowId && Object.prototype.hasOwnProperty.call(fillingPointStatusOverrides, rowId)) {
+      return fillingPointStatusOverrides[rowId];
+    }
+    return row?.status === true || row?.status === "true" || row?.status === "ACTIVE";
+  };
+
+  const buildFillingPointStatusPayload = (row, status) => ({
+    RequestInfo: {
+      userInfo: {
+        uuid: Digit.UserService.getUser()?.info?.uuid || "user-123",
+      },
+    },
+    fillingPoints: [
+      {
+        id: row?.id,
+        bookingId: row?.bookingId,
+        fillingPointId: row?.fillingPointId,
+        tenantId: row?.tenantId || tenantId,
+        fillingPointName: row?.fillingPointName,
+        emergencyName: row?.emergencyName,
+        eeName: row?.eeName,
+        eeEmail: row?.eeEmail,
+        eeMobile: row?.eeMobile,
+        aeName: row?.aeName,
+        aeEmail: row?.aeEmail,
+        aeMobile: row?.aeMobile,
+        jeName: row?.jeName,
+        jeEmail: row?.jeEmail,
+        jeMobile: row?.jeMobile,
+        fillingPointLocalityCodes: row?.fillingPointLocalityCodes,
+        status,
+        address: row?.address
+          ? {
+              addressId: row.address.addressId,
+              applicantId: row.address.applicantId,
+              doorNo: row.address.doorNo,
+              houseNo: row.address.houseNo,
+              streetName: row.address.streetName,
+              addressLine1: row.address.addressLine1,
+              addressLine2: row.address.addressLine2,
+              landmark: row.address.landmark,
+              city: row.address.city,
+              cityCode: row.address.cityCode,
+              locality: row.address.locality,
+              localityCode: row.address.localityCode,
+              pincode: row.address.pincode,
+              latitude: row.address.latitude,
+              longitude: row.address.longitude,
+              ward: row.address.ward,
+              zone: row.address.zone,
+              constituency: row.address.constituency,
+              type: row.address.type || "FILLING-POINT",
+              addressType: row.address.addressType,
+            }
+          : undefined,
+      },
+    ],
+  });
+
+  const onFillingPointStatusToggle = (row) => {
+    const fillingPoint = row.original;
+    const rowId = getFillingPointRowId(fillingPoint);
+    const nextStatus = !getFillingPointStatus(fillingPoint);
+
+    if (!rowId || updatingFillingPointIds[rowId]) return;
+
+    setFillingPointStatusOverrides((prev) => ({ ...prev, [rowId]: nextStatus }));
+    setUpdatingFillingPointIds((prev) => ({ ...prev, [rowId]: true }));
+
+    updateFillingPoint(buildFillingPointStatusPayload(fillingPoint, nextStatus), {
+      onSuccess: () => {
+        setToast({
+          label: t(
+            nextStatus ? "WT_FILLING_POINT_ENABLED_SUCCESS" : "WT_FILLING_POINT_DISABLED_SUCCESS",
+            nextStatus ? "Filling point enabled successfully" : "Filling point disabled successfully"
+          ),
+        });
+        setTimeout(closeToast, 5000);
+        refetchFilling();
+      },
+      onError: (err) => {
+        setFillingPointStatusOverrides((prev) => ({ ...prev, [rowId]: !nextStatus }));
+        setToast({
+          label: err?.response?.data?.Errors?.[0]?.message || t("WT_FILLING_POINT_STATUS_UPDATE_ERROR", "Unable to update filling point status"),
+          error: true,
+        });
+        setTimeout(closeToast, 5000);
+      },
+      onSettled: () => {
+        setUpdatingFillingPointIds((prev) => ({ ...prev, [rowId]: false }));
       },
     });
   };
@@ -218,6 +359,12 @@ const SearchFillingPointAddress = () => {
     });
   };
 
+  const getLocalityTranslation = (localityCode, tenantId, t) => {
+    if (!localityCode) return "";
+    const tenant = tenantId || Digit.ULBService.getCurrentTenantId() || "djb";
+    const prefix = tenant.replace(".", "_").toUpperCase();
+    return t(`${prefix}_REVENUE_${localityCode}`);
+  };
   const columns = React.useMemo(() => {
     if (selectedTab === "FIXED_POINT") {
       return [
@@ -228,15 +375,19 @@ const SearchFillingPointAddress = () => {
         },
         {
           Header: t("WT_FIXING_POINT_APPLICANT_DETAILS"),
-          accessor: (row) => row?.applicantDetail?.name || "NA",
+          accessor: (row) => row?.applicantDetail?.name || row?.name || "NA",
           id: "applicantName",
-          Cell: ({ row }) => (
-            <span className="link">
-              <Link to={`/digit-ui/employee/wt/add-fix-point-address?id=${row.original.applicantDetail?.applicantId}`}>
-                {row.original.applicantDetail?.name || "NA"}
-              </Link>
-            </span>
-          ),
+          Cell: ({ row }) => {
+            const applicantId = row?.original?.applicantDetail?.applicantId || row?.original?.id || "";
+            const name = row?.original?.applicantDetail?.name || row?.original?.name || "NA";
+            return (
+              <span className="link">
+                <Link to={`/digit-ui/employee/wt/add-fix-point-address?id=${applicantId}`}>
+                  {name}
+                </Link>
+              </span>
+            );
+          },
         },
         {
           Header: t("WT_MOBILE_NUMBER"),
@@ -245,8 +396,18 @@ const SearchFillingPointAddress = () => {
         },
         {
           Header: t("WT_LOCALITY"),
-          accessor: (row) => row?.address?.locality || "NA",
+          accessor: (row) => getLocalityTranslation(row?.address?.locality, tenantId, t) || "NA",
           id: "locality",
+        },
+        {
+          Header: t("WT_LATITUDE"),
+          accessor: (row) => row?.address?.latitude || "NA",
+          id: "latitude",
+        },
+        {
+          Header: t("WT_LONGITUDE"),
+          accessor: (row) => row?.address?.longitude || "NA",
+          id: "longitude",
         },
 
         {
@@ -256,21 +417,21 @@ const SearchFillingPointAddress = () => {
             row?.fillingpointmetadata?.fillingPointId ||
             row?.fillingPtName ||
             row?.filling_pt_name ||
-            row?.fillingPoint ||
+            (row?.fillingPoint && typeof row.fillingPoint === "object" ? row.fillingPoint?.id : row?.fillingPoint) ||
             "NA",
           id: "fillingPoint",
           minWidth: 250,
           Cell: ({ row }) => {
             const rowFpId = String(
-              row.original.fillingPointId ||
-                row.original.fillingpointmetadata?.fillingPointId ||
-                row.original.fillingPtName ||
-                row.original.filling_pt_name ||
-                (row.original.fillingPoint && typeof row.original.fillingPoint === "object"
+              row?.original?.fillingPointId ||
+                row?.original?.fillingpointmetadata?.fillingPointId ||
+                row?.original?.fillingPtName ||
+                row?.original?.filling_pt_name ||
+                (row?.original?.fillingPoint && typeof row.original.fillingPoint === "object"
                   ? row.original.fillingPoint?.id
-                  : row.original.fillingPoint) ||
-                row.original.fillingPointDetail?.id ||
-                row.original.fillingPointDetail?.bookingId ||
+                  : row?.original?.fillingPoint) ||
+                row?.original?.fillingPointDetail?.id ||
+                row?.original?.fillingPointDetail?.bookingId ||
                 ""
             );
 
@@ -329,13 +490,16 @@ const SearchFillingPointAddress = () => {
           Header: t("WT_LOCALITY"),
           // accessor: (row) => row?.address?.locality || "NA",
           Cell: ({ row }) => {
-            const localities =
+            const codes =
               row.original?.fillingPointLocalityCodes?.length > 0
-                ? row.original.fillingPointLocalityCodes.join(", ")
-                : row.original?.address?.locality || "NA";
+                ? row.original.fillingPointLocalityCodes
+                : row.original?.address?.locality
+                ? [row.original.address.locality]
+                : [];
+            const translated = codes.length > 0 ? codes.map((code) => getLocalityTranslation(code, tenantId, t)).join(", ") : "NA";
             return (
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span>{localities}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", maxWidth: "200px", textWrap: "wrap" }}>
+                <span>{translated}</span>
               </div>
             );
           },
@@ -398,9 +562,31 @@ const SearchFillingPointAddress = () => {
             );
           },
         },
+        {
+          Header: t("WT_ENABLE_DISABLE", "Enable/Disable"),
+          id: "status",
+          disableSortBy: true,
+          Cell: ({ row }) => {
+            const rowId = getFillingPointRowId(row.original);
+            const isUpdating = rowId && updatingFillingPointIds[rowId];
+            return (
+              <ToggleSwitch
+                style={{
+                  display: "flex",
+                  justifyContent: "left",
+                  opacity: isUpdating ? 0.6 : 1,
+                  pointerEvents: isUpdating ? "none" : "auto",
+                }}
+                value={getFillingPointStatus(row.original)}
+                onChange={() => onFillingPointStatusToggle(row)}
+                name={`filling-point-status-${rowId || row.id}`}
+              />
+            );
+          },
+        },
       ];
     }
-  }, [allFillingPoints, selectedTab, t]);
+  }, [allFillingPoints, fillingPointStatusOverrides, selectedTab, t, updatingFillingPointIds]);
 
   const isMobile = window.Digit.Utils.browser.isMobile();
 
@@ -469,7 +655,7 @@ const SearchFillingPointAddress = () => {
       const resolvedTotal = Number(response?.Count ?? response?.count ?? response?.totalCount);
       totalCount = Number.isFinite(resolvedTotal) && resolvedTotal >= 0 ? resolvedTotal : rows.length;
 
-      if (!pageRows.length || pageRows.length < batchSize) {
+      if (!pageRows.length) {
         break;
       }
       offset += pageRows.length;
@@ -482,16 +668,28 @@ const SearchFillingPointAddress = () => {
     if (selectedTab === "FIXED_POINT") {
       return [
         {
+          Header: t("WT_FIXED_POINT_CODE"),
+          exportAccessor: (row) => sanitizeForCsv(row?.applicantDetail?.fixedPointId || "NA"),
+        },
+        {
           Header: t("WT_APPLICANT_NAME"),
-          exportAccessor: (row) => row?.applicantDetail?.name || "NA",
+          exportAccessor: (row) => sanitizeForCsv(row?.applicantDetail?.name || row?.name || "NA"),
         },
         {
           Header: t("WT_MOBILE_NUMBER"),
-          exportAccessor: (row) => row?.applicantDetail?.mobileNumber || "NA",
+          exportAccessor: (row) => sanitizeForCsv(row?.applicantDetail?.mobileNumber || "NA"),
         },
         {
           Header: t("WT_LOCALITY"),
-          exportAccessor: (row) => row?.address?.locality || "NA",
+          exportAccessor: (row) => sanitizeForCsv(getLocalityTranslation(row?.address?.locality, tenantId, t) || "NA"),
+        },
+        {
+          Header: t("WT_LATITUDE"),
+          exportAccessor: (row) => sanitizeForCsv(row?.address?.latitude || "NA"),
+        },
+        {
+          Header: t("WT_LONGITUDE"),
+          exportAccessor: (row) => sanitizeForCsv(row?.address?.longitude || "NA"),
         },
         {
           Header: t("WT_FILLING_POINT"),
@@ -520,7 +718,8 @@ const SearchFillingPointAddress = () => {
               row?.fillingPtName ||
               row?.filling_pt_name;
 
-            return name && name !== "undefined" && name !== "null" ? name : rowFpId && rowFpId !== "undefined" && rowFpId !== "null" ? rowFpId : "NA";
+            const finalValue = name && name !== "undefined" && name !== "null" ? name : rowFpId && rowFpId !== "undefined" && rowFpId !== "null" ? rowFpId : "NA";
+            return sanitizeForCsv(finalValue);
           },
         },
       ];
@@ -528,28 +727,60 @@ const SearchFillingPointAddress = () => {
 
     return [
       {
+        Header: t("WT_FILLING_POINT_CODE"),
+        exportAccessor: (row) => sanitizeForCsv(row?.fillingPointId || "NA"),
+      },
+      {
         Header: t("WT_FILLING_POINT_NAME"),
-        exportAccessor: (row) => row?.fillingPointName || "NA",
+        exportAccessor: (row) => sanitizeForCsv(row?.fillingPointName || "NA"),
       },
       {
         Header: t("WT_AE_NAME"),
-        exportAccessor: (row) => row?.aeName || "NA",
+        exportAccessor: (row) => sanitizeForCsv(row?.aeName || "NA"),
+      },
+      {
+        Header: t("WT_AE_MOBILE"),
+        exportAccessor: (row) => sanitizeForCsv(row?.aeMobile || "NA"),
+      },
+      {
+        Header: t("WT_AE_EMAIL"),
+        exportAccessor: (row) => sanitizeForCsv(row?.aeEmail || "NA"),
       },
       {
         Header: t("WT_JE_NAME"),
-        exportAccessor: (row) => row?.jeName || "NA",
+        exportAccessor: (row) => sanitizeForCsv(row?.jeName || "NA"),
+      },
+      {
+        Header: t("WT_JE_MOBILE"),
+        exportAccessor: (row) => sanitizeForCsv(row?.jeMobile || "NA"),
+      },
+      {
+        Header: t("WT_JE_EMAIL"),
+        exportAccessor: (row) => sanitizeForCsv(row?.jeEmail || "NA"),
       },
       {
         Header: t("WT_EE_NAME"),
-        exportAccessor: (row) => row?.eeName || "NA",
+        exportAccessor: (row) => sanitizeForCsv(row?.eeName || "NA"),
+      },
+      {
+        Header: t("WT_EE_MOBILE"),
+        exportAccessor: (row) => sanitizeForCsv(row?.eeMobile || "NA"),
+      },
+      {
+        Header: t("WT_EE_EMAIL"),
+        exportAccessor: (row) => sanitizeForCsv(row?.eeEmail || "NA"),
       },
       {
         Header: t("WT_LOCALITY"),
-        exportAccessor: (row) =>
-          row?.fillingPointLocalityCodes?.length > 0 ? row.fillingPointLocalityCodes.join(", ") : row?.address?.locality || "NA",
+        exportAccessor: (row) => {
+          const codes =
+            row?.fillingPointLocalityCodes?.length > 0 ? row.fillingPointLocalityCodes : row?.address?.locality ? [row.address.locality] : [];
+          const text = codes.length > 0 ? codes.map((code) => getLocalityTranslation(code, tenantId, t)).join(", ") : "NA";
+          return sanitizeForCsv(text);
+        },
       },
     ];
-  }, [selectedTab, t]);
+  }, [selectedTab, t, allFillingPoints, tenantId]);
 
   return (
     <React.Fragment>
@@ -557,6 +788,13 @@ const SearchFillingPointAddress = () => {
         {/* 🔹 Tabs + Add */}
         <div className="search-tabs-container" style={{ flexDirection: isMobile ? "column" : "row", gap: isMobile ? "16px" : "0" }}>
           <div>
+            <button
+              className={selectedTab === "FILLING_POINT" ? "search-tab-head-selected" : "search-tab-head"}
+              onClick={() => onTabChange("FILLING_POINT")}
+              style={{ width: isMobile ? "50%" : "auto" }}
+            >
+              {t("WT_FILLING_POINT")}
+            </button>
             <button
               className={selectedTab === "FIXED_POINT" ? "search-tab-head-selected" : "search-tab-head"}
               onClick={() => onTabChange("FIXED_POINT")}
@@ -566,11 +804,11 @@ const SearchFillingPointAddress = () => {
             </button>
 
             <button
-              className={selectedTab === "FILLING_POINT" ? "search-tab-head-selected" : "search-tab-head"}
-              onClick={() => onTabChange("FILLING_POINT")}
+              className={selectedTab === "VIEW_ON_MAP" ? "search-tab-head-selected" : "search-tab-head"}
+              onClick={() => onTabChange("VIEW_ON_MAP")}
               style={{ width: isMobile ? "50%" : "auto" }}
             >
-              {t("WT_FILLING_POINT")}
+              {t("WT_VIEW_ON_MAP")}
             </button>
           </div>
 
@@ -589,101 +827,117 @@ const SearchFillingPointAddress = () => {
         </div>
 
         {/* 🔥 Search Section (same card) */}
-        <div className="finance-mainlayout">
-          <div className="finance-mainlayout-col1">
-            <Label>{t(label)}</Label>
-            <TextInput value={searchValue} onChange={(e) => setSearchValue(e.target.value)} placeholder={t(placeholder)} />
-          </div>
-
-          <div className="finance-mainlayout-col1">
-            <Label>{t("WT_MOBILE_NUMBER")}</Label>
-            <TextInput
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              placeholder={t("WT_ENTER_MOBILE_NUMBER")}
-              validation={{
-                pattern: /^[6-9]\d{9}$/,
-              }}
-            />
-          </div>
-
-          {selectedTab === "FIXED_POINT" && (
+        {selectedTab !== "VIEW_ON_MAP" && (
+          <div className="finance-mainlayout">
             <div className="finance-mainlayout-col1">
-              <Label>{t("WT_FIXED_POINT_STATUS")}</Label>
-              <Dropdown option={FixedPointStatus} optionKey="i18nKey" selected={fixedPointStatus} select={setFixedPointStatus} t={t} />
+              <Label>{t(label)}</Label>
+              <TextInput value={searchValue} onChange={(e) => setSearchValue(e.target.value)} placeholder={t(placeholder)} />
             </div>
-          )}
 
-          {selectedTab === "FIXED_POINT" && (
             <div className="finance-mainlayout-col1">
-              <Label>{t("WT_FILLING_POINT")}</Label>
-              <Dropdown
-                option={allFillingPoints}
-                optionKey="fillingPointName"
-                selected={selectedFillingPoint}
-                select={setSelectedFillingPoint}
-                t={t}
-                placeholder={t("ES_COMMON_STATUS")}
+              <Label>{t("WT_MOBILE_NUMBER")}</Label>
+              <TextInput
+                value={mobileNumber}
+                onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                placeholder={t("WT_ENTER_MOBILE_NUMBER")}
+                validation={{
+                  pattern: /^[6-9]\d{9}$/,
+                }}
               />
             </div>
-          )}
 
-          {selectedTab === "FILLING_POINT" && (
+            {selectedTab === "FIXED_POINT" && (
+              <div className="finance-mainlayout-col1">
+                <Label>{t("WT_FIXED_POINT_STATUS")}</Label>
+                <Dropdown option={FixedPointStatus} optionKey="i18nKey" selected={fixedPointStatus} select={setFixedPointStatus} t={t} />
+              </div>
+            )}
+
+            {selectedTab === "FIXED_POINT" && (
+              <div className="finance-mainlayout-col1">
+                <Label>{t("WT_FILLING_POINT")}</Label>
+                <Dropdown
+                  option={allFillingPoints}
+                  optionKey="fillingPointName"
+                  selected={selectedFillingPoint}
+                  select={setSelectedFillingPoint}
+                  t={t}
+                  placeholder={t("ES_COMMON_STATUS")}
+                />
+              </div>
+            )}
+
+            {selectedTab === "FILLING_POINT" && (
+              <div className="finance-mainlayout-col1">
+                <Label>{t("WT_FILLING_POINT_DESIGNATION")}</Label>
+                <Dropdown option={statusOptions} optionKey="i18nKey" selected={status} select={setStatus} t={t} placeholder={t("ES_COMMON_STATUS")} />
+              </div>
+            )}
+
             <div className="finance-mainlayout-col1">
-              <Label>{t("WT_FILLING_POINT_DESIGNATION")}</Label>
-              <Dropdown option={statusOptions} optionKey="i18nKey" selected={status} select={setStatus} t={t} placeholder={t("ES_COMMON_STATUS")} />
+              <Label>&nbsp;</Label>
+              <span className="generic-button clear-search" onClick={clearSearch} style={{ alignSelf: "center" }}>
+                {t("ES_COMMON_CLEAR_SEARCH")}
+              </span>
             </div>
-          )}
-
-          <div className="finance-mainlayout-col1">
-            <Label>&nbsp;</Label>
-            <span className="generic-button clear-search" onClick={clearSearch} style={{ alignSelf: "center" }}>
-              {t("ES_COMMON_CLEAR_SEARCH")}
-            </span>
+            <div className="finance-mainlayout-col1">
+              <Label>&nbsp;</Label>
+              <SubmitBar label={t("ES_COMMON_SEARCH")} onSubmit={onSearch} />
+            </div>
           </div>
-          <div className="finance-mainlayout-col1">
-            <Label>&nbsp;</Label>
-            <SubmitBar label={t("ES_COMMON_SEARCH")} onSubmit={onSearch} />
-          </div>
-        </div>
+        )}
       </Card>
 
-      {/* 🔹 Table */}
-      <Card>
-        <ApplicationTable
-          key={allFillingPoints?.length > 0 ? "loaded" : "loading"}
-          data={tableData}
-          columns={columns}
-          pageSize={pageSize}
-          getCellProps={() => ({
-            style: {
-              padding: "20px 18px",
-              fontSize: "16px",
-            },
-          })}
-          styles={{ minWidth: "1200px" }}
-          inboxStyles={{ overflowX: "auto" }}
-          t={t}
-          isLoading={isLoading || isAllFillingPointsLoading}
-          onPageSizeChange={handlePageSizeChange}
-          currentPage={Math.floor(pageOffset / pageSize)}
-          onNextPage={fetchNextPage}
-          onPrevPage={fetchPrevPage}
-          pageSizeLimit={pageSize}
-          totalRecords={totalCount}
-          isPaginationRequired={true}
-          showPagination={true}
-          showPageSizeOptions={true}
-          isSearchRequired={false}
-          isDownloadRequired={true}
-          isFilterRequired={true}
-          isSortRequired={true}
-          showCSVExport={true}
-          getCSVExportData={getCSVExportData}
-          csvExportColumns={csvExportColumns}
-          csvExportFileName={`wt-${selectedTab === "FIXED_POINT" ? "fixed-point" : "filling-point"}-search`}
-        />
-      </Card>
+      {/* 🔹 Table or Map */}
+      {selectedTab === "VIEW_ON_MAP" ? (
+        <Card>
+          <PointAddressMap
+            fillingPoints={allFillingPoints}
+            fixedPoints={allFixedPoints}
+            isLoading={isAllFillingPointsLoading || isAllFixedPointsLoading}
+            t={t}
+          />
+        </Card>
+      ) : (
+        <Card>
+          <ApplicationTable
+            key={`table-${selectedTab}-${allFillingPoints?.length > 0 ? "loaded" : "loading"}`}
+            data={tableData}
+            columns={columns}
+            pageSize={pageSize}
+            // getCellProps={() => ({
+            //   style: {
+            //     padding: "20px 18px",
+            //     fontSize: "16px",
+            //     whiteSpace: "normal",
+            //     wordBreak: "break-word",
+            //     overflowWrap: "anywhere",
+            //   },
+            // })}
+            // styles={{ width: "1200px", minWidth: "1200px", tableLayout: "fixed" }}
+            // inboxStyles={{ overflowX: "auto" }}
+            t={t}
+            isLoading={isLoading || isAllFillingPointsLoading}
+            onPageSizeChange={handlePageSizeChange}
+            currentPage={Math.floor(pageOffset / pageSize)}
+            onNextPage={fetchNextPage}
+            onPrevPage={fetchPrevPage}
+            pageSizeLimit={pageSize}
+            totalRecords={totalCount}
+            isPaginationRequired={true}
+            showPagination={true}
+            showPageSizeOptions={true}
+            isSearchRequired={false}
+            isDownloadRequired={true}
+            isFilterRequired={true}
+            isSortRequired={true}
+            showCSVExport={true}
+            getCSVExportData={getCSVExportData}
+            csvExportColumns={csvExportColumns}
+            csvExportFileName={`wt-${selectedTab === "FIXED_POINT" ? "fixed-point" : "filling-point"}-search`}
+          />
+        </Card>
+      )}
       {toast && <Toast error={toast.error} label={toast.label} onClose={closeToast} />}
       {showLocalityModal && (
         <LocalityModal

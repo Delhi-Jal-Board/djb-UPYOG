@@ -34,6 +34,7 @@ import org.egov.common.utils.MultiStateInstanceUtil;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.Map.Entry;
@@ -79,6 +80,9 @@ public class WorkflowNotificationService {
 
     @Autowired
     private MultiStateInstanceUtil centralInstanceUtil;
+
+    @Autowired
+    private PdfFileStoreService pdfFileStoreService;
 
     String tenantIdReplacer = "$tenantId";
     String urlReplacer = "url";
@@ -142,6 +146,15 @@ public class WorkflowNotificationService {
                         notificationUtil.sendEmail(emailRequests, tenantId);
                     }
                 }}
+
+            if (config.getWhatsappNotificationsEnabled() != null && config.getWhatsappNotificationsEnabled()) {
+                try {
+                    processWhatsAppNotifications(request, property, tenantId);
+                } catch (Exception e) {
+                    log.error("Error occurred while processing WhatsApp notification for application: " 
+                            + (request.getWaterConnection() != null ? request.getWaterConnection().getApplicationNo() : ""), e);
+                }
+            }
         } catch (Exception ex) {
             log.error("Error occured while processing the record from topic : " + topic, ex);
         }
@@ -165,6 +178,10 @@ public class WorkflowNotificationService {
         if ((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION))
                 && waterServiceUtil.isModifyConnectionRequestForNotification(request)) {
             reqType = WCConstants.MODIFY_CONNECTION;
+        }
+        if ((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION))
+                && waterServiceUtil.isMutationConnectionRequest(request)) {
+            reqType = WCConstants.MUTATION_CONNECTION;
         }
         if((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION)) &&
             (!workflow.getAction().equalsIgnoreCase(APPROVE_CONNECTION)) &&
@@ -223,7 +240,11 @@ public class WorkflowNotificationService {
             UserDetailResponse userDetailResponse = fetchUserByUsername(mobileNumber, request.getRequestInfo(), request.getWaterConnection().getTenantId());
             if (!CollectionUtils.isEmpty(userDetailResponse.getUser())) {
                 OwnerInfo user = userDetailResponse.getUser().get(0);
-                mobileNumbersAndNames.put(user.getMobileNumber(), user.getName());
+                String name = user.getName();
+                if (StringUtils.isEmpty(name) && !CollectionUtils.isEmpty(request.getWaterConnection().getConnectionHolders())) {
+                    name = request.getWaterConnection().getConnectionHolders().get(0).getName();
+                }
+                mobileNumbersAndNames.put(user.getMobileNumber(), name);
                 mapOfPhoneNoAndUUIDs.put(user.getMobileNumber(), user.getUuid());
             } else {
                 log.info("No User for mobile {} skipping event", mobileNumber);
@@ -336,6 +357,10 @@ public class WorkflowNotificationService {
                 && waterServiceUtil.isModifyConnectionRequestForNotification(waterConnectionRequest)) {
             reqType = WCConstants.MODIFY_CONNECTION;
         }
+        if ((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION))
+                && waterServiceUtil.isMutationConnectionRequest(waterConnectionRequest)) {
+            reqType = WCConstants.MUTATION_CONNECTION;
+        }
         if((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION)) &&
                 (!workflow.getAction().equalsIgnoreCase(APPROVE_CONNECTION)) &&
                 waterServiceUtil.isDisconnectConnectionRequest(waterConnectionRequest))
@@ -427,6 +452,10 @@ public class WorkflowNotificationService {
         if ((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION))
                 && waterServiceUtil.isModifyConnectionRequestForNotification(waterConnectionRequest)) {
             reqType = WCConstants.MODIFY_CONNECTION;
+        }
+        if ((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION))
+                && waterServiceUtil.isMutationConnectionRequest(waterConnectionRequest)) {
+            reqType = WCConstants.MUTATION_CONNECTION;
         }
         if((!workflow.getAction().equalsIgnoreCase(WCConstants.ACTIVATE_CONNECTION)) &&
                 (!workflow.getAction().equalsIgnoreCase(APPROVE_CONNECTION)) &&
@@ -528,8 +557,12 @@ public class WorkflowNotificationService {
             String messageToReplace = message;
             Boolean isConnectionNoPresent = !StringUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionNo());
 
-            if (messageToReplace.contains("{Owner Name}"))
-                messageToReplace = messageToReplace.replace("{Owner Name}", mobileAndName.getValue());
+            if (messageToReplace.contains("{Owner Name}")) {
+                String ownerName = !StringUtils.isEmpty(mobileAndName.getValue()) ? mobileAndName.getValue()
+                        : (!CollectionUtils.isEmpty(waterConnectionRequest.getWaterConnection().getConnectionHolders())
+                            ? waterConnectionRequest.getWaterConnection().getConnectionHolders().get(0).getName() : "");
+                messageToReplace = messageToReplace.replace("{Owner Name}", ownerName);
+            }
             if (messageToReplace.contains("{Service}"))
                 messageToReplace = messageToReplace.replace("{Service}", WCConstants.SERVICE_FIELD_VALUE_NOTIFICATION);
 
@@ -879,4 +912,827 @@ public class WorkflowNotificationService {
         return userDetailResponse;
     }
 
+    /**
+     * Processes WhatsApp notifications based on workflow action and application type.
+     * Non-blocking and isolated from other notification channels.
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @param tenantId Tenant ID
+     */
+    private void processWhatsAppNotifications(WaterConnectionRequest request, Property property, String tenantId) {
+        if (request == null || request.getWaterConnection() == null || request.getWaterConnection().getProcessInstance() == null) {
+            return;
+        }
+
+        String action = request.getWaterConnection().getProcessInstance().getAction();
+        String appType = request.getWaterConnection().getApplicationType();
+
+        // Check for New Water Connection Application
+        boolean isNewConnection = appType == null 
+                || WCConstants.NEW_WATER_CONNECTION.equalsIgnoreCase(appType)
+                || "NEW_WATER_CONNECTION".equalsIgnoreCase(appType);
+
+        if (isNewConnection && WCConstants.SUBMIT_APPLICATION_CONST.equalsIgnoreCase(action)) {
+            List<WhatsAppRequest> whatsappRequests = getWhatsAppRequestForAppSubmission(request, property);
+            if (!CollectionUtils.isEmpty(whatsappRequests)) {
+                notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
+            }
+        } else if (isNewConnection && (WCConstants.ACTION_REJECT.equalsIgnoreCase(action)
+                || WCConstants.STATUS_REJECTED.equalsIgnoreCase(request.getWaterConnection().getApplicationStatus()))) {
+            List<WhatsAppRequest> whatsappRequests = getWhatsAppRequestForAppRejection(request, property);
+            if (!CollectionUtils.isEmpty(whatsappRequests)) {
+                notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
+            }
+        } else if (isNewConnection && (WCConstants.ACTION_SEND_BACK_TO_CITIZEN.equalsIgnoreCase(action)
+                || WCConstants.ACTION_SEND_BACK_TO_CITIZEN_DIRECT.equalsIgnoreCase(action))) {
+            List<WhatsAppRequest> whatsappRequests = getWhatsAppRequestForQueryRaised(request, property);
+            if (!CollectionUtils.isEmpty(whatsappRequests)) {
+                notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
+            }
+        } else if (isNewConnection && (WCConstants.APPROVE_CONNECTION_CONST.equalsIgnoreCase(action)
+                || "APPROVE_FOR_CONNECTION".equalsIgnoreCase(action))) {
+            List<WhatsAppRequest> whatsappRequests = getWhatsAppRequestForAppApproved(request, property);
+            if (!CollectionUtils.isEmpty(whatsappRequests)) {
+                notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
+            }
+        } else if (isNewConnection && (WCConstants.ACTIVATE_CONNECTION_CONST.equalsIgnoreCase(action)
+                || "ACTIVATE_CONNECTION".equalsIgnoreCase(action)
+                || WCConstants.STATUS_APPROVED.equalsIgnoreCase(request.getWaterConnection().getApplicationStatus()))) {
+            List<WhatsAppRequest> whatsappRequests = getWhatsAppRequestForConnectionActivated(request, property);
+            if (!CollectionUtils.isEmpty(whatsappRequests)) {
+                notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
+            }
+        }
+
+        // Check for Water Connection Disconnection Application
+        boolean isDisconnection = (appType != null && (
+                WCConstants.DISCONNECT_WATER_CONNECTION.equalsIgnoreCase(appType)
+                || "DISCONNECT_WATER_CONNECTION".equalsIgnoreCase(appType)))
+                || request.isDisconnectRequest();
+
+        if (isDisconnection && (WCConstants.APPROVE_DISCONNECTION_CONST.equalsIgnoreCase(action)
+                || "APPROVE_FOR_DISCONNECTION".equalsIgnoreCase(action))) {
+            List<WhatsAppRequest> whatsappRequests = getWhatsAppRequestForDisconnectionApproved(request, property);
+            if (!CollectionUtils.isEmpty(whatsappRequests)) {
+                notificationUtil.sendWhatsApp(whatsappRequests, tenantId);
+            }
+        }
+    }
+
+    /**
+     * Extracts mobile numbers and names for notification recipients (Owners, Connection Holders, Applicant).
+     */
+    private Map<String, String> extractRecipientMobileNumbersAndNames(WaterConnectionRequest request, Property property, WaterConnection connection) {
+        Map<String, String> mobileNumbersAndNames = new HashMap<>();
+        Set<String> ownersUuids = new HashSet<>();
+
+        // 1. Owners from Property
+        if (property != null && !CollectionUtils.isEmpty(property.getOwners())) {
+            property.getOwners().forEach(owner -> {
+                if (!StringUtils.isEmpty(owner.getMobileNumber())) {
+                    mobileNumbersAndNames.put(owner.getMobileNumber(), owner.getName());
+                } else if (!StringUtils.isEmpty(owner.getUuid())) {
+                    ownersUuids.add(owner.getUuid());
+                }
+            });
+        }
+
+        // 2. Connection Holders
+        if (!CollectionUtils.isEmpty(connection.getConnectionHolders())) {
+            connection.getConnectionHolders().forEach(holder -> {
+                if (!StringUtils.isEmpty(holder.getMobileNumber())) {
+                    mobileNumbersAndNames.put(holder.getMobileNumber(), holder.getName());
+                } else if (!StringUtils.isEmpty(holder.getUuid())) {
+                    ownersUuids.add(holder.getUuid());
+                }
+            });
+        }
+
+        // 3. Fallback: Fetch missing users by UUID if necessary
+        if (!CollectionUtils.isEmpty(ownersUuids)) {
+            try {
+                UserDetailResponse userDetailResponse = fetchUserByUUID(ownersUuids, request.getRequestInfo(), connection.getTenantId());
+                if (userDetailResponse != null && !CollectionUtils.isEmpty(userDetailResponse.getUser())) {
+                    for (OwnerInfo user : userDetailResponse.getUser()) {
+                        if (!StringUtils.isEmpty(user.getMobileNumber())) {
+                            mobileNumbersAndNames.put(user.getMobileNumber(), user.getName());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Error fetching user details by UUID for WhatsApp notification", e);
+            }
+        }
+
+        // 4. Applicant from RequestInfo UserInfo
+        if (request.getRequestInfo() != null && request.getRequestInfo().getUserInfo() != null) {
+            User userInfo = request.getRequestInfo().getUserInfo();
+            if (!StringUtils.isEmpty(userInfo.getMobileNumber()) 
+                    && (userInfo.getType() == null || !"SYSTEM".equalsIgnoreCase(userInfo.getType()))) {
+                mobileNumbersAndNames.put(userInfo.getMobileNumber(), userInfo.getName());
+            }
+        }
+
+        return mobileNumbersAndNames;
+    }
+
+    /**
+     * Prepares WhatsAppRequest for New Connection Application Submission.
+     * Template: nc_application_submitted
+     * Parameters:
+     *   {{1}} -> Applicant / Owner Name
+     *   {{2}} -> Application No
+     *   {{3}} -> Submission Date (dd-MM-yyyy)
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @return List of WhatsAppRequest
+     */
+    private List<WhatsAppRequest> getWhatsAppRequestForAppSubmission(WaterConnectionRequest request, Property property) {
+        WaterConnection connection = request.getWaterConnection();
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+
+        Map<String, String> mobileNumbersAndNames = extractRecipientMobileNumbersAndNames(request, property, connection);
+        if (CollectionUtils.isEmpty(mobileNumbersAndNames)) {
+            log.info("No mobile numbers found for WhatsApp submission notification on application: {}", connection.getApplicationNo());
+            return Collections.emptyList();
+        }
+
+        // Format submission date as dd-MM-yyyy (Asia/Kolkata timezone)
+        Long createdTime = null;
+        if (connection.getAuditDetails() != null && connection.getAuditDetails().getCreatedTime() != null) {
+            createdTime = connection.getAuditDetails().getCreatedTime();
+        } else {
+            createdTime = System.currentTimeMillis();
+        }
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(ZoneId.of("Asia/Kolkata"));
+        String submissionDate = formatter.format(Instant.ofEpochMilli(createdTime));
+
+        String applicationNo = connection.getApplicationNo();
+        String templateName = config.getNcApplicationSubmittedTemplateName();
+
+        List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+        mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+            String applicantName = !StringUtils.isEmpty(name) ? name : "Citizen";
+            List<String> parameters = Arrays.asList(
+                    applicantName,
+                    applicationNo,
+                    submissionDate
+            );
+
+            WhatsAppRequest req = WhatsAppRequest.builder()
+                    .mobileNumber(mobileNumber)
+                    .templateName(templateName)
+                    .parameters(parameters)
+                    .build();
+            whatsappRequests.add(req);
+        });
+
+        return whatsappRequests;
+    }
+
+    /**
+     * Prepares WhatsAppRequest for New Connection Application Rejection.
+     * Template: nc_application_rejected
+     * Parameters:
+     *   {{1}} -> Applicant / Owner Name
+     *   {{2}} -> Application Number
+     *   {{3}} -> Decision Date (dd-MM-yyyy)
+     *   {{4}} -> Reason for Rejection
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @return List of WhatsAppRequest
+     */
+    private List<WhatsAppRequest> getWhatsAppRequestForAppRejection(WaterConnectionRequest request, Property property) {
+        WaterConnection connection = request.getWaterConnection();
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+
+        Map<String, String> mobileNumbersAndNames = extractRecipientMobileNumbersAndNames(request, property, connection);
+        if (CollectionUtils.isEmpty(mobileNumbersAndNames)) {
+            log.info("No mobile numbers found for WhatsApp rejection notification on application: {}", connection.getApplicationNo());
+            return Collections.emptyList();
+        }
+
+        // Format decision date as dd-MM-yyyy (Asia/Kolkata timezone)
+        Long decisionTime = null;
+        if (connection.getAuditDetails() != null && connection.getAuditDetails().getLastModifiedTime() != null) {
+            decisionTime = connection.getAuditDetails().getLastModifiedTime();
+        } else {
+            decisionTime = System.currentTimeMillis();
+        }
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(ZoneId.of("Asia/Kolkata"));
+        String decisionDate = formatter.format(Instant.ofEpochMilli(decisionTime));
+
+        String applicationNo = connection.getApplicationNo();
+        String templateName = config.getNcApplicationRejectedTemplateName();
+
+        // Reason for rejection from workflow comment / remarks (sanitized with comma for WhatsApp API rules)
+        String rejectionReason = "Document or details not valid";
+        if (connection.getProcessInstance() != null && !StringUtils.isEmpty(connection.getProcessInstance().getComment())) {
+            rejectionReason = connection.getProcessInstance().getComment()
+                    .trim()
+                    .replaceAll("[\\r\\n\\t]+", ", ")
+                    .replaceAll(",+", ",")
+                    .replaceAll(" {2,}", " ")
+                    .trim();
+        }
+
+        List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+        final String finalRejectionReason = rejectionReason;
+        mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+            String applicantName = !StringUtils.isEmpty(name) ? name : "Citizen";
+            List<String> parameters = Arrays.asList(
+                    applicantName,
+                    applicationNo,
+                    decisionDate,
+                    finalRejectionReason
+            );
+
+            WhatsAppRequest req = WhatsAppRequest.builder()
+                    .mobileNumber(mobileNumber)
+                    .templateName(templateName)
+                    .parameters(parameters)
+                    .build();
+            whatsappRequests.add(req);
+        });
+
+        return whatsappRequests;
+    }
+
+    /**
+     * Prepares WhatsAppRequest for New Connection Query Raised / Send Back to Citizen.
+     * Template: nc_query_raised
+     * Parameters:
+     *   {{1}} -> Applicant / Owner Name
+     *   {{2}} -> Application Number
+     *   {{3}} -> Query Raised By (e.g. Zonal Revenue Office)
+     *   {{4}} -> Query Date (dd-MM-yyyy)
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @return List of WhatsAppRequest
+     */
+    private List<WhatsAppRequest> getWhatsAppRequestForQueryRaised(WaterConnectionRequest request, Property property) {
+        WaterConnection connection = request.getWaterConnection();
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+
+        Map<String, String> mobileNumbersAndNames = extractRecipientMobileNumbersAndNames(request, property, connection);
+        if (CollectionUtils.isEmpty(mobileNumbersAndNames)) {
+            log.info("No mobile numbers found for WhatsApp query raised notification on application: {}", connection.getApplicationNo());
+            return Collections.emptyList();
+        }
+
+        // Format query date as dd-MM-yyyy (Asia/Kolkata timezone)
+        Long queryTime = null;
+        if (connection.getAuditDetails() != null && connection.getAuditDetails().getLastModifiedTime() != null) {
+            queryTime = connection.getAuditDetails().getLastModifiedTime();
+        } else {
+            queryTime = System.currentTimeMillis();
+        }
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(ZoneId.of("Asia/Kolkata"));
+        String queryDate = formatter.format(Instant.ofEpochMilli(queryTime));
+
+        String applicationNo = connection.getApplicationNo();
+        String templateName = config.getNcQueryRaisedTemplateName();
+        String queryRaisedBy = "Zonal Revenue Office";
+
+        List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+        mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+            String applicantName = !StringUtils.isEmpty(name) ? name : "Citizen";
+            List<String> parameters = Arrays.asList(
+                    applicantName,
+                    applicationNo,
+                    queryRaisedBy,
+                    queryDate
+            );
+
+            WhatsAppRequest req = WhatsAppRequest.builder()
+                    .mobileNumber(mobileNumber)
+                    .templateName(templateName)
+                    .parameters(parameters)
+                    .build();
+            whatsappRequests.add(req);
+        });
+
+        return whatsappRequests;
+    }
+
+    /**
+     * Prepares WhatsAppRequest for New Connection Application Approval.
+     * Template: nc_application_approved_notice
+     * Parameters:
+     *   {{1}} -> Consumer / Applicant Name
+     *   {{2}} -> Application Number
+     *   {{3}} -> Zone
+     *   {{4}} -> ZRO Office
+     *   {{5}} -> Connection Type
+     *   {{6}} -> Approval Date (dd-MM-yyyy)
+     *   {{7}} -> Timeline (7 days after approval date, dd-MM-yyyy)
+     *   {{8}} -> Consent Letter / Notice Download Link (PDF)
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @return List of WhatsAppRequest
+     */
+    private List<WhatsAppRequest> getWhatsAppRequestForAppApproved(WaterConnectionRequest request, Property property) {
+        WaterConnection connection = request.getWaterConnection();
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+
+        Map<String, String> mobileNumbersAndNames = extractRecipientMobileNumbersAndNames(request, property, connection);
+        if (CollectionUtils.isEmpty(mobileNumbersAndNames)) {
+            log.info("No mobile numbers found for WhatsApp approval notification on application: {}", connection.getApplicationNo());
+            return Collections.emptyList();
+        }
+
+        // Format approval/activation date as dd-MM-yyyy (Asia/Kolkata timezone)
+        Long approvalTime = null;
+        if (connection.getConnectionExecutionDate() != null) {
+            approvalTime = connection.getConnectionExecutionDate();
+        } else if (connection.getDateEffectiveFrom() != null) {
+            approvalTime = connection.getDateEffectiveFrom();
+        } else if (connection.getAuditDetails() != null && connection.getAuditDetails().getLastModifiedTime() != null) {
+            approvalTime = connection.getAuditDetails().getLastModifiedTime();
+        } else {
+            approvalTime = System.currentTimeMillis();
+        }
+        ZoneId zoneId = ZoneId.of("Asia/Kolkata");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(zoneId);
+        ZonedDateTime approvalDateTime = Instant.ofEpochMilli(approvalTime).atZone(zoneId);
+        String approvalDate = approvalDateTime.format(formatter);
+
+        String applicationNo = !StringUtils.isEmpty(connection.getApplicationNo()) 
+                ? connection.getApplicationNo() 
+                : connection.getConnectionNo();
+        String templateName = config.getNcApplicationApprovedTemplateName();
+
+        // 1. Zone resolution
+        String zone = null;
+        if (property != null && property.getAddress() != null) {
+            if (!StringUtils.isEmpty(property.getAddress().getZone())) {
+                zone = property.getAddress().getZone();
+            } else if (property.getAddress().getLocality() != null && !StringUtils.isEmpty(property.getAddress().getLocality().getZone())) {
+                zone = property.getAddress().getLocality().getZone();
+            }
+        }
+        if (StringUtils.isEmpty(zone) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("zone") != null) {
+                    zone = String.valueOf(addDetails.get("zone"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading zone from additionalDetails", e);
+            }
+        }
+        if (StringUtils.isEmpty(zone)) {
+            zone = "Delhi Zone";
+        } else if (!zone.toLowerCase().contains("zone")) {
+            zone = zone + " Zone";
+        }
+
+        // 2. ZRO Office resolution
+        String zroOffice = null;
+        if (property != null && property.getAddress() != null && !StringUtils.isEmpty(property.getAddress().getZroLocation())) {
+            zroOffice = property.getAddress().getZroLocation();
+        }
+        if (StringUtils.isEmpty(zroOffice) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("zro") != null) {
+                    zroOffice = String.valueOf(addDetails.get("zro"));
+                } else if (addDetails.get("zroLocation") != null) {
+                    zroOffice = String.valueOf(addDetails.get("zroLocation"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading zro from additionalDetails", e);
+            }
+        }
+        if (StringUtils.isEmpty(zroOffice)) {
+            zroOffice = "ZRO Delhi";
+        } else if (!zroOffice.toUpperCase().contains("ZRO")) {
+            zroOffice = "ZRO " + zroOffice;
+        }
+
+        // 3. Connection Type resolution (e.g. Domestic / Commercial)
+        String connectionType = "Domestic";
+        String category = connection.getConnectionCategory();
+        if (StringUtils.isEmpty(category) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("propertyCategory") != null) {
+                    category = String.valueOf(addDetails.get("propertyCategory"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading propertyCategory from additionalDetails", e);
+            }
+        }
+        if (!StringUtils.isEmpty(category)) {
+            if ("COMMERCIAL".equalsIgnoreCase(category) || "NON_DOMESTIC".equalsIgnoreCase(category)) {
+                connectionType = "Commercial";
+            } else if ("DOMESTIC".equalsIgnoreCase(category) || "RESIDENTIAL".equalsIgnoreCase(category)) {
+                connectionType = "Domestic";
+            } else {
+                connectionType = Character.toUpperCase(category.charAt(0)) + category.substring(1).toLowerCase();
+            }
+        }
+
+        // 4. Installation Timeline (7 days after approval date)
+        String installationTimeline = approvalDateTime.plusDays(7).format(formatter);
+
+        // 5. Consent Letter / Notice Download Link (dynamic from consentFileStoreId with fallback)
+        String consentFileStoreId = null;
+        if (connection.getAdditionalDetails() != null) {
+            Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+            if (addDetails.get(WCConstants.CONSENT_LETTER_FILESTORE_ID) != null) {
+                consentFileStoreId = String.valueOf(addDetails.get(WCConstants.CONSENT_LETTER_FILESTORE_ID));
+            }
+        }
+
+        // If not found in additionalDetails yet, generate it via pdfFileStoreService
+        if (StringUtils.isEmpty(consentFileStoreId)) {
+            try {
+                log.info("Attempting Consent Letter generation for application: {}", connection.getApplicationNo());
+                consentFileStoreId = pdfFileStoreService.getConsentFileStoreId(request, property, WCConstants.PDF_CONSENT_KEY);
+                log.info("Consent letter generated fileStoreId: {} for application: {}", consentFileStoreId, connection.getApplicationNo());
+                if (!StringUtils.isEmpty(consentFileStoreId)) {
+                    Map<String, Object> addDetails = (connection.getAdditionalDetails() != null)
+                            ? mapper.convertValue(connection.getAdditionalDetails(), Map.class) : new HashMap<>();
+                    addDetails.put(WCConstants.CONSENT_LETTER_FILESTORE_ID, consentFileStoreId);
+                    connection.setAdditionalDetails(addDetails);
+                }
+            } catch (Exception e) {
+                log.warn("Could not generate consent letter on the fly: {}", e.getMessage(), e);
+            }
+        }
+
+        String baseHost = !StringUtils.isEmpty(config.getNotificationUrl()) 
+                ? config.getNotificationUrl().trim().replaceAll("/+$", "") 
+                : "https://dev-djberp.nitcon.in";
+
+        String consentLetterPdfUrl;
+        if (!StringUtils.isEmpty(consentFileStoreId)) {
+            consentLetterPdfUrl = baseHost + "/filestore/v1/files/id?tenantId=dl.djb&fileStoreId=" + consentFileStoreId;
+        } else {
+            consentLetterPdfUrl = baseHost + "/filestore/v1/files/id?tenantId=dl.djb&fileStoreId=2c42cc8e-25f6-4372-a048-9eae38e7f33d";
+        }
+
+        try {
+            String shortened = waterServiceUtil.getShortnerURL(consentLetterPdfUrl);
+            if (!StringUtils.isEmpty(shortened)) {
+                consentLetterPdfUrl = shortened;
+            }
+        } catch (Exception e) {
+            log.warn("Failed to shorten consent letter PDF URL, using direct filestore link: {}", consentLetterPdfUrl, e);
+        }
+
+        final String finalZone = zone;
+        final String finalZroOffice = zroOffice;
+        final String finalConnectionType = connectionType;
+        final String finalConsentLetterPdfUrl = consentLetterPdfUrl;
+
+        List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+        mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+            String applicantName = !StringUtils.isEmpty(name) ? name : "Citizen";
+            List<String> parameters = Arrays.asList(
+                    applicantName,          // {{1}}
+                    applicationNo,          // {{2}}
+                    finalZone,              // {{3}}
+                    finalZroOffice,         // {{4}}
+                    finalConnectionType,    // {{5}}
+                    approvalDate,           // {{6}}
+                    installationTimeline,   // {{7}} (7 days after approval date)
+                    finalConsentLetterPdfUrl // {{8}} (Downloadable Consent Letter PDF link)
+            );
+
+            WhatsAppRequest req = WhatsAppRequest.builder()
+                    .mobileNumber(mobileNumber)
+                    .templateName(templateName)
+                    .parameters(parameters)
+                    .build();
+            whatsappRequests.add(req);
+        });
+
+        return whatsappRequests;
+    }
+
+    /**
+     * Builds WhatsApp requests for New Water Connection Activated notification.
+     * Template: new_water_connection_activated
+     * 
+     * Template Text:
+     * Dear {{1}},
+     * 
+     * This is to inform you that your application for a New Water Connection has been activated successfully.
+     * 
+     * Activation Details:
+     * - Consumer Number: {{2}}
+     * - Applicant Name: {{1}}
+     * 
+     * Thank you.
+     * 
+     * Delhi Jal Board
+     * 
+     * Parameters:
+     *   {{1}} -> Citizen / Applicant Name
+     *   {{2}} -> Consumer Number (Connection Number / KNO)
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @return List of WhatsAppRequest
+     */
+    private List<WhatsAppRequest> getWhatsAppRequestForConnectionActivated(WaterConnectionRequest request, Property property) {
+        WaterConnection connection = request.getWaterConnection();
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+
+        Map<String, String> mobileNumbersAndNames = extractRecipientMobileNumbersAndNames(request, property, connection);
+        if (CollectionUtils.isEmpty(mobileNumbersAndNames)) {
+            log.info("No mobile numbers found for WhatsApp activation notification on application: {}", connection.getApplicationNo());
+            return Collections.emptyList();
+        }
+
+        // 1. Consumer Number (Connection Number / KNO / Consumer No)
+        String consumerNumber = connection.getConnectionNo();
+        if (StringUtils.isEmpty(consumerNumber) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("kno") != null) {
+                    consumerNumber = String.valueOf(addDetails.get("kno"));
+                } else if (addDetails.get("consumerNo") != null) {
+                    consumerNumber = String.valueOf(addDetails.get("consumerNo"));
+                } else if (addDetails.get("connectionNo") != null) {
+                    consumerNumber = String.valueOf(addDetails.get("connectionNo"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading consumer number from additionalDetails", e);
+            }
+        }
+        if (StringUtils.isEmpty(consumerNumber)) {
+            consumerNumber = connection.getApplicationNo();
+        }
+        if (!StringUtils.isEmpty(consumerNumber)) {
+            consumerNumber = consumerNumber.trim().replaceAll("[\\r\\n\\t]+", " ").replaceAll(" {2,}", " ");
+        }
+
+        String templateName = config.getConnectionActivatedTemplateName();
+        final String finalConsumerNumber = consumerNumber;
+
+        List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+        mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+            String applicantName = !StringUtils.isEmpty(name) ? name : "Citizen";
+            applicantName = applicantName.trim().replaceAll("[\\r\\n\\t]+", " ").replaceAll(" {2,}", " ");
+
+            List<String> parameters = Arrays.asList(
+                    applicantName,          // {{1}}
+                    finalConsumerNumber     // {{2}}
+            );
+
+            WhatsAppRequest req = WhatsAppRequest.builder()
+                    .mobileNumber(mobileNumber)
+                    .templateName(templateName)
+                    .parameters(parameters)
+                    .build();
+            whatsappRequests.add(req);
+        });
+
+        return whatsappRequests;
+    }
+
+    /**
+     * Prepares WhatsAppRequest for Water Connection Disconnection Approved Notice.
+     * Template text provided by DJB:
+     * 
+     * Delhi Jal Board (DJB)
+     * 
+     * Dear {{1}},
+     * 
+     * We are pleased to inform you that your application for Water Connection Disconnection has been approved by the concerned Zonal Revenue Officer (ZRO).
+     * 
+     * Application & Connection Details:
+     * - Application Number: {{2}}
+     * - Zone: {{3}}
+     * - ZRO Office: {{4}}
+     * - Connection Type: {{5}}
+     * - Approval Date: {{6}}
+     * 
+     * Authorized Licensed Meter Fitter Details:
+     * The authorized licensed meter fitter details have been provided in the Disconnection Notice / Letter. The disconnection is expected to be completed by {{7}} as per the applicable DJB process.
+     * 
+     * You are requested to coordinate with the authorized fitter and provide the necessary access to your premises for meter disconnection.
+     * 
+     * You can download your official Disconnection Notice / Letter here: {{8}}
+     * 
+     * Thank you for choosing Delhi Jal Board.
+     * 
+     * Delhi Jal Board
+     * 
+     * Parameters:
+     *   {{1}} -> Citizen / Applicant Name
+     *   {{2}} -> Application Number / KNO
+     *   {{3}} -> Zone
+     *   {{4}} -> ZRO Office
+     *   {{5}} -> Connection Type
+     *   {{6}} -> Approval Date (dd-MM-yyyy)
+     *   {{7}} -> Disconnection Timeline Date (dd-MM-yyyy, 7 days after approval date)
+     *   {{8}} -> Downloadable Disconnection Notice PDF link
+     * 
+     * @param request WaterConnectionRequest
+     * @param property Property
+     * @return List of WhatsAppRequest
+     */
+    private List<WhatsAppRequest> getWhatsAppRequestForDisconnectionApproved(WaterConnectionRequest request, Property property) {
+        WaterConnection connection = request.getWaterConnection();
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+
+        Map<String, String> mobileNumbersAndNames = extractRecipientMobileNumbersAndNames(request, property, connection);
+        if (CollectionUtils.isEmpty(mobileNumbersAndNames)) {
+            log.info("No mobile numbers found for WhatsApp disconnection approval notification on application: {}", connection.getApplicationNo());
+            return Collections.emptyList();
+        }
+
+        // Format approval/disconnection date as dd-MM-yyyy (Asia/Kolkata timezone)
+        Long approvalTime = null;
+        if (connection.getConnectionExecutionDate() != null) {
+            approvalTime = connection.getConnectionExecutionDate();
+        } else if (connection.getDateEffectiveFrom() != null) {
+            approvalTime = connection.getDateEffectiveFrom();
+        } else if (connection.getAuditDetails() != null && connection.getAuditDetails().getLastModifiedTime() != null) {
+            approvalTime = connection.getAuditDetails().getLastModifiedTime();
+        } else {
+            approvalTime = System.currentTimeMillis();
+        }
+        ZoneId zoneId = ZoneId.of("Asia/Kolkata");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(zoneId);
+        ZonedDateTime approvalDateTime = Instant.ofEpochMilli(approvalTime).atZone(zoneId);
+        String approvalDate = approvalDateTime.format(formatter);
+
+        String applicationNo = !StringUtils.isEmpty(connection.getApplicationNo()) 
+                ? connection.getApplicationNo() 
+                : connection.getConnectionNo();
+        final String templateName = !StringUtils.isEmpty(config.getDisconnectionApprovedTemplateName())
+                ? config.getDisconnectionApprovedTemplateName()
+                : config.getNcApplicationApprovedTemplateName();
+
+        // 1. Zone resolution
+        String zone = null;
+        if (property != null && property.getAddress() != null) {
+            if (!StringUtils.isEmpty(property.getAddress().getZone())) {
+                zone = property.getAddress().getZone();
+            } else if (property.getAddress().getLocality() != null && !StringUtils.isEmpty(property.getAddress().getLocality().getZone())) {
+                zone = property.getAddress().getLocality().getZone();
+            }
+        }
+        if (StringUtils.isEmpty(zone) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("zone") != null) {
+                    zone = String.valueOf(addDetails.get("zone"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading zone from additionalDetails", e);
+            }
+        }
+        if (StringUtils.isEmpty(zone)) {
+            zone = "Delhi Zone";
+        } else if (!zone.toLowerCase().contains("zone")) {
+            zone = zone + " Zone";
+        }
+
+        // 2. ZRO Office resolution
+        String zroOffice = null;
+        if (property != null && property.getAddress() != null && !StringUtils.isEmpty(property.getAddress().getZroLocation())) {
+            zroOffice = property.getAddress().getZroLocation();
+        }
+        if (StringUtils.isEmpty(zroOffice) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("zro") != null) {
+                    zroOffice = String.valueOf(addDetails.get("zro"));
+                } else if (addDetails.get("zroLocation") != null) {
+                    zroOffice = String.valueOf(addDetails.get("zroLocation"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading zro from additionalDetails", e);
+            }
+        }
+        if (StringUtils.isEmpty(zroOffice)) {
+            zroOffice = "ZRO Delhi";
+        } else if (!zroOffice.toUpperCase().contains("ZRO")) {
+            zroOffice = "ZRO " + zroOffice;
+        }
+
+        // 3. Connection Type resolution
+        String connectionType = "Domestic";
+        String category = connection.getConnectionCategory();
+        if (StringUtils.isEmpty(category) && connection.getAdditionalDetails() != null) {
+            try {
+                Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+                if (addDetails.get("propertyCategory") != null) {
+                    category = String.valueOf(addDetails.get("propertyCategory"));
+                }
+            } catch (Exception e) {
+                log.warn("Error reading propertyCategory from additionalDetails", e);
+            }
+        }
+        if (!StringUtils.isEmpty(category)) {
+            if ("COMMERCIAL".equalsIgnoreCase(category) || "NON_DOMESTIC".equalsIgnoreCase(category)) {
+                connectionType = "Commercial";
+            } else if ("DOMESTIC".equalsIgnoreCase(category) || "RESIDENTIAL".equalsIgnoreCase(category)) {
+                connectionType = "Domestic";
+            } else {
+                connectionType = Character.toUpperCase(category.charAt(0)) + category.substring(1).toLowerCase();
+            }
+        }
+
+        // 4. Disconnection Timeline (7 days after approval date)
+        String disconnectionTimeline = approvalDateTime.plusDays(7).format(formatter);
+
+        // 5. Disconnection Notice Download Link
+        String disconnectionFileStoreId = null;
+        if (connection.getAdditionalDetails() != null) {
+            Map<String, Object> addDetails = mapper.convertValue(connection.getAdditionalDetails(), Map.class);
+            if (addDetails.get(WCConstants.DISCONNECTION_LETTER_FILESTORE_ID) != null) {
+                disconnectionFileStoreId = String.valueOf(addDetails.get(WCConstants.DISCONNECTION_LETTER_FILESTORE_ID));
+            }
+        }
+
+        // If not found in additionalDetails yet, generate it via pdfFileStoreService
+        if (StringUtils.isEmpty(disconnectionFileStoreId)) {
+            try {
+                log.info("Attempting Disconnection Notice generation for application: {}", connection.getApplicationNo());
+                disconnectionFileStoreId = pdfFileStoreService.getDisconnectionFileStoreId(request, property, WCConstants.PDF_DISCONNECTION_KEY);
+                log.info("Disconnection notice generated fileStoreId: {} for application: {}", disconnectionFileStoreId, connection.getApplicationNo());
+                if (!StringUtils.isEmpty(disconnectionFileStoreId)) {
+                    Map<String, Object> addDetails = (connection.getAdditionalDetails() != null)
+                            ? mapper.convertValue(connection.getAdditionalDetails(), Map.class) : new HashMap<>();
+                    addDetails.put(WCConstants.DISCONNECTION_LETTER_FILESTORE_ID, disconnectionFileStoreId);
+                    connection.setAdditionalDetails(addDetails);
+                }
+            } catch (Exception e) {
+                log.warn("Could not generate disconnection notice on the fly: {}", e.getMessage(), e);
+            }
+        }
+
+        String baseHost = !StringUtils.isEmpty(config.getNotificationUrl()) 
+                ? config.getNotificationUrl().trim().replaceAll("/+$", "") 
+                : "https://dev-djberp.nitcon.in";
+
+        String disconnectionNoticePdfUrl;
+        if (!StringUtils.isEmpty(disconnectionFileStoreId)) {
+            disconnectionNoticePdfUrl = baseHost + "/filestore/v1/files/id?tenantId=dl.djb&fileStoreId=" + disconnectionFileStoreId;
+        } else {
+            disconnectionNoticePdfUrl = baseHost + "/filestore/v1/files/id?tenantId=dl.djb&fileStoreId=2c42cc8e-25f6-4372-a048-9eae38e7f33d";
+        }
+
+        try {
+            String shortened = waterServiceUtil.getShortnerURL(disconnectionNoticePdfUrl);
+            if (!StringUtils.isEmpty(shortened)) {
+                disconnectionNoticePdfUrl = shortened;
+            }
+        } catch (Exception e) {
+            log.warn("Failed to shorten disconnection notice PDF URL, using direct filestore link: {}", disconnectionNoticePdfUrl, e);
+        }
+
+        final String finalZone = zone;
+        final String finalZroOffice = zroOffice;
+        final String finalConnectionType = connectionType;
+        final String finalDisconnectionNoticePdfUrl = disconnectionNoticePdfUrl;
+
+        List<WhatsAppRequest> whatsappRequests = new ArrayList<>();
+        mobileNumbersAndNames.forEach((mobileNumber, name) -> {
+            String applicantName = !StringUtils.isEmpty(name) ? name : "Citizen";
+            List<String> parameters = Arrays.asList(
+                    applicantName,                  // {{1}}
+                    applicationNo,                  // {{2}}
+                    finalZone,                      // {{3}}
+                    finalZroOffice,                 // {{4}}
+                    finalConnectionType,            // {{5}}
+                    approvalDate,                   // {{6}}
+                    disconnectionTimeline,          // {{7}}
+                    finalDisconnectionNoticePdfUrl  // {{8}}
+            );
+
+            WhatsAppRequest req = WhatsAppRequest.builder()
+                    .mobileNumber(mobileNumber)
+                    .templateName(templateName)
+                    .parameters(parameters)
+                    .build();
+            whatsappRequests.add(req);
+        });
+
+        return whatsappRequests;
+    }
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import {
   TextInput,
@@ -11,6 +11,8 @@ import {
   MobileNumber,
   Loader,
   Header,
+  Modal,
+  ViewsIcon,
 } from "@djb25/digit-ui-react-components";
 import { Link } from "react-router-dom";
 import { APPLICATION_PATH } from "../utils";
@@ -19,6 +21,30 @@ import CollapsibleCardPage from "./CollapseCard";
 const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, setShowToast, moduleCode, isFixedPoint }) => {
   const isMobile = window.Digit.Utils.browser.isMobile();
   const user = Digit.UserService.getUser().info;
+  const [showImageModal, setShowImageModal] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [isImageLoading, setIsImageLoading] = useState(false);
+
+  const handleViewDocument = useCallback(async (fileStoreId) => {
+    if (!fileStoreId) return;
+    setIsImageLoading(true);
+    setShowImageModal(true);
+    try {
+      const response = await Digit.UploadServices.FileFetchbyid(fileStoreId, tenantId);
+      if (response?.status === 200 && response?.data) {
+        const file = new Blob([response.data], { type: response.headers?.["content-type"] || "image/jpeg" });
+        const fileUrl = URL.createObjectURL(file);
+        setSelectedImage(fileUrl);
+      } else {
+        throw new Error("Failed to fetch image");
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsImageLoading(false);
+    }
+  }, [tenantId]);
+
 
   const defaultValues = {
     offset: 0,
@@ -43,12 +69,30 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
     { enabled: !!isFixedPoint }
   );
   const fillingPoints = fillingPointsData?.fillingPoints || [];
+  
+  const { data: allReportsData, isLoading: isAllReportsLoading } = Digit.Hooks.wt.useDriverTripReportSearch(
+    { tenantId, filters: { bookingNo: Array.isArray(data) ? data.map(d => d.bookingNo).join(",") : null } },
+    { enabled: !!data && Array.isArray(data) && data.length > 0 && moduleCode === "WT" }
+  );
 
+  const mergedData = useMemo(() => {
+    if (!data || !Array.isArray(data)) return data;
+    if (moduleCode !== "WT" || !allReportsData?.driverTripReports) return data;
+
+    return data.map(booking => {
+      const report = allReportsData.driverTripReports.find(r => r.bookingNo === booking.bookingNo);
+      return { ...booking, ...report };
+    });
+  }, [data, allReportsData, moduleCode]);
 
   const GetCell = (value) => <span className="cell-text">{value}</span>;
 
   const columns = useMemo(
     () => [
+      {
+        Header: t("S.No"),
+        accessor: (row, index) => index + 1,
+      },
       {
         Header: t("WT_BOOKING_NO"),
         accessor: "bookingNo",
@@ -79,6 +123,51 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
         Header: t("PT_COMMON_TABLE_COL_STATUS_LABEL"),
         disableSortBy: true,
         Cell: ({ row }) => GetCell(t(row.original["bookingStatus"])),
+      },
+
+      {
+        Header: t("WT_VEHICLE_NO"),
+        accessor: "vehicleRegistrationNo",
+      },
+      {
+        Header: t("WT_DRIVER_NAME"),
+        accessor: "driverName",
+      },
+      {
+        Header: t("WT_TANK_CAPACITY"),
+        accessor: "tankCapicity",
+      },
+      {
+        Header: t("WT_STATUS"),
+        accessor: "currentStatus",
+      },
+      {
+        Header: t("WT_START_PHOTO"),
+        Cell: ({ row }) =>
+          row.original.startFileStoreId ? (
+            <div
+              style={{ color: "#f47738", cursor: "pointer", display: "inline-block" }}
+              onClick={() => handleViewDocument(row.original.startFileStoreId)}
+            >
+              <ViewsIcon />
+            </div>
+          ) : (
+            t("CS_NA")
+          ),
+      },
+      {
+        Header: t("WT_END_PHOTO"),
+        Cell: ({ row }) =>
+          row.original.endFileStoreId ? (
+            <div
+              style={{ color: "#f47738", cursor: "pointer", display: "inline-block" }}
+              onClick={() => handleViewDocument(row.original.endFileStoreId)}
+            >
+              <ViewsIcon />
+            </div>
+          ) : (
+            t("CS_NA")
+          ),
       },
     ],
     [t, user.type]
@@ -156,7 +245,11 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
             <form onSubmit={handleSubmit(onSubmit)}>
               {/* --- SMART SEARCH --- */}
               {activeTab === t("WT_SMART_SEARCH") && (
-                <div className="wt-search-grid" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: "24px" }}>
+                <div className="formcomposer-section-grid">
+                  <div className="search-field-wrapper">
+                    <label>{t("WT_BOOKING_NO")}</label>
+                    <TextInput name="bookingNo" inputRef={register({})} />
+                  </div>
                   <div className="search-field-wrapper">
                     <label>{t("WT_MOBILE_NUMBER")}</label>
                     <MobileNumber
@@ -171,6 +264,10 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
                     />
                     <CardLabelError>{formState?.errors?.["mobileNumber"]?.message}</CardLabelError>
                   </div>
+                  {/* <div className="search-field-wrapper">
+                    <label>{t("WT_BOOKING_NO")}</label>
+                    <TextInput name="bookingNo" inputRef={register({})} id="wt-booking-no-input" />
+                  </div> */}
 
                   {/* <div className="search-field-wrapper">
                     <label>{t("WT_APPLICANT_NAME")}</label>
@@ -301,7 +398,7 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
         ) : !isLoading && data !== "" ? (
           <Table
             t={t}
-            data={data}
+            data={mergedData}
             totalRecords={count}
             columns={columns}
             getCellProps={(cellInfo) => ({
@@ -324,6 +421,32 @@ const WTSearchApplication = ({ tenantId, isLoading, t, onSubmit, data, count, se
           (data !== "" || isLoading) && <Loader />
         )}
       </div>
+      {showImageModal && (
+        <Modal
+          headerBarMain={<h1 className="heading-m">{t("WT_VIEW_PHOTO")}</h1>}
+          headerBarEnd={
+            <div className="icon-bg-secondary" onClick={() => { setShowImageModal(false); setSelectedImage(null); }} style={{ cursor: "pointer" }}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF" width="24" height="24">
+                <path d="M0 0h24v24H0V0z" fill="none" />
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" />
+              </svg>
+            </div>
+          }
+          hideSubmit={true}
+          actionCancelLabel={t("CS_COMMON_CLOSE")}
+          actionCancelOnSubmit={() => { setShowImageModal(false); setSelectedImage(null); }}
+        >
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "200px" }}>
+            {isImageLoading ? (
+              <Loader />
+            ) : selectedImage ? (
+              <img src={selectedImage} alt="View" style={{ maxWidth: "100%", maxHeight: "500px" }} />
+            ) : (
+              <p>{t("CS_COMMON_NO_DATA")}</p>
+            )}
+          </div>
+        </Modal>
+      )}
     </React.Fragment>
   );
 };

@@ -1,5 +1,4 @@
 import React from "react";
-import { HomeIcon, LanguageIcon, LogoutIcon, AddressBookIcon, LocationIcon, LoginIcon } from "@djb25/digit-ui-react-components";
 import ChangeLanguage from "../components/ChangeLanguage";
 
 const SideBarMenu = (t, closeSidebar, redirectToLoginPage, redirectToRegisterPage, redirectToScrutinyPage, isEmployee, storeData, tenantId) => {
@@ -9,7 +8,7 @@ const SideBarMenu = (t, closeSidebar, redirectToLoginPage, redirectToRegisterPag
       type: "link",
       element: "HOME",
       text: t("COMMON_BOTTOM_NAVIGATION_HOME"),
-      link: isEmployee ? "/digit-ui/employee" : "/digit-ui/citizen",
+      link: "/digit-ui/citizen",
       icon: "HomeIcon",
       populators: {
         onClick: closeSidebar,

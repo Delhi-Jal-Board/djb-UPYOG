@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.StringUtils;
 
 @Slf4j
 @Service
@@ -71,6 +72,7 @@ public class VehicleService {
 		if (vehicleRequest.getVehicle().getTenantId().split("\\.").length == 1) {
 			throw new CustomException(VehicleErrorConstants.INVALID_TENANT, " Vehicle cannot be updated at StateLevel");
 		}
+
 		validator.validateCreateOrUpdate(vehicleRequest, mdmsData, true);
 		enrichmentService.enrichVehicleUpdateRequest(vehicleRequest);
 		repository.update(vehicleRequest);
@@ -93,6 +95,21 @@ public class VehicleService {
 			return;
 		}
 
+		boolean isExactVehicleSearch =
+				!CollectionUtils.isEmpty(criteria.getIds())
+						|| !CollectionUtils.isEmpty(criteria.getRegistrationNumber());
+
+		if (isExactVehicleSearch && isCitizenUser(requestInfo)) {
+			return;
+		}
+
+		String vendorId = repository.getVendorIdByOwnerId(criteria.getVendorId());
+
+		if (StringUtils.hasText(vendorId)
+				&& repository.vendorVehicleMappingExists(vendorId)) {
+			criteria.setVendorId(vendorId);
+
+		}
 		if (requestInfo == null || requestInfo.getUserInfo() == null) {
 			throw new CustomException("AUTH_ERROR", "Invalid user session");
 		}
@@ -139,11 +156,40 @@ public class VehicleService {
 										role.equalsIgnoreCase("WT_CEMP"));
 	}
 
+
+	private boolean isCitizenUser(RequestInfo requestInfo) {
+
+		if (requestInfo == null || requestInfo.getUserInfo() == null) {
+			return false;
+		}
+
+		// User type must be CITIZEN
+		if (Constants.CITIZEN.equalsIgnoreCase(requestInfo.getUserInfo().getType())) {
+			return true;
+		}
+
+		// Role should contain WT_VENDOR
+		return !CollectionUtils.isEmpty(requestInfo.getUserInfo().getRoles())
+				&& requestInfo.getUserInfo().getRoles().stream()
+				.map(Role::getCode)
+				.anyMatch(role -> role.equalsIgnoreCase("WT_VENDOR"));
+	}
+
 	public VehicleResponse search(@Valid VehicleSearchCriteria criteria, RequestInfo requestInfo) {
 		validator.validateSearch(requestInfo, criteria);
 		applyVehicleSearchRestriction(criteria, requestInfo);
 		UserDetailResponse usersRespnse;
 
+		if (Boolean.TRUE.equals(criteria.getVehicleWithNoDriver())) {
+
+			List<String> vehicleIds = repository.fetchVehicleIdsWithNoDriver(criteria);
+
+			if (CollectionUtils.isEmpty(criteria.getIds())) {
+				criteria.setIds(vehicleIds);
+			} else {
+				criteria.getIds().addAll(vehicleIds);
+			}
+		}
 		if (criteria.isVehicleWithNoVendor()) {
 			List<String> vehicleIds = repository.fetchVehicleIdsWithNoVendor(criteria);
 			if (CollectionUtils.isEmpty(criteria.getIds())) {

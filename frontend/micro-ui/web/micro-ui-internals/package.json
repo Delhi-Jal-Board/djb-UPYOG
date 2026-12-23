@@ -13,8 +13,7 @@
     "packages/modules/common",
     "packages/modules/dss",
     "packages/modules/engagement",
-    "packages/modules/asset",
-    "packages/modules/vendor"
+    "packages/modules/asset"
   ],
   "license": "MIT",
   "private": true,
@@ -44,12 +43,14 @@
     "dev:ekyc": "cd packages/modules/ekyc && yarn start",
     "dev:ws": "cd packages/modules/ws && yarn start",
     "dev:wt": "cd packages/modules/wt && yarn start",
+    "dev:pt": "cd packages/modules/pt && yarn start",
     "dev:engagement": "cd packages/modules/engagement && yarn start",
     "dev:bills": "cd packages/modules/bills && yarn start",
     "dev:reports": "cd packages/modules/reports && yarn start",
     "dev:example": "cd example && yarn start",
     "dev:finance": "cd packages/modules/finance && yarn start",
     "dev:vendor": "cd packages/modules/vendor && yarn start",
+    "dev:rwh": "cd packages/modules/rwh && yarn start",
     "build": "run-p build:**",
     "build:libraries": "cd packages/libraries && yarn build",
     "build:asset": "cd packages/modules/asset && yarn build",
@@ -67,11 +68,13 @@
     "buildD:formio": "cd packages/modules/formio && yarn build",
     "buildD:ekyc": "cd packages/modules/ekyc && yarn build",
     "buildD:ws": "cd packages/modules/ws && yarn build",
+    "buildD:rwh": "cd packages/modules/rwh && yarn build",
     "buildD:wt": "cd packages/modules/wt && yarn build",
     "buildD:bills": "cd packages/modules/bills && yarn build",
     "buildD:finance": "cd packages/modules/finance && yarn build",
     "buildD:cm": "cd packages/modules/cm && yarn build",
     "build:vendor": "cd packages/modules/vendor && yarn build",
+    "buildD:pt": "cd packages/modules/pt && yarn build",
     "buildR:reports": "cd packages/modules/reports && yarn build",
     "deploy:jenkins": "./scripts/jenkins.sh"
   },
@@ -100,6 +103,14 @@
     "glob": "7.2.3",
     "minimatch": "3.1.2",
     "filelist": "1.0.4",
-    "dompurify": "3.0.6"
+    "dompurify": "3.0.6",
+    "unicode-trie": "2.0.0",
+    "**/unicode-trie": "2.0.0",
+    "@noble/ciphers": "1.3.0",
+    "**/@noble/ciphers": "1.3.0",
+    "@noble/hashes": "1.8.0",
+    "**/@noble/hashes": "1.8.0",
+    "linebreak": "1.1.0",
+    "**/linebreak": "1.1.0"
   }
 }

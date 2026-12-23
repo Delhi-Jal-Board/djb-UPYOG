@@ -1,209 +1,26 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Fragment } from "react";
 import {
   Loader,
   ComplaintIcon,
-  PTIcon,
-  CaseIcon,
   DropIcon,
+  VendorManagementIcon,
   HomeIcon,
   Calender,
   DocumentIcon,
   HelpIcon,
   WhatsNewCard,
   CHBIcon,
+  PTIcon,
+  CollectionIcon,
+  CitizenTruck
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useHistory } from "react-router-dom";
+import { useHistory, useLocation } from "react-router-dom";
 import ChatBot from "./ChatBot";
-// const Home = () => {
-//   const { t } = useTranslation();
-//   const history = useHistory();
-//   const tenantId = Digit.ULBService.getCitizenCurrentTenant(true);
-//   const { data: { stateInfo, uiHomePage } = {}, isLoading } = Digit.Hooks.useStore.getInitData();
-//   let isMobile = window.Digit.Utils.browser.isMobile();
-//   if(window.Digit.SessionStorage.get("TL_CREATE_TRADE")) window.Digit.SessionStorage.set("TL_CREATE_TRADE",{})
 
-//   const conditionsToDisableNotificationCountTrigger = () => {
-//     if (Digit.UserService?.getUser()?.info?.type === "EMPLOYEE") return false;
-//     return true;
-//   };
-
-//   const { data: EventsData, isLoading: EventsDataLoading } = Digit.Hooks.useEvents({
-//     tenantId,
-//     variant: "whats-new",
-//     config: {
-//       enabled: conditionsToDisableNotificationCountTrigger(),
-//     },
-//   });
-
-//   if (!tenantId) {
-//     Digit.SessionStorage.get("locale") === null
-//       ? history.push(`/digit-ui/employee/select-language`)
-//       : history.push(`/digit-ui/employee/select-location`);
-//   }
-
-//   const appBannerWebObj = uiHomePage?.appBannerDesktop;
-//   const appBannerMobObj = uiHomePage?.appBannerMobile;
-//   const citizenServicesObj = uiHomePage?.citizenServicesCard;
-//   const infoAndUpdatesObj = uiHomePage?.informationAndUpdatesCard;
-//   const whatsAppBannerWebObj = uiHomePage?.whatsAppBannerDesktop;
-//   const whatsAppBannerMobObj = uiHomePage?.whatsAppBannerMobile;
-//   const whatsNewSectionObj = uiHomePage?.whatsNewSection;
-
-//   const handleClickOnWhatsAppBanner = (obj) => {
-//     window.open(obj?.navigationUrl);
-//   };
-
-//   const allCitizenServicesProps = {
-//     header: t(citizenServicesObj?.headerLabel),
-//     sideOption: {
-//       name: t(citizenServicesObj?.sideOption?.name),
-//       onClick: () => history.push(citizenServicesObj?.sideOption?.navigationUrl),
-//     },
-//     options: [
-//       {
-//         name: t(citizenServicesObj?.props?.[0]?.label),
-//         Icon: <ComplaintIcon />,
-//         onClick: () => history.push(citizenServicesObj?.props?.[0]?.navigationUrl),
-//       },
-//       {
-//         name: t(citizenServicesObj?.props?.[1]?.label),
-//         Icon: <PTIcon className="fill-path-primary-main" />,
-//         onClick: () => history.push(citizenServicesObj?.props?.[1]?.navigationUrl),
-//       },
-//       {
-//         name: t(citizenServicesObj?.props?.[2]?.label),
-//         Icon: <CaseIcon className="fill-path-primary-main" />,
-//         onClick: () => history.push(citizenServicesObj?.props?.[2]?.navigationUrl),
-//       },
-//       // {
-//       //     name: t("ACTION_TEST_WATER_AND_SEWERAGE"),
-//       //     Icon: <DropIcon/>,
-//       //     onClick: () => history.push("/digit-ui/citizen")
-//       // },
-//       {
-//         name: t(citizenServicesObj?.props?.[3]?.label),
-//         Icon: <CHBIcon />,
-//         onClick: () => history.push(citizenServicesObj?.props?.[3]?.navigationUrl),
-//       },
-//     ],
-//     styles: { display: "flex", flexWrap: "wrap", justifyContent: "flex-start", width: "100%" },
-//   };
-//   const allInfoAndUpdatesProps = {
-//     header: t(infoAndUpdatesObj?.headerLabel),
-//     sideOption: {
-//       name: t(infoAndUpdatesObj?.sideOption?.name),
-//       onClick: () => history.push(infoAndUpdatesObj?.sideOption?.navigationUrl),
-//     },
-//     options: [
-//       {
-//         name: t(infoAndUpdatesObj?.props?.[0]?.label),
-//         Icon: <HomeIcon />,
-//         onClick: () => history.push(infoAndUpdatesObj?.props?.[0]?.navigationUrl),
-//       },
-//       {
-//         name: t(infoAndUpdatesObj?.props?.[1]?.label),
-//         Icon: <Calender />,
-//         onClick: () => history.push(infoAndUpdatesObj?.props?.[1]?.navigationUrl),
-//       },
-//       {
-//         name: t(infoAndUpdatesObj?.props?.[2]?.label),
-//         Icon: <DocumentIcon />,
-//         onClick: () => history.push(infoAndUpdatesObj?.props?.[2]?.navigationUrl),
-//       },
-//       {
-//         name: t(infoAndUpdatesObj?.props?.[3]?.label),
-//         Icon: <DocumentIcon />,
-//         onClick: () => history.push(infoAndUpdatesObj?.props?.[3]?.navigationUrl),
-//       },
-//       // {
-//       //     name: t("CS_COMMON_HELP"),
-//       //     Icon: <HelpIcon/>
-//       // }
-//     ],
-//     styles: { display: "flex", flexWrap: "wrap", justifyContent: "flex-start", width: "100%" },
-//   };
-//   sessionStorage.removeItem("type" );
-//   sessionStorage.removeItem("pincode");
-//   sessionStorage.removeItem("tenantId");
-//   sessionStorage.removeItem("localityCode");
-//   sessionStorage.removeItem("landmark");
-//   sessionStorage.removeItem("propertyid");
-
-//   return isLoading ? (
-//     <Loader />
-//   ) : (
-//     <div className="HomePageContainer" style={{width:"100%"}}>
-//       {/* <div className="SideBarStatic">
-//         <StaticCitizenSideBar />
-//       </div> */}
-//       <div className="HomePageWrapper">
-//         {<div className="BannerWithSearch">
-//           {isMobile ? <img src={"https://nugp-assets.s3.ap-south-1.amazonaws.com/nugp+asset/Banner+UPYOG+%281920x500%29B+%282%29.jpg"} /> : <img src={"https://nugp-assets.s3.ap-south-1.amazonaws.com/nugp+asset/Banner+UPYOG+%281920x500%29A.jpg"} />}
-//           {/* <div className="Search">
-//             <StandaloneSearchBar placeholder={t("CS_COMMON_SEARCH_PLACEHOLDER")} />
-//           </div> */}
-//           <div className="ServicesSection">
-//           <CardBasedOptions style={{marginTop:"-30px"}} {...allCitizenServicesProps} />
-//           <CardBasedOptions style={isMobile ? {marginTop:"-30px"} : {marginTop:"-30px"}} {...allInfoAndUpdatesProps} />
-//         </div>
-//         </div>}
-
-//         {(whatsAppBannerMobObj || whatsAppBannerWebObj) && (
-//           <div className="WhatsAppBanner">
-//             {isMobile ? (
-//               <img src={"https://nugp-assets.s3.ap-south-1.amazonaws.com/nugp+asset/Banner+UPYOG+%281920x500%29B+%282%29.jpg"} onClick={() => handleClickOnWhatsAppBanner(whatsAppBannerMobObj)} style={{"width":"100%"}}/>
-//             ) : (
-//               <img src={"https://nugp-assets.s3.ap-south-1.amazonaws.com/nugp+asset/Banner+UPYOG+%281920x500%29B+%282%29.jpg"} onClick={() => handleClickOnWhatsAppBanner(whatsAppBannerWebObj)} style={{"width":"100%"}}/>
-//             )}
-//           </div>
-//         )}
-
-//         {conditionsToDisableNotificationCountTrigger() ? (
-//           EventsDataLoading ? (
-//             <Loader />
-//           ) : (
-//             <div className="WhatsNewSection">
-//               <div className="headSection">
-//                 <h2>{t(whatsNewSectionObj?.headerLabel)}</h2>
-//                 <p onClick={() => history.push(whatsNewSectionObj?.sideOption?.navigationUrl)}>{t(whatsNewSectionObj?.sideOption?.name)}</p>
-//               </div>
-//               <WhatsNewCard {...EventsData?.[0]} />
-//             </div>
-//           )
-//         ) : null}
-//         <ChatBot/>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default Home;
-
-// import React, { useEffect, useState } from "react";
-// import {
-//   StandaloneSearchBar,
-//   Loader,
-//   CardBasedOptions,
-//   ComplaintIcon,
-//   PTIcon,
-//   CaseIcon,
-//   DropIcon,
-//   HomeIcon,
-//   Calender,
-//   DocumentIcon,
-//   HelpIcon,
-//   WhatsNewCard,
-//   OBPSIcon,
-//   WSICon,
-// } from "@djb25/digit-ui-react-components";
-// import { useTranslation } from "react-i18next";
-// import { useHistory } from "react-router-dom";
-// import { CitizenSideBar } from "../../../components/TopBarSideBar/SideBar/CitizenSideBar";
-// import StaticCitizenSideBar from "../../../components/TopBarSideBar/SideBar/StaticCitizenSideBar";
-// import ChatBot from "./ChatBot";
 const Home = () => {
   const history = useHistory();
+  const location = useLocation();
 
   if (!Digit.SessionStorage.get("locale")) {
     Digit.SessionStorage.set("locale", "en_IN");
@@ -216,9 +33,17 @@ const Home = () => {
   const tenantId = Digit.ULBService.getCitizenCurrentTenant(true);
   const [user, setUser] = useState(null);
   const DEFAULT_REDIRECT_URL = "/digit-ui/citizen";
-  const { data: { stateInfo, uiHomePage } = {}, isLoading } = Digit.Hooks.useStore.getInitData();
-  const userInfo = Digit.UserService.getUser();
+  const { data: { uiHomePage } = {}, isLoading } = Digit.Hooks.useStore.getInitData();
+  const sessionUser = Digit.SessionStorage.get("User");
+  const userInfo = Digit.UserService.getUser() || sessionUser;
   const name = userInfo?.info?.name;
+  const rawRoles = userInfo?.info?.roles || sessionUser?.info?.roles || [];
+  const userRoles = Array.isArray(rawRoles) ? rawRoles.map((r) => (typeof r === "string" ? r : r?.code || "")) : [];
+  const isEkycRoleUser =
+    Digit.UserService.hasAccess(["EKYC_VENDOR", "EKYC_SUPERVISOR", "EKYC_SURVEYOR"]) ||
+    userRoles.some((role) =>
+      ["EKYC_VENDOR", "EKYC_SUPERVISOR", "EKYC_SURVEYOR", "SURVEYOR", "SUPERVISOR"].includes(String(role).toUpperCase())
+    );
   if (window.Digit.SessionStorage.get("TL_CREATE_TRADE")) window.Digit.SessionStorage.set("TL_CREATE_TRADE", {});
 
   const conditionsToDisableNotificationCountTrigger = () => {
@@ -297,101 +122,121 @@ const Home = () => {
     } else {
       history.replace(redirectPath);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
+
+  const handleCardClick = (navigationUrl) => {
+    const kc = window.keycloak;
+    if (!kc?.authenticated) {
+      history.push({
+        pathname: "/digit-ui/citizen/login",
+        state: { from: navigationUrl },
+      });
+    } else {
+      history.push(navigationUrl);
+    }
+  };
+
+  const citizenServiceOptions = [
+    {
+      name: t(infoAndUpdatesObj?.props?.[0]?.label),
+      description: t("Return to the main dashboard"),
+      Icon: <HomeIcon className="fill-path-primary-main" width="40" height="40" />,
+      onClick: () => handleCardClick(infoAndUpdatesObj?.props?.[0]?.navigationUrl),
+    },
+    {
+      name: t("WT_MODULE_NAME"),
+      description: t("Request water tanker services"),
+      Icon: <CHBIcon className="fill-path-primary-main" />,
+      onClick: () => handleCardClick("/digit-ui/citizen/wt-home"),
+    },
+    {
+      name: t("EKYC_MODULE_NAME"),
+      description: t("Verify your identity and connection details"),
+      Icon: <DocumentIcon className="fill-path-primary-main" />,
+      onClick: () => handleCardClick("/digit-ui/citizen/ekyc"),
+      // isHighlighted: isEkycRoleUser,
+      isRoleCard: true,
+    },
+    {
+      name: t("ACTION_TEST_WATER_AND_SEWERAGE"),
+      description: t("Apply for new water connection"),
+      Icon: <DropIcon className="fill-path-primary-main" />,
+      onClick: () => handleCardClick("/digit-ui/citizen/ws-home"),
+    },
+    {
+      name: t("CS_HOME_FSM_SERVICES") !== "CS_HOME_FSM_SERVICES" ? t("CS_HOME_FSM_SERVICES") : t("ES_TITLE_FAECAL_SLUDGE_MGMT") !== "ES_TITLE_FAECAL_SLUDGE_MGMT" ? t("ES_TITLE_FAECAL_SLUDGE_MGMT") : "Septic Tank Cleaning (FSM)",
+      description: t("CS_HOME_FSM_DESC") !== "CS_HOME_FSM_DESC" ? t("CS_HOME_FSM_DESC") : "Apply for septic tank desludging services",
+      Icon: <CitizenTruck className="fill-path-primary-main" />,
+      onClick: () => handleCardClick("/digit-ui/citizen/fsm-home"),
+    },
+    ...(Digit.UserService.hasAccess(["WT_VENDOR", "EKYC_VENDOR", "EKYC_SUPERVISOR"])
+      ? [
+        {
+          name: t("ACTION_VENDOR_MANAGEMENT"),
+          description: t("Apply for new water connection"),
+          Icon: <VendorManagementIcon className="fill-path-primary-main" />,
+          onClick: () => handleCardClick("/digit-ui/citizen/vendor"),
+          isRoleCard: true,
+        },
+      ]
+      : []),
+    {
+      name: t("ACTION_TEST_COMMON_PROPERTY_TAX"),
+      description: t("Search and pay property tax"),
+      Icon: <PTIcon className="fill-path-primary-main" />,
+      onClick: () => handleCardClick("/digit-ui/citizen/commonpt-home"),
+    },
+    {
+      name: t("ACTION_TEST_BILLGENIE"),
+      description: t("Search and pay your bills"),
+      Icon: <CollectionIcon className="fill-path-primary-main" />,
+      onClick: () => handleCardClick("/digit-ui/citizen/bills-home"),
+    }
+  ];
 
   const allCitizenServicesProps = {
     header: t(citizenServicesObj?.headerLabel),
     sideOption: {
       name: t(citizenServicesObj?.sideOption?.name),
-      onClick: () => history.push(citizenServicesObj?.sideOption?.navigationUrl),
+      onClick: () => handleCardClick(citizenServicesObj?.sideOption?.navigationUrl),
     },
-    options: [
-      {
-        name: t(infoAndUpdatesObj?.props?.[0]?.label),
-        description: t("Return to the main dashboard"),
-        Icon: <HomeIcon className="fill-path-primary-main" width="40" height="40" />,
-        onClick: () => history.push(infoAndUpdatesObj?.props?.[0]?.navigationUrl),
-      },
-      {
-        name: t("WT_MODULE_NAME"),
-        description: t("Request water tanker services"),
-        Icon: <CHBIcon className="fill-path-primary-main" />,
-        onClick: () => history.push("/digit-ui/citizen/wt-home"),
-      },
-      // {
-      //   name: t(citizenServicesObj?.props?.[1]?.label),
-      //   description: t("Pay your property tax and register property"),
-      //   Icon: <PTIcon className="fill-path-primary-main" />,
-      //   onClick: () => history.push(citizenServicesObj?.props?.[1]?.navigationUrl),
-      // },
-      // {
-      //   name: t(citizenServicesObj?.props?.[2]?.label),
-      //   description: t("View and manage your pending applications"),
-      //   Icon: <CaseIcon className="fill-path-primary-main" />,
-      //   onClick: () => history.push(citizenServicesObj?.props?.[2]?.navigationUrl),
-      // },
-      {
-        name: t("EKYC_MODULE_NAME"),
-        description: t("Verify your identity and connection details"),
-        Icon: <DocumentIcon className="fill-path-primary-main" />,
-        onClick: () => history.push("/digit-ui/citizen/ekyc/create-kyc"),
-      },
-      {
-        name: t("ACTION_TEST_APPLY_NEW_CONNECTION"),
-        description: t("Apply for a new water connection efficiently"),
-        Icon: <DropIcon className="fill-path-primary-main" />,
-        onClick: () => history.push("/digit-ui/citizen/ws/create-application"),
-      },
-      {
-        name: t("ACTION_TEST_WATER_AND_SEWERAGE"),
-        description: t("Apply for new water connection"),
-        Icon: <DropIcon className="fill-path-primary-main" />,
-        onClick: () => history.push("/digit-ui/citizen/ws/home"),
-      },
-      // {
-      //   name: t(citizenServicesObj?.props?.[3]?.label) === "ACTION_TEST_CHB" ? t("Community Halls") : t(citizenServicesObj?.props?.[3]?.label),
-      //   description: t("Book community halls for your events and functions"),
-      //   Icon: <CHBIcon className="fill-path-primary-main" />,
-      //   onClick: () => history.push(citizenServicesObj?.props?.[3]?.navigationUrl),
-      // },
-    ],
+    options: citizenServiceOptions,
     styles: { display: "flex", flexWrap: "wrap", justifyContent: "flex-start", width: "100%" },
   };
+
   const allInfoAndUpdatesProps = {
     header: t(infoAndUpdatesObj?.headerLabel),
     sideOption: {
       name: t(infoAndUpdatesObj?.sideOption?.name),
-      onClick: () => history.push(infoAndUpdatesObj?.sideOption?.navigationUrl),
+      onClick: () => handleCardClick(infoAndUpdatesObj?.sideOption?.navigationUrl),
     },
     options: [
       {
         name: t(citizenServicesObj?.props?.[0]?.label),
         description: t("File and track your grievances and complaints"),
         Icon: <ComplaintIcon className="fill-path-primary-main" width="40" height="40" />,
-        onClick: () => history.push(citizenServicesObj?.props?.[0]?.navigationUrl),
+        onClick: () => handleCardClick(citizenServicesObj?.props?.[0]?.navigationUrl),
       },
       {
         name: t(infoAndUpdatesObj?.props?.[1]?.label),
         description: t("View events, holidays, and important dates"),
         Icon: <Calender className="fill-path-primary-main" width="40" height="40" />,
-        onClick: () => history.push(infoAndUpdatesObj?.props?.[1]?.navigationUrl),
+        onClick: () => handleCardClick(infoAndUpdatesObj?.props?.[1]?.navigationUrl),
       },
       {
         name: t(infoAndUpdatesObj?.props?.[2]?.label),
         description: t("Access your uploaded documents and certificates"),
         Icon: <DocumentIcon className="fill-path-primary-main" />,
-        onClick: () => history.push(infoAndUpdatesObj?.props?.[2]?.navigationUrl),
+        onClick: () => handleCardClick(infoAndUpdatesObj?.props?.[2]?.navigationUrl),
       },
       {
         name: t(infoAndUpdatesObj?.props?.[3]?.label),
         description: t("Get assistance and find answers to questions"),
         Icon: <HelpIcon className="fill-path-primary-main" />,
-        onClick: () => history.push(infoAndUpdatesObj?.props?.[3]?.navigationUrl),
+        onClick: () => handleCardClick(infoAndUpdatesObj?.props?.[3]?.navigationUrl),
       },
-      // {
-      //     name: t("CS_COMMON_HELP"),
-      //     Icon: <HelpIcon/>
-      // }
+
     ],
     styles: { display: "flex", flexWrap: "wrap", justifyContent: "flex-start", width: "100%" },
   };
@@ -572,171 +417,44 @@ const Home = () => {
             </div>
           </div>
 
-          {/* Service Cards Grid - Redesigned */}
-          <div className="citizen-module-grid">
-            {allCitizenServicesProps.options.map((opt, idx) => (
-              <div
-                className="citizen-service-card"
-                key={`svc-${idx}`}
-                onClick={opt.onClick}
-                onMouseEnter={(e) => {
-                  const label = e.currentTarget.querySelector(".slide-label");
-                  const desc = e.currentTarget.querySelector(".slide-desc");
-                  if (label) {
-                    label.style.transform = "translateY(-110%)";
-                    label.style.opacity = "0";
-                  }
-                  if (desc) {
-                    desc.style.transform = "translateY(0)";
-                    desc.style.opacity = "1";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  const label = e.currentTarget.querySelector(".slide-label");
-                  const desc = e.currentTarget.querySelector(".slide-desc");
-                  if (label) {
-                    label.style.transform = "translateY(0)";
-                    label.style.opacity = "1";
-                  }
-                  if (desc) {
-                    desc.style.transform = "translateY(110%)";
-                    desc.style.opacity = "0";
-                  }
-                }}
-              >
-                <div className="citizen-service-card__icon">{opt.Icon}</div>
-                <div
-                  style={{
-                    flex: 1,
-                    position: "relative",
-                    height: "40px",
-                    overflow: "hidden",
-                    display: "block",
-                  }}
-                >
-                  <p
-                    className="slide-label"
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      margin: 0,
-                      fontSize: "14px",
-                      fontWeight: 600,
-                      color: "#1e293b",
-                      lineHeight: 1.35,
-                      transition: "transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease",
-                      transform: "translateY(0)",
-                      opacity: 1,
-                    }}
+          {/* Helper to render card grids */}
+          {(() => {
+            const renderCardList = (optionsList, prefix = "svc") => (
+              <div className="citizen-module-grid">
+                {optionsList.map((opt, idx) => (
+                  <div
+                    className={`citizen-service-card ${opt.isHighlighted ? "citizen-service-card--highlighted" : ""}`}
+                    key={`${prefix}-${idx}`}
+                    onClick={opt.onClick}
                   >
-                    {opt.name}
-                  </p>
-                  <p
-                    className="slide-desc"
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      margin: 0,
-                      fontSize: "12.5px",
-                      fontWeight: 400,
-                      color: "#2563eb",
-                      lineHeight: 1.4,
-                      transition: "transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease",
-                      transform: "translateY(110%)",
-                      opacity: 0,
-                    }}
-                  >
-                    {opt.description}
-                  </p>
-                </div>
+                    <div className="citizen-service-card__icon">{opt.Icon}</div>
+                    <div className="citizen-service-card__content">
+                      <p className="citizen-service-card__label">{opt.name}</p>
+                      <p className="citizen-service-card__description">{opt.description}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-            {allInfoAndUpdatesProps.options.map((opt, idx) => (
-              <div
-                className="citizen-service-card"
-                key={`info-${idx}`}
-                onClick={opt.onClick}
-                onMouseEnter={(e) => {
-                  const label = e.currentTarget.querySelector(".slide-label");
-                  const desc = e.currentTarget.querySelector(".slide-desc");
-                  if (label) {
-                    label.style.transform = "translateY(-110%)";
-                    label.style.opacity = "0";
-                  }
-                  if (desc) {
-                    desc.style.transform = "translateY(0)";
-                    desc.style.opacity = "1";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  const label = e.currentTarget.querySelector(".slide-label");
-                  const desc = e.currentTarget.querySelector(".slide-desc");
-                  if (label) {
-                    label.style.transform = "translateY(0)";
-                    label.style.opacity = "1";
-                  }
-                  if (desc) {
-                    desc.style.transform = "translateY(110%)";
-                    desc.style.opacity = "0";
-                  }
-                }}
-              >
-                <div className="citizen-service-card__icon">{opt.Icon}</div>
-                <div
-                  style={{
-                    flex: 1,
-                    position: "relative",
-                    height: "40px",
-                    overflow: "hidden",
-                    display: "block",
-                  }}
-                >
-                  <p
-                    className="slide-label"
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      margin: 0,
-                      fontSize: "14px",
-                      fontWeight: 600,
-                      color: "#1e293b",
-                      lineHeight: 1.35,
-                      transition: "transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease",
-                      transform: "translateY(0)",
-                      opacity: 1,
-                    }}
-                  >
-                    {opt.name}
-                  </p>
-                  <p
-                    className="slide-desc"
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      margin: 0,
-                      fontSize: "12.5px",
-                      fontWeight: 400,
-                      color: "#2563eb",
-                      lineHeight: 1.4,
-                      transition: "transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.25s ease",
-                      transform: "translateY(110%)",
-                      opacity: 0,
-                    }}
-                  >
-                    {opt.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+            );
+
+            return isEkycRoleUser ? (
+              <>
+                {/* Section 1: Role Services */}
+                <h3 className="citizen-section-header">
+                  {t("MY_ROLE_SERVICES") || "My Role Services"}
+                </h3>
+                {renderCardList(allCitizenServicesProps.options.filter((opt) => opt.isRoleCard), "role-svc")}
+
+                {/* Section 2: Other Services */}
+                <h3 className="citizen-section-header citizen-section-header--secondary">
+                  {t("OTHER_CITIZEN_SERVICES") || "Other Services"}
+                </h3>
+                {renderCardList([...allCitizenServicesProps.options.filter((opt) => !opt.isRoleCard), ...allInfoAndUpdatesProps.options], "other-svc")}
+              </>
+            ) : (
+              renderCardList([...allCitizenServicesProps.options, ...allInfoAndUpdatesProps.options], "svc")
+            );
+          })()}
         </div>
 
         {conditionsToDisableNotificationCountTrigger() ? (

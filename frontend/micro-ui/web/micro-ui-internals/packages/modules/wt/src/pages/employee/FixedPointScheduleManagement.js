@@ -1,9 +1,35 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQueryClient } from "react-query";
 import { useTranslation } from "react-i18next";
 import { Card, Dropdown, SubmitBar, Toast, CardLabel, Label } from "@djb25/digit-ui-react-components";
 import AddTripModal from "../../components/AddTripModal";
 import ApplicationTable from "../../components/inbox/ApplicationTable";
+import { sanitizeForCsv } from "../../utils";
+
+const convertTo12Hour = (time24) => {
+  if (!time24) return time24;
+  if (time24.includes("AM") || time24.includes("PM")) return time24;
+  const parts = time24.split(":");
+  if (parts.length < 2) return time24;
+  let h = parseInt(parts[0], 10);
+  const m = parts[1];
+  const ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  const strHours = h < 10 ? `0${h}` : h;
+  return `${strHours}:${m} ${ampm}`;
+};
+
+const convertTo24Hour = (time12) => {
+  if (!time12) return time12;
+  const match = time12.match(/^(\d{2}):(\d{2})\s?(AM|PM)$/i);
+  if (!match) return time12;
+  let [_, hours, minutes, ampm] = match;
+  hours = parseInt(hours, 10);
+  if (ampm.toUpperCase() === "PM" && hours < 12) hours += 12;
+  if (ampm.toUpperCase() === "AM" && hours === 12) hours = 0;
+  const strHours = hours < 10 ? `0${hours}` : hours;
+  return `${strHours}:${minutes}`;
+};
 
 const FixedPointScheduleManagement = ({ ...props }) => {
   const { t } = useTranslation();
@@ -21,7 +47,11 @@ const FixedPointScheduleManagement = ({ ...props }) => {
 
   const [filters, setFilters] = useState({ limit: 10, offset: 0 });
 
-  const { isLoading, data: scheduleData } = Digit.Hooks.wt.useFixedPointScheduleSearch(tenantId, filters);
+  const { isLoading, data: scheduleData, refetch } = Digit.Hooks.wt.useFixedPointScheduleSearch(tenantId, filters);
+
+  useEffect(() => {
+    refetch && refetch();
+  }, []);
 
   const { data: fixedPointData, isLoading: isFpLoading } = Digit.Hooks.wt.useFixedPointSearchAPI({ tenantId, filters: { offset: 0, limit: 100 } });
 
@@ -51,10 +81,6 @@ const FixedPointScheduleManagement = ({ ...props }) => {
       ...uniquePoints,
     ];
   }, [fixedPointData, allSchedulesData, t]);
-
-  console.log(fixedPoints, "fixedPoints");
-
-  console.log(fixedPointData, "fixedPointData");
 
   const { mutate: createSchedule } = Digit.Hooks.wt.useCreateFixedPointSchedule(tenantId);
   const { mutate: updateSchedule } = Digit.Hooks.wt.useUpdateFixedPointSchedule(tenantId);
@@ -113,7 +139,8 @@ const FixedPointScheduleManagement = ({ ...props }) => {
       const csvRows = excelData.map((row) =>
         row
           .map((cell) => {
-            const escaped = ("" + (cell === null || cell === undefined ? "" : cell)).replace(/"/g, '\\"');
+            const sanitized = sanitizeForCsv(cell);
+            const escaped = ("" + (sanitized === null || sanitized === undefined ? "" : sanitized)).replace(/"/g, '""');
             return `"${escaped}"`;
           })
           .join(",")
@@ -136,6 +163,7 @@ const FixedPointScheduleManagement = ({ ...props }) => {
         scheduleId: item.systemAssignedScheduleId,
         fixedPointName: item.fixedPointName,
         fixedPoint: item.fixedPointCode || item.fixedPointId,
+        fixedPointId: item.fixedPointId || item.id || null,
         day: item.day,
         freq: item.tripNo,
         arrToFpl: item.arrivalTimeToFpl,
@@ -147,24 +175,45 @@ const FixedPointScheduleManagement = ({ ...props }) => {
         vehicle: item.vehicleId,
         active: item.isEnable ? "Y" : "N",
         totalCount: item.totalCount,
+        fillingPointId: item.fillingPointId,
       })),
     []
   );
 
+  const dayOrder = React.useMemo(() => ({
+    MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6, SUNDAY: 7
+  }), []);
+
   const data = React.useMemo(() => {
-    return mapScheduleRows(scheduleData?.fixedPointTimeTableDetails || []);
-  }, [scheduleData, mapScheduleRows]);
+    const rows = mapScheduleRows(scheduleData?.fixedPointTimeTableDetails || []);
+    return rows.sort((a, b) => {
+      // Sort by fixedPointCode first
+      const fixedPointCompare = (a.fixedPoint || "").localeCompare(b.fixedPoint || "");
+      if (fixedPointCompare !== 0) return fixedPointCompare;
+      // Then sort by chronological day of week
+      const dayA = dayOrder[a.day?.toUpperCase()] || 8;
+      const dayB = dayOrder[b.day?.toUpperCase()] || 8;
+      return dayA - dayB;
+    });
+  }, [scheduleData, mapScheduleRows, dayOrder]);
 
   const fetchNextPage = () => {
-    setPageOffset((prevState) => prevState + pageSize);
+    const newOffset = pageOffset + pageSize;
+    setPageOffset(newOffset);
+    setFilters((prev) => ({ ...prev, offset: newOffset }));
   };
 
   const fetchPrevPage = () => {
-    setPageOffset((prevState) => prevState - pageSize);
+    const newOffset = Math.max(0, pageOffset - pageSize);
+    setPageOffset(newOffset);
+    setFilters((prev) => ({ ...prev, offset: newOffset }));
   };
 
   const handlePageSizeChange = (e) => {
-    setPageSize(Number(e.target.value));
+    const newPageSize = Number(e.target.value);
+    setPageSize(newPageSize);
+    setPageOffset(0);
+    setFilters((prev) => ({ ...prev, limit: newPageSize, offset: 0 }));
   };
 
   const handleSearch = (customFilters = null, offset = null) => {
@@ -175,14 +224,8 @@ const FixedPointScheduleManagement = ({ ...props }) => {
     };
     const newOffset = offset !== null ? offset : 0;
     if (offset === null) setPageOffset(0);
-    setFilters({ ...searchFilters, limit: pageSize, offset: newOffset });
+    setFilters((prev) => ({ ...searchFilters, limit: prev.limit, offset: newOffset }));
   };
-
-  React.useEffect(() => {
-    if (pageOffset !== 0) {
-      handleSearch(null, pageOffset);
-    }
-  }, [pageOffset, pageSize]);
 
   const columns = React.useMemo(
     () => [
@@ -269,17 +312,17 @@ const FixedPointScheduleManagement = ({ ...props }) => {
 
   const csvExportColumns = React.useMemo(
     () => [
-      { Header: t("WT_SCHEDULE_ID"), accessor: "scheduleId" },
-      { Header: t("WT_FIXED_POINT"), accessor: "fixedPoint" },
-      { Header: t("WT_DAY"), accessor: "day" },
-      { Header: t("WT_FREQ"), accessor: "freq" },
-      { Header: t("WT_ARR_TO_FPL"), accessor: "arrToFpl" },
-      { Header: t("WT_DEP_FROM_FPL"), accessor: "depFromFpl" },
-      { Header: t("WT_ARR_AT_FIXED_POINT"), accessor: "arrAtFixedPoint" },
-      { Header: t("WT_DEP_AT_FIXED_POINT"), accessor: "depAtFixedPoint" },
-      { Header: t("WT_RETURN_TO_FPL"), accessor: "returnToFpl" },
-      { Header: t("WT_VOLUME"), accessor: "volume" },
-      { Header: t("WT_ACTIVE"), accessor: "active" },
+      { Header: t("WT_SCHEDULE_ID"), exportAccessor: (row) => sanitizeForCsv(row?.scheduleId ?? "NA") },
+      { Header: t("WT_FIXED_POINT"), exportAccessor: (row) => sanitizeForCsv(row?.fixedPoint ?? "NA") },
+      { Header: t("WT_DAY"), exportAccessor: (row) => sanitizeForCsv(row?.day ?? "NA") },
+      { Header: t("WT_FREQ"), exportAccessor: (row) => sanitizeForCsv(row?.freq ?? "NA") },
+      { Header: t("WT_ARR_TO_FPL"), exportAccessor: (row) => sanitizeForCsv(row?.arrToFpl ?? "NA") },
+      { Header: t("WT_DEP_FROM_FPL"), exportAccessor: (row) => sanitizeForCsv(row?.depFromFpl ?? "NA") },
+      { Header: t("WT_ARR_AT_FIXED_POINT"), exportAccessor: (row) => sanitizeForCsv(row?.arrAtFixedPoint ?? "NA") },
+      { Header: t("WT_DEP_AT_FIXED_POINT"), exportAccessor: (row) => sanitizeForCsv(row?.depAtFixedPoint ?? "NA") },
+      { Header: t("WT_RETURN_TO_FPL"), exportAccessor: (row) => sanitizeForCsv(row?.returnToFpl ?? "NA") },
+      { Header: t("WT_VOLUME"), exportAccessor: (row) => sanitizeForCsv(row?.volume ?? "NA") },
+      { Header: t("WT_ACTIVE"), exportAccessor: (row) => sanitizeForCsv(row?.active ?? "NA") },
     ],
     [t]
   );
@@ -415,30 +458,6 @@ const FixedPointScheduleManagement = ({ ...props }) => {
             </button>
           ))}
         </div>
-        <div style={{ width: "100%", overflowX: "auto" }}>
-          <ApplicationTable
-            t={t}
-            data={data}
-            columns={columns}
-            getCellProps={(cellInfo) => ({})}
-            styles={{ minWidth: "1200px" }}
-            inboxStyles={{ overflowX: "auto" }}
-            isLoading={isLoading}
-            onPageSizeChange={handlePageSizeChange}
-            currentPage={Math.floor(pageOffset / pageSize)}
-            onNextPage={fetchNextPage}
-            onPrevPage={fetchPrevPage}
-            pageSizeLimit={pageSize}
-            onSort={props.onSort}
-            disableSort={props.disableSort}
-            sortParams={props.sortParams}
-            totalRecords={scheduleData?.count || scheduleData?.totalCount || data?.[0]?.totalCount}
-            showCSVExport={true}
-            getCSVExportData={getCSVExportData}
-            csvExportColumns={csvExportColumns}
-            csvExportFileName="wt-fixed-point-schedule"
-          />
-        </div>
         <span>
           <button
             onClick={() => {
@@ -461,6 +480,31 @@ const FixedPointScheduleManagement = ({ ...props }) => {
             <span>+</span> {t("WT_ADD_TRIP")}
           </button>
         </span>
+        <div style={{ width: "100%", overflowX: "auto" }}>
+          <ApplicationTable
+            t={t}
+            data={data}
+            columns={columns}
+            getCellProps={(cellInfo) => ({})}
+            styles={{ minWidth: "1200px" }}
+            inboxStyles={{ overflowX: "auto" }}
+            isLoading={isLoading}
+            onPageSizeChange={handlePageSizeChange}
+            currentPage={Math.floor(pageOffset / pageSize)}
+            onNextPage={fetchNextPage}
+            onPrevPage={fetchPrevPage}
+            pageSizeLimit={pageSize}
+            onSort={props.onSort}
+            disableSort={true}
+            sortParams={props.sortParams}
+            totalRecords={scheduleData?.count || scheduleData?.totalCount || data?.[0]?.totalCount}
+            showCSVExport={true}
+            getCSVExportData={getCSVExportData}
+            csvExportColumns={csvExportColumns}
+            csvExportFileName="wt-fixed-point-schedule"
+          />
+        </div>
+
       </Card>
       {showModal && (
         <AddTripModal
@@ -472,109 +516,112 @@ const FixedPointScheduleManagement = ({ ...props }) => {
           initialValues={
             editingRowIndex !== null
               ? {
-                  scheduleId: data[editingRowIndex].scheduleId,
-                  fixedPointCode: data[editingRowIndex].fixedPoint,
-                  day: [{ label: t(data[editingRowIndex].day), value: data[editingRowIndex].day }],
+                scheduleId: data[editingRowIndex].scheduleId,
+                fixedPointCode: data[editingRowIndex].fixedPoint,
+                fixedPointId: data[editingRowIndex].fixedPointId,
+                fillingPointCode: data[editingRowIndex].fillingPointId,
+                day: [{ label: t(data[editingRowIndex].day), value: data[editingRowIndex].day }],
 
-                  frequencyNo: data[editingRowIndex].freq,
-                  arrivalTimeFpl: data[editingRowIndex].arrToFpl,
-                  departureTimeFpl: data[editingRowIndex].depFromFpl,
-                  arrivalFixedPoint: data[editingRowIndex].arrAtFixedPoint,
-                  departureFixedPoint: data[editingRowIndex].depAtFixedPoint,
-                  returnFpl: data[editingRowIndex].returnToFpl,
-                  volume: data[editingRowIndex].volume,
-                  vehicleId: data[editingRowIndex].vehicle,
-                  active: {
-                    label: data[editingRowIndex].active === "Y" ? t("YES") : t("NO"),
-                    value: data[editingRowIndex].active === "Y" ? "Yes" : "No",
-                  },
-                }
+                frequencyNo: data[editingRowIndex].freq,
+                arrivalTimeFpl: convertTo24Hour(data[editingRowIndex].arrToFpl),
+                departureTimeFpl: convertTo24Hour(data[editingRowIndex].depFromFpl),
+                arrivalFixedPoint: convertTo24Hour(data[editingRowIndex].arrAtFixedPoint),
+                departureFixedPoint: convertTo24Hour(data[editingRowIndex].depAtFixedPoint),
+                returnFpl: convertTo24Hour(data[editingRowIndex].returnToFpl),
+                volume: data[editingRowIndex].volume,
+                vehicleId: data[editingRowIndex].vehicle,
+                active: {
+                  label: data[editingRowIndex].active === "Y" ? t("YES") : t("NO"),
+                  value: data[editingRowIndex].active === "Y" ? "Yes" : "No",
+                },
+              }
               : null
           }
           onSubmit={(formData) => {
+            // 1. Process Days Array
             const formDataDay = formData?.day;
             let daysArr = [];
             if (Array.isArray(formDataDay)) {
               daysArr = formDataDay
-                .map((d) => (typeof d === "string" ? d : d?.value || (Array.isArray(d) ? d[1] : d)))
-                .filter((d) => typeof d === "string" && d !== "WT_SELECT_ALL");
-
-              // Handle "Select All" case specifically if nothing remains after filter but it was present
-              if (
-                daysArr.length === 0 &&
-                formDataDay.some((d) => {
-                  const val = typeof d === "string" ? d : d?.value || (Array.isArray(d) ? d[1] : d);
-                  return val === "WT_SELECT_ALL";
-                })
-              ) {
-                daysArr = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
-              }
+                .map((d) => (typeof d === "string" ? d : d?.value || d))
+                .filter((d) => d && d !== "WT_SELECT_ALL");
             } else if (formDataDay) {
-              const dayVal =
-                typeof formDataDay === "string" ? formDataDay : formDataDay?.value || (Array.isArray(formDataDay) ? formDataDay[1] : formDataDay);
-              if (dayVal && dayVal !== "WT_SELECT_ALL") daysArr = [dayVal];
+              const val = formDataDay?.value || formDataDay;
+              if (val && val !== "WT_SELECT_ALL") daysArr = [val];
             }
 
+            // 2. Get reference to existing data if editing
+            const existingData = editingRowIndex !== null ? data[editingRowIndex] : {};
+
+            const isFormActive = formData.active?.value === "Yes" || formData.active === "Yes" || formData.active === true;
+            const isExistingActive = existingData?.active === "Y";
+            const finalActiveStatus = formData.active !== undefined ? isFormActive : (editingRowIndex !== null ? isExistingActive : true);
+
+            // 3. Construct the exact fixedPointDetails object structure
             const fixedPointDetails = {
-              tenantId,
-              system_assigned_schedule_id: formData.scheduleId,
-              fixed_point_code: formData.fixedPointCode,
-              day: daysArr.map((d) => d?.toUpperCase?.() || d),
-              trip_no: Number(formData.frequencyNo) || Number(formData.tripNo) || 1,
-              arrival_time_to_fpl: formData.arrivalTimeFpl,
-              departure_time_from_fpl: formData.departureTimeFpl,
-              arrival_time_delivery_point: formData.arrivalFixedPoint,
-              departure_time_delivery_point: formData.departureFixedPoint,
-              time_of_arriving_back_fpl_after_delivery: formData.returnFpl,
-              volume_water_tobe_delivery: formData.volume || "0",
-              active: formData.active?.value === "Yes" || formData.active === "Yes",
-              is_enable: formData.active?.value === "Yes" || formData.active === "Yes",
-              remarks: formData.remarks,
-              vehicle_id: formData.vehicleId,
+              // Use formData (from modal) OR fallback to existing row data
+              system_assigned_schedule_id: formData.scheduleId || existingData.scheduleId || null,
+              fixed_point_code: formData.fixedPointId || formData.fixedPointCode || "",
+              fillingPointId: formData.fillingPointCode || formData.fillingPointId || null,
+              day: daysArr.map((d) => d.toUpperCase()),
+              trip_no: Number(formData.frequencyNo) || 1,
+              arrival_time_to_fpl: convertTo12Hour(formData.arrivalTimeFpl),
+              departure_time_from_fpl: convertTo12Hour(formData.departureTimeFpl),
+              arrival_time_delivery_point: convertTo12Hour(formData.arrivalFixedPoint),
+              departure_time_delivery_point: convertTo12Hour(formData.departureFixedPoint),
+              time_of_arriving_back_fpl_after_delivery: convertTo12Hour(formData.returnFpl),
+              volume_water_tobe_delivery: formData.volume,
+              active: finalActiveStatus,
+              is_enable: finalActiveStatus,
+              remarks: formData.remarks || "",
+              vehicle_id: formData.vehicleId || existingData.vehicle || null,
+              // Safely include audit_details if they exist in the original raw data
+              audit_details: scheduleData?.fixedPointTimeTableDetails?.[editingRowIndex]?.auditDetails || null
             };
 
-            const payload =
-              editingRowIndex !== null
-                ? {
-                    fixedPointDetailsList: [fixedPointDetails],
-                  }
-                : {
-                    fixedPointDetails,
-                  };
+            if (!fixedPointDetails.system_assigned_schedule_id) delete fixedPointDetails.system_assigned_schedule_id;
+            if (!fixedPointDetails.vehicle_id) delete fixedPointDetails.vehicle_id;
+            if (!fixedPointDetails.audit_details) delete fixedPointDetails.audit_details;
+
+            // 4. Prepare Payload Wrapper
+            const payload = editingRowIndex !== null
+              ? { fixedPointDetailsList: [fixedPointDetails] }
+              : { fixedPointDetails };
+
+            // 5. API Call logic
+            const mutationOptions = {
+              onError: (error) => {
+                const errMsg = error?.response?.data?.error?.message || error?.response?.data?.Errors?.[0]?.message || error?.message || "Operation Failed";
+                setToast({ key: "error", label: errMsg });
+                setTimeout(closeToast, 5000);
+              },
+              onSuccess: (response) => {
+                if (response?.error || response?.data?.error) {
+                  const errMsg = response?.error?.message || response?.data?.error?.message || "Operation Failed";
+                  setToast({ key: "error", label: errMsg });
+                  setTimeout(closeToast, 5000);
+                } else {
+                  setToast({ label: editingRowIndex !== null ? t("WT_SCHEDULE_UPDATE_SUCCESS") : t("WT_SCHEDULE_CREATE_SUCCESS") });
+                  setShowModal(false);
+                  setEditingRowIndex(null);
+                  queryClient.invalidateQueries(["FIXED_POINT_SCHEDULE_SEARCH", tenantId]);
+                }
+              },
+            };
 
             if (editingRowIndex !== null) {
-              updateSchedule(payload, {
-                onError: (error, variables) => {
-                  setToast({ key: "error", label: error?.response?.data?.Errors?.[0]?.message || "ERROR_WHILE_UPDATING_SCHEDULE" });
-                  setTimeout(closeToast, 5000);
-                },
-                onSuccess: (data, variables) => {
-                  setToast({ label: t("WT_SCHEDULE_UPDATE_SUCCESS") });
-                  setTimeout(closeToast, 5000);
-                  setShowModal(false);
-                  setEditingRowIndex(null);
-                  queryClient.invalidateQueries(["FIXED_POINT_SCHEDULE_SEARCH", tenantId]);
-                },
-              });
+              updateSchedule(payload, mutationOptions);
             } else {
-              createSchedule(payload, {
-                onError: (error, variables) => {
-                  setToast({ key: "error", label: error?.response?.data?.Errors?.[0]?.message || "ERROR_WHILE_CREATING_SCHEDULE" });
-                  setTimeout(closeToast, 5000);
-                },
-                onSuccess: (data, variables) => {
-                  setToast({ label: t("WT_SCHEDULE_CREATE_SUCCESS") });
-                  setTimeout(closeToast, 5000);
-                  setShowModal(false);
-                  setEditingRowIndex(null);
-                  queryClient.invalidateQueries(["FIXED_POINT_SCHEDULE_SEARCH", tenantId]);
-                },
-              });
+              createSchedule(payload, mutationOptions);
             }
           }}
         />
       )}
-      {toast && <Toast error={toast.key === "error"} label={toast.label} onClose={closeToast} />}
+      {toast && (
+        <div style={{ position: "fixed", zIndex: 300000 }}>
+          <Toast error={toast.key === "error"} label={toast.label} onClose={closeToast} />
+        </div>
+      )}
     </div>
   );
 };

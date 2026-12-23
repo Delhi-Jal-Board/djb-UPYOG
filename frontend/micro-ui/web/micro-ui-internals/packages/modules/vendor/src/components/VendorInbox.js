@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useHistory } from "react-router-dom";
-import { Card, Dropdown, Loader, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
+import { Card, Dropdown, Loader, SubmitBar, Toast, Modal, Table, ViewsIcon, MdClose } from "@djb25/digit-ui-react-components";
 import VENDORLink from "./inbox/VENDORLink";
 import ApplicationTable from "./inbox/ApplicationTable";
 import Filter from "./inbox/Filter";
 import { ToggleSwitch } from "@djb25/digit-ui-react-components";
-import RegistredVendorSearch from "./RegisteredVendorSearch";
+import RegisteredVendorSearch from "./RegisteredVendorSearch";
 import { useQueryClient } from "react-query";
 
 const parseAdditionalDetails = (additionalDetails) => {
@@ -96,6 +96,16 @@ const getSelectedVendorOption = (row = {}, vendors = []) => {
   return vendors.find((vendor) => vendor?.id === selectedVendorId) || row?.vendor || row?.vendorData || null;
 };
 
+const getSelectedSupervisorOption = (row = {}, supervisorsList = []) => {
+  const supervisorId = row?.supervisorId;
+  if (!supervisorId) return null;
+  return (
+    supervisorsList.find(
+      (s) => s.id === supervisorId || s.owner?.uuid === supervisorId || s.name === supervisorId || s.owner?.name === supervisorId
+    ) || null
+  );
+};
+
 const getVendorFillingPoints = (vendor = {}) => {
   const fillingPointOptions = [
     ...(Array.isArray(vendor?.fillingPoint) ? vendor.fillingPoint : [vendor?.fillingPoint]),
@@ -183,15 +193,105 @@ const VendorInbox = (props) => {
   const [showToast, setShowToast] = useState(null);
   const [vendors, setVendors] = useState([]);
   const [drivers, setDrivers] = useState([]);
+  const [showWorkOrderModal, setShowWorkOrderModal] = useState(false);
+  const [selectedVendorForWorkOrder, setSelectedVendorForWorkOrder] = useState(null);
+  const userInfo = Digit.SessionStorage.get("User");
+
+  const userRoles = userInfo.info.roles;
+  const userType = userInfo.info.type?.toLowerCase();
+  const isEmployee = userType === "employee";
+
+  const isEkycSupervisor = userRoles.some((role) => role.code === "EKYC_SUPERVISOR");
+
+  const isVendor =
+    Digit.Utils.vendorAccess() ||
+    Digit.UserService.hasAccess(["WT_VENDOR", "EKYC_VENDOR", "VENDOR", "FSM_VENDOR", "DSO", "FSM_DSO"]) ||
+    userRoles?.some((role) =>
+      ["FSM_VENDOR", "VENDOR", "EKYC_VENDOR", "WT_VENDOR", "DSO", "FSM_DSO"].includes(typeof role === "string" ? role : role?.code)
+    ) ||
+    userType === "vendor";
+
+  const EKYC_ROLES = ["EKYC_SUPERVISOR", "EKYC_SURVEYOR"];
+  const isEkycRole = userRoles?.some((role) => EKYC_ROLES.includes(role?.code || role));
+
+  const openWorkOrderModal = (vendorDetails) => {
+    setSelectedVendorForWorkOrder(vendorDetails);
+    setShowWorkOrderModal(true);
+  };
+
+  const closeWorkOrderModal = () => {
+    setSelectedVendorForWorkOrder(null);
+    setShowWorkOrderModal(false);
+  };
+
+  const handleViewDocument = async (fileStoreId) => {
+    if (!fileStoreId) return;
+    try {
+      const response = await Digit.UploadServices.Filefetch([fileStoreId], "dl");
+      if (response?.data?.[fileStoreId]) {
+        const fileUrl = response.data[fileStoreId].split(",")[0];
+        window.open(fileUrl, "_blank");
+      }
+    } catch (e) {
+      console.error(e);
+      setShowToast({ key: "error", action: "Failed to fetch document." });
+    }
+  };
+
+  const workOrderColumns = React.useMemo(
+    () => [
+      {
+        Header: t("WT_NAME"),
+        accessor: "name",
+        Cell: ({ row }) => GetCell(row.original.name),
+      },
+      {
+        Header: t("WT_MOBILE_NUMBER"),
+        accessor: "mobileNumber",
+        Cell: ({ row }) => GetCell(row.original.mobileNumber),
+      },
+      {
+        Header: t("WT_EMAIL_ID"),
+        accessor: "emailId",
+        Cell: ({ row }) => GetCell(row.original.emailId),
+      },
+      {
+        Header: t("WT_VALID_FROM"),
+        accessor: "validFrom",
+        Cell: ({ row }) => (row.original.validFrom ? Digit.DateUtils.ConvertEpochToDate(row.original.validFrom) : t("CS_NA")),
+      },
+      {
+        Header: t("WT_VALID_TO"),
+        accessor: "validTo",
+        Cell: ({ row }) => (row.original.validTo ? Digit.DateUtils.ConvertEpochToDate(row.original.validTo) : t("CS_NA")),
+      },
+      {
+        Header: t("WT_DOCUMENT"),
+        accessor: "fileStoreId",
+        Cell: ({ row }) =>
+          row.original.fileStoreId ? (
+            <div
+              style={{ color: "#f47738", cursor: "pointer", textDecoration: "underline" }}
+              onClick={() => handleViewDocument(row.original.fileStoreId)}
+            >
+              <ViewsIcon />
+            </div>
+          ) : (
+            t("CS_NA")
+          ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t]
+  );
+
   const queryClient = useQueryClient();
 
-  const {
-    data: vendorData,
-    isLoading: isVendorLoading,
-    isSuccess: isVendorSuccess,
-    error: vendorError,
-    refetch: refetchVendor,
-  } = Digit.Hooks.fsm.useDsoSearch(tenantId, { sortBy: "name", sortOrder: "ASC", status: "ACTIVE" }, { enabled: false });
+  const { data: vendorData, refetch: refetchVendor } = Digit.Hooks.fsm.useDsoSearch(
+    tenantId,
+    { sortBy: "name", sortOrder: "ASC", status: "ACTIVE" },
+    { enabled: false }
+  );
 
   const { data: driverData, refetch: refetchDriver } = Digit.Hooks.fsm.useDriverSearch({
     tenantId,
@@ -202,29 +302,14 @@ const VendorInbox = (props) => {
     },
   });
 
-  const {
-    isLoading: isUpdateVendorLoading,
-    isError: vendorUpdateError,
-    data: updateVendorResponse,
-    error: updateVendorError,
-    mutate: mutateVendor,
-  } = Digit.Hooks.fsm.useVendorUpdate(tenantId);
+  const { mutate: mutateVendor } = Digit.Hooks.fsm.useVendorUpdate(tenantId);
 
-  const {
-    isLoading: isUpdateVehicleLoading,
-    isError: vehicleUpdateError,
-    data: updateVehicleResponse,
-    error: updateVehicleError,
-    mutate: mutateVehicle,
-  } = Digit.Hooks.fsm.useUpdateVehicle(tenantId);
+  const { mutate: mutateVehicle } = Digit.Hooks.fsm.useUpdateVehicle(tenantId);
 
-  const {
-    isLoading: isDriverLoading,
-    isError: driverUpdateError,
-    data: updateDriverResponse,
-    error: updateDriverError,
-    mutate: mutateDriver,
-  } = Digit.Hooks.fsm.useDriverUpdate(tenantId);
+  const { mutate: mutateDriver } = Digit.Hooks.fsm.useDriverUpdate(tenantId);
+
+  const { mutate: mutateSupervisor } = Digit.Hooks.fsm.useSupervisorUpdate(tenantId);
+  const { mutate: mutateSurveyor } = Digit.Hooks.fsm.useSurveyorUpdate(tenantId);
 
   useEffect(() => {
     setTableData(props?.data?.table || []);
@@ -235,6 +320,7 @@ const VendorInbox = (props) => {
       refetchVendor();
       refetchDriver();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.selectedTab]);
 
   useEffect(() => {
@@ -300,10 +386,11 @@ const VendorInbox = (props) => {
 
   const onVendorUpdate = (row) => {
     let formDetails = row.original.dsoDetails;
+    const isDisable = formDetails?.status === "ACTIVE";
     const formData = {
       vendor: {
         ...formDetails,
-        status: formDetails?.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
+        status: isDisable ? "DISABLED" : "ACTIVE",
         owner: {
           ...formDetails.owner,
           gender: formDetails?.owner?.gender || "OTHER",
@@ -316,44 +403,52 @@ const VendorInbox = (props) => {
 
     mutateVendor(formData, {
       onError: (error, variables) => {
-        setShowToast({ key: "error", action: error });
-        setTimeout(closeToast, 5000);
+        setShowToast({ key: "error", action: error?.message || "UPDATE_FAILED" });
       },
       onSuccess: (data, variables) => {
-        setShowToast({ key: "success", action: "VENDOR" });
-        queryClient.invalidateQueries("DSO_SEARCH");
-        props.refetchData();
-        setTimeout(closeToast, 3000);
+        const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+        if (isError) {
+          setShowToast({ key: "error", action: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "UPDATE_FAILED" });
+        } else {
+          setShowToast({ key: "success", action: "VENDOR", isDisable });
+          queryClient.invalidateQueries("DSO_SEARCH");
+          props.refetchData();
+        }
       },
     });
   };
 
   const onVehicleUpdate = (row) => {
+    const isDisable = row.original?.status === "ACTIVE";
     const formData = getVehicleUpdatePayload(row.original, {
-      status: row.original?.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
+      status: isDisable ? "DISABLED" : "ACTIVE",
     });
 
     mutateVehicle(formData, {
       onError: (error, variables) => {
-        setShowToast({ key: "error", action: error });
-        setTimeout(closeToast, 5000);
+        setShowToast({ key: "error", action: error?.message || "UPDATE_FAILED" });
       },
       onSuccess: (data, variables) => {
-        setShowToast({ key: "success", action: "VEHICLE" });
-        queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
-        props.refetchVendor();
-        props.refetchData();
-        setTimeout(closeToast, 3000);
+        const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+        if (isError) {
+          setShowToast({ key: "error", action: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "UPDATE_FAILED" });
+        } else {
+          setShowToast({ key: "success", action: "VEHICLE", isDisable });
+          queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
+          props.refetchVendor();
+          props.refetchData();
+        }
       },
     });
   };
 
   const onDriverUpdate = (row) => {
     let formDetails = row.original;
+    const isDisable = formDetails?.status === "ACTIVE";
     const formData = {
       driver: {
         ...formDetails,
-        status: formDetails?.status === "ACTIVE" ? "DISABLED" : "ACTIVE",
+        status: isDisable ? "DISABLED" : "ACTIVE",
         owner: {
           ...formDetails.owner,
           gender: formDetails?.owner?.gender || "OTHER",
@@ -366,15 +461,81 @@ const VendorInbox = (props) => {
 
     mutateDriver(formData, {
       onError: (error, variables) => {
-        setShowToast({ key: "error", action: error });
-        setTimeout(closeToast, 5000);
+        setShowToast({ key: "error", action: error?.message || "UPDATE_FAILED" });
       },
       onSuccess: (data, variables) => {
-        setShowToast({ key: "success", action: "DRIVER" });
-        queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
-        props.refetchVendor();
+        const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+        if (isError) {
+          setShowToast({ key: "error", action: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "UPDATE_FAILED" });
+        } else {
+          setShowToast({ key: "success", action: "DRIVER", isDisable });
+          queryClient.invalidateQueries("FSM_DRIVER_SEARCH");
+          props.refetchVendor();
+          props.refetchData();
+        }
+      },
+    });
+  };
+
+  const onSupervisorUpdate = (row) => {
+    let formDetails = row.original;
+    const newStatus = formDetails?.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    const newActive = newStatus === "ACTIVE";
+    const formData = {
+      supervisor: {
+        ...formDetails,
+        status: newStatus,
+        active: newActive,
+        owner: {
+          ...formDetails?.owner,
+          active: newActive,
+          gender: formDetails?.owner?.gender || "OTHERS",
+          dob: formDetails?.owner?.dob || new Date(`1/1/1970`).getTime(),
+          emailId: formDetails?.owner?.emailId || "abc@egov.com",
+          relationship: formDetails?.owner?.relationship || "OTHER",
+        },
+      },
+    };
+    mutateSupervisor(formData, {
+      onError: (error, variables) => {
+        setShowToast({ key: "error", action: error?.message || error });
+      },
+      onSuccess: (data, variables) => {
+        setShowToast({ key: "success", action: "SUPERVISOR", isDisable: newStatus === "DISABLED" });
+        queryClient.invalidateQueries("FSM_SUPERVISOR_SEARCH");
+        queryClient.invalidateQueries("SUPERVISOR_SEARCH");
         props.refetchData();
-        setTimeout(closeToast, 3000);
+      },
+    });
+  };
+  const onSurveyorUpdate = (row) => {
+    let formDetails = row.original;
+    const newStatus = formDetails?.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    const newActive = newStatus === "ACTIVE";
+    const formData = {
+      surveyor: {
+        ...formDetails,
+        status: newStatus,
+        active: newActive,
+        owner: {
+          ...formDetails?.owner,
+          active: newActive,
+          gender: formDetails?.owner?.gender || "OTHERS",
+          dob: formDetails?.owner?.dob || new Date(`1/1/1970`).getTime(),
+          emailId: formDetails?.owner?.emailId || "abc@egov.com",
+          relationship: formDetails?.owner?.relationship || "OTHER",
+        },
+      },
+    };
+    mutateSurveyor(formData, {
+      onError: (error, variables) => {
+        setShowToast({ key: "error", action: error?.message || error });
+      },
+      onSuccess: (data, variables) => {
+        setShowToast({ key: "success", action: "SURVEYOR", isDisable: newStatus === "DISABLED" });
+        queryClient.invalidateQueries("FSM_SURVEYOR_SEARCH");
+        queryClient.invalidateQueries("SURVEYOR_SEARCH");
+        props.refetchData();
       },
     });
   };
@@ -382,7 +543,7 @@ const VendorInbox = (props) => {
   //vendor dropdown in driver
   const onVendorSelect = (row, selectedOption) => {
     let driverData = row.original;
-    let formDetails = row.original.dsoDetails;
+    // let formDetails = row.original.dsoDetails;
 
     let existingVendor = driverData?.vendor;
     let selectedVendor = selectedOption;
@@ -394,12 +555,12 @@ const VendorInbox = (props) => {
         drivers.findIndex((ele) => ele.id === driverData.id),
         1
       );
-      const formData = {
-        vendor: {
-          ...formDetails,
-          drivers: drivers,
-        },
-      };
+      // const formData = {
+      //   vendor: {
+      //     ...formDetails,
+      //     drivers: drivers,
+      //   },
+      // };
     }
     const formData = {
       vendor: {
@@ -411,14 +572,12 @@ const VendorInbox = (props) => {
     mutateVendor(formData, {
       onError: (error, variables) => {
         setShowToast({ key: "error", action: error });
-        setTimeout(closeToast, 5000);
       },
       onSuccess: (data, variables) => {
         setShowToast({ key: "success", action: "VENDOR" });
         queryClient.invalidateQueries("DSO_SEARCH");
         props.refetchVendor();
         props.refetchData();
-        setTimeout(closeToast, 3000);
       },
     });
   };
@@ -464,22 +623,28 @@ const VendorInbox = (props) => {
 
       mutateVendor(getVendorPayloadForVehicle(selectedVendor, selectedVendorVehicles), {
         onError: (error) => {
-          setShowToast({ key: "error", action: error });
-          setTimeout(closeToast, 5000);
+          setShowToast({ key: "error", action: error?.message || "UPDATE_FAILED" });
         },
-        onSuccess: () => {
+        onSuccess: (data) => {
+          const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+          if (isError) {
+            setShowToast({
+              key: "error",
+              action: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "UPDATE_FAILED",
+            });
+            return;
+          }
           updateVehicleRowState(currentVehicle?.id, {
             vendor: updatedSelectedVendor,
             fillingPoint: null,
             driverData: null,
             driver: null,
           });
-          setShowToast({ key: "success", action: "VEHICLE" });
+          setShowToast({ key: "success", action: "VEHICLE", isDisable: false });
           queryClient.invalidateQueries("DSO_SEARCH");
           queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
           props.refetchData();
           props.refetchVendor && props.refetchVendor();
-          setTimeout(closeToast, 3000);
         },
       });
     };
@@ -491,10 +656,19 @@ const VendorInbox = (props) => {
 
       mutateVendor(getVendorPayloadForVehicle(existingVendor, existingVendorVehicles), {
         onError: (error) => {
-          setShowToast({ key: "error", action: error });
-          setTimeout(closeToast, 5000);
+          setShowToast({ key: "error", action: error?.message || "UPDATE_FAILED" });
         },
-        onSuccess: addVehicleToSelectedVendor,
+        onSuccess: (data) => {
+          const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+          if (isError) {
+            setShowToast({
+              key: "error",
+              action: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "UPDATE_FAILED",
+            });
+            return;
+          }
+          addVehicleToSelectedVendor();
+        },
       });
       return;
     }
@@ -509,20 +683,23 @@ const VendorInbox = (props) => {
 
     mutateVehicle(formData, {
       onError: (error, variables) => {
-        setShowToast({ key: "error", action: error });
-        setTimeout(closeToast, 5000);
+        setShowToast({ key: "error", action: error?.message || "UPDATE_FAILED" });
       },
       onSuccess: (data, variables) => {
+        const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+        if (isError) {
+          setShowToast({ key: "error", action: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "UPDATE_FAILED" });
+          return;
+        }
         updateVehicleRowState(row.original?.id, {
           driverData: selectedOption,
         });
-        setShowToast({ key: "success", action: "VEHICLE" });
+        setShowToast({ key: "success", action: "VEHICLE", isDisable: false });
         queryClient.invalidateQueries("FSM_VEICLES_SEARCH");
         /* Mandatory: Invalidate DSO_SEARCH to ensure vendorData in the parent component is refetched with the new driver assignment */
         queryClient.invalidateQueries("DSO_SEARCH");
         props.refetchData();
         props.refetchVendor();
-        setTimeout(closeToast, 3000);
       },
     });
   };
@@ -538,9 +715,16 @@ const VendorInbox = (props) => {
           key: "error",
           label: error?.message || error?.response?.data?.Errors?.[0]?.message || "Failed to map filling point",
         });
-        setTimeout(closeToast, 5000);
       },
-      onSuccess: () => {
+      onSuccess: (data) => {
+        const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+        if (isError) {
+          setShowToast({
+            key: "error",
+            label: data?.data?.Errors?.[0]?.message || data?.Errors?.[0]?.message || data?.message || "Failed to map filling point",
+          });
+          return;
+        }
         const mappedVendor = getSelectedVendorOption(row.original, vendors);
         const vendorDrivers = getVendorDriversForFillingPoint(mappedVendor, selectedOption);
         const selectedDriver = getSelectedDriverOption(row.original, vendorDrivers);
@@ -562,7 +746,50 @@ const VendorInbox = (props) => {
         queryClient.invalidateQueries("DSO_SEARCH");
         props.refetchData();
         props.refetchVendor && props.refetchVendor();
-        setTimeout(closeToast, 3000);
+      },
+    });
+  };
+
+  const onSurveyorSupervisorSelect = (row, selectedSupervisor) => {
+    let formDetails = row.original;
+    const formData = {
+      surveyor: {
+        ...formDetails,
+        supervisorId: selectedSupervisor?.id || null,
+        supervisorName: selectedSupervisor?.name || selectedSupervisor?.owner?.name || null,
+        owner: {
+          ...formDetails?.owner,
+          gender: formDetails?.owner?.gender || "OTHERS",
+          dob: formDetails?.owner?.dob || new Date(`1/1/1970`).getTime(),
+          emailId: formDetails?.owner?.emailId || "abc@egov.com",
+          relationship: formDetails?.owner?.relationship || "OTHER",
+        },
+      },
+    };
+
+    mutateSurveyor(formData, {
+      onError: (error) => {
+        setShowToast({
+          key: "error",
+          label: error?.message || error || t("ES_FSM_REGISTRY_INBOX_FAILED_TO_UPDATE_SUPERVISOR"),
+        });
+      },
+      onSuccess: (data) => {
+        const isError = data?.error === true || data?.Errors?.length > 0 || data?.data?.Errors?.length > 0;
+        if (isError) {
+          setShowToast({
+            key: "error",
+            label:
+              data?.data?.Errors?.[0]?.message ||
+              data?.Errors?.[0]?.message ||
+              data?.message ||
+              t("ES_FSM_REGISTRY_INBOX_FAILED_TO_UPDATE_SUPERVISOR"),
+          });
+          return;
+        }
+        setShowToast({ key: "success", label: t("ES_FSM_REGISTRY_INBOX_SUPERVISOR_MAPPED_SUCCESSFULLY") });
+        queryClient.invalidateQueries(t("SURVEYOR_SEARCH"));
+        props.refetchData();
       },
     });
   };
@@ -571,11 +798,15 @@ const VendorInbox = (props) => {
   const onSelectAdd = () => {
     switch (props.selectedTab) {
       case "VENDOR":
-        return history.push("/digit-ui/employee/vendor/registry/new-vendor");
+        return history.push(`/digit-ui/${userType}/vendor/registry/new-vendor`);
       case "VEHICLE":
-        return history.push("/digit-ui/employee/fsm/registry/new-vehicle");
+        return history.push(`/digit-ui/${userType}/vendor/registry/new-vehicle`);
       case "DRIVER":
-        return history.push("/digit-ui/employee/fsm/registry/new-driver");
+        return history.push(`/digit-ui/${userType}/vendor/registry/new-driver`);
+      case "SUPERVISOR":
+        return history.push(`/digit-ui/${userType}/vendor/registry/new-supervisor`);
+      case "SURVEYOR":
+        return history.push(`/digit-ui/${userType}/vendor/registry/new-surveyor`);
       default:
         break;
     }
@@ -605,6 +836,20 @@ const VendorInbox = (props) => {
 
   const allFillingPoints = allFillingPointsData?.fillingPoints || [];
 
+  const { data: supervisorSearchResponse } = Digit.Hooks.fsm.useSupervisorSearch(
+    tenantId,
+    { status: "ACTIVE" },
+    { enabled: props.selectedTab === "SURVEYOR" }
+  );
+
+  const supervisors = React.useMemo(() => {
+    const list = supervisorSearchResponse?.supervisors || supervisorSearchResponse?.supervisor || [];
+    return list.map((s) => ({
+      ...s,
+      displayName: `${s.name || s.owner?.name || "N/A"} (${s.owner?.mobileNumber || s.mobileNo || "N/A"})`,
+    }));
+  }, [supervisorSearchResponse]);
+
   //used for columns in table
   const columns = React.useMemo(() => {
     switch (props.selectedTab) {
@@ -617,11 +862,9 @@ const VendorInbox = (props) => {
             Cell: ({ row }) => {
               return (
                 <div>
-                  <span className="link">
-                    <Link to={"/digit-ui/employee/vendor/registry/vendor-details/" + row.original["id"]}>
-                      <div>{row.original.name}</div>
-                    </Link>
-                  </span>
+                  <Link to={`/digit-ui/${userType}/vendor/registry/vendor-details/` + row.original["id"]}>
+                    <span className="link">{row.original.name}</span>
+                  </Link>
                 </div>
               );
             },
@@ -674,55 +917,118 @@ const VendorInbox = (props) => {
           },
 
           //enabled/disabled
-          {
-            Header: t("ES_VENDOR_REGISTRY_INBOX_ENABLED"),
-            id: "status",
-            accessor: (row) => row.dsoDetails?.status || "",
-            Cell: ({ row }) => {
-              return (
-                <ToggleSwitch
-                  style={{ display: "flex", justifyContent: "left" }}
-                  value={row.original?.dsoDetails?.status === "DISABLED" ? false : true}
-                  onChange={() => onVendorUpdate(row)}
-                  name={`switch-${row.id}`}
-                />
-              );
-            },
-          },
+          ...(isEmployee
+            ? [
+                {
+                  Header: t("ES_VENDOR_REGISTRY_INBOX_ENABLED"),
+                  id: "status",
+                  accessor: (row) => row.dsoDetails?.status || "",
+                  Cell: ({ row }) => {
+                    return (
+                      <ToggleSwitch
+                        style={{ display: "flex", justifyContent: "left" }}
+                        value={row.original?.dsoDetails?.status === "DISABLED" ? false : true}
+                        onChange={() => onVendorUpdate(row)}
+                        name={`switch-${row.id}`}
+                      />
+                    );
+                  },
+                },
+              ]
+            : []),
+          // {
+          //   Header: t("ES_VENDOR_ADDITIONAL_DETAILS"),
+          //   disableSortBy: true,
+          //   Cell: ({ row }) => {
+          //     const vendorId = row.original?.id;
 
-          {
-            Header: t("ES_VENDOR_ADDITIONAL_DETAILS"),
-            disableSortBy: true,
-            Cell: ({ row }) => {
-              const vendorId = row.original?.id;
+          //     // Guard: if data not yet loaded, show a neutral state
+          //     if (!additionalVendorData) {
+          //       return <span>Loading...</span>;
+          //     }
 
-              // Guard: if data not yet loaded, show a neutral state
-              if (!additionalVendorData) {
-                return <span>Loading...</span>;
-              }
+          //     const hasDetails = row.original?.vendorAdditionalDetails !== null;
+          //     return (
+          //       <Link
+          //         to={
+          //           hasDetails
+          //             ? `/digit-ui/${userType}/vendor/registry/additionaldetails/info?vendorId=` + vendorId
+          //             : `/digit-ui/${userType}/vendor/registry/additionaldetails/modify-details?vendorId=` + vendorId
+          //         }
+          //       >
+          //         <button
+          //           className="submit-bar"
+          //           style={{
+          //             backgroundColor: hasDetails ? "#417505" : "#3A8DCC",
+          //             color: "white",
+          //           }}
+          //         >
+          //           {hasDetails ? "View Details" : "Add Details"}
+          //         </button>
+          //       </Link>
+          //     );
+          //   },
+          // },
+          ...(!(userType !== "CITIZEN" && isEkycRole)
+            ? [
+                {
+                  Header: t("ES_VENDOR_ADDITIONAL_DETAILS"),
+                  disableSortBy: true,
+                  Cell: ({ row }) => {
+                    const vendorId = row.original?.id;
 
-              const hasDetails = row.original?.vendorAdditionalDetails !== null;
-              return (
-                <Link
-                  to={
-                    hasDetails
-                      ? "/digit-ui/employee/vendor/registry/additionaldetails/info?vendorId=" + vendorId
-                      : "/digit-ui/employee/vendor/registry/additionaldetails/vendor-details?vendorId=" + vendorId
-                  }
-                >
-                  <button
-                    className="submit-bar"
-                    style={{
-                      backgroundColor: hasDetails ? "#417505" : "#3A8DCC",
-                      color: "white",
-                    }}
-                  >
-                    {hasDetails ? "View Details" : "Add Details"}
-                  </button>
-                </Link>
-              );
-            },
-          },
+                    // Guard: if data not yet loaded, show a neutral state
+                    if (!additionalVendorData) {
+                      return <span>Loading...</span>;
+                    }
+
+                    const hasDetails = row.original?.vendorAdditionalDetails !== null;
+                    return (
+                      <Link
+                        to={
+                          !hasDetails
+                            ? `/digit-ui/${userType}/vendor/registry/additionaldetails/modify-details?vendorId=` + vendorId
+                            : `/digit-ui/${userType}/vendor/registry/vendor-details/` + vendorId
+                        }
+                      >
+                        <button
+                          className="submit-bar"
+                          style={{
+                            backgroundColor: hasDetails ? "#417505" : "#3A8DCC",
+                            color: "white",
+                          }}
+                        >
+                          {hasDetails ? "View Details" : "Add Details"}
+                        </button>
+                      </Link>
+                    );
+                  },
+                },
+              ]
+            : []),
+
+          ...(!isEkycRole
+            ? [
+                {
+                  Header: t("VIEW_WORKORDER_DETAILS"),
+                  disableSortBy: true,
+                  Cell: ({ row }) => {
+                    return (
+                      <button
+                        className="submit-bar"
+                        style={{
+                          backgroundColor: "#417505",
+                          color: "white",
+                        }}
+                        onClick={() => openWorkOrderModal(row.original)}
+                      >
+                        {t("VIEW_WORKORDER_DETAILS")}
+                      </button>
+                    );
+                  },
+                },
+              ]
+            : []),
         ];
 
       //if toggle on vehicle then it will show the below columns
@@ -736,7 +1042,7 @@ const VendorInbox = (props) => {
               return (
                 <div>
                   <span className="link">
-                    <Link to={"/digit-ui/employee/vendor/registry/vehicle-details/" + row.original["registrationNumber"]}>
+                    <Link to={`/digit-ui/${userType}/vendor/registry/vehicle-details/` + row.original["registrationNumber"]}>
                       <div>{row.original.registrationNumber}</div>
                     </Link>
                   </span>
@@ -861,21 +1167,25 @@ const VendorInbox = (props) => {
           },
 
           //enabled
-          {
-            Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
-            id: "status",
-            accessor: (row) => row.status || "",
-            Cell: ({ row }) => {
-              return (
-                <ToggleSwitch
-                  style={{ display: "flex", justifyContent: "left" }}
-                  value={row.original?.status === "DISABLED" ? false : true}
-                  onChange={() => onVehicleUpdate(row)}
-                  name={`switch-${row.id}`}
-                />
-              );
-            },
-          },
+          ...(!isVendor
+            ? [
+                {
+                  Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
+                  id: "status",
+                  accessor: (row) => row.status || "",
+                  Cell: ({ row }) => {
+                    return (
+                      <ToggleSwitch
+                        style={{ display: "flex", justifyContent: "left" }}
+                        value={row.original?.status === "DISABLED" ? false : true}
+                        onChange={() => onVehicleUpdate(row)}
+                        name={`switch-${row.id}`}
+                      />
+                    );
+                  },
+                },
+              ]
+            : []),
         ];
 
       //if toggle on driver then it will show the below columns
@@ -883,14 +1193,14 @@ const VendorInbox = (props) => {
         return [
           //Username
           {
-            Header: t("Driver's Mobile No."),
+            Header: t("ES_FSM_REGISTRY_INBOX_USERNAME"),
             id: "userName",
             accessor: (row) => row.owner?.userName || "NA",
             Cell: ({ row }) => {
               return (
                 <div>
                   <span className="link">
-                    <Link to={"/digit-ui/employee/vendor/registry/driver-details/" + row.original["id"]}>
+                    <Link to={`/digit-ui/${userType}/vendor/registry/driver-details/` + row.original["id"]}>
                       <div>{row.original.owner?.userName || "NA"}</div>
                     </Link>
                   </span>
@@ -906,7 +1216,7 @@ const VendorInbox = (props) => {
               return (
                 <div>
                   <span className="link">
-                    <Link to={"/digit-ui/employee/vendor/registry/driver-details/" + row.original["id"]}>
+                    <Link to={`/digit-ui/${userType}/vendor/registry/driver-details/` + row.original["id"]}>
                       <div>{`${row.original.name || "N/A"}`}</div>
                     </Link>
                   </span>
@@ -958,26 +1268,148 @@ const VendorInbox = (props) => {
           },
 
           //enabled
+          ...(!isVendor
+            ? [
+                {
+                  Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
+                  id: "status",
+                  accessor: (row) => row.status || "",
+                  Cell: ({ row }) => {
+                    return (
+                      <ToggleSwitch
+                        style={{ display: "flex", justifyContent: "left" }}
+                        value={row.original?.status === "DISABLED" ? false : true}
+                        onChange={() => onDriverUpdate(row)}
+                        name={`switch-${row.id}`}
+                      />
+                    );
+                  },
+                },
+              ]
+            : []),
+        ];
+      case "SUPERVISOR":
+      case "SURVEYOR":
+        return [
           {
-            Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
-            id: "status",
-            accessor: (row) => row.status || "",
+            Header: props.selectedTab === "SUPERVISOR" ? t("ES_FSM_REGISTRY_INBOX_SUPERVISOR_NAME") : t("ES_FSM_REGISTRY_INBOX_SURVEYOR_NAME"),
+            accessor: "name",
             Cell: ({ row }) => {
+              const detailsPath = props.selectedTab === "SUPERVISOR" ? "supervisor-details" : "surveyor-details";
               return (
-                <ToggleSwitch
-                  style={{ display: "flex", justifyContent: "left" }}
-                  value={row.original?.status === "DISABLED" ? false : true}
-                  onChange={() => onDriverUpdate(row)}
-                  name={`switch-${row.id}`}
-                />
+                <div>
+                  <span className="link">
+                    <Link to={`/digit-ui/${userType}/vendor/registry/${detailsPath}/` + row.original["id"]}>
+                      <div>{`${row.original.name || "N/A"}`}</div>
+                    </Link>
+                  </span>
+                </div>
               );
             },
           },
+          {
+            Header: t("WT_MOBILE_NUMBER"),
+            accessor: "mobileNumber",
+            Cell: ({ row }) => {
+              return <div>{row.original?.owner?.mobileNumber || "N/A"}</div>;
+            },
+          },
+          ...(props.selectedTab === "SUPERVISOR"
+            ? [
+                {
+                  Header: t("ES_VENDOR_SUPERVISOR_ZONE_NAME"),
+                  id: "zoneId",
+                  accessor: (row) => row.assignedZoneId || row.zoneId || row.zoneCode || "NA",
+                  Cell: ({ row }) => {
+                    const zoneId = row.original?.assignedZoneId || row.original?.zoneId || row.original?.zoneCode;
+                    return <div>{zoneId ? t(zoneId) : "NA"}</div>;
+                  },
+                },
+                {
+                  Header: t("ES_VENDOR_SUPERVISOR_AGENCY_NAME") || "Agency Name",
+                  id: "agencyName",
+                  accessor: (row) => row.vendorName || row.vendorData?.name || row.vendor?.name || "NA",
+                  Cell: ({ row }) => {
+                    return <div>{row.original?.vendorName || row.original?.vendorData?.name || row.original?.vendor?.name || "NA"}</div>;
+                  },
+                },
+              ]
+            : []),
+          ...(props.selectedTab === "SURVEYOR"
+            ? [
+                {
+                  Header: t("ES_VENDOR_INBOX_VENDOR_NAME"),
+                  id: "vendorName",
+                  accessor: (row) => row.vendorName,
+                },
+                {
+                  Header: t("ES_VENDOR_SURVEYOR_ZONE_NAME"),
+                  id: "zoneId",
+                  accessor: (row) => row.assignedZoneId || row.zoneId || row.zoneCode || "NA",
+                  Cell: ({ row }) => {
+                    const zoneId = row.original?.assignedZoneId || row.original?.zoneId || row.original?.zoneCode;
+                    return <div>{zoneId ? t(zoneId) : "NA"}</div>;
+                  },
+                },
+                {
+                  Header: t("ES_FSM_REGISTRY_INBOX_SUPERVISOR_NAME"),
+                  id: "supervisor",
+                  accessor: (row) => row.supervisorName || row.reportingManager?.name || "NA",
+                  Cell: ({ row }) => {
+                    return (
+                      <Dropdown
+                        className="fsm-registry-dropdown"
+                        selected={getSelectedSupervisorOption(row.original, supervisors)}
+                        option={supervisors}
+                        select={(value) => onSurveyorSupervisorSelect(row, value)}
+                        optionKey="displayName"
+                        t={t}
+                        style={{ textAlign: "left", width: "100%", minWidth: "250px" }}
+                        disable={!supervisors.length || isEkycSupervisor}
+                      />
+                    );
+                  },
+                },
+              ]
+            : []),
+          {
+            Header: t("ES_FSM_REGISTRY_INBOX_DATE_CREATION"),
+            accessor: "createdTime",
+            Cell: ({ row }) =>
+              GetCell(row.original?.auditDetails?.createdTime ? Digit.DateUtils.ConvertEpochToDate(row.original?.auditDetails?.createdTime) : ""),
+          },
+
+          ...(!isEmployee
+            ? [
+                {
+                  Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
+                  id: "status",
+                  accessor: (row) => row.status || "",
+                  Cell: ({ row }) => {
+                    return (
+                      <ToggleSwitch
+                        style={{ display: "flex", justifyContent: "left" }}
+                        value={row.original?.status === "DISABLED" ? false : true}
+                        onChange={() => {
+                          if (props.selectedTab === "SUPERVISOR") {
+                            onSupervisorUpdate(row);
+                          } else if (props.selectedTab === "SURVEYOR") {
+                            onSurveyorUpdate(row);
+                          }
+                        }}
+                        name={`switch-${row.id}`}
+                      />
+                    );
+                  },
+                },
+              ]
+            : []),
         ];
       default:
         return [];
     }
-  }, [props.selectedTab, vendors, drivers, tableData, additionalVendorData, allFillingPoints, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.selectedTab, vendors, drivers, tableData, additionalVendorData, allFillingPoints, supervisors, isVendor, t]);
 
   const csvExportColumns = React.useMemo(() => {
     switch (props.selectedTab) {
@@ -1078,12 +1510,123 @@ const VendorInbox = (props) => {
             exportAccessor: (row) => row?.status || "NA",
           },
         ];
+      case "SURVEYOR":
+        return [
+          {
+            Header: t("USER_ID"),
+            exportAccessor: (row) => row?.owner?.userName || "NA",
+          },
+          {
+            Header: t("USER_NAME"),
+            exportAccessor: (row) => row?.name || "NA",
+          },
+          {
+            Header: t("ZONE"),
+            exportAccessor: (row) => row?.assignedZoneId || row?.zoneId || row?.zoneCode || "NA",
+          },
+          {
+            Header: t("VENDOR_NAME"),
+            exportAccessor: (row) => row?.vendorName || row?.vendorData?.name || row?.vendor?.name || "NA",
+          },
+          {
+            Header: t("SUPERVISOR_NAME"),
+            exportAccessor: (row) => {
+              const selectedSupervisor = getSelectedSupervisorOption(row, supervisors);
+              return selectedSupervisor
+                ? selectedSupervisor.name || selectedSupervisor.owner?.name || "NA"
+                : row?.supervisorName || row?.reportingManager?.name || "NA";
+            },
+          },
+          {
+            Header: t("CREATION_DATE"),
+            exportAccessor: (row) => (row?.auditDetails?.createdTime ? Digit.DateUtils.ConvertEpochToDate(row?.auditDetails?.createdTime) : ""),
+          },
+          {
+            Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
+            exportAccessor: (row) => row?.status || "NA",
+          },
+        ];
+      case "SUPERVISOR":
+        return [
+          {
+            Header: t("USER_ID"),
+            exportAccessor: (row) => row?.owner?.userName || "NA",
+          },
+          {
+            Header: t("USER_NAME"),
+            exportAccessor: (row) => row?.name || "NA",
+          },
+          {
+            Header: t("ZONE"),
+            exportAccessor: (row) => row?.assignedZoneId || row?.zoneId || row?.zoneCode || "NA",
+          },
+          {
+            Header: t("VENDOR_NAME"),
+            exportAccessor: (row) => row?.vendorName || row?.vendorData?.name || row?.vendor?.name || "NA",
+          },
+          {
+            Header: t("CREATION_DATE"),
+            exportAccessor: (row) => (row?.auditDetails?.createdTime ? Digit.DateUtils.ConvertEpochToDate(row?.auditDetails?.createdTime) : ""),
+          },
+          {
+            Header: t("ES_FSM_REGISTRY_INBOX_ENABLED"),
+            exportAccessor: (row) => row?.status || "NA",
+          },
+        ];
       default:
         return [];
     }
-  }, [props.selectedTab, t]);
+  }, [props.selectedTab, supervisors, t]);
 
-  const getCSVExportData = React.useCallback(async () => tableData, [tableData]);
+  const getCSVExportData = React.useCallback(async () => {
+    if (props.selectedTab === "SUPERVISOR") {
+      try {
+        const response = await Digit.FSMService.supervisorSearch(tenantId, {
+          status: "ACTIVE,DISABLED",
+          name: props.searchParams?.name,
+          mobileNumber: props.searchParams?.mobileNumber || undefined,
+          limit: 100000,
+          offset: 0,
+        });
+        return response?.supervisors || response?.supervisor || [];
+      } catch (e) {
+        console.error(e);
+        return [];
+      }
+    }
+    if (props.selectedTab === "SURVEYOR") {
+      try {
+        const response = await Digit.FSMService.surveyorSearch(tenantId, {
+          status: "ACTIVE,DISABLED",
+          name: props.searchParams?.name,
+          mobileNumber: props.searchParams?.mobileNumber || undefined,
+          limit: 100000,
+          offset: 0,
+        });
+        return response?.surveyors || response?.surveyor || [];
+      } catch (e) {
+        console.error(e);
+        return [];
+      }
+    }
+
+    if (props.selectedTab === "VENDOR") {
+      try {
+        const response = await Digit.FSMService.vendorSearch(tenantId, {
+          status: "ACTIVE,DISABLED",
+          name: props.searchParams?.name,
+          mobileNumber: props.searchParams?.mobileNumber || undefined,
+          limit: 100000,
+          offset: 0,
+        });
+        return response?.vendors || response?.vendor || [];
+      } catch (e) {
+        console.error(e);
+        return [];
+      }
+    }
+    return tableData;
+  }, [props.selectedTab, props.searchParams, tenantId, tableData]);
 
   // if it validate the user role then it starts working
   let result;
@@ -1112,20 +1655,24 @@ const VendorInbox = (props) => {
     let emptyButtonText = "";
     if (props.selectedTab === "VENDOR") {
       emptyCardText = "ES_FSM_REGISTRY_EMPTY_CARD_VENDOR";
-      emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_VENDOR";
+      // emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_VENDOR";
     } else if (props.selectedTab === "VEHICLE") {
       emptyCardText = "ES_FSM_REGISTRY_EMPTY_CARD_VEHICLE";
-      emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_VEHICLE";
+      // emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_VEHICLE";
+    } else if (props.selectedTab === "SUPERVISOR") {
+      emptyCardText = "ES_FSM_REGISTRY_EMPTY_CARD_SUPERVISOR";
+      // emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_SUPERVISOR";
+    } else if (props.selectedTab === "SURVEYOR") {
+      emptyCardText = "ES_FSM_REGISTRY_EMPTY_CARD_SURVEYOR";
+      // emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_SURVEYOR";
     } else {
       emptyCardText = "ES_FSM_REGISTRY_EMPTY_CARD_DRIVER";
-      emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_DRIVER";
+      // emptyButtonText = "ES_FSM_REGISTRY_EMPTY_BUTTON_DRIVER";
     }
     result = (
-      <Card style={{ display: "flex", justifyContent: "center", minHeight: "250px" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ marginTop: "50px", marginBottom: "25px" }}>{t(emptyCardText)}</div>
-          <SubmitBar className="" label={t(emptyButtonText)} onSubmit={onSelectAdd} />
-        </div>
+      <Card className="flex-center flex-box">
+        <div style={{ marginTop: "50px", marginBottom: "25px" }}>{t(emptyCardText)}</div>
+        {emptyButtonText && <SubmitBar className="" label={t(emptyButtonText)} onSubmit={onSelectAdd} />}
       </Card>
     );
 
@@ -1133,18 +1680,10 @@ const VendorInbox = (props) => {
   } else if (tableData.length > 0) {
     result = (
       <ApplicationTable
-        className="table registryTable"
+        className="table"
         t={t}
         data={tableData}
         columns={columns}
-        getCellProps={(cellInfo) => {
-          return {
-            style: {
-              padding: "8px 12px",
-              fontSize: "13.5px",
-            },
-          };
-        }}
         onPageSizeChange={props.onPageSizeChange}
         currentPage={props.currentPage}
         onNextPage={props.onNextPage}
@@ -1162,6 +1701,29 @@ const VendorInbox = (props) => {
     );
   }
 
+  const ekycRoles = {
+    ekycVendor: "EKYC_VENDOR",
+    supervisor: "EKYC_SUPERVISOR",
+    employee: "EMPLOYEE",
+  };
+
+  const wtRoles = {
+    wtVendor: "WT_VENDOR",
+  };
+
+  // Extract user role codes
+  const userRoleCodes = userRoles.map((role) => role.code);
+
+  // Get exact matched EKYC roles
+  const matchedEkycRoles = Object.values(ekycRoles).filter((role) => userRoleCodes.includes(role));
+
+  // Get exact matched WT roles
+  const matchedWtRoles = Object.values(wtRoles).filter((role) => userRoleCodes.includes(role));
+  const matchedRoles = {
+    ekyc: matchedEkycRoles,
+    wt: matchedWtRoles,
+  };
+
   return (
     <div className="inbox-container">
       {props.userRole !== "FSM_EMP_FSTPO" && props.userRole !== "FSM_ADMIN" && !props.isSearch && (
@@ -1178,8 +1740,17 @@ const VendorInbox = (props) => {
           </div>
         </div>
       )}
-      <div style={{ flex: 1, width: "100%", marginLeft: props.userRole === "FSM_ADMIN" ? "" : "24px" }}>
-        <RegistredVendorSearch
+      <div
+        style={{
+          flex: 1,
+          width: "100%",
+          marginLeft: props.userRole === "FSM_ADMIN" ? "" : "24px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+        }}
+      >
+        <RegisteredVendorSearch
           onSearch={props.onSearch}
           type="desktop"
           searchFields={props.searchFields}
@@ -1187,6 +1758,8 @@ const VendorInbox = (props) => {
           searchParams={props.searchParams}
           onTabChange={props.onTabChange}
           selectedTab={props.selectedTab}
+          matchedRoles={matchedRoles}
+          ekycVendorCount={props.ekycVendorCount}
         />
         <div className="result" style={{ marginLeft: FSTP || props.userRole === "FSM_ADMIN" ? "" : !props?.isSearch ? "24px" : "", flex: 1 }}>
           {result}
@@ -1198,10 +1771,38 @@ const VendorInbox = (props) => {
           label={
             showToast.label
               ? t(showToast.label)
-              : t(showToast.key === "success" ? `ES_FSM_REGISTRY_${showToast.action}_DISABLE_SUCCESS` : showToast.action)
+              : showToast.key === "success"
+              ? t(`ES_FSM_REGISTRY_${showToast.action}_${showToast.isDisable ? "DISABLE" : "ENABLE"}_SUCCESS`)
+              : t(showToast.action)
           }
           onClose={closeToast}
         />
+      )}
+      {showWorkOrderModal && (
+        <Modal
+          headerBarMain={
+            <h1 className="heading-m" style={{ margin: 0 }}>
+              {t("ES_VENDOR_WORKORDER_DETAILS_MODAL")}
+            </h1>
+          }
+          headerBarEnd={
+            <div className="icon-bg-secondary" onClick={closeWorkOrderModal} style={{ cursor: "pointer" }}>
+              <MdClose />
+            </div>
+          }
+          actionCancelLabel={t("CS_COMMON_CLOSE")}
+          actionCancelOnSubmit={closeWorkOrderModal}
+          hideSubmit={true}
+          formId="modal-action"
+        >
+          <div style={{ padding: "16px" }}>
+            {selectedVendorForWorkOrder?.dsoDetails?.vendorWorkOrder?.length > 0 ? (
+              <Table t={t} data={selectedVendorForWorkOrder.dsoDetails.vendorWorkOrder} columns={workOrderColumns} />
+            ) : (
+              <p style={{ textAlign: "center", marginTop: "20px" }}>{t("ES_VENDOR_NO_WORKORDERS")}</p>
+            )}
+          </div>
+        </Modal>
       )}
     </div>
   );

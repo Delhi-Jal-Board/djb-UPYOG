@@ -1,4 +1,12 @@
-import { BackButton, CitizenHomeCard, CitizenInfoLabel, PrivateRoute, AdvertisementModuleCard, CollectionIcon } from "@djb25/digit-ui-react-components";
+import {
+  BackButton,
+  CitizenHomeCard,
+  CitizenInfoLabel,
+  PrivateRoute,
+  AdvertisementModuleCard,
+  CollectionIcon,
+  AppContainer,
+} from "@djb25/digit-ui-react-components";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Switch, useRouteMatch, useHistory } from "react-router-dom";
@@ -24,7 +32,7 @@ import VSearchCertificate from "./CMSearchCertificate";
 import AssetsQRCode from "./AssetsQRCode";
 import ChallanQRCode from "./ChallanQRCode";
 // import EDCRScrutiny from "./Home/EdcrScrutiny";
-import { newConfig as newConfigEDCR } from "../../config/edcrConfig";
+// import { newConfig as newConfigEDCR } from "../../config/edcrConfig";
 import CreateAnonymousEDCR from "./Home/EDCR";
 import EDCRAcknowledgement from "./Home/EDCR/EDCRAcknowledgement";
 import { APPLICATION_PATH } from "./Home/EDCR/utils";
@@ -106,12 +114,12 @@ const Home = ({
       },
     }
   );
+
   const isMobile = window.Digit.Utils.browser.isMobile();
   const classname = Digit.Hooks.useRouteSubscription(pathname);
   const { t } = useTranslation();
   const { path } = useRouteMatch();
   sourceUrl = "https://s3.ap-south-1.amazonaws.com/egov-qa-assets";
-  const pdfUrl = "https://pg-egov-assets.s3.ap-south-1.amazonaws.com/Upyog+Code+and+Copyright+License_v1.pdf";
   const history = useHistory();
   useEffect(() => {
     const userType = userDetails?.info?.type?.toUpperCase();
@@ -119,14 +127,12 @@ const Home = ({
       history.push("/digit-ui/employee");
     }
   }, [userDetails, history]);
-  const handleClickOnWhatsApp = (obj) => {
-    window.open(obj);
-  };
+
   // Fetches the state ID using the ULBService and retrieves the form configuration for EDCR from MDMS.
   // If EdcrConfig is available in the fetched data, it is used; otherwise, it falls back to newConfigEDCR.
-  const stateId = Digit.ULBService.getStateId();
-  let { data: newConfig } = Digit.Hooks.obps.SearchMdmsTypes.getFormConfig(stateId, []);
-  newConfig = newConfig?.EdcrConfig ? newConfig?.EdcrConfig : newConfigEDCR;
+  // const stateId = Digit.ULBService.getStateId();
+  // let { data: newConfig } = Digit.Hooks.obps.SearchMdmsTypes.getFormConfig(stateId, []);
+  // newConfig = newConfig?.EdcrConfig ? newConfig?.EdcrConfig : newConfigEDCR;
 
   const hideSidebar = sidebarHiddenFor.some((e) => window.location.href.includes(e));
 
@@ -186,13 +192,22 @@ const Home = ({
       {
         link: `${matchPath}/download-bill-pdf`,
         i18nKey: t("ACTION_TEST_DOWNLOAD_BILL_PDF") || "Download Bill PDF",
-      }
+      },
     ];
-    return <CitizenHomeCard header={t("ACTION_TEST_BILLGENIE") || "Bills Accounting"} links={links} Icon={() => <CollectionIcon className="fill-path-primary-main" />} />;
+    return (
+      <CitizenHomeCard
+        header={t("ACTION_TEST_BILLGENIE") || "Bills Accounting"}
+        links={links}
+        Icon={() => <CollectionIcon className="fill-path-primary-main" />}
+      />
+    );
   };
 
   const ModuleLevelLinkHomePages = allModules.map(({ code, bannerImage }, index) => {
-    let Links = Digit.ComponentRegistryService.getComponent(`${code}Links`) || Digit.ComponentRegistryService.getComponent(`${code.charAt(0).toUpperCase() + code.slice(1).toLowerCase()}Links`) || (code.toUpperCase() === "BILLS" ? BillsLinks : (() => <React.Fragment />));
+    let Links =
+      Digit.ComponentRegistryService.getComponent(`${code}Links`) ||
+      Digit.ComponentRegistryService.getComponent(`${code.charAt(0).toUpperCase() + code.slice(1).toLowerCase()}Links`) ||
+      (code.toUpperCase() === "BILLS" ? BillsLinks : () => <React.Fragment />);
     let mdmsDataObj = isLinkDataFetched ? processLinkData(linkData, code, t) : undefined;
 
     //if (mdmsDataObj?.header === "ACTION_TEST_WS") {
@@ -201,29 +216,18 @@ const Home = ({
         return a.orderNumber - b.orderNumber;
       });
     // }
+
     return (
       <React.Fragment key={index}>
         <Route key={index} path={`${path}/${code.toLowerCase()}-home`}>
           <div className="moduleLinkHomePage">
-            <img src={stateInfo?.bannerUrl} alt="noimagefound" />
-            <BackButton className="moduleLinkHomePageBackButton" />
-            {isMobile ? (
-              <h4
-                style={{
-                  top: "calc(16vw + 40px)",
-                  left: "1.5rem",
-                  position: "absolute",
-                  color: "white",
-                  width: "50px",
-                  fontSize: "15px",
-                  marginTop: "6px",
-                }}
-              >
-                {t("MODULE_" + code.toUpperCase())}
-              </h4>
-            ) : (
-              <h1 style={{ width: "230px", marginTop: "15px" }}>{t("MODULE_" + code.toUpperCase())}</h1>
-            )}
+            <div style={{ position: "relative" }}>
+              <img src={stateInfo?.bannerUrl} alt="noimagefound" />
+              <BackButton className="moduleLinkHomePageBackButton" />
+              <div className="moduleTitle">
+                {isMobile ? <h4>{t("MODULE_" + code.toUpperCase())}</h4> : <h1>{t("MODULE_" + code.toUpperCase())}</h1>}
+              </div>
+            </div>
             <div className="moduleLinkHomePageModuleLinks">
               {mdmsDataObj?.links?.filter((ele) => ele?.link)?.length > 0 ? (
                 <CitizenHomeCard
@@ -233,12 +237,12 @@ const Home = ({
                   Info={
                     code === "OBPS"
                       ? () => (
-                        <CitizenInfoLabel
-                          style={{ margin: "0px", padding: "10px" }}
-                          info={t("CS_FILE_APPLICATION_INFO_LABEL")}
-                          text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
-                        />
-                      )
+                          <CitizenInfoLabel
+                            style={{ margin: "0px", padding: "10px" }}
+                            info={t("CS_FILE_APPLICATION_INFO_LABEL")}
+                            text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
+                          />
+                        )
                       : null
                   }
                   isInfo={code === "OBPS" ? true : false}
@@ -294,124 +298,145 @@ const Home = ({
         islinkDataLoading={islinkDataLoading}
       />
 
-      <div className={`main ${hideSidebar ? "fullWidth" : "center-container"} citizen-home-container mb-25`}>
-        {hideSidebar ? null : (
-          <div className="SideBarStatic">
-            <StaticCitizenSideBar linkData={linkData} islinkDataLoading={islinkDataLoading} logout={handleLogout} />
+      <div className={`main ${hideSidebar ? "fullWidth" : "center-container"} citizen-home-container`}>
+        <div className="employee-app-wrapper">
+          <div style={{ display: "flex", width: "100vw", height: "100%" }}>
+            {hideSidebar ? null : (
+              <div className="collapsible-sidebar-container">
+                <StaticCitizenSideBar linkData={linkData} islinkDataLoading={islinkDataLoading} logout={handleLogout} />
+              </div>
+            )}
+            <Switch>
+              <Route exact path={path}>
+                <CitizenHome />
+              </Route>
+
+              <PrivateRoute path={`${path}/feedback`} component={CitizenFeedback} />
+              <PrivateRoute path={`${path}/feedback-acknowledgement`} component={AcknowledgementCF} />
+
+              <Route exact path={`${path}/select-language`}>
+                <LanguageSelection />
+              </Route>
+
+              <Route exact path={`${path}/select-location`}>
+                <LocationSelection />
+              </Route>
+              <Route path={`${path}/error`}>
+                <ErrorComponent
+                  initData={initData}
+                  goToHome={() => {
+                    history.push("/digit-ui/citizen");
+                  }}
+                />
+              </Route>
+              <Route path={`${path}/all-services`}>
+                <AppHome
+                  userType="citizen"
+                  modules={modules}
+                  getCitizenMenu={linkData}
+                  fetchedCitizen={isLinkDataFetched}
+                  isLoading={islinkDataLoading}
+                />
+              </Route>
+
+              <Route path={`${path}/login`}>
+                <Login stateCode={stateCode} />
+              </Route>
+
+              <Route path={`${path}/register`}>
+                <Register stateCode={stateCode} />
+              </Route>
+
+              <PrivateRoute path={`${path}/user/profile`}>
+                <UserProfile stateCode={stateCode} userType={"citizen"} cityDetails={cityDetails} />
+              </PrivateRoute>
+
+              <Route path={`${path}/Audit`}>
+                <Search />
+              </Route>
+              <Route path={`${path}/payment/verification`}>
+                <QRCode></QRCode>
+              </Route>
+              <Route path={`${path}/assets/services`}>
+                <AssetsQRCode />
+              </Route>
+              <Route path={`${path}/verificationsearch-home`}>
+                <VSearchCertificate />
+              </Route>
+              <Route path={`${path}/challan/details`}>
+                <ChallanQRCode />
+              </Route>
+              <Route path={`${APPLICATION_PATH}/citizen/core/edcr/scrutiny`}>
+                {/* <EDCRScrutiny config={newConfigEDCR} isSubmitBtnDisable={false}/> */}
+                <CreateAnonymousEDCR />
+              </Route>
+              <Route path={`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`}>
+                <EDCRAcknowledgement />
+              </Route>
+
+              <ErrorBoundary
+                initData={initData}
+                goToHome={() => {
+                  if (window.history.length > 1) {
+                    window.history.back();
+                  } else {
+                    const path = "/digit-ui/citizen";
+                    window.location.href = path;
+                  }
+                }}
+              >
+                <div className="app-wrapper emtb-page-push">
+                  <AppContainer>
+                    {ModuleLevelLinkHomePages}
+                    {appRoutes}
+                  </AppContainer>
+                </div>
+              </ErrorBoundary>
+            </Switch>
           </div>
-        )}
-
-        <Switch>
-          <Route exact path={path}>
-            <CitizenHome />
-          </Route>
-
-          <PrivateRoute path={`${path}/feedback`} component={CitizenFeedback}></PrivateRoute>
-          <PrivateRoute path={`${path}/feedback-acknowledgement`} component={AcknowledgementCF}></PrivateRoute>
-
-          <Route exact path={`${path}/select-language`}>
-            <LanguageSelection />
-          </Route>
-
-          <Route exact path={`${path}/select-location`}>
-            <LocationSelection />
-          </Route>
-          <Route path={`${path}/error`}>
-            <ErrorComponent
-              initData={initData}
-              goToHome={() => {
-                history.push("/digit-ui/citizen");
-              }}
-            />
-          </Route>
-          <Route path={`${path}/all-services`}>
-            <AppHome
-              userType="citizen"
-              modules={modules}
-              getCitizenMenu={linkData}
-              fetchedCitizen={isLinkDataFetched}
-              isLoading={islinkDataLoading}
-            />
-          </Route>
-
-          <Route path={`${path}/login`}>
-            <Login stateCode={stateCode} />
-          </Route>
-
-          <Route path={`${path}/register`}>
-            <Register stateCode={stateCode} />
-          </Route>
-
-          <PrivateRoute path={`${path}/user/profile`}>
-            <UserProfile stateCode={stateCode} userType={"citizen"} cityDetails={cityDetails} />
-          </PrivateRoute>
-
-          <Route path={`${path}/Audit`}>
-            <Search />
-          </Route>
-          <Route path={`${path}/payment/verification`}>
-            <QRCode></QRCode>
-          </Route>
-          <Route path={`${path}/assets/services`}>
-            <AssetsQRCode></AssetsQRCode>
-          </Route>
-          <Route path={`${path}/verificationsearch-home`}>
-            <VSearchCertificate />
-          </Route>
-          <Route path={`${path}/challan/details`}>
-            <ChallanQRCode></ChallanQRCode>
-          </Route>
-          <Route path={`${APPLICATION_PATH}/citizen/core/edcr/scrutiny`}>
-            {/* <EDCRScrutiny config={newConfigEDCR} isSubmitBtnDisable={false}/> */}
-            <CreateAnonymousEDCR />
-          </Route>
-          <Route path={`${APPLICATION_PATH}/citizen/core/edcr/scrutiny/acknowledgement`}>
-            <EDCRAcknowledgement />
-          </Route>
-
-          <ErrorBoundary initData={initData}>
-            {appRoutes}
-            {ModuleLevelLinkHomePages}
-          </ErrorBoundary>
-        </Switch>
-      </div>
-
-      <div style={{ width: "100%", height: "25px", position: "fixed", bottom: 0, backgroundColor: "white", textAlign: "center" }}>
-        <div style={{ display: "flex", justifyContent: "center", color: "black" }}>
-          {/* <span style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile()?"12px":"14px", fontWeight: "400"}} onClick={() => { window.open('https://www.digit.org/', '_blank').focus();}} >Powered by DIGIT</span>
-          <span style={{ margin: "0 10px" ,fontSize: window.Digit.Utils.browser.isMobile()?"12px":"14px"}}>|</span> */}
-          {/* <a style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px", fontWeight: "400" }} href="#" target='_blank'>UPYOG License</a> */}
-
-          {/* <span className="upyog-copyright-footer" style={{ margin: "0 10px", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px" }} >|</span> */}
-          <span
-            className="upyog-copyright-footer"
-            style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px", fontWeight: "500" }}
-            onClick={() => {
-              window.open("https://delhijalboard.delhi.gov.in/", "_blank").focus();
-            }}
-          >
-            Copyright © 2026 Delhi Jal Board
-          </span>
-          <span className="upyog-copyright-footer" style={{ margin: "0 10px", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px" }}>
-            |
-          </span>
-          <span
-            className="upyog-copyright-footer"
-            style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px", fontWeight: "500" }}
-            onClick={() => {
-              window.open("https://nitcon.org/", "_blank").focus();
-            }}
-          >
-            Designed & Developed By NITCON Ltd
-          </span>
-          {/* <a style={{ cursor: "pointer", fontSize: "16px", fontWeight: "400"}} href="#" target='_blank'>UPYOG License</a> */}
         </div>
-        {/* <div className="upyog-copyright-footer-web">
-          <span className="" style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px", fontWeight: "400" }} onClick={() => { window.open('https://mcdonline.nic.in/', '_blank').focus(); }} >Copyright © 2025 Municipal Corporation of Delhi</span>
-        </div> */}
+        <div
+          style={{
+            width: "100%",
+            height: "30px",
+            position: "fixed",
+            bottom: 0,
+            backgroundColor: "#FFF",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: "100000",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "center", color: "black", opacity: "0.5" }}>
+            <span
+              className="upyog-copyright-footer"
+              style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px", fontWeight: "600" }}
+              onClick={() => {
+                window.open("https://delhijalboard.delhi.gov.in/", "_blank").focus();
+              }}
+            >
+              Copyright © 2026 Delhi Jal Board
+            </span>
+            <span className="upyog-copyright-footer" style={{ margin: "0 10px", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px" }}>
+              |
+            </span>
+            <span
+              className="upyog-copyright-footer"
+              style={{ cursor: "pointer", fontSize: window.Digit.Utils.browser.isMobile() ? "12px" : "14px", fontWeight: "600" }}
+              onClick={() => {
+                window.open("https://nitcon.org/", "_blank").focus();
+              }}
+            >
+              Designed & Developed By NITCON Ltd
+            </span>
+          </div>
+        </div>
       </div>
+
       {showDialog && <LogoutDialog onSelect={handleOnSubmit} onCancel={handleOnCancel} onDismiss={handleOnCancel} />}
     </div>
-  );};
+  );
+};
 
 export default Home;

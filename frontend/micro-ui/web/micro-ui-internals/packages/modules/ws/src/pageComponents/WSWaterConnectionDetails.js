@@ -87,7 +87,25 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
           "additionalDetails": {
               "initialMeterReading": null,
               "detailsProvidedBy": "",
-              "locality": formData?.cpt?.details?.address?.locality?.code
+              "locality": formData?.cpt?.details?.address?.locality?.code,
+              "completeAddress": formData?.ConnectionDetails?.[0]?.completeAddress || "",
+              "addressType": formData?.ConnectionDetails?.[0]?.addressType?.code || formData?.ConnectionDetails?.[0]?.addressType || "",
+              questions:
+                formData?.waterConnection?.useDetails?.questions ||
+                formData?.cpt?.details?.additionalDetails?.questions ||
+                [],
+              categoryTypeSelectionQuestion:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestion ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestion ||
+                null,
+              categoryTypeSelectionAnswer:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionAnswer ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionAnswer ||
+                null,
+              categoryTypeSelectionQuestionCode:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+                null,
           },
           "tenantId": formData?.cpt?.details?.tenantId,
           "processInstance": {
@@ -127,7 +145,7 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
     <div>
       {userType === "citizen" && <Timeline currentStep={2} />}
       {!wsServiceCalculationLoading ? (
-        <FormStep t={t} config={config} onSelect={handleSubmit} onSkip={onSkip} isDisabled={!proposedTaps || !proposedPipeSize || isDisableForNext} onAdd={onAdd}>
+        <FormStep t={t} config={config} onSelect={handleSubmit} onSkip={onSkip} isDisabled={!proposedTaps || !proposedPipeSize || isDisableForNext || showToast} onAdd={onAdd}>
           <CardLabel>{t("WS_NO_OF_TAPS_PROPOSED")}*</CardLabel>
           <TextInput
             isMandatory={false}
@@ -137,9 +155,9 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
             onChange={setNumberOfProposedTaps}
             value={proposedTaps}
             {...(validation = {
-              isRequired: true,
+              // isRequired: true,
               pattern: "^[1-9]+[0-9]*$",
-              title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
+              // title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
               type: "text",
             })}
           />

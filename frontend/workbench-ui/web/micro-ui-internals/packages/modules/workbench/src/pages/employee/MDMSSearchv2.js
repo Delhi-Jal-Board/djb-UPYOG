@@ -1,4 +1,4 @@
-import { AddFilled, Button, Header, InboxSearchComposer, Loader, Dropdown,SubmitBar, ActionBar } from "@egovernments/digit-ui-react-components";
+import { AddFilled, Button, Header, InboxSearchComposer, Loader, Dropdown,SubmitBar, ActionBar } from "@djb25/workbench-ui-react-components";
 import React, { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useHistory, useParams } from "react-router-dom";
@@ -35,7 +35,7 @@ const MDMSSearchv2 = () => {
   tenantId = tenantId || Digit.ULBService.getCurrentTenantId();
   const SchemaDefCriteria = {
     tenantId:tenantId ,
-    limit:200
+    limit:10000
   }
   if(master && modulee ) {
     SchemaDefCriteria.codes = [`${master}.${modulee}`] 
@@ -172,7 +172,7 @@ const MDMSSearchv2 = () => {
   return (
     <React.Fragment>
         {/* <Header className="works-header-search">{t(Config?.label)}</Header> */}
-      <Header className="digit-form-composer-sub-header">{t(Digit.Utils.workbench.getMDMSLabel(`SCHEMA_` + currentSchema?.code))}</Header>
+      {/* <Header className="digit-form-composer-sub-header">{t(Digit.Utils.workbench.getMDMSLabel(`SCHEMA_` + currentSchema?.code))}</Header> */}
       {/* <div className="jk-header-btn-wrapper">
         <Dropdown
           option={masterOptions}
@@ -228,7 +228,7 @@ const MDMSSearchv2 = () => {
           <SubmitBar disabled={false} onSubmit={handleAddMasterData} label={t("WBH_ADD_MDMS")} />
         </ActionBar>
       }
-      {updatedConfig && <div className="inbox-search-wrapper">
+      {updatedConfig && <div className="inbox-search-wrapper manage-master-wrapper">
         <InboxSearchComposer configs={updatedConfig} additionalConfig = {{
           resultsTable:{
             onClickRow

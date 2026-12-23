@@ -32,6 +32,21 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
   const [fixedPoint, setFixedPoint] = useState(formData?.owner?.fixedPoint || "");
   const [autoPopulatedAddress, setAutoPopulatedAddress] = useState(null);
 
+  // New Search States
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+
+  React.useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  const handleSearch = React.useCallback((val) => {
+    setSearchQuery(val);
+  }, []);
+
   const handleFixedPointSelect = (selected) => {
     setFixedPoint(selected);
     if (selected && typeof selected === "object") {
@@ -58,7 +73,7 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
           pincode: addr.pincode ? addr.pincode.toString().split(".")[0] : "",
         };
         setAutoPopulatedAddress(addressData);
-        
+
         // Silent update to parent params so AddressDetails picks it up immediately
         onSelect("multiple", {
           address: addressData,
@@ -107,13 +122,16 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
 
   const tenantId = Digit.ULBService.getCurrentTenantId();
 
-  // Fetch all Fixed Points
+  // Fetch Fixed Points based on search query
   const { data: fixedPointsData } = Digit.Hooks.wt.useFixedPointSearchAPI(
     {
       tenantId,
-      filters: { limit: 1000 },
+      filters: {
+        limit: 1000,
+        ...(debouncedSearchQuery ? { name: debouncedSearchQuery } : {})
+      },
     },
-    { enabled: true }
+    { enabled: isExistingFixedPoint?.code === "YES" }
   );
 
   const fixedPointOptions = fixedPointsData?.waterTankerBookingDetail?.map(fp => ({
@@ -141,32 +159,128 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
     { name: "Father", code: "FATHER", i18nKey: "COMMON_FATHER" },
   ];
 
-  const goNext = () => {
-    let owner = formData.owner;
-    
-    // Map Fixed Point to applicantName
+ const goNext = () => {
+
+  let owner = formData.owner || {};
+
+  let applicantDetails = {
+    ...owner,
+    applicantName:
+      isExistingFixedPoint?.code === "YES"
+        ? fixedPoint?.applicantDetail?.name || fixedPoint?.name || ""
+        : typeof fixedPoint === "string"
+          ? fixedPoint
+          : fixedPoint?.name || "",
+
+    mobileNumber:
+      isExistingFixedPoint?.code === "YES"
+        ? fixedPoint?.applicantDetail?.mobileNumber || mobileNumber || ""
+        : mobileNumber || "",
+
+    alternateNumber:
+      isExistingFixedPoint?.code === "YES"
+        ? fixedPoint?.applicantDetail?.alternateNumber || alternateNumber || ""
+        : alternateNumber || "",
+
+    emailId:
+      isExistingFixedPoint?.code === "YES"
+        ? fixedPoint?.applicantDetail?.emailId || emailId || ""
+        : emailId || "",
+
+    gender,
+    dateOfBirth,
+    relationShipType,
+    guardianName,
+    fixedPoint,
+    isExistingFixedPoint,
+  };
+
+  if (autoPopulatedAddress) {
+    onSelect("multiple", {
+      owner: applicantDetails,
+      address: autoPopulatedAddress,
+      navigationKey: config.key,
+    });
+  } else {
+    onSelect(config.key, applicantDetails, false);
+  }
+};
+
+  const normalizeForCompare = (val) => {
+    if (val === null || val === undefined || val === "") return "";
+    if (typeof val === "object") {
+      if (val.code !== undefined) return val.code;
+      if (val.uuid !== undefined) return val.uuid;
+      if (val.id !== undefined) return val.id;
+      try {
+        return JSON.stringify(val);
+      } catch (e) {
+        return String(val);
+      }
+    }
+    return String(val);
+  };
+
+  const lastSentValue = React.useRef(null);
+  React.useEffect(() => {
+    // Skip silent updates if there is no user-entered data yet
+    const hasUserData = fixedPoint || mobileNumber || emailId || alternateNumber;
+    if (!hasUserData) {
+      return;
+    }
+
     let finalApplicantName = "";
     if (isExistingFixedPoint?.code === "YES") {
-      finalApplicantName = fixedPoint?.applicantDetail?.applicantId || fixedPoint?.applicantId || "";
+      finalApplicantName = fixedPoint?.applicantDetail?.name || fixedPoint?.name || "";
     } else {
       finalApplicantName = typeof fixedPoint === "string" ? fixedPoint : fixedPoint?.name || "";
     }
 
     let applicantDetails = {
-      ...owner, applicantName: finalApplicantName, mobileNumber, gender, dateOfBirth, alternateNumber, relationShipType, guardianName, emailId,
-      fixedPoint, isExistingFixedPoint
+      applicantName: finalApplicantName,
+      mobileNumber,
+      gender,
+      dateOfBirth,
+      alternateNumber,
+      relationShipType,
+      guardianName,
+      emailId,
+      fixedPoint,
+      isExistingFixedPoint,
     };
-    
-    if (autoPopulatedAddress) {
-      onSelect("multiple", {
-        owner: applicantDetails,
-        address: autoPopulatedAddress,
-        navigationKey: config.key
-      });
+
+    let isDifferent = false;
+    if (!lastSentValue.current) {
+      isDifferent = true;
     } else {
-      onSelect(config.key, applicantDetails, false);
+      for (const key of Object.keys(applicantDetails)) {
+        if (normalizeForCompare(lastSentValue.current[key]) !== normalizeForCompare(applicantDetails[key])) {
+          isDifferent = true;
+          break;
+        }
+      }
     }
-  };
+
+    // Also verify against the actual parent formData to prevent unnecessary triggers
+    const parentOwner = formData?.owner || {};
+    let isDifferentFromParent = false;
+    for (const key of Object.keys(applicantDetails)) {
+      const localVal = normalizeForCompare(applicantDetails[key]);
+      const parentVal = normalizeForCompare(parentOwner[key]);
+      if (localVal !== parentVal) {
+        // Guard: do not overwrite filled parent data with empty values during race conditions
+        if (!localVal && parentVal) {
+          continue;
+        }
+        isDifferentFromParent = true;
+      }
+    }
+
+    if (isDifferent || isDifferentFromParent) {
+      lastSentValue.current = applicantDetails;
+      onSelect(config.key, { ...applicantDetails, silent: true }, false);
+    }
+  }, [fixedPoint, isExistingFixedPoint, mobileNumber, gender, dateOfBirth, alternateNumber, relationShipType, guardianName, emailId, onSelect, config.key, formData?.owner]);
 
   return (
     <React.Fragment>
@@ -183,7 +297,7 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
                 ? !gender
                 : null
         }
-        className={"search-form-wrapper"}
+        // className={"search-form-wrapper"}
       >
         <React.Fragment>
           <div className="form-field wns-search-field">
@@ -216,6 +330,7 @@ const EmergencyFixedPointApplicantDetails = ({ t, config, onSelect, formData }) 
                 t={t}
                 name="fixedPoint"
                 placeholder={t("WT_SELECT_FIXED_POINT", "Select Fixed Point")}
+                onSearch={handleSearch}
               />
             ) : (
               <TextInput

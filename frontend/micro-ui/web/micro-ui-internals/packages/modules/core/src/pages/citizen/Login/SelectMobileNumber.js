@@ -45,7 +45,8 @@ const SelectMobileNumber = ({ t, handleMobileNumberSelect, mobileNumber, setMobi
 
   const register = async (e) => {
     e.preventDefault();
-    const data = await Digit.DigiLockerService.register({ module: "REGISTER" });
+    const tenantId = Digit.ULBService.getStateId();
+    const data = await Digit.DigiLockerService.register({ module: "REGISTER", tenantId });
     const redirectUrl = data.redirectURL;
     sessionStorage.setItem("code_verfier_register", data?.codeverifier);
     window.location.href = redirectUrl;
@@ -64,7 +65,7 @@ const SelectMobileNumber = ({ t, handleMobileNumberSelect, mobileNumber, setMobi
   };
 
   return (
-    <form onSubmit={() => handleMobileNumberSelect()}>
+    <form onSubmit={(e) => { e.preventDefault(); handleMobileNumberSelect(); }}>
       <div className="registration__header">
         <h1 className="registration__title">Step 1: Enter Mobile Number</h1>
         <span className="registration__step-count">1 of 3</span>
@@ -74,7 +75,7 @@ const SelectMobileNumber = ({ t, handleMobileNumberSelect, mobileNumber, setMobi
 
       <div className="registration__field">
         <label name="mobile-number" for="mobile-number" className="registration__label">
-          Mobile Number
+          {t("BPA_HOME_SEARCH_RESULTS_OWN_MOB_LABEL")}
         </label>
 
         <div className="registration__input-group">
@@ -140,18 +141,18 @@ const SelectMobileNumber = ({ t, handleMobileNumberSelect, mobileNumber, setMobi
           />
         </div>
       )}
-
+      {/* 
       <div className="or-separator-container">
         <div className="or-text">{t("OR_CONTINUE_WITH", "OR CONTINUE WITH")}</div>
         <button className="digilocker-btn" type="button" onClick={(e) => register(e)}>
           <img src="https://meripehchaan.gov.in/assets/img/icon/digi.png" alt="DigiLocker" />
           {t("CS_REGISTER_WITH_DIGILOCKER", "Register with DigiLocker")}
         </button>
-      </div>
+      </div> */}
 
       <div className="btn-tooltip-wrapper">
         <button className="registration__button" disabled={!isValidIndianMobile(mobileNumber) || !isCheckBox} type="submit">
-          Send OTP
+          {t("PTUPNO_SENDOTP")}
         </button>
 
         {(!isValidIndianMobile(mobileNumber) || !isCheckBox) && <div className="btn-tooltip">{getErrorMessage()}</div>}

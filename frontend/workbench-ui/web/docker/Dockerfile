@@ -1,5 +1,6 @@
 # FROM egovio/alpine-node-builder-14:yarn AS build
-FROM ghcr.io/egovernments/alpine-node-builder-14:yarn AS build
+# FROM ghcr.io/egovernments/alpine-node-builder-14:yarn AS build
+FROM delhijalboard/alpine-node-builder-18:yarn AS build
 RUN apk update && apk upgrade
 RUN apk add --no-cache git>2.30.0
 ARG WORK_DIR
@@ -17,7 +18,7 @@ RUN cd web/ \
 
 FROM nginx:mainline-alpine
 #FROM ghcr.io/egovernments/nginx:mainline-alpine
-ENV WORK_DIR=/var/web/digit-ui
+ENV WORK_DIR=/var/web/workbench-ui
 
 RUN mkdir -p ${WORK_DIR}
 

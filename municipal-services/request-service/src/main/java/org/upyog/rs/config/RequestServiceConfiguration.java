@@ -57,8 +57,8 @@ public class RequestServiceConfiguration {
 	private String mobileToiletApplicationFormat;
 
 	// Save fixed Point Booking Details
-	@Value("{kafka.topics.save.fixed.point.booking}")
-	private String saveFixedPointDetails;
+//	@Value("{kafka.topics.save.fixed.point.booking}")
+//	private String saveFixedPointDetails;
 
 	// Kafka topics for saving water tanker data
 	@Value("${persister.create.water-tanker.topic}")
@@ -86,6 +86,7 @@ public class RequestServiceConfiguration {
 	@Value("${persister.create.water-tanker.with.profile.topic}")
 	private String waterTankerApplicationWithProfileSaveTopic;
 
+
 	@Value("${persister.create.fixed-point.water-tanker.with.profile.topic}")
 	private String fixedPointWaterTankerApplicationWithProfileSaveTopic;
 
@@ -109,6 +110,12 @@ public class RequestServiceConfiguration {
 
 	@Value("${persister.update.fixed-point.water-tanker.with.profile.topic}")
 	private String fixedPointWaterTankerApplicationWithProfileUpdateTopic;
+
+	@Value("${persister.create.water-tanker-emergency.topic}")
+	private String emergencyWaterTankerBooking;
+
+	@Value("${persister.update.water-tanker-emergency.topic}")
+	private String updateEmergencyWaterTankerBooking;
 
 	@Value("${persister.update.water-tanker.topic}")
 	private String waterTankerApplicationUpdateTopic;

@@ -1,17 +1,18 @@
 import { ActionBar, Banner, Card, CardText, Loader, SubmitBar } from "@djb25/digit-ui-react-components"
 import React, { useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useLocation } from "react-router-dom"
+import { Link, useLocation, useHistory } from "react-router-dom"
 import getPDFData from "../../utils/getWsAckDataForBillAmendPdf";
 
 const Response = () => {
     const tenantId = Digit.ULBService.getCurrentTenantId();
     const { state } = useLocation()
+    const history = useHistory()
     const { t } = useTranslation()
-    const connNumber = state?.Amendment?.consumerCode
+    const connNumber = String(state?.Amendment?.consumerCode || "");
     let serviceType = "WATER";
     if (connNumber.includes("SW"))
-        serviceType = "SEWERAGE"
+        serviceType = "SEWERAGE";
     const {mutate, isSuccess, isError, isLoading,data} = Digit.Hooks.ws.useCreateBillAmendment()
 
     const getAckPdf = async (amendment, tenantId, t, tableData, app) => {
@@ -37,6 +38,8 @@ const Response = () => {
         getAckPdf(applicationDetails?.amendment, tenantId, t, applicationDetails?.applicationDetails, applicationDetails)
     }
 
+    const isEmployee = window.location.href.includes("/employee");
+
     return <div>
         {isLoading || isLoadingAppDetails ? <Loader/> : <Card>
             <Banner
@@ -53,9 +56,25 @@ const Response = () => {
               {t("WS_PRINT_APPLICATION_LABEL")}
             </div>)}
             <ActionBar style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline" }}>
-                <Link to={`/digit-ui/employee`} style={{ marginRight: "1rem" }}>
-                <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
-                </Link> 
+                {data?.Amendments?.[0]?.amendmentId && isEmployee && (
+                  <SubmitBar 
+                    label={t("CS_TITLE_GENERATE_NOTE")} 
+                    onSubmit={() => history.push(`/digit-ui/employee/ws/generate-note-bill-amendment?applicationNumber=${data?.Amendments?.[0]?.amendmentId}`)}
+                    style={{ marginRight: "1rem" }}
+                  />
+                )}
+                {data?.Amendments?.[0]?.amendmentId && !isEmployee && (
+                  <SubmitBar 
+                    label={t("WS_TRACK_APPLICATION")} 
+                    onSubmit={() => history.push(`/digit-ui/citizen/ws/bill-amendment/application-details?applicationNumber=${data?.Amendments?.[0]?.amendmentId}`)}
+                    style={{ marginRight: "1rem" }}
+                  />
+                )}
+                <SubmitBar 
+                  label={t("CORE_COMMON_GO_TO_HOME")} 
+                  onSubmit={() => history.push(isEmployee ? `/digit-ui/employee` : `/digit-ui/citizen`)}
+                  style={{ marginRight: "1rem" }}
+                />
             </ActionBar>
         </Card>}
     </div>

@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,7 @@ public class UserService {
 	private ObjectMapper mapper;
 
 	/**
-	 * 
+	 *
 	 * @param vendorRequest
 	 */
 	@SuppressWarnings("null")
@@ -91,7 +92,7 @@ public class UserService {
 	}
 
 	/**
-	 * 
+	 *
 	 * @param vendorRequest
 	 * @param requestInfo
 	 */
@@ -117,9 +118,9 @@ public class UserService {
 				for (int i = 0; i < userDetailResponse.getUser().size(); i++) {
 					if (count > 0
 							&& vendorRequest.getVendor().getOwner().getMobileNumber()
-									.equals(userDetailResponse.getUser().get(i).getMobileNumber())
+							.equals(userDetailResponse.getUser().get(i).getMobileNumber())
 							&& !userDetailResponse.getUser().get(i).getUuid()
-									.equals(vendorRequest.getVendor().getOwner().getUuid())) {
+							.equals(vendorRequest.getVendor().getOwner().getUuid())) {
 						List<String> roleCodes = userDetailResponse.getUser().get(i).getRoles().stream()
 								.map(Role::getCode).collect(Collectors.toList());
 						if (roleCodes.contains(roleMapping.getRoleCode())) {
@@ -166,7 +167,7 @@ public class UserService {
 	}
 
 	/**
-	 * 
+	 *
 	 * @param vendorRequest
 	 */
 	@SuppressWarnings("null")
@@ -201,7 +202,7 @@ public class UserService {
 						foundDriver = getUserDetailResponse(userDetailResponse, foundDriver, errorMap, requestInfo, roleMapping);
 
 					} else {
-						foundDriver = createDriver(driver.getOwner(), requestInfo, roleMapping);
+						foundDriver = createDriver(driver.getOwner(), requestInfo, roleMapping, vendor);
 					}
 					driver.setOwner(foundDriver);
 					newDrivers.add(driver);
@@ -243,14 +244,16 @@ public class UserService {
 
 	/**
 	 * create Employee in HRMS for Vendor owner
-	 * 
+	 *
 	 * @param owner
 	 * @param vendorRequest
 	 * @return
 	 */
 	private User createVendorOwner(User owner, VendorRequest vendorRequest, ModuleRoleMapping moduleRoleMapping) {
 
-		if (!isUserValid(owner)) {
+		boolean isEkyc = isEkycService(vendorRequest.getVendor());
+
+		if (!isUserValid(owner, isEkyc)) {
 			throw new CustomException(VendorErrorConstants.INVALID_OWNER_ERROR,
 					VendorErrorConstants.INVALID_OWNER_ERROR_MESSAGE);
 		}
@@ -290,7 +293,7 @@ public class UserService {
 
 	/**
 	 * Sets the role,type,active and tenantId for a Citizen
-	 * 
+	 *
 	 * @param tenantId  TenantId of the property
 	 * @param role
 	 * @param role      The role of the user set in this case to CITIZEN
@@ -308,7 +311,7 @@ public class UserService {
 
 	/**
 	 * Sets the username as uuid
-	 * 
+	 *
 	 * @param owner The owner to whom the username is to assigned
 	 */
 	private void setUserName(User owner) {
@@ -320,7 +323,7 @@ public class UserService {
 
 	/**
 	 * Returns UserDetailResponse by calling user service with given uri and object
-	 * 
+	 *
 	 * @param userRequest Request object for user service
 	 * @param uri         The address of the end point
 	 * @return Response from user service as parsed as userDetailResponse
@@ -352,9 +355,11 @@ public class UserService {
 	 * @param roleMapping
 	 * @return
 	 */
-	private User createDriver(User driver, RequestInfo requestInfo, ModuleRoleMapping roleMapping) {
+	private User createDriver(User driver, RequestInfo requestInfo, ModuleRoleMapping roleMapping, Vendor vendor) {
 
-		if (!isUserValid(driver)) {
+		boolean isEkyc = isEkycService(vendor);
+
+		if (!isUserValid(driver, isEkyc)) {
 			throw new CustomException(VendorErrorConstants.INVALID_DRIVER_ERROR,
 					VendorErrorConstants.INVALID_OWNER_ERROR_MESSAGE);
 		}
@@ -374,7 +379,7 @@ public class UserService {
 	}
 
 	/**
-	 * 
+	 *
 	 * @return
 	 */
 	private Role getRolObj(String roleCode, String roleName) {
@@ -429,7 +434,7 @@ public class UserService {
 	}
 
 	/**
-	 * 
+	 *
 	 * @param ownerRequest
 	 * @param uri
 	 * @return
@@ -513,19 +518,43 @@ public class UserService {
 	}
 
 	/**
+	 * Helper method to extract "serviceType" from Vendor's additional details
+	 */
+	private boolean isEkycService(Vendor vendor) {
+		if (vendor != null && vendor.getAdditionalDetails() != null) {
+			try {
+				JsonNode node = mapper.convertValue(vendor.getAdditionalDetails(), JsonNode.class);
+				if (node != null && node.has("serviceType") && "ekyc".equalsIgnoreCase(node.get("serviceType").asText())) {
+					return true;
+				}
+			} catch (Exception e) {
+				log.error("Error parsing additionalDetails to check serviceType", e);
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Validates the mandatory fields for the user
-	 * 
+	 *
 	 * @param user
+	 * @param isEkyc
 	 * @return
 	 */
 	@SuppressWarnings("deprecation")
-	private Boolean isUserValid(User user) {
-		if (StringUtils.isEmpty(user.getTenantId()) || StringUtils.isEmpty(user.getName())
-				|| StringUtils.isEmpty(user.getFatherOrHusbandName()) || StringUtils.isEmpty(user.getRelationship())
-				|| StringUtils.isEmpty(user.getDob()) || StringUtils.isEmpty(user.getGender())
-				|| StringUtils.isEmpty(user.getEmailId())) {
-
+	private Boolean isUserValid(User user, boolean isEkyc) {
+		// Minimum required fields irrespective of serviceType
+		if (StringUtils.isEmpty(user.getTenantId()) || StringUtils.isEmpty(user.getName())) {
 			return Boolean.FALSE;
+		}
+
+		// Strictly enforce extra fields ONLY for ekyc service
+		if (isEkyc) {
+			if (StringUtils.isEmpty(user.getFatherOrHusbandName()) || StringUtils.isEmpty(user.getRelationship())
+					|| StringUtils.isEmpty(user.getDob()) || StringUtils.isEmpty(user.getGender())
+					|| StringUtils.isEmpty(user.getEmailId())) {
+				return Boolean.FALSE;
+			}
 		}
 
 		return Boolean.TRUE;

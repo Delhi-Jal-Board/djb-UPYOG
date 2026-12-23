@@ -3,18 +3,19 @@ package org.upyog.rs.web.controllers;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import javax.validation.Valid;
+
+import org.apache.commons.lang3.ObjectUtils;
+import org.egov.common.contract.request.RequestInfo;
 import org.egov.tracer.model.CustomException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import org.upyog.rs.constant.RequestServiceConstants;
 import org.upyog.rs.service.MobileToiletService;
 import org.upyog.rs.service.WaterTankerService;
@@ -35,6 +36,10 @@ import org.upyog.rs.web.models.ResponseInfo.StatusEnum;
 
 import digit.models.coremodels.RequestInfoWrapper;
 import lombok.extern.slf4j.Slf4j;
+import org.upyog.rs.wt.scheduler.model.FixedPointSchedulerRunRequest;
+import org.upyog.rs.wt.scheduler.model.FixedPointSchedulerRunResponse;
+import org.upyog.rs.wt.scheduler.service.FixedPointBookingSchedulerService;
+import org.upyog.rs.wt.scheduler.service.WaterTankerCancellationService;
 
 import javax.annotation.processing.Generated;
 
@@ -56,11 +61,36 @@ public class RequestServiceController {
 	@Autowired
 	private ValidatorService validatorService;
 
-	@PostMapping("/water-tanker/v1/_create")
+	@Autowired
+	private WaterTankerCancellationService cancellationService;
+
+	private final FixedPointBookingSchedulerService schedulerService;
+
+    public RequestServiceController(FixedPointBookingSchedulerService schedulerService, WaterTankerCancellationService cancellationService) {
+        this.schedulerService = schedulerService;
+		this.cancellationService=cancellationService;
+    }
+
+    private void requireAuthenticatedUser(RequestInfo requestInfo) {
+        if (requestInfo == null || requestInfo.getUserInfo() == null) {
+            throw new CustomException("UNAUTHORIZED", "Authentication is required");
+        }
+        String uuid = requestInfo.getUserInfo().getUuid();
+        String userName = requestInfo.getUserInfo().getUserName();
+        Long id = requestInfo.getUserInfo().getId();
+        if ((uuid == null || uuid.isBlank())
+                && (userName == null || userName.isBlank())
+                && id == null) {
+            throw new CustomException("UNAUTHORIZED", "Authentication is required");
+        }
+    }
+
+    @PostMapping("/water-tanker/v1/_create")
 	public ResponseEntity<WaterTankerBookingResponse> createWaterTankerBooking(
 			@Schema(description = "Details for the water tanker booking time, payment and documents", required = true)
 			@RequestBody WaterTankerBookingRequest waterTankerbookingRequest) {
 		log.info("waterTankerbookingRequest : {}" , waterTankerbookingRequest);
+        requireAuthenticatedUser(waterTankerbookingRequest != null ? waterTankerbookingRequest.getRequestInfo() : null);
         validatorService.validateRequest(waterTankerbookingRequest);
 		WaterTankerBookingDetail waterTankerDetail = waterTankerService.createNewWaterTankerBookingRequest(waterTankerbookingRequest);
 		ResponseInfo info = RequestServiceUtil.createReponseInfo(waterTankerbookingRequest.getRequestInfo(),
@@ -76,9 +106,10 @@ public class RequestServiceController {
 	public ResponseEntity<WaterTankerFixedPointResponse> createWaterTankerBookingFixedPOint(
 			@RequestBody WaterTankerFixedPointRequest waterTankerFixedPointRequest) {
 		log.info("waterTankerbookingRequest : {}" , waterTankerFixedPointRequest);
+		requireAuthenticatedUser(waterTankerFixedPointRequest != null ? waterTankerFixedPointRequest.getRequestInfo() : null);
 		WaterTankerFixedPointDetail waterTankerFixedPointDetail = waterTankerService.createFixedPointWaterTankerBookingRequest(waterTankerFixedPointRequest);
 		ResponseInfo info = RequestServiceUtil.createReponseInfo(waterTankerFixedPointRequest.getRequestInfo(),
-				RequestServiceConstants.BOOKING_CREATED, StatusEnum.SUCCESSFUL);
+				RequestServiceConstants.FIXED_POINT_CREATED, StatusEnum.SUCCESSFUL);
 		WaterTankerFixedPointResponse response = WaterTankerFixedPointResponse.builder()
 				.waterTankerFixedPointDetail(waterTankerFixedPointDetail)
 				.responseInfo(info).build();
@@ -92,13 +123,23 @@ public class RequestServiceController {
 
 		List<WaterTankerBookingDetail> applications = null;
 		Integer count = 0;
+		WaterTankerBookingSearchCriteria totalCountCriteria =
+				buildTotalCountCriteria(waterTankerBookingSearchCriteria);
 
 		applications = waterTankerService.getWaterTankerBookingDetails(requestInfoWrapper.getRequestInfo(),
 				waterTankerBookingSearchCriteria);
 
 		count = waterTankerService.getApplicationsCount(waterTankerBookingSearchCriteria,
 				requestInfoWrapper.getRequestInfo());
+		if (count == 0 && !applications.isEmpty()) {
+			count = applications.size();
+		}
+		Integer totalCount = waterTankerService.getTotalApplicationsCount(
+				totalCountCriteria, requestInfoWrapper.getRequestInfo());
 
+		Map<String, Integer> statusCounts = waterTankerService.getBookingStatusCounts(
+				waterTankerBookingSearchCriteria,
+				requestInfoWrapper.getRequestInfo()).getStatusCounts();
 		/*
 		 * Create Response Info with success status and used utilize method to generate
 		 * standardized response
@@ -110,7 +151,10 @@ public class RequestServiceController {
 		 * metadata
 		 */
 		WaterTankerBookingSearchResponse response = WaterTankerBookingSearchResponse.builder()
-				.waterTankerBookingDetails(applications).responseInfo(responseInfo).count(count).build();
+				.waterTankerBookingDetails(applications).responseInfo(responseInfo).count(count)
+				.totalCount(totalCount)
+				.statusCounts(statusCounts)
+				.applicationType(waterTankerBookingSearchCriteria.getApplicationType()).build();
 		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
 
@@ -127,7 +171,7 @@ public class RequestServiceController {
 				? criteria.getOffset() : 0;
 		criteria.setOffset(offset);
 
-		Long totalCount = waterTankerService.getWaterTankerFixedPointCount(criteria);
+		Long totalCount = waterTankerService.getWaterTankerFixedPointCount(criteria, requestInfoWrapper.getRequestInfo());
 
 		List<WaterTankerFixedPointDetail> applications =
 				waterTankerService.getWaterTankerFixedPointBookingDetails(
@@ -150,6 +194,7 @@ public class RequestServiceController {
 						.build(),
 				HttpStatus.OK);
 	}
+
 	@PostMapping("/water-tanker/v1/_update")
 	public ResponseEntity<WaterTankerBookingResponse> waterTankerUpdate(
 			@Schema(description = "Updated water tanker details and RequestInfo meta data.", required = true)
@@ -164,6 +209,19 @@ public class RequestServiceController {
 		return new ResponseEntity<WaterTankerBookingResponse>(response, HttpStatus.OK);
 	}
 
+	@PostMapping("/water-tanker/v1/emergency/_update")
+	public ResponseEntity<WaterTankerBookingResponse> waterTankerEmergencyUpdate(
+			@Schema(description = "Updated water tanker details and RequestInfo meta data.", required = true)
+			@RequestBody WaterTankerBookingRequest waterTankerRequest) {
+
+		WaterTankerBookingDetail waterTankerDetail = waterTankerService.updateWaterTankerEmergencyBooking(waterTankerRequest);
+
+		WaterTankerBookingResponse response = WaterTankerBookingResponse.builder().waterTankerBookingApplication(waterTankerDetail)
+				.responseInfo(RequestServiceUtil.createReponseInfo(waterTankerRequest.getRequestInfo(),
+						RequestServiceConstants.APPLICATION_UPDATED, StatusEnum.SUCCESSFUL))
+				.build();
+		return new ResponseEntity<WaterTankerBookingResponse>(response, HttpStatus.OK);
+	}
 
 	@PostMapping("/water-tanker/fixed-point/v1/_update")
 	public ResponseEntity<WaterTankerFixedPointResponse> updateWaterTankerFixedPointBooking(
@@ -324,4 +382,42 @@ public class RequestServiceController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
+
+
+
+	@PostMapping("/water-tanker/fixed_point/scheduler/_run")
+	public ResponseEntity<FixedPointSchedulerRunResponse> runSchedulerManually(
+			@Valid @RequestBody FixedPointSchedulerRunRequest request
+	) {
+		log.info("Manual fixed-point scheduler API called. tenantId={}, deliveryDate={}, fillingPointId={}",
+				request.getTenantId(),
+				request.getDeliveryDate(),
+				request.getFillingPointId());
+
+		FixedPointSchedulerRunResponse response = schedulerService.runScheduler(
+				request.getTenantId(),
+				request.getDeliveryDate(),
+				request.getFillingPointId(),
+				request.getRequestInfo()
+		);
+		return ResponseEntity.ok(response);
+	}
+
+	@PostMapping("/water-tanker/fixed_point/_cancel-scheduled")
+	public ResponseEntity<String> manuallyTriggerCancellations(@RequestBody RequestInfoWrapper requestInfoWrapper) {
+
+		cancellationService.cancelScheduledBookings(requestInfoWrapper.getRequestInfo());
+
+		return new ResponseEntity<>("Cancellation process initiated successfully", HttpStatus.OK);
+	}
+
+	private WaterTankerBookingSearchCriteria buildTotalCountCriteria(
+			WaterTankerBookingSearchCriteria source) {
+
+		WaterTankerBookingSearchCriteria criteria = new WaterTankerBookingSearchCriteria();
+			criteria.setTenantId(source.getTenantId());
+		criteria.setApplicationType(source.getApplicationType());
+
+		return criteria;
+	}
 }

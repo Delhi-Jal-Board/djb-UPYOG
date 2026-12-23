@@ -1,6 +1,10 @@
 package org.upyog.rs.service.impl;
 
 import java.util.*;
+import java.util.stream.Collectors;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.upyog.rs.util.VendorUtil;
 
 import digit.models.coremodels.UserDetailResponse;
 import org.apache.commons.lang.StringUtils;
@@ -11,8 +15,10 @@ import org.egov.tracer.model.CustomException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.ObjectUtils;
 import org.upyog.rs.config.RequestServiceConfiguration;
 import org.upyog.rs.constant.RequestServiceConstants;
+import org.upyog.rs.enums.RequestServiceStatus;
 import org.upyog.rs.exception.DuplicateMobileNumberException;
 import org.upyog.rs.repository.RequestServiceRepository;
 import org.upyog.rs.service.DemandService;
@@ -20,11 +26,9 @@ import org.upyog.rs.service.EnrichmentService;
 import org.upyog.rs.service.UserService;
 import org.upyog.rs.service.WaterTankerService;
 import org.upyog.rs.service.WorkflowService;
-import org.upyog.rs.web.models.ApplicantDetail;
-import org.upyog.rs.web.models.CriteriyaSearchDto;
-import org.upyog.rs.web.models.RequestDetailsByDriverId;
+import org.upyog.rs.util.RequestServiceUtil;
+import org.upyog.rs.web.models.*;
 import org.upyog.rs.web.models.waterTanker.*;
-import org.upyog.rs.web.models.Workflow;
 import org.upyog.rs.web.models.workflow.State;
 
 import digit.models.coremodels.PaymentRequest;
@@ -52,78 +56,94 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 	@Autowired
 	private UserService userService;
 
+	@Autowired
+	private VendorUtil vendorUtil;
 
-//	@Autowired
-//	private FillingPointRepository fillingPointRepository;
+@Override
+public WaterTankerBookingDetail createNewWaterTankerBookingRequest(WaterTankerBookingRequest waterTankerRequest) {
+	WaterTankerBookingDetail waterTankerDetail = waterTankerRequest.getWaterTankerBookingDetail();
+	String userUuid = waterTankerRequest.getRequestInfo().getUserInfo().getUuid();
 
-	@Override
-	public WaterTankerBookingDetail createNewWaterTankerBookingRequest(WaterTankerBookingRequest waterTankerRequest) {
+	List<WaterTankerBookingDetail> existingBookings = Collections.emptyList();
 
-		log.info("Create water tanker booking for user : " + waterTankerRequest.getRequestInfo().getUserInfo().getUuid()
-				+ " for the request : " + waterTankerRequest.getWaterTankerBookingDetail());
+	if (waterTankerDetail.getBookingNo() != null
+			&& !waterTankerDetail.getBookingNo().trim().isEmpty()) {
 
-		enrichmentService.enrichCreateWaterTankerRequest(waterTankerRequest);
+		WaterTankerBookingSearchCriteria criteria = WaterTankerBookingSearchCriteria.builder()
+				.bookingNo(waterTankerDetail.getBookingNo())
+				.tenantId(waterTankerDetail.getTenantId())
+				.build();
 
-		ApplicantDetail existingApplicant = requestServiceRepository.getApplicantByMobileNumber(waterTankerRequest.getWaterTankerBookingDetail().getMobileNumber());
+		existingBookings = requestServiceRepository.getWaterTankerBookingDetails(criteria);
+	}
 
-		if (existingApplicant == null) {
-			workflowService.updateWorkflowStatus(null, waterTankerRequest);
+	WaterTankerBookingDetail activeBooking = null;
+	activeBooking = existingBookings.stream()
+			.filter(b -> !"TANKER_DELIVERED".equalsIgnoreCase(b.getBookingStatus()) &&
+					!"CANCELLED".equalsIgnoreCase(b.getBookingStatus()) &&
+					!"REJECTED".equalsIgnoreCase(b.getBookingStatus()) &&
+					!"MISSED".equalsIgnoreCase(b.getBookingStatus()))
+			.findFirst()
+			.orElse(null);
+
+	// 3. CASE A: UPDATE EXISTING (An active request is still in progress)
+	if (activeBooking != null) {
+		log.info("Active booking {} found. Updating existing record in upyog_rs_water_tanker_booking_details.", activeBooking.getBookingNo());
+
+		// Map existing IDs to the incoming request to trigger an UPDATE instead of INSERT
+		waterTankerDetail.setBookingId(activeBooking.getBookingId());
+		waterTankerDetail.setBookingNo(activeBooking.getBookingNo());
+
+		// Map applicant and address IDs to update existing rows in related tables
+		if(activeBooking.getApplicantDetail() != null) {
+			waterTankerDetail.getApplicantDetail().setApplicantId(activeBooking.getApplicantDetail().getApplicantId());
+			waterTankerDetail.getAddress().setApplicantId(activeBooking.getApplicantDetail().getApplicantId());
 		}
 
-		try {
-			RequestInfo requestInfo = waterTankerRequest.getRequestInfo();
-			ApplicantDetail applicantDetail = waterTankerRequest.getWaterTankerBookingDetail().getApplicantDetail();
-			String tenantId = waterTankerRequest.getWaterTankerBookingDetail().getTenantId();
-			org.upyog.rs.web.models.user.User user = userService.fetchExistingUser(tenantId, applicantDetail, requestInfo);
-			if (user == null) {
-				throw new RuntimeException("User not found for this mobile number: " +
-						applicantDetail.getMobileNumber());
-			}
-
-			if (existingApplicant != null) {
-				// EXISTING USER
-				waterTankerRequest.getWaterTankerBookingDetail()
-						.getApplicantDetail()
-						.setApplicantId(existingApplicant.getApplicantId());
-
-				waterTankerRequest.getWaterTankerBookingDetail()
-						.getAddress()
-						.setApplicantId(existingApplicant.getApplicantId());
-
-			} else {
-
-				waterTankerRequest.getWaterTankerBookingDetail()
-						.setApplicantDetail(applicantDetail);
-
-			}
-
-
-			if(config.getIsUserProfileEnabled()) {
-				waterTankerRequest.getWaterTankerBookingDetail().setApplicantUuid(user.getUuid());
-			} else{
-				// If user profile is not enabled, set the applicantUuid null
-				waterTankerRequest.getWaterTankerBookingDetail().setApplicantUuid(null);
-			}
-
-			log.info("Applicant or User Uuid: " + user.getUuid());
-		} catch (Exception e) {
-			log.error("Error fetching or creating user: " + e.getMessage(), e);
-			throw new RuntimeException("Failed to fetch/create user: " + e.getMessage(), e);
+		// Populate AuditDetails (Fixes Persister 'createdBy' crash)
+		if (activeBooking.getAuditDetails() != null) {
+			waterTankerDetail.setAuditDetails(activeBooking.getAuditDetails());
 		}
+		waterTankerDetail.getAuditDetails().setLastModifiedBy(userUuid);
+		waterTankerDetail.getAuditDetails().setLastModifiedTime(System.currentTimeMillis());
 
-		requestServiceRepository.saveWaterTankerBooking(waterTankerRequest);
-
-		WaterTankerBookingDetail waterTankerDetail = waterTankerRequest.getWaterTankerBookingDetail();
+		// Push to 'update-water-tanker-booking' topic
+		requestServiceRepository.updateWaterTankerBooking(waterTankerRequest);
 		return waterTankerDetail;
 	}
 
+	// 4. CASE B: CREATE NEW (No records found OR the previous one is DELIVERED)
+	log.info("No active booking found (last was DELIVERED or brand new). Generating new record.");
 
+	// This will generate a NEW UUID for booking_id and a NEW WT-DJB-XXXX booking_no
+	enrichmentService.enrichCreateWaterTankerRequest(waterTankerRequest);
 
+	// User enrichment logic
+	try {
+		org.upyog.rs.web.models.user.User user = userService.fetchExistingUser(
+				waterTankerDetail.getTenantId(),
+				waterTankerDetail.getApplicantDetail(),
+				waterTankerRequest.getRequestInfo());
+		if (user != null) {
+			waterTankerDetail.setApplicantUuid(user.getUuid());
+		}
+	} catch (Exception e) {
+		log.error("User enrichment failed, continuing with request data", e);
+	}
+
+	// 5. Workflow call for the NEW instance (Generates new process instance)
+	workflowService.updateWorkflowStatus(null, waterTankerRequest);
+
+	// 6. Save NEW record (Push to 'create-water-tanker-booking' topic)
+	requestServiceRepository.saveWaterTankerBooking(waterTankerRequest);
+
+	return waterTankerDetail;
+}
 
 	@Override
 	public WaterTankerFixedPointDetail createFixedPointWaterTankerBookingRequest(WaterTankerFixedPointRequest waterTankerFixedPointRequest) {
 
-		log.info("Create water tanker booking for user : " + waterTankerFixedPointRequest.getRequestInfo().getUserInfo().getUuid()
+		log.info("Create water tanker Fix Point for user : " + waterTankerFixedPointRequest.getRequestInfo().getUserInfo().getUuid()
 				+ " for the request : " + waterTankerFixedPointRequest.getWaterTankerFixedPointDetail());
 
 		String mobileNumber = waterTankerFixedPointRequest
@@ -144,11 +164,6 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 			ApplicantDetail applicantDetail = waterTankerFixedPointRequest.getWaterTankerFixedPointDetail().getApplicantDetail();
 			String tenantId = waterTankerFixedPointRequest.getWaterTankerFixedPointDetail().getTenantId();
 			org.upyog.rs.web.models.user.User user = userService.fetchExistingUser(tenantId, applicantDetail, requestInfo);
-//			if (user == null) {
-//				throw new RuntimeException("User not found for this mobile number: " +
-//						applicantDetail.getMobileNumber());
-//			}
-//			log.info("Applicant or User Uuid: " + user.getUuid());
 		} catch (Exception e) {
 			log.error("Error fetching or creating user: " + e.getMessage(), e);
 			throw new RuntimeException("Failed to fetch/create user: " + e.getMessage(), e);
@@ -183,66 +198,62 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 	@Override
 	public List<WaterTankerBookingDetail> getWaterTankerBookingDetails(RequestInfo requestInfo,
 			WaterTankerBookingSearchCriteria waterTankerBookingSearchCriteria) {
-		/*
-		 * Retrieve WT booking details from the repository based on search criteria and
-		 * and give the data already retrieved to the repository layer
-		 */
 
-//		if (waterTankerBookingSearchCriteria.getFromDate() == null
-//				&& waterTankerBookingSearchCriteria.getToDate() == null)  {
-//
-//			long startOfDay = java.time.LocalDate.now()
-//					.atStartOfDay(java.time.ZoneId.systemDefault())
-//					.toInstant()
-//					.toEpochMilli();
-//
-//			long endOfDay = java.time.LocalDate.now()
-//					.atTime(23, 59, 59, 999_000_000)
-//					.atZone(java.time.ZoneId.systemDefault())
-//					.toInstant()
-//					.toEpochMilli();
-//
-//			waterTankerBookingSearchCriteria.setFromDate(startOfDay);
-//			waterTankerBookingSearchCriteria.setToDate(endOfDay);
-//		}
+		applyUserRoleRestrictions(requestInfo, waterTankerBookingSearchCriteria);
+		enrichmentService.enrichSearchCriteriaWithIds(requestInfo, waterTankerBookingSearchCriteria);
 
+		// If the user searched by a Vendor name, but that vendor doesn't exist, return empty immediately.
+		if (!StringUtils.isEmpty(waterTankerBookingSearchCriteria.getVendorName())
+				&& CollectionUtils.isEmpty(waterTankerBookingSearchCriteria.getVendorIds())) {
+			return new ArrayList<>();
+		}
+
+		// Add this in WaterTankerServiceImpl inside getWaterTankerBookingDetails()
+		if (!StringUtils.isEmpty(waterTankerBookingSearchCriteria.getVehicleName())
+				&& CollectionUtils.isEmpty(waterTankerBookingSearchCriteria.getVehicleIds())) {
+			return new ArrayList<>();
+		}
+
+		if (!StringUtils.isEmpty(waterTankerBookingSearchCriteria.getDriverName())
+				&& CollectionUtils.isEmpty(waterTankerBookingSearchCriteria.getDriverIds())) {
+			return new ArrayList<>();
+		}
+
+		// --- 2. DATABASE QUERY ---
 		List<WaterTankerBookingDetail> applications = requestServiceRepository
 				.getWaterTankerBookingDetails(waterTankerBookingSearchCriteria);
 
-		/**
-		 * Check if the retrieved list is empty using Spring's CollectionUtils Prevents
-		 * potential null pointer exceptions by returning an empty list Ensures
-		 * consistent return type and prevents calling methods from handling null
-		 */
 		if (CollectionUtils.isEmpty(applications)) {
 			return new ArrayList<>();
 		}
+
 		if (config.getIsUserProfileEnabled()) {
-			// Enrich each booking with user details
 			for (WaterTankerBookingDetail booking : applications) {
 				userService.enrichBookingWithUserDetails(booking, waterTankerBookingSearchCriteria);
 			}
 		}
 
-//		for (WaterTankerBookingDetail booking : applications) {
+		// --- 3. DATA ENRICHMENT ---
+		// Fetch full nested JSON objects for Vendors, Vehicles, and Drivers
+		enrichmentService.enrichCrossServiceDetails(requestInfo, applications);
+
+		enrichmentService.enrichWithTripReportDetails(requestInfo, applications);
+
+//		List<WaterTankerBookingDetail> applications = requestServiceRepository
+//				.getWaterTankerBookingDetails(waterTankerBookingSearchCriteria);
 //
-//			//  Existing user enrichment
-//			if (config.getIsUserProfileEnabled()) {
+//		/**
+//		 * Check if the retrieved list is empty using Spring's CollectionUtils Prevents
+//		 * potential null pointer exceptions by returning an empty list Ensures
+//		 * consistent return type and prevents calling methods from handling null
+//		 */
+//		if (CollectionUtils.isEmpty(applications)) {
+//			return new ArrayList<>();
+//		}
+//		if (config.getIsUserProfileEnabled()) {
+//			// Enrich each booking with user details
+//			for (WaterTankerBookingDetail booking : applications) {
 //				userService.enrichBookingWithUserDetails(booking, waterTankerBookingSearchCriteria);
-//			}
-//
-//			// Filling Point Enrichment
-//			if (booking.getFillingPointId() != null) {
-//
-//				FillingPointSearchCriteria criteria = new FillingPointSearchCriteria();
-//				criteria.setTenantId(booking.getTenantId());
-//				criteria.setId(booking.getFillingPointId());
-//
-//				List<FillingPoint> fps = fillingPointRepository.search(criteria);
-//
-//				if (!fps.isEmpty()) {
-//					booking.setFillingPointName(fps.get(0).getFillingPointName());
-//				}
 //			}
 //		}
 
@@ -255,25 +266,7 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 			RequestInfo requestInfo,
 			WaterTankerFixedPointBookingSearchCriteria criteria) {
 
-
-//		if ((criteria.getFromDate() == null || criteria.getFromDate() == 0) &&
-//				(criteria.getToDate() == null || criteria.getToDate() == 0)) {
-//
-//			long startOfDay = java.time.LocalDate.now()
-//					.atStartOfDay(java.time.ZoneId.systemDefault())
-//					.toInstant()
-//					.toEpochMilli();
-//
-//			long endOfDay = java.time.LocalDate.now()
-//					.atTime(23, 59, 59, 999_000_000)
-//					.atZone(java.time.ZoneId.systemDefault())
-//					.toInstant()
-//					.toEpochMilli();
-//
-//			criteria.setFromDate(startOfDay);
-//			criteria.setToDate(endOfDay);
-//		}
-
+		applyUserRoleRestrictionsForFixedPoint(requestInfo, criteria);
 		List<WaterTankerFixedPointDetail> applications =
 				requestServiceRepository.getWaterTankerFixedPointBookingDetails(criteria);
 
@@ -281,9 +274,39 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 	}
 
 	@Override
-	public Long getWaterTankerFixedPointCount(
-			WaterTankerFixedPointBookingSearchCriteria criteria) {
+	public BookingStatusCountResponse getBookingStatusCounts(
+			WaterTankerBookingSearchCriteria criteria,
+			RequestInfo requestInfo) {
 
+		applyUserRoleRestrictions(requestInfo, criteria);
+		enrichmentService.enrichSearchCriteriaWithIds(requestInfo, criteria);
+		Map<String, Integer> statusCounts =
+				requestServiceRepository.getStatusCountsByApplicationType(criteria);
+
+		int total = statusCounts.values().stream().mapToInt(Integer::intValue).sum();
+
+		String appType = ObjectUtils.isEmpty(criteria.getApplicationType())
+				? "ALL" : criteria.getApplicationType();
+
+		ResponseInfo responseInfo = RequestServiceUtil.createReponseInfo(
+				requestInfo,
+				RequestServiceConstants.BOOKING_DETAIL_FOUND,
+				ResponseInfo.StatusEnum.SUCCESSFUL);
+
+		return BookingStatusCountResponse.builder()
+				.responseInfo(responseInfo)
+				.totalCount(total)
+				.statusCounts(statusCounts)
+				.applicationType(appType)
+				.build();
+	}
+
+	@Override
+	public Long getWaterTankerFixedPointCount(
+			WaterTankerFixedPointBookingSearchCriteria criteria,
+			RequestInfo requestInfo) {
+
+		applyUserRoleRestrictionsForFixedPoint(requestInfo, criteria);
 		return requestServiceRepository.getWaterTankerFixedPointCount(criteria);
 	}
 
@@ -293,34 +316,164 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 		waterTankerBookingSearchCriteria.setCountCall(true);
 		Integer bookingCount = 0;
 
-		waterTankerBookingSearchCriteria = addCreatedByMeToCriteria(waterTankerBookingSearchCriteria, requestInfo);
+		applyUserRoleRestrictions(requestInfo, waterTankerBookingSearchCriteria);
+		enrichmentService.enrichSearchCriteriaWithIds(requestInfo, waterTankerBookingSearchCriteria);
 		bookingCount = requestServiceRepository.getApplicationsCount(waterTankerBookingSearchCriteria);
 
 		return bookingCount;
 	}
 
-	private WaterTankerBookingSearchCriteria addCreatedByMeToCriteria(WaterTankerBookingSearchCriteria criteria,
-			RequestInfo requestInfo) {
-		if (requestInfo.getUserInfo() == null) {
-			log.info("Request info is null returning criteira");
-			return criteria;
+	private void applyUserRoleRestrictions(RequestInfo requestInfo, WaterTankerBookingSearchCriteria criteria) {
+		if (criteria == null) {
+			return;
 		}
-		List<String> roles = new ArrayList<>();
-		for (Role role : requestInfo.getUserInfo().getRoles()) {
-			roles.add(role.getCode());
+		if (requestInfo == null || requestInfo.getUserInfo() == null) {
+			throw new CustomException("UNAUTHORIZED", "Authentication is required to search water tanker bookings");
 		}
-		log.info("user roles for searching : " + roles);
-		/**
-		 * Citizen can see booking details only booked by him
-		 */
-		List<String> uuids = new ArrayList<>();
-		if (roles.contains(RequestServiceConstants.CITIZEN)
-				&& !StringUtils.isEmpty(requestInfo.getUserInfo().getUuid())) {
-			uuids.add(requestInfo.getUserInfo().getUuid());
-			criteria.setCreatedBy(uuids);
-			log.debug("loading data of created and by me" + uuids.toString());
+
+		String userUuid = requestInfo.getUserInfo().getUuid();
+		String userType = requestInfo.getUserInfo().getType();
+		if (StringUtils.isEmpty(userUuid) && !"EMPLOYEE".equalsIgnoreCase(userType)
+				&& StringUtils.isEmpty(requestInfo.getUserInfo().getUserName())
+				&& requestInfo.getUserInfo().getId() == null) {
+			throw new CustomException("UNAUTHORIZED", "Authentication is required to search water tanker bookings");
 		}
-		return criteria;
+
+		List<String> roleCodes = !CollectionUtils.isEmpty(requestInfo.getUserInfo().getRoles())
+				? requestInfo.getUserInfo().getRoles().stream()
+						.map(Role::getCode)
+						.filter(Objects::nonNull)
+						.map(String::toUpperCase)
+						.collect(Collectors.toList())
+				: Collections.emptyList();
+
+		// 1. Employee: full access to see all bookings without restriction (unless solely a driver)
+		boolean isDriver = roleCodes.contains("WT_DRIVER") || roleCodes.contains("DRIVER");
+		boolean isSolelyDriver = isSolelyDriver(roleCodes);
+		if ("EMPLOYEE".equalsIgnoreCase(userType) && !isSolelyDriver) {
+			criteria.setCreatedBy(null);
+			log.info("User is employee, allowing full access without vendor/citizen restriction");
+			return;
+		}
+
+		// 2. Driver: restrict strictly to bookings assigned to this driver (IDOR prevention)
+		if (isDriver) {
+			criteria.setDriverId(userUuid);
+			criteria.setDriverIds(Collections.singletonList(userUuid));
+			criteria.setCreatedBy(null);
+			criteria.setMobileNumber(null);
+			criteria.setVendorIds(null);
+			log.info("Restricted driver search criteria for user {} to assigned driverId", userUuid);
+			return;
+		}
+
+		// 3. For all non-employee users (Citizen, Citizen with Vendor role, etc.):
+		// Always allow access to self-created bookings (matching createdby, applicant_uuid, or registered mobile)
+		if (!StringUtils.isEmpty(userUuid)) {
+			criteria.setCreatedBy(Collections.singletonList(userUuid));
+		}
+		if (!StringUtils.isEmpty(requestInfo.getUserInfo().getMobileNumber())) {
+			criteria.setMobileNumber(requestInfo.getUserInfo().getMobileNumber());
+		}
+
+		// 4. In addition, if user is a Vendor, also grant access to bookings assigned to their vendor
+		boolean isVendor = roleCodes.contains("WT_VENDOR") || roleCodes.contains("VENDOR") || roleCodes.contains("COMMON_VENDOR");
+		if (isVendor) {
+			String tenantId = !StringUtils.isEmpty(criteria.getTenantId())
+					? criteria.getTenantId()
+					: requestInfo.getUserInfo().getTenantId();
+			Object vendorResp = vendorUtil.searchVendorByOwnerId(requestInfo, tenantId, userUuid);
+			List<String> myVendorIds = extractVendorIdsFromResponse(vendorResp);
+			if (!CollectionUtils.isEmpty(myVendorIds)) {
+				criteria.setVendorIds(myVendorIds);
+			}
+			log.info("User {} has vendor role, mapped vendorIds: {}", userUuid, criteria.getVendorIds());
+		}
+
+		log.info("Restricted non-employee search criteria for user {} with createdBy: {}, mobileNumber: {}, vendorIds: {}",
+				userUuid, criteria.getCreatedBy(), criteria.getMobileNumber(), criteria.getVendorIds());
+	}
+
+	private void applyUserRoleRestrictionsForFixedPoint(RequestInfo requestInfo, WaterTankerFixedPointBookingSearchCriteria criteria) {
+		if (criteria == null) {
+			return;
+		}
+		if (requestInfo == null || requestInfo.getUserInfo() == null) {
+			throw new CustomException("UNAUTHORIZED", "Authentication is required to search fixed-point bookings");
+		}
+
+		String userUuid = requestInfo.getUserInfo().getUuid();
+		String userType = requestInfo.getUserInfo().getType();
+		if (StringUtils.isEmpty(userUuid) && !"EMPLOYEE".equalsIgnoreCase(userType)
+				&& StringUtils.isEmpty(requestInfo.getUserInfo().getUserName())
+				&& requestInfo.getUserInfo().getId() == null) {
+			throw new CustomException("UNAUTHORIZED", "Authentication is required to search fixed-point bookings");
+		}
+
+		List<String> roleCodes = !CollectionUtils.isEmpty(requestInfo.getUserInfo().getRoles())
+				? requestInfo.getUserInfo().getRoles().stream()
+						.map(Role::getCode)
+						.filter(Objects::nonNull)
+						.map(String::toUpperCase)
+						.collect(Collectors.toList())
+				: Collections.emptyList();
+
+		boolean isSolelyDriver = isSolelyDriver(roleCodes);
+		if ("EMPLOYEE".equalsIgnoreCase(userType) && !isSolelyDriver) {
+			criteria.setCreatedBy(null);
+			return;
+		}
+
+		if (!StringUtils.isEmpty(userUuid)) {
+			criteria.setCreatedBy(Collections.singletonList(userUuid));
+		}
+		if (!StringUtils.isEmpty(requestInfo.getUserInfo().getMobileNumber())) {
+			criteria.setMobileNumber(requestInfo.getUserInfo().getMobileNumber());
+		}
+
+		boolean isVendor = roleCodes.contains("WT_VENDOR") || roleCodes.contains("VENDOR") || roleCodes.contains("COMMON_VENDOR");
+		if (isVendor) {
+			String tenantId = !StringUtils.isEmpty(criteria.getTenantId())
+					? criteria.getTenantId()
+					: requestInfo.getUserInfo().getTenantId();
+			Object vendorResp = vendorUtil.searchVendorByOwnerId(requestInfo, tenantId, userUuid);
+			List<String> myVendorIds = extractVendorIdsFromResponse(vendorResp);
+			if (!CollectionUtils.isEmpty(myVendorIds)) {
+				criteria.setVendorIds(myVendorIds);
+			}
+		}
+	}
+
+	private boolean isSolelyDriver(List<String> roleCodes) {
+		boolean hasDriverRole = roleCodes.contains("WT_DRIVER") || roleCodes.contains("DRIVER");
+		if (!hasDriverRole) {
+			return false;
+		}
+		return roleCodes.stream()
+				.allMatch(role -> "WT_DRIVER".equals(role) || "DRIVER".equals(role)
+						|| "EMPLOYEE".equals(role) || "CITIZEN".equals(role));
+	}
+
+	private List<String> extractVendorIdsFromResponse(Object response) {
+		List<String> ids = new ArrayList<>();
+		if (response == null) return ids;
+		try {
+			ObjectMapper mapper = new ObjectMapper();
+			Map<String, Object> responseMap = mapper.convertValue(response, Map.class);
+			if (responseMap != null && responseMap.containsKey("vendor")) {
+				List<Map<String, Object>> entities = (List<Map<String, Object>>) responseMap.get("vendor");
+				if (entities != null) {
+					for (Map<String, Object> entity : entities) {
+						if (entity != null && entity.get("id") != null) {
+							ids.add(entity.get("id").toString());
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			log.error("Error extracting vendor IDs from response", e);
+		}
+		return ids;
 	}
 
 	@Override
@@ -342,6 +495,7 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 			// If action is APPROVE, create demand
 			if (RequestServiceConstants.ACTION_APPROVE
 					.equals(waterTankerRequest.getWaterTankerBookingDetail().getWorkflow().getAction())) {
+				log.info("Application approved. Generating demand for Booking No: {}", bookingNo);
 				demandService.createDemand(waterTankerRequest);
 			}
 		}
@@ -363,6 +517,39 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 			log.info("Processing rejection by vendor for booking no: {}", bookingNo);
 			handleRejectedByVendor(waterTankerRequest);
 		}
+
+		return waterTankerRequest.getWaterTankerBookingDetail();
+	}
+
+	@Override
+	public WaterTankerBookingDetail updateWaterTankerEmergencyBooking(WaterTankerBookingRequest waterTankerRequest) {
+		WaterTankerBookingDetail incomingDetail = waterTankerRequest.getWaterTankerBookingDetail();
+		String bookingNo = incomingDetail.getBookingNo();
+
+		log.info("Updating booking for booking no: {}", bookingNo);
+
+		if (bookingNo == null) {
+			throw new CustomException("INVALID_BOOKING_CODE", "Booking no is required for update.");
+		}
+
+		WaterTankerBookingSearchCriteria criteria = WaterTankerBookingSearchCriteria.builder()
+				.bookingNo(bookingNo)
+				.tenantId(incomingDetail.getTenantId())
+				.build();
+
+		List<WaterTankerBookingDetail> existingBookings = requestServiceRepository.getWaterTankerBookingDetails(criteria);
+
+		if (existingBookings.isEmpty()) {
+			throw new CustomException("BOOKING_NOT_FOUND", "No booking found for booking number: " + bookingNo);
+		}
+
+		String currentDbStatus = existingBookings.get(0).getBookingStatus();
+
+
+		enrichmentService.enrichWaterTankerBookingEmergecnyUpdate(waterTankerRequest, currentDbStatus);
+
+		// 4. Update the record
+		requestServiceRepository.updateWaterTankerBooking(waterTankerRequest);
 
 		return waterTankerRequest.getWaterTankerBookingDetail();
 	}
@@ -483,5 +670,30 @@ public class WaterTankerServiceImpl implements WaterTankerService {
 		FixedFillingPointMapping mapping = request.getFixedFillingPointMapping();
 		requestServiceRepository.save(mapping);
 		return mapping;
+	}
+	@Override
+	public Integer getTotalApplicationsCount(WaterTankerBookingSearchCriteria waterTankerBookingSearchCriteria,
+											 RequestInfo requestInfo) {
+
+		WaterTankerBookingSearchCriteria totalCountCriteria = new WaterTankerBookingSearchCriteria();
+		totalCountCriteria.setTenantId(waterTankerBookingSearchCriteria.getTenantId());
+		totalCountCriteria.setApplicationType(waterTankerBookingSearchCriteria.getApplicationType());
+		totalCountCriteria.setStatus(waterTankerBookingSearchCriteria.getStatus());
+		totalCountCriteria.setFromDate(waterTankerBookingSearchCriteria.getFromDate());
+		totalCountCriteria.setToDate(waterTankerBookingSearchCriteria.getToDate());
+		totalCountCriteria.setMobileNumber(waterTankerBookingSearchCriteria.getMobileNumber());
+		totalCountCriteria.setBookingNo(waterTankerBookingSearchCriteria.getBookingNo());
+		totalCountCriteria.setLocalityCode(waterTankerBookingSearchCriteria.getLocalityCode());
+		totalCountCriteria.setDriverId(waterTankerBookingSearchCriteria.getDriverId());
+		totalCountCriteria.setVendorIds(waterTankerBookingSearchCriteria.getVendorIds());
+		totalCountCriteria.setVehicleIds(waterTankerBookingSearchCriteria.getVehicleIds());
+		totalCountCriteria.setDriverIds(waterTankerBookingSearchCriteria.getDriverIds());
+		totalCountCriteria.setFillingPointId(waterTankerBookingSearchCriteria.getFillingPointId());
+		totalCountCriteria.setCreatedBy(waterTankerBookingSearchCriteria.getCreatedBy());
+
+		applyUserRoleRestrictions(requestInfo, totalCountCriteria);
+		enrichmentService.enrichSearchCriteriaWithIds(requestInfo, totalCountCriteria);
+
+		return requestServiceRepository.getTotalApplicationsCount(totalCountCriteria);
 	}
 }

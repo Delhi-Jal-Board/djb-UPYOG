@@ -25,10 +25,10 @@ const BillDetails = ({ paymentRules, businessService }) => {
   const { data, isLoading } = state?.bill
     ? { isLoading: false }
     : Digit.Hooks.useFetchPayment({
-        tenantId,
-        businessService,
-        consumerCode: wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode,
-      });
+      tenantId,
+      businessService,
+      consumerCode: wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode,
+    });
 
   let Useruuid = data?.Bill?.[0]?.userId || "";
   let requestCriteria = [
@@ -61,6 +61,91 @@ const BillDetails = ({ paymentRules, businessService }) => {
       ?.reduce((total, current, index) => (index === 0 ? total : total + current.amount), 0) || 0;
 
   const { key, label } = Digit.Hooks.useApplicationsForBusinessServiceSearch({ businessService }, { enabled: false });
+  const isNewConnection =
+    businessService?.includes("ONE_TIME_FEE") ||
+    bill?.businessService?.includes("ONE_TIME_FEE") ||
+    pathname?.includes("ONE_TIME_FEE") ||
+    window?.location?.href?.includes("ONE_TIME_FEE") ||
+    bill?.billDetails?.[0]?.billAccountDetails?.some((head) => head?.taxHeadCode?.includes("ONE_TIME_FEE"));
+
+  const isMutation =
+    businessService?.includes("MUTATION") ||
+    bill?.businessService?.includes("MUTATION") ||
+    pathname?.includes("MUTATION") ||
+    window?.location?.href?.includes("MUTATION");
+
+  const isDisconnection =
+    businessService?.includes("DISCONNECTION") ||
+    bill?.businessService?.includes("DISCONNECTION") ||
+    pathname?.includes("DISCONNECTION") ||
+    window?.location?.href?.includes("DISCONNECTION");
+
+  const hideBillingPeriod = isNewConnection || isMutation || isDisconnection;
+
+  const normalizedConsumerCode = stringReplaceAll(consumerCode || "", "+", "/");
+  const isApplicationNo =
+    normalizedConsumerCode.includes("_AP") ||
+    normalizedConsumerCode.includes("_APPLICATION") ||
+    normalizedConsumerCode.startsWith("WS_") ||
+    normalizedConsumerCode.startsWith("SW_");
+
+  const isWSOrSW =
+    !isNewConnection &&
+    !isApplicationNo &&
+    (businessService === "WS" ||
+      businessService === "SW" ||
+      ((wrkflow === "WNS" || businessService?.startsWith?.("WS") || businessService?.startsWith?.("SW")) &&
+        !businessService?.includes("ONE_TIME_FEE")));
+
+  const serviceType = businessService === "SW" || normalizedConsumerCode?.includes("SW") ? "SEWERAGE" : "WATER";
+  const { data: connectionSearchData } = Digit.Hooks.ws.useOldValue(
+    {
+      tenantId,
+      filters: { connectionNumber: normalizedConsumerCode, searchType: "CONNECTION", isConnectionSearch: true },
+      businessService: serviceType,
+    },
+    {
+      enabled: isWSOrSW && !!normalizedConsumerCode,
+      staleTime: 60000,
+    }
+  );
+
+  const { data: mutationSearchData } = Digit.Hooks.ws.useOldValue(
+    {
+      tenantId,
+      filters: { applicationNumber: normalizedConsumerCode },
+      businessService: serviceType,
+    },
+    {
+      enabled: isMutation && !!normalizedConsumerCode,
+      staleTime: 60000,
+    }
+  );
+  const mutationAppObj =
+    mutationSearchData?.WaterConnection?.[0] || mutationSearchData?.SewerageConnections?.[0];
+  const mutationKNumber =
+    state?.connectionNo ||
+    bill?.additionalDetails?.connectionNo ||
+    mutationAppObj?.connectionNo;
+
+  const stateConnection = state?.connection || state?.applicationData || (state?.status ? state : null);
+  const connectionList = connectionSearchData?.WaterConnection || connectionSearchData?.SewerageConnections || [];
+  const connectionObj =
+    connectionList?.find((c) => c?.connectionNo === normalizedConsumerCode) ||
+    connectionList?.[0] ||
+    stateConnection;
+
+  const connStatus = String(connectionObj?.status || "").toUpperCase();
+  const connAppStatus = String(connectionObj?.applicationStatus || "").toUpperCase();
+  const isConnectionActive = Boolean(
+    isWSOrSW &&
+    connectionObj &&
+    (connStatus === "ACTIVE" || connAppStatus === "ACTIVE" || connAppStatus === "CONNECTION_ACTIVATED") &&
+    connStatus !== "INACTIVE" &&
+    connAppStatus !== "DISCONNECTION_EXECUTED" &&
+    connAppStatus !== "CONNECTION_DISCONNECTED"
+  );
+
   const getBillingPeriod = () => {
     const { fromPeriod, toPeriod } = billDetails;
     if (fromPeriod && toPeriod) {
@@ -149,8 +234,8 @@ const BillDetails = ({ paymentRules, businessService }) => {
           ? application?.pdfData?.advanceAmount
           : getTotal()
         : amount || businessService === "FSM.TRIP_CHARGES"
-        ? application?.pdfData?.advanceAmount
-        : amount;
+          ? application?.pdfData?.advanceAmount
+          : amount;
     if (window.location.href.includes("mcollect")) {
       history.push(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=mcollect`, {
         paymentAmount,
@@ -158,18 +243,18 @@ const BillDetails = ({ paymentRules, businessService }) => {
       });
     } else if (wrkflow === "WNS") {
       history.push(
-        `/digit-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}?workflow=WNS&ConsumerName=${ConsumerName}`,
+        `/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=WNS&consumerCode=${encodeURIComponent(normalizedConsumerCode)}&tenantId=${billDetails.tenantId || tenantId}`,
         {
           paymentAmount,
-          tenantId: billDetails.tenantId,
+          tenantId: billDetails.tenantId || tenantId,
           name: bill.payerName,
           mobileNumber: bill.mobileNumber && bill.mobileNumber?.includes("*") ? userData?.user?.[0]?.mobileNumber : bill.mobileNumber,
         }
       );
     } else if (businessService === "PT") {
-      history.push(`/digit-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}`, {
+      history.push(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
         paymentAmount,
-        tenantId: billDetails.tenantId,
+        tenantId: billDetails.tenantId || tenantId,
         name: bill.payerName,
         mobileNumber: bill.mobileNumber && bill.mobileNumber?.includes("*") ? userData?.user?.[0]?.mobileNumber : bill.mobileNumber,
       });
@@ -206,53 +291,64 @@ const BillDetails = ({ paymentRules, businessService }) => {
 
   return (
     <React.Fragment>
-      <Header>{t("CS_PAYMENT_BILL_DETAILS")}</Header>
       <Card>
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <KeyNote
-              keyValue={t(businessService == "PT.MUTATION" ? "PDF_STATIC_LABEL_MUATATION_NUMBER_LABEL" : label)}
-              note={wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode}
-            />
-            {timerEnabledForBusinessService(businessService) && (
-              <CardSubHeader
-                style={{
-                  textAlign: "right",
-                  fontSize: "24px",
-                }}
-              >
-                <TimerServices
-                  businessService={businessService}
-                  setTime={setTime}
-                  timerValues={state?.timerValue}
-                  t={t}
-                  SlotSearchData={state?.SlotSearchData}
+          {wrkflow === "WNS" ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginBottom: "20px" }}>
+              {isMutation ? (
+                <React.Fragment>
+                  <KeyNote keyValue={t("SRN No.")} note={normalizedConsumerCode} />
+                  <KeyNote keyValue={t("Consumer No. (K No.)")} note={mutationKNumber || t("CS_NA")} />
+                </React.Fragment>
+              ) : (
+                <KeyNote keyValue={t(label)} note={stringReplaceAll(consumerCode, "+", "/")} />
+              )}
+              {billDetails?.currentBillNo && <KeyNote keyValue={t("CS_BILL_NO")} note={billDetails?.currentBillNo} />}
+              {!hideBillingPeriod && <KeyNote keyValue={t("CS_PAYMENT_BILLING_PERIOD")} note={getBillingPeriod()} />}
+              <KeyNote keyValue={t("WS_CONSUMER_NAME")} note={ConsumerName} />
+            </div>
+          ) : (
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <KeyNote
+                  keyValue={t(businessService == "PT.MUTATION" ? "PDF_STATIC_LABEL_MUATATION_NUMBER_LABEL" : label)}
+                  note={consumerCode}
                 />
-              </CardSubHeader>
-            )}
-          </div>
-          {businessService !== "PT.MUTATION" && businessService !== "FSM.TRIP_CHARGES" && (
-            <KeyNote keyValue={t("CS_PAYMENT_BILLING_PERIOD")} note={getBillingPeriod()} />
+                {timerEnabledForBusinessService(businessService) && (
+                  <CardSubHeader
+                    style={{
+                      textAlign: "right",
+                      fontSize: "24px",
+                    }}
+                  >
+                    <TimerServices
+                      businessService={businessService}
+                      setTime={setTime}
+                      timerValues={state?.timerValue}
+                      t={t}
+                      SlotSearchData={state?.SlotSearchData}
+                    />
+                  </CardSubHeader>
+                )}
+              </div>
+              {businessService !== "PT.MUTATION" && businessService !== "FSM.TRIP_CHARGES" && !hideBillingPeriod && (
+                <KeyNote keyValue={t("CS_PAYMENT_BILLING_PERIOD")} note={getBillingPeriod()} />
+              )}
+            </div>
           )}
-          {businessService?.includes("PT") ||
-            (wrkflow === "WNS" && billDetails?.currentBillNo && <KeyNote keyValue={t("CS_BILL_NO")} note={billDetails?.currentBillNo} />)}
-          {businessService?.includes("PT") ||
-            (wrkflow === "WNS" && billDetails?.currentExpiryDate && (
-              <KeyNote keyValue={t("CS_BILL_DUEDATE")} note={new Date(billDetails?.currentExpiryDate).toLocaleDateString()} />
-            ))}
           {businessService === "FSM.TRIP_CHARGES" ? (
             <div>
               <KeyNote keyValue={t("ES_PAYMENT_DETAILS_TOTAL_AMOUNT")} note={application?.pdfData?.totalAmount} />
               <KeyNote keyValue={t("ES_PAYMENT_DETAILS_ADV_AMOUNT")} note={application?.pdfData?.advanceAmount} />
               {application?.pdfData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT_CITIZEN" ||
-              application?.pdfData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT" ? (
+                application?.pdfData?.applicationStatus !== "PENDING_APPL_FEE_PAYMENT" ? (
                 <KeyNote keyValue={t("FSM_DUE_AMOUNT_TO_BE_PAID")} note={application?.pdfData?.totalAmount - application?.pdfData?.advanceAmount} />
               ) : null}
             </div>
           ) : (
             <BillSumary billAccountDetails={getBillBreakDown()} total={getTotal()} businessService={businessService} arrears={Arrears} />
           )}
-          <ArrearSummary bill={bill} />
+         <ArrearSummary bill={bill} businessService={businessService} />
         </div>
 
         <div className="bill-payment-amount">
@@ -264,32 +360,31 @@ const BillDetails = ({ paymentRules, businessService }) => {
               onSelect={setPaymentType}
               options={
                 paymentRules.partPaymentAllowed &&
-                application?.pdfData?.paymentPreference !== "POST_PAY" &&
-                application?.pdfData?.applicationStatus === "PENDING_APPL_FEE_PAYMENT_CITIZEN"
+                  application?.pdfData?.paymentPreference !== "POST_PAY" &&
+                  application?.pdfData?.applicationStatus === "PENDING_APPL_FEE_PAYMENT_CITIZEN"
                   ? [t("CS_PAYMENT_ADV_COLLECTION")]
                   : [t("CS_PAYMENT_FULL_AMOUNT")]
               }
             />
           )}
 
-          <div style={{ position: "relative" }}>
+          <div style={{ position: "relative", marginTop: "16px", marginBottom: "24px" }}>
             <span
               className="payment-amount-front"
               style={{ border: `1px solid ${paymentType === t("CS_PAYMENT_FULL_AMOUNT") ? "#9a9a9a" : "#9a9a9a"}` }}
             >
               ₹
             </span>
-            {console.log(bill, "bill")}
             {paymentType !== t("CS_PAYMENT_FULL_AMOUNT") ? (
               businessService === "FSM.TRIP_CHARGES" ? (
-                <TextInput className="text-indent-xl" onChange={() => {}} value={getAdvanceAmount()} disable={true} />
+                <TextInput className="text-indent-xl" onChange={() => { }} value={getAdvanceAmount()} disable={true} />
               ) : (
                 <TextInput className="text-indent-xl" onChange={(e) => onChangeAmount(e.target.value)} value={amount} disable={getTotal() === 0} />
               )
             ) : businessService === "FSM.TRIP_CHARGES" ? (
-              <TextInput className="text-indent-xl" value={application?.pdfData?.advanceAmount} onChange={() => {}} disable={true} />
+              <TextInput className="text-indent-xl" value={application?.pdfData?.advanceAmount} onChange={() => { }} disable={true} />
             ) : (
-              <TextInput className="text-indent-xl" value={getTotal()} onChange={() => {}} disable={true} />
+              <TextInput className="text-indent-xl" value={getTotal()} onChange={() => { }} disable={true} />
             )}
             {formError === "CS_CANT_PAY_BELOW_MIN_AMOUNT" ? (
               <span className="card-label-error">
@@ -299,7 +394,31 @@ const BillDetails = ({ paymentRules, businessService }) => {
               <span className="card-label-error">{t(formError)}</span>
             )}
           </div>
-          <SubmitBar disabled={!paymentAllowed || getTotal() === 0} onSubmit={onSubmit} label={t("CS_COMMON_PROCEED_TO_PAY")} />
+          <div style={{ display: "flex", justifyContent: "flex-start", gap: "12px", flexWrap: "wrap" }}>
+            <SubmitBar disabled={!paymentAllowed || getTotal() === 0} onSubmit={onSubmit} label={t("CS_COMMON_PROCEED_TO_PAY")} />
+            {isConnectionActive && (
+              <SubmitBar
+                submit={false}
+                style={{ backgroundColor: "transparent", color: "#a82227", border: "1px solid #a82227" }}
+                onSubmit={async () => {
+                  const sType = serviceType;
+                  const bService = sType === "SEWERAGE" ? "SW" : "WS";
+                  try {
+                    const res = await Digit.PaymentService.searchAmendment(tenantId, { consumerCode: normalizedConsumerCode, businessService: bService });
+                    const inWorkflow = res?.Amendments?.find((item) => item?.status === "INWORKFLOW");
+                    if (inWorkflow) {
+                      history.push(`/digit-ui/citizen/ws/bill-amendment/application-details?applicationNumber=${inWorkflow.amendmentId}`);
+                      return;
+                    }
+                  } catch (e) {
+                    console.error("Error checking active amendment", e);
+                  }
+                  history.push(`/digit-ui/citizen/ws/bill-amendment?connectionNumber=${encodeURIComponent(normalizedConsumerCode)}&tenantId=${tenantId}&service=${sType}`);
+                }}
+                label={t("WS_BILL_AMENDMENT_BUTTON")}
+              />
+            )}
+          </div>
         </div>
       </Card>
     </React.Fragment>

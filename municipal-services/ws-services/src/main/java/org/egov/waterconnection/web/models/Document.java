@@ -37,10 +37,17 @@ public class Document {
   @JsonProperty("documentUid")
   private String documentUid ;
 
+  @SafeHtml
+  @JsonProperty("documentNumber")
+  private String documentNumber ;
+
   @JsonProperty("auditDetails")
   private AuditDetails auditDetails;
 
   @JsonProperty("status")
   private Status status;
+
+  @JsonProperty("isVerified")
+  private Boolean isVerified = false;
 }
 

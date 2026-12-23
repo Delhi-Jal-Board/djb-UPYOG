@@ -195,6 +195,27 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
   );
   const [bill, setBill] = useState();
   const [showDetails, setShowDetails] = useState(true);
+  const isWSMutation =
+    businessService === "WS.MUTATION" ||
+    businessService === "SW.MUTATION" ||
+    bill?.businessService === "WS.MUTATION" ||
+    bill?.businessService === "SW.MUTATION";
+  const mutationServiceType =
+    businessService?.startsWith("SW") || consumerCode?.startsWith("SW") ? "SEWERAGE" : "WATER";
+  const { data: mutationSearchData } = Digit.Hooks.ws.useOldValue(
+    {
+      tenantId,
+      filters: { applicationNumber: consumerCode },
+      businessService: mutationServiceType,
+    },
+    {
+      enabled: Boolean(isWSMutation && consumerCode),
+      staleTime: 60000,
+    }
+  );
+  const mutationAppObj =
+    mutationSearchData?.WaterConnection?.[0] || mutationSearchData?.SewerageConnections?.[0];
+  const mutationKNumber = bill?.additionalDetails?.connectionNo || mutationAppObj?.connectionNo;
   const { isLoading: isFSMLoading, isError, error, data: application, error: errorApplication } = Digit.Hooks.fsm.useApplicationDetail(
     t,
     tenantId,
@@ -209,12 +230,12 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
   const getTotalFSM = () => (application?.totalAmount ? application?.totalAmount : 0);
   const getAdvanceAmount = () => (applicationData?.advanceAmount ? applicationData?.advanceAmount : 0);
   const dueAmountTobePaid = () => {
-    if (bill?.businessService === "FSM.TRIP_CHARGES"){
+    if (bill?.businessService === "FSM.TRIP_CHARGES") {
       return bill?.totalAmount;
-    }else{
-      return bill?.totalAmount ? bill?.totalAmount - applicationData?.advanceAmount:0;
+    } else {
+      return bill?.totalAmount ? bill?.totalAmount - applicationData?.advanceAmount : 0;
     }
-  } 
+  }
   const getAmountPerTrip = () => (application?.additionalDetails?.tripAmount ? application?.additionalDetails?.tripAmount : 0);
 
   const arrears =
@@ -328,7 +349,7 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
 
   const config = BillDetailsKeyNoteConfig()[ModuleWorkflow ? ModuleWorkflow : businessService];
   const getAdvanceAmountPaid = applicationData?.applicationStatus === "DSO_INPROGRESS";
-  console.log(bill,"bill")
+
   const renderArrearDetailsForWNS = () => {
     return (
       <table className="table-fixed-column-common-pay">
@@ -375,9 +396,34 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
   return (
     <React.Fragment>
       <StatusTable>
+        {!checkFSM && isWSMutation && bill && (
+          <Fragment>
+            <Row label={t("SRN No.")} text={bill?.consumerCode || consumerCode} />
+            <Row label={t("Consumer No. (K No.)")} text={mutationKNumber || t("CS_NA")} />
+          </Fragment>
+        )}
         {!checkFSM &&
           bill &&
           config.details.map((obj, index) => {
+            const isNewConnection =
+              businessService?.includes("ONE_TIME_FEE") ||
+              bill?.businessService?.includes("ONE_TIME_FEE");
+            const isMutation =
+              businessService?.includes("MUTATION") ||
+              bill?.businessService?.includes("MUTATION");
+            const isDisconnection =
+              businessService?.includes("DISCONNECTION") ||
+              bill?.businessService?.includes("DISCONNECTION");
+            const hideBillingPeriod = isNewConnection || isMutation || isDisconnection;
+
+            if (hideBillingPeriod && obj.keyValue === "CS_PAYMENT_BILLING_PERIOD") {
+              return null;
+            }
+
+            if (isWSMutation && obj.keyPath?.[0] === "consumerCode") {
+              return null;
+            }
+
             const value = obj.keyPath.reduce((acc, key) => {
               if (typeof key === "function") acc = key(acc);
               else acc = acc[key];
@@ -557,7 +603,7 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
                 className="text-indent-xl"
                 onChange={(e) => onChangeAmount(e.target.value)}
                 value={amount}
-                disable={businessService === "WS" || "SW"?false:getTotal() === 0}
+                disable={businessService === "WS" || "SW" ? false : getTotal() === 0}
               />
             ) : (
               <TextInput style={{ width: "30%" }} className="text-indent-xl" value={getTotal()} disable={true} />

@@ -4,10 +4,10 @@ import "@djb25/digit-ui-css";
 
 import { initLibraries } from "@djb25/digit-ui-libraries";
 import { PGRReducers } from "@djb25/digit-ui-module-pgr";
-// import { PTModule, PTLinks, PTComponents } from "@djb25/digit-ui-module-pt";
+import { PTModule, PTLinks, PTComponents } from "@djb25/digit-ui-module-pt";
 import { MCollectModule, MCollectLinks } from "@djb25/digit-ui-module-mcollect";
 // import { TLModule, TLLinks } from "@djb25/digit-ui-module-tl";
-import { initFSMComponents } from "@djb25/digit-ui-module-fsm";
+import { FSMModule, FSMLinks, FSMComponents, FSMCard, initFSMComponents } from "@djb25/digit-ui-module-fsm";
 import { initPGRComponents } from "@djb25/digit-ui-module-pgr";
 import { initFinanceComponents } from "@djb25/digit-ui-module-finance";
 import { initDSSComponents } from "@djb25/digit-ui-module-dss";
@@ -23,7 +23,7 @@ import { FinanceModule } from "@djb25/digit-ui-module-finance";
 import { initEngagementComponents } from "@djb25/digit-ui-module-engagement";
 // import { initNOCComponents } from "@djb25/digit-ui-module-noc";
 import { DigitUI } from "@djb25/digit-ui-module-core";
-import { initCommonPTComponents } from "@djb25/digit-ui-module-commonpt";
+import {CommonPTModule,CommonPTLinks, CommonPTComponents,initCommonPTComponents } from "@djb25/digit-ui-module-commonpt";
 import { initBillsComponents, BillsModule } from "@djb25/digit-ui-module-bills";
 // import { initFormioComponents } from "@djb25/digit-ui-module-formio";
 import { initEkycComponents } from "@djb25/digit-ui-module-ekyc";
@@ -36,6 +36,7 @@ import { EkycModule } from "@djb25/digit-ui-module-ekyc";
 // import {initCustomisationComponents} from "./customisations";
 
 import { PGRModule, PGRLinks } from "@djb25/digit-ui-module-pgr";
+import { RWHModule, RWHLinks, initRwhComponents, RwhComponents } from "@djb25/digit-ui-module-rwh";
 // import { Body, TopBar } from "@djb25/digit-ui-react-components";
 import "@djb25/digit-ui-css/dist/index.css";
 
@@ -68,7 +69,7 @@ const enabledModules = [
   "PGR",
   "FSM",
   "Payment",
-  // "PT",
+  "PT",
   "QuickPayLinks",
   "DSS",
   "MCollect",
@@ -85,7 +86,7 @@ const enabledModules = [
   "CommonPT",
   "NDSS",
   "Bills",
-  // "SW",
+  "SW",
   "BillAmendment",
   "FireNoc",
   "Birth",
@@ -100,6 +101,7 @@ const enabledModules = [
   "WT",
   "VENDOR",
   "MT",
+  "RWH",
 ];
 
 const initTokens = (stateCode) => {
@@ -137,9 +139,9 @@ const initDigitUI = () => {
     PaymentModule,
     ...paymentConfigs,
     PaymentLinks,
-    // PTModule,
-    // PTLinks,
-    // ...PTComponents,
+    PTModule,
+    PTLinks,
+    ...PTComponents,
     MCollectLinks,
     MCollectModule,
     HRMSModule,
@@ -177,6 +179,15 @@ const initDigitUI = () => {
     VENDORModule,
     VENDORLinks,
     ...VENDORComponents,
+    RWHModule,
+    RWHLinks,
+    ...RwhComponents,
+    CommonPTModule,
+    CommonPTLinks,
+    ...CommonPTComponents,
+    FSMModule,
+    FSMLinks,
+    ...FSMComponents,
   });
 
   initFSMComponents();
@@ -198,6 +209,7 @@ const initDigitUI = () => {
   initFinanceComponents();
   initAssetComponents();
   initWTComponents();
+  initRwhComponents();
 
   // initCustomisationComponents();
 

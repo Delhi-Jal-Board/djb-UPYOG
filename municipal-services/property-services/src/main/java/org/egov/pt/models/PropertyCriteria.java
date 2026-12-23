@@ -38,6 +38,8 @@ public class PropertyCriteria {
 	private String name;
 	
 	private Set<String> ownerIds;
+
+	private String accountId;
 	
 	private boolean audit;
 	
@@ -63,6 +65,9 @@ public class PropertyCriteria {
 	
 	@Builder.Default
 	private Boolean isSearchInternal = false;
+
+	@Builder.Default
+	private Boolean skipWaterConnection = false;
 
 	@Builder.Default
 	private Boolean isInboxSearch = false;

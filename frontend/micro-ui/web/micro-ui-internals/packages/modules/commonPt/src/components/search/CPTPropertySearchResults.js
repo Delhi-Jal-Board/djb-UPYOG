@@ -25,7 +25,7 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
 
   const columns = useMemo(
     () => [
-      {
+      /* {
         Header: t("PT_COMMON_TABLE_COL_PT_ID"),
         disableSortBy: true,
         Cell: ({ row }) => {
@@ -34,9 +34,9 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
               <span className="link">
                 <span
                   onClick={() => {
-                    //sessionStorage.setItem("propertyDetailsBC",JSON.stringify({...state}))
+                    const userType = window.location.href.includes("/citizen/") ? "citizen" : "employee";
                     history.push(
-                      `/digit-ui/employee/commonpt/view-property?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}&redirectToUrl=${redirectToUrl}`,
+                      `/digit-ui/${userType}/commonpt/view-property?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}&redirectToUrl=${redirectToUrl}`,
                       { ...state }
                     );
                   }}
@@ -47,7 +47,7 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
             </div>
           );
         },
-      },
+      }, */
       {
         Header: t("PT_COMMON_TABLE_COL_OWNER_NAME"),
         disableSortBy: true,
@@ -64,11 +64,11 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
         Cell: ({ row }) => GetCell(t(row?.original?.status || "NA")),
         disableSortBy: true,
       },
-      {
-        Header: t("PT_AMOUNT_DUE"),
-        Cell: ({ row }) => GetCell(row?.original?.due ? `₹ ${row?.original?.due}` : t("PT_NA")),
-        disableSortBy: true,
-      },
+      // {
+      //   Header: t("PT_AMOUNT_DUE"),
+      //   Cell: ({ row }) => GetCell(row?.original?.due ? `₹ ${row?.original?.due}` : t("PT_NA")),
+      //   disableSortBy: true,
+      // },
       {
         Header: t("ES_SEARCH_ACTION"),
         disableSortBy: true,
@@ -88,7 +88,37 @@ const SearchPTID = ({ tenantId, t, payload, showToast, setShowToast, ptSearchCon
                     >
                       {t("CPT_SELECT_PROPERTY")}
                     </span>
-                  ) : null}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const userType = window.location.href.includes("/citizen/") ? "citizen" : "employee";
+                        history.push(
+                          `/digit-ui/${userType}/commonpt/view-property?propertyId=${row.original["propertyId"]}&tenantId=${tenantId}&redirectToUrl=${redirectToUrl}`,
+                          { ...state }
+                        );
+                      }}
+                      style={{
+                        padding: "6px 14px",
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        color: "#ffffff",
+                        backgroundColor: "#1a67a3",
+                        border: "1px solid #1a67a3",
+                        borderRadius: "4px",
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                        lineHeight: "1.4",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                      }}
+                    >
+                      {t("CS_COMMON_VIEW") && t("CS_COMMON_VIEW") !== "CS_COMMON_VIEW"
+                        ? t("CS_COMMON_VIEW")
+                        : t("VIEW") && t("VIEW") !== "VIEW"
+                        ? t("VIEW")
+                        : "View"}
+                    </button>
+                  )}
                 </span>
               ) : (
                 t("PT_NA")

@@ -2,6 +2,50 @@ import Urls from "../atoms/urls";
 import { Request } from "../atoms/Utils/Request";
 
 export const WSService = {
+  submitSiteInspection: (data) =>
+    Request({
+      url: Urls.ws.site_inspection_submit || "/ws-services/wc/site-inspection/_submit",
+      data: data,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: {},
+      auth: true,
+    }),
+  searchZROVerification: (details) =>
+    Request({
+      url: Urls.ws.zro_verification_search,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: {},
+      auth: true,
+    }),
+  searchMeterAccount: (details) =>
+    Request({
+      url: Urls.ws.meter_account_search,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: {},
+      auth: true,
+    }),
+  updateZROVerification: (details, tenantId) =>
+    Request({
+      url: Urls.ws.zro_verification_update,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: { tenantId },
+      auth: true,
+    }),
   create: (details, businessService) =>
     Request({
       url: businessService === "WATER" ? Urls.ws.water_create : Urls.ws.sewarage_create,
@@ -49,10 +93,10 @@ export const WSService = {
       userService: false,
       params: { tenantId, ...filters },
     }),
-    
-    WSSewsearchDemand: (details, businessService) =>
+
+  WSSewsearchDemand: (details, businessService) =>
     Request({
-      url: businessService === "ws" ?Urls.ws.wsDemandSearch:Urls.ws.swDemandSearch,
+      url: businessService === "ws" ? Urls.ws.wsDemandSearch : Urls.ws.swDemandSearch,
       data: details,
       useCache: false,
       setTimeParam: false,
@@ -61,9 +105,9 @@ export const WSService = {
       params: {},
       auth: true,
     }),
-    WSSewsearchDemandGen: (details,businessService) =>
+  WSSewsearchDemandGen: (details, businessService) =>
     Request({
-      url:businessService === "ws"? Urls.ws.wsDemandSearchGen: Urls.ws.swDemandSearchGen, 
+      url: businessService === "ws" ? Urls.ws.wsDemandSearchGen : Urls.ws.swDemandSearchGen,
       data: details,
       useCache: false,
       setTimeParam: false,
@@ -135,7 +179,7 @@ export const WSService = {
       params: {},
       auth: true,
     }),
-    bulkMeterConnectioncreate: (details, businessService) =>
+  bulkMeterConnectioncreate: (details, businessService) =>
     Request({
       url: Urls.ws.ws_meter_conncetion_bulk_create,
       data: details,
@@ -156,7 +200,7 @@ export const WSService = {
       params: { ...filters },
       userDownload: true,
     }),
-    wnsSearch: (filters) =>
+  wnsSearch: (filters) =>
     Request({
       url: Urls.ws.water_search,
       useCache: false,
@@ -166,7 +210,7 @@ export const WSService = {
       params: { ...filters },
       userDownload: false,
     }),
-    wnSewrageSearch: (filters) =>
+  wnSewrageSearch: (filters) =>
     Request({
       url: Urls.ws.sewarage_search,
       useCache: false,
@@ -185,7 +229,7 @@ export const WSService = {
       userService: true,
       params: { ...filters },
     }),
-  generateBillPdf: ({tenantId, filters}) =>
+  generateBillPdf: ({ tenantId, filters }) =>
     Request({
       url: Urls.ws.wns_generate_pdf,
       useCache: true,
@@ -197,14 +241,14 @@ export const WSService = {
     }),
   WSOpensearch: (data) =>
     Request({
-     url: Urls.ws.getSearchDetails,
-     useCache: false,
-     method: "POST",
-     auth: false ,
-     userService: false,
-     noRequestInfo: true,
-     data: data
-   }),
+      url: Urls.ws.getSearchDetails,
+      useCache: false,
+      method: "POST",
+      auth: false,
+      userService: false,
+      noRequestInfo: true,
+      data: data,
+    }),
   wsCalculationApplyAdhoc: (details, businessService) =>
     Request({
       url: businessService === "WS" ? Urls.ws.water_applyAdhocTax : Urls.ws.sewerage_applyAdhocTax,
@@ -227,7 +271,7 @@ export const WSService = {
       params: { tenantId, key },
       data: data,
     }),
-    WSMeterSearch: ({ tenantId, filters }) =>
+  WSMeterSearch: ({ tenantId, filters }) =>
     Request({
       url: Urls.ws.meter_search,
       useCache: false,
@@ -235,5 +279,38 @@ export const WSService = {
       auth: true,
       userService: false,
       params: { tenantId, ...filters },
+    }),
+  WSCalculateCharges: ({ details, tenantId, filters }) =>
+    Request({
+      url: Urls.ws.calculatercharges,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: { tenantId, ...filters },
+      auth: true,
+    }),
+  dueVerification: (details, params) =>
+    Request({
+      url: Urls.ws.due_verification,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: params,
+      auth: true,
+    }),
+  monthlyBillingSearch: (details, params, businessService) =>
+    Request({
+      url: businessService === "SW" ? Urls.ws.sw_monthly_billing_search : Urls.ws.ws_monthly_billing_search,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: params,
+      auth: true,
     }),
 };

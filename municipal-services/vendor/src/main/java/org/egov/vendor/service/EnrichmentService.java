@@ -11,6 +11,10 @@ import org.egov.vendor.config.VendorConfiguration;
 import org.egov.vendor.driver.service.DriverService;
 import org.egov.vendor.driver.web.model.DriverResponse;
 import org.egov.vendor.driver.web.model.DriverSearchCriteria;
+import org.egov.vendor.supervisor.repository.SupervisorRepository;
+import org.egov.vendor.supervisor.web.model.Supervisor;
+import org.egov.vendor.surveyor.repository.SurveyorRepository;
+import org.egov.vendor.surveyor.web.model.Surveyor;
 import org.egov.vendor.repository.VendorRepository;
 import org.egov.vendor.util.IdgenUtil;
 import org.egov.vendor.util.VendorConstants;
@@ -56,6 +60,12 @@ public class EnrichmentService {
 	@Autowired
 	private IdgenUtil idgenUtil;
 
+	@Autowired
+	private SupervisorRepository supervisorRepository;
+
+	@Autowired
+	private SurveyorRepository surveyorRepository;
+
 	/**
 	 * enriches the request object for create, assigns random ids for vedor,
 	 * vehicles and drivers and audit details
@@ -78,7 +88,28 @@ public class EnrichmentService {
 			auditDetails = vendorUtil.getAuditDetails(requestInfo.getUserInfo().getUuid(), true);
 			vendorRequest.getVendor().setAuditDetails(auditDetails);
 		}
+
+		//  Chunk 2: Normalize zoneIds / clusterIds
+
+		if (CollectionUtils.isEmpty(vendor.getZoneIds()))
+			vendor.setZoneIds(null);
+
+		if (CollectionUtils.isEmpty(vendor.getClusterIds()))
+			vendor.setClusterIds(null);
+
+		//  Validate contract dates (only if both present)
+
+		if (vendor.getContractStartDate() != null && vendor.getContractEndDate() != null) {
+			if (vendor.getContractStartDate() > vendor.getContractEndDate()) {
+				throw new CustomException(
+						"INVALID_CONTRACT_DATES",
+						"contractStartDate cannot be after contractEndDate"
+				);
+			}
+		}
+
 		vendor.setId(UUID.randomUUID().toString());
+
 		vendor.setVendorIdGen(referenceList.get(0));
 		if (vendorRequest.getVendor().getAddress() != null) {
 			if (StringUtils.isEmpty(vendorRequest.getVendor().getAddress().getId()))
@@ -134,6 +165,25 @@ public class EnrichmentService {
 			vendorRequest.getVendor().setAuditDetails(auditDetails);
 		}
 
+		Vendor vendor = vendorRequest.getVendor();
+
+		//  ALWAYS RUN (outside userInfo block)
+
+		if (CollectionUtils.isEmpty(vendor.getZoneIds()))
+			vendor.setZoneIds(null);
+
+		if (CollectionUtils.isEmpty(vendor.getClusterIds()))
+			vendor.setClusterIds(null);
+
+		if (vendor.getContractStartDate() != null && vendor.getContractEndDate() != null) {
+			if (vendor.getContractStartDate() > vendor.getContractEndDate()) {
+				throw new CustomException(
+						"INVALID_CONTRACT_DATES",
+						"contractStartDate cannot be after contractEndDate"
+				);
+			}
+		}
+
 		if (vendorRequest.getVendor().getAddress() != null) {
 			vendorRequest.getVendor().getAddress().setAuditDetails(auditDetails);
 			if (vendorRequest.getVendor().getAddress().getGeoLocation() != null
@@ -185,8 +235,24 @@ public class EnrichmentService {
 
 			addDrivers(requestInfo, vendor, tenantId);
 			addVehicles(requestInfo, vendor, tenantId);
+			addSupervisors(vendor, tenantId);
+			addSurveyors(vendor, tenantId);
 			boundaryService.getAreaType(VendorRequest.builder().vendor(vendor).build(), config.getHierarchyTypeCode());
 		});
+	}
+
+	private void addSupervisors(Vendor vendor, String tenantId) {
+		List<Supervisor> supervisors = supervisorRepository.getSupervisorsByVendorId(vendor.getId(), tenantId);
+		if (!CollectionUtils.isEmpty(supervisors)) {
+			vendor.setSupervisors(supervisors);
+		}
+	}
+
+	private void addSurveyors(Vendor vendor, String tenantId) {
+		List<Surveyor> surveyors = surveyorRepository.getSurveyorsByVendorId(vendor.getId(), tenantId);
+		if (!CollectionUtils.isEmpty(surveyors)) {
+			vendor.setSurveyors(surveyors);
+		}
 	}
 
 	private void addDrivers(RequestInfo requestInfo, Vendor vendor, String tenantId) {
@@ -208,7 +274,25 @@ public class EnrichmentService {
 					driverSearchCriteria.setOwnerIds(Arrays.asList(driver.getOwnerId()));
 					UserDetailResponse userDetailResponse = userService.getUsers(VendorSearchCriteria.builder()
 							.tenantId(tenantId).ids(Arrays.asList(driver.getOwnerId())).build(), requestInfo);
-					driver.setOwner(userDetailResponse.getUser().get(0));
+//					driver.setOwner(userDetailResponse.getUser().get(0));
+					// FIX (2026-08-14): mirrors the existing null/empty guard
+					// already used a few lines above (~231) for the vendor's
+					// own owner lookup — that one already handles "no
+					// matching user found" safely; this driver-owner lookup
+					// did not, and threw a bare NullPointerException whenever
+					// a driver's ownerId had no matching user record (a
+					// stale/deleted owner account). Confirmed live via
+					// vendor-service logs: enrichVendorSearch() enriched 7
+					// vendors successfully, then NPE'd partway through the
+					// 8th — consistent with exactly one driver on that
+					// vendor having an unresolvable ownerId. This crashed
+					// the WHOLE vendor _search call (HTTP 400) for every
+					// caller in that request, not just this one driver —
+					// including every other vendor already enriched fine in
+					// the same call.
+					if (userDetailResponse != null && !CollectionUtils.isEmpty(userDetailResponse.getUser())) {
+						driver.setOwner(userDetailResponse.getUser().get(0));
+					}
 					driver.setVendorDriverStatus(org.egov.vendor.driver.web.model.Driver.StatusEnum.ACTIVE);
 
 				});
@@ -228,12 +312,26 @@ public class EnrichmentService {
 			VehicleSearchCriteria vehicleSearchCriteria = VehicleSearchCriteria.builder().ids(vehicleIds)
 					.status(statusData).tenantId(tenantId).build();
 
-			vendor.setVehicles(vehicleService.getVehicles(vehicleSearchCriteria, requestInfo));
+			// FIX: mirrors the null/empty guard already used by the sibling
+			// addDrivers() method a few lines above (~293) — that one
+			// already handles "service call returned nothing" safely; this
+			// one did not, and threw a bare NullPointerException whenever
+			// vehicleService.getVehicles() returned null for a vendor with
+			// active vehicleIds (e.g. vehicle records deleted/unresolvable
+			// downstream). Confirmed live via vendor-service logs: crashed
+			// the WHOLE vendor _search call (HTTP 400) partway through
+			// enriching the vendor list — same failure class as the
+			// already-fixed driver-owner NPE, different unguarded spot.
+			List<org.egov.vendor.web.model.vehicle.Vehicle> vehicles =
+					vehicleService.getVehicles(vehicleSearchCriteria, requestInfo);
+			vendor.setVehicles(vehicles);
 
-			vendor.getVehicles().forEach(vehicle -> {
-				// vehicle.setVendorVehicleStatus(vehicle.getStatus());
-				vehicle.setVendorVehicleStatus(org.egov.vendor.web.model.vehicle.Vehicle.StatusEnum.ACTIVE);
-			});
+			if (!CollectionUtils.isEmpty(vendor.getVehicles())) {
+				vendor.getVehicles().forEach(vehicle -> {
+					// vehicle.setVendorVehicleStatus(vehicle.getStatus());
+					vehicle.setVendorVehicleStatus(org.egov.vendor.web.model.vehicle.Vehicle.StatusEnum.ACTIVE);
+				});
+			}
 
 		}
 

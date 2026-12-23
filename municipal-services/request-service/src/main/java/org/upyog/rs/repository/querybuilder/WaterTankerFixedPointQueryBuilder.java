@@ -1,6 +1,8 @@
 package org.upyog.rs.repository.querybuilder;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.upyog.rs.config.RequestServiceConfiguration;
 import org.upyog.rs.web.models.waterTanker.WaterTankerFixedPointBookingSearchCriteria;
 
 import java.util.List;
@@ -8,9 +10,11 @@ import java.util.List;
 @Component
 public class WaterTankerFixedPointQueryBuilder {
 
+    @Autowired
+    private RequestServiceConfiguration config;
 
     private static final String BASE_QUERY =
-            "SELECT " +
+            " SELECT DISTINCT ON (ad.fixed_point_id)  " +
                     "ad.applicant_id, " +
                     "ad.name, " +
                     "ad.mobile_number AS applicant_mobile_number, " +
@@ -97,7 +101,16 @@ public class WaterTankerFixedPointQueryBuilder {
 
         //query.append(" WHERE ad.fixed_point_id IS NOT NULL ");
 
-        if (criteria.getMobileNumber() != null && !criteria.getMobileNumber().trim().isEmpty()) {
+        if (criteria.getCreatedBy() != null && !criteria.getCreatedBy().isEmpty()) {
+            String placeholders = String.join(",", java.util.Collections.nCopies(criteria.getCreatedBy().size(), "?"));
+            query.append(" AND ( ad.createdby IN (").append(placeholders).append(") ");
+            preparedStmtList.addAll(criteria.getCreatedBy());
+            if (criteria.getMobileNumber() != null && !criteria.getMobileNumber().trim().isEmpty()) {
+                query.append(" OR ad.mobile_number = ? ");
+                preparedStmtList.add(criteria.getMobileNumber());
+            }
+            query.append(" ) ");
+        } else if (criteria.getMobileNumber() != null && !criteria.getMobileNumber().trim().isEmpty()) {
             query.append(" AND ad.mobile_number = ? ");
             preparedStmtList.add(criteria.getMobileNumber());
         }
@@ -117,6 +130,11 @@ public class WaterTankerFixedPointQueryBuilder {
             preparedStmtList.add(criteria.getId());
         }
 
+        if (criteria.getFixedPointId() != null && !criteria.getFixedPointId().trim().isEmpty()) {
+            query.append(" AND ad.fixed_point_id = ? ");
+            preparedStmtList.add(criteria.getFixedPointId());
+        }
+
 //        if (criteria.getFromDate() != null) {
 //            query.append(" AND ad.createdtime >= ? ");
 //            preparedStmtList.add(criteria.getFromDate());
@@ -127,11 +145,11 @@ public class WaterTankerFixedPointQueryBuilder {
 //            preparedStmtList.add(criteria.getToDate());
 //        }
 
-        query.append(" ORDER BY ad.fixed_point_id ASC ");
+        query.append(" ORDER BY ad.fixed_point_id, ad.createdtime DESC ");
 
         int limit = (criteria.getLimit() != null && criteria.getLimit() > 0)
-                ? Math.min(criteria.getLimit(), 100)
-                : 10;
+                ? Math.min(criteria.getLimit(), config.getMaxSearchLimit())
+                : config.getDefaultLimit();
         query.append(" LIMIT ? ");
         preparedStmtList.add(limit);
 
@@ -150,15 +168,29 @@ public class WaterTankerFixedPointQueryBuilder {
             List<Object> preparedStmtList) {
 
         StringBuilder query = new StringBuilder(
-                "SELECT COUNT(*) " +
-                        "FROM public.upyog_rs_water_tanker_applicant_details ad " +
+                "SELECT COUNT(DISTINCT ad.fixed_point_id) " +
+                        "FROM upyog_rs_water_tanker_applicant_details ad " +
                         "WHERE ad.type = ? "
         );
         preparedStmtList.add("FIXED-POINT");
 
-        if (criteria.getMobileNumber() != null && !criteria.getMobileNumber().trim().isEmpty()) {
+        if (criteria.getCreatedBy() != null && !criteria.getCreatedBy().isEmpty()) {
+            String placeholders = String.join(",", java.util.Collections.nCopies(criteria.getCreatedBy().size(), "?"));
+            query.append(" AND ( ad.createdby IN (").append(placeholders).append(") ");
+            preparedStmtList.addAll(criteria.getCreatedBy());
+            if (criteria.getMobileNumber() != null && !criteria.getMobileNumber().trim().isEmpty()) {
+                query.append(" OR ad.mobile_number = ? ");
+                preparedStmtList.add(criteria.getMobileNumber());
+            }
+            query.append(" ) ");
+        } else if (criteria.getMobileNumber() != null && !criteria.getMobileNumber().trim().isEmpty()) {
             query.append(" AND ad.mobile_number = ? ");
             preparedStmtList.add(criteria.getMobileNumber());
+        }
+
+        if (criteria.getFixedPointId() != null && !criteria.getFixedPointId().trim().isEmpty()) {
+            query.append(" AND ad.fixed_point_id = ? ");
+            preparedStmtList.add(criteria.getFixedPointId());
         }
 
         if (criteria.getName() != null && !criteria.getName().trim().isEmpty()) {

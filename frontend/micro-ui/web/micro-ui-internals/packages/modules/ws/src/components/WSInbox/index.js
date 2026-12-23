@@ -5,7 +5,6 @@ import SearchFormFieldsComponents from "./SearchFormFieldsComponent";
 import FilterFormFieldsComponent from "./FilterFormFieldsComponent";
 import useInboxTableConfig from "./useInboxTableConfig";
 import useInboxMobileCardsData from "./useInboxMobileCardsData";
-import { checkForEmployee } from "../../utils";
 
 const WSInbox = ({ parentRoute }) => {
   const { t } = useTranslation();
@@ -21,8 +20,8 @@ const WSInbox = ({ parentRoute }) => {
   };
   const filterFormDefaultValues = {
     businessService: checkPathName
-      ? ["NewWS1", "ModifyWSConnection", "DisconnectWSConnection"]
-      : ["NewSW1", "ModifySWConnection", "DisconnectSWConnection"],
+      ? ["NewWS1", "ModifyWSConnection", "DisconnectWSConnection", "mutationWSConnection", "WSReconnection"]
+      : ["NewSW1", "ModifySWConnection", "DisconnectSWConnection", "SWReconnection"],
     moduleName: checkPathName ? "ws-services" : "sw-services",
     locality: [],
     assignee: "ASSIGNED_TO_ALL",
@@ -36,7 +35,7 @@ const WSInbox = ({ parentRoute }) => {
     sortOrder: "DESC",
   };
   sessionStorage.removeItem("Digit.BILL.INBOX");
-  sessionStorage.removeItem("Digit.SW.INBOX");
+  sessionStorage.removeItem("Digit.BILL.SW.INBOX");
 
   function formReducer(state, payload) {
     if (checkPathName) {
@@ -70,7 +69,7 @@ const WSInbox = ({ parentRoute }) => {
     }
   }
 
-  const InboxObjectInSessionStorage = Digit.SessionStorage.get("BILL.INBOX");
+  const InboxObjectInSessionStorage = checkPathName ? Digit.SessionStorage.get("BILL.INBOX") : Digit.SessionStorage.get("BILL.SW.INBOX");
 
   const onSearchFormReset = (setSearchFormValue) => {
     setSearchFormValue("mobileNumber", null);
@@ -140,15 +139,48 @@ const WSInbox = ({ parentRoute }) => {
     tenantId,
     filters: { ...formState },
   });
-  let links = [
-    {
-      text: t("WS_APPLY_NEW_CONNECTION_HOME_CARD_LABEL"),
-      link: `/digit-ui/employee/ws/create-application`,
-      roles: ["WS_CEMP", "SW_CEMP"],
-    },
-  ];
 
-  links = links.filter((link) => (link.roles ? checkForEmployee(link.roles) : true));
+  const cards = useMemo(() => {
+    if (!statuses) return [];
+    const statusMap = {};
+    statuses.forEach((status) => {
+      const appStatus = status.applicationstatus;
+      const statusId = status.statusid;
+      if (!statusMap[appStatus]) {
+        statusMap[appStatus] = {
+          label: `CS_${appStatus}`,
+          count: 0,
+          filter: [],
+        };
+      }
+      statusMap[appStatus].count += status.count;
+      statusMap[appStatus].filter.push(statusId);
+    });
+
+    const colorMap = {
+      PENDING_FOR_DOCUMENT_VERIFICATION: "#3B82F6",
+      PENDING_FOR_FIELD_INSPECTION: "#F59E0B",
+      PENDING_APPROVAL_FOR_CONNECTION: "#10B981",
+      PAYMENT_FAILED: "#8B5CF6",
+      REJECTED: "#EF4444",
+      INITIATED: "#0ea5e9",
+    };
+
+    return Object.entries(statusMap).map(([appStatus, card]) => ({
+      ...card,
+      color: colorMap[appStatus] || "#3B82F6",
+    }));
+  }, [statuses]);
+
+  // let links = [
+  //   {
+  //     text: t("WS_APPLY_NEW_CONNECTION_HOME_CARD_LABEL"),
+  //     link: `/digit-ui/employee/ws/create-application`,
+  //     roles: ["WS_CEMP", "SW_CEMP"],
+  //   },
+  // ];
+
+  // links = links.filter((link) => (link.roles ? checkForEmployee(link.roles) : true));
   const PropsForInboxLinks = {
     logoIcon: <DropIcon />,
     headerText: checkPathName ? "MODULE_WATER" : "MODULE_SW",
@@ -239,6 +271,7 @@ const WSInbox = ({ parentRoute }) => {
           propsForInboxTable,
           propsForInboxMobileCards,
           formState,
+          cards,
         }}
       />
     </div>

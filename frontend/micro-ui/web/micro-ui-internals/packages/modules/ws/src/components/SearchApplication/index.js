@@ -1,10 +1,11 @@
 import React, { useEffect, useCallback, useMemo } from "react";
-import { SearchForm, Table, Card, Loader, CollapsibleCardPage, MobileNumber, SearchField, SubmitBar } from "@djb25/digit-ui-react-components";
+import { SearchForm, Table, Card, Loader, CollapsibleCardPage, MobileNumber, SearchField, SubmitBar, TextInput } from "@djb25/digit-ui-react-components";
 import { useForm, Controller } from "react-hook-form";
 import SearchFields from "./SearchFields";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import MobileSearchApplication from "./MobileSearchApplication";
+import { getServiceTypeDisplay } from "../../utils";
 const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, businessService, isLoading }) => {
   const [sessionFormData, setSessionFormData, clearSessionFormData] = Digit.Hooks.useSessionStorage("ADHOC_ADD_REBATE_DATA", {});
   const [sessionBillFormData, setSessionBillFormData, clearBillSessionFormData] = Digit.Hooks.useSessionStorage("ADHOC_BILL_ADD_REBATE_DATA", {});
@@ -68,6 +69,16 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
 
   //need to get from workflow
   const GetCell = (value) => <span className="cell-text">{value}</span>;
+
+  const sortedData = useMemo(() => {
+    if (!Array.isArray(data)) return data;
+    return [...data].sort(
+      (a, b) =>
+        (b?.auditDetails?.createdTime || b?.auditDetails?.lastModifiedTime || 0) -
+        (a?.auditDetails?.createdTime || a?.auditDetails?.lastModifiedTime || 0)
+    );
+  }, [data]);
+
   const columns = useMemo(
     () => [
       {
@@ -178,14 +189,20 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
         Header: t("WS_APPLICATION_TYPE_LABEL"),
         disableSortBy: true,
         accessor: (row) => {
-          return GetCell(t(`WS_${row.applicationType}`));
+          return GetCell(getServiceTypeDisplay(row, t));
         },
       },
       {
         Header: t("WS_COMMON_TABLE_COL_OWN_NAME_LABEL"),
         disableSortBy: true,
         accessor: (row) => {
-          return GetCell(row?.connectionHolders?.[0]?.name ? row?.connectionHolders?.[0]?.name : row?.ownerNames || "-");
+          let fullName = row?.ownerNames || "-";
+          if (row?.connectionHolders && row.connectionHolders.length > 0) {
+             fullName = row.connectionHolders.map(holder => {
+                 return `${holder?.name || ""} ${holder?.middleName || ""} ${holder?.lastName || ""}`.replace(/\s+/g, ' ').trim();
+             }).join(", ");
+          }
+          return GetCell(fullName || "-");
         },
       },
       {
@@ -230,6 +247,18 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
                     })}
                     type="number"
                     maxlength={10}
+                  />
+                </div>
+                <div className="search-field-wrapper">
+                  <label>{t("WS_ACK_COMMON_APP_NO_LABEL")}</label>
+                  <TextInput
+                    name="applicationNumber"
+                    inputRef={register({
+                      pattern: {
+                        value: /^[a-zA-Z0-9-_/]*$/,
+                        message: t("ERR_INVALID_APPLICATION_NO"),
+                      },
+                    })}
                   />
                 </div>
               </div>
@@ -280,7 +309,7 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
       ) : resultOk ? (
         <Table
           t={t}
-          data={data}
+          data={sortedData}
           totalRecords={count}
           columns={columns}
           getCellProps={(cellInfo) => {
@@ -299,6 +328,7 @@ const SearchApplication = ({ tenantId, onSubmit, data, count, resultOk, business
           pageSizeLimit={getValues("limit")}
           onSort={onSort}
           disableSort={false}
+          autoSort={false}
           sortParams={[{ id: getValues("sortBy"), desc: getValues("sortOrder") === "DESC" ? true : false }]}
         />
       ) : null}

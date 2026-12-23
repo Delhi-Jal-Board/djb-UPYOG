@@ -37,7 +37,7 @@ export const convertEpochToDate = (dateEpoch) => {
     "", {}, tenantId, { applicationNo: consumerCode }, {}, {enabled:(window.location.href.includes("bpa") || window.location.href.includes("BPA"))}
   );
   
-  const { isLoading, data, isError } = Digit.Hooks.usePaymentUpdate({ egId }, business_service, {
+  const { isLoading, data, isError } = Digit.Hooks.usePaymentUpdate({ egId, tenantId }, business_service, {
     
     retry: false,
     staleTime: Infinity,
@@ -57,13 +57,46 @@ export const convertEpochToDate = (dateEpoch) => {
   //   { enabled: allowFetchBill, retry: false, staleTime: Infinity, refetchOnWindowFocus: false }
   // );
   const mutation = Digit.Hooks.chb.useChbCreateAPI(tenantId, false);
-  const AdvertisementCreateApi = Digit.Hooks.ads.useADSCreateAPI(tenantId, false);
-  const newTenantId=business_service.includes("WS.ONE_TIME_FEE" || "SW.ONE_TIME_FEE")?Digit.ULBService.getStateId():tenantId;
+  const payments = data?.payments;
+  const paymentData = payments?.Payments?.[0];
+  const isNewConnection =
+    business_service?.includes("ONE_TIME_FEE") ||
+    paymentData?.paymentDetails?.[0]?.bill?.businessService?.includes("ONE_TIME_FEE") ||
+    window?.location?.href?.includes("ONE_TIME_FEE") ||
+    consumerCode?.includes("WS_AP") ||
+    consumerCode?.includes("SW_AP");
+  const isMutation =
+    business_service?.includes("MUTATION") ||
+    paymentData?.paymentDetails?.[0]?.bill?.businessService?.includes("MUTATION") ||
+    window?.location?.href?.includes("MUTATION");
+  const decodedConsumerCode = decodeURIComponent(consumerCode || "");
+  const mutationAppNo = data?.applicationNo || decodedConsumerCode;
+  const mutationServiceType =
+    business_service?.startsWith("SW") || mutationAppNo?.startsWith("SW") ? "SEWERAGE" : "WATER";
+  const { data: mutationSearchData } = Digit.Hooks.ws.useOldValue(
+    {
+      tenantId,
+      filters: { applicationNumber: mutationAppNo },
+      businessService: mutationServiceType,
+    },
+    {
+      enabled: Boolean(isMutation && mutationAppNo),
+      staleTime: 60000,
+    }
+  );
+  const mutationAppObj =
+    mutationSearchData?.WaterConnection?.[0] || mutationSearchData?.SewerageConnections?.[0];
+  const isDisconnection =
+    business_service?.includes("DISCONNECTION") ||
+    paymentData?.paymentDetails?.[0]?.bill?.businessService?.includes("DISCONNECTION") ||
+    window?.location?.href?.includes("DISCONNECTION");
+  const hideBillingPeriod = isNewConnection || isMutation || isDisconnection;
+  const newTenantId = (business_service?.includes("WS.ONE_TIME_FEE") || business_service?.includes("SW.ONE_TIME_FEE") || isNewConnection) ? Digit.ULBService.getStateId() : tenantId;
   const { data: reciept_data, isLoading: recieptDataLoading } = Digit.Hooks.useRecieptSearch(
     {
       tenantId,
       businessService: business_service,
-      receiptNumbers: data?.payments?.Payments?.[0]?.paymentDetails[0].receiptNumber,
+      receiptNumbers: paymentData?.paymentDetails?.[0]?.receiptNumber,
     },
     {
       retry: false,
@@ -83,8 +116,6 @@ export const convertEpochToDate = (dateEpoch) => {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-
-  const payments = data?.payments;
 
   useEffect(() => {
     return () => {
@@ -139,7 +170,6 @@ export const convertEpochToDate = (dateEpoch) => {
     );
   }
 
-  const paymentData = data?.payments?.Payments[0];
   const amount = reciept_data?.paymentDetails?.[0]?.totalAmountPaid;
   const transactionDate = paymentData?.transactionDate;
   const printCertificate = async () => {
@@ -213,8 +243,11 @@ export const convertEpochToDate = (dateEpoch) => {
           payments.Payments[0].additionalDetails=details;
           paymentArray[0]=payments.Payments[0]
           console.log("generatedpdfkey",generatePdfKey)
-          if(business_service=="WS" || business_service=="SW"){
+          if(business_service?.includes("WS") || business_service?.includes("SW")){
             response = await Digit.PaymentService.generatePdf(state, { Payments: [{...paymentData}] }, generatePdfKeyForWs);
+            if (!response?.filestoreIds?.[0] && !response?.fileStoreIds?.[0]) {
+              response = await Digit.PaymentService.generatePdf(state, { Payments: [{...paymentData}] }, generatePdfKey);
+            }
           }
           else if(businessServ.includes("BPA")){
             let queryObj = { applicationNo: payments.Payments[0].paymentDetails[0]?.bill?.consumerCode };
@@ -243,9 +276,14 @@ export const convertEpochToDate = (dateEpoch) => {
           
         }       
     }
-    const fileStore = await Digit.PaymentService.printReciept(state, { fileStoreIds: response.filestoreIds[0] });
-    if (fileStore && fileStore[response.filestoreIds[0]]) {
-      window.open(fileStore[response.filestoreIds[0]], "_blank");
+    const fileStoreId = response?.filestoreIds?.[0] || response?.fileStoreIds?.[0];
+    if (fileStoreId) {
+      const fileStore = await Digit.PaymentService.printReciept(state, { fileStoreIds: fileStoreId });
+      if (fileStore && fileStore[fileStoreId]) {
+        window.open(fileStore[fileStoreId], "_blank");
+      }
+    } else {
+      console.error("PDF generation failed to return a filestoreId", response);
     }
     setPrinting(false);
   };
@@ -751,45 +789,90 @@ export const convertEpochToDate = (dateEpoch) => {
         }
         message={t("CS_COMMON_PAYMENT_COMPLETE")}
         info={t("CS_COMMON_RECIEPT_NO")}
-        applicationNumber={paymentData?.paymentDetails[0].receiptNumber}
+        applicationNumber={paymentData?.paymentDetails?.[0]?.receiptNumber}
         successful={true}
       />
       <CardText></CardText>
       <StatusTable>
-        <Row rowContainerStyle={rowContainerStyle} last label={t(label)} text={applicationNo} />
-        {/** TODO : move this key and value into the hook based on business Service */}
-        {(business_service === "PT" || workflw) && (
-          <Row
-            rowContainerStyle={rowContainerStyle}
-            last
-            label={t("CS_PAYMENT_BILLING_PERIOD")}
-            text={getBillingPeriod(paymentData?.paymentDetails[0]?.bill?.billDetails[0])}
-          />
+        {isMutation ? (
+          <React.Fragment>
+            <Row rowContainerStyle={rowContainerStyle} last label={t("SRN No.")} text={applicationNo || decodedConsumerCode} />
+            <Row
+              rowContainerStyle={rowContainerStyle}
+              last
+              label={t("Consumer No. (K No.)")}
+              text={
+                paymentData?.paymentDetails?.[0]?.bill?.additionalDetails?.connectionNo ||
+                reciept_data?.paymentDetails?.[0]?.bill?.additionalDetails?.connectionNo ||
+                mutationAppObj?.connectionNo ||
+                t("CS_NA")
+              }
+            />
+          </React.Fragment>
+        ) : (
+          <Row rowContainerStyle={rowContainerStyle} last label={t(label)} text={applicationNo} />
         )}
+        {isNewConnection ? (
+          <React.Fragment>
+            <Row rowContainerStyle={rowContainerStyle} last label={t("CS_PAYMENT_TRANSANCTION_ID")} text={egId} />
+            {(business_service !== "PT" || workflw) && (
+              <Row
+                rowContainerStyle={rowContainerStyle}
+                last
+                label={t("CS_PAYMENT_TRANSANCTION_DATE")}
+                text={transactionDate && new Date(transactionDate).toLocaleDateString("in")}
+              />
+            )}
+            <Row
+              rowContainerStyle={rowContainerStyle}
+              last
+              label={t(ommitRupeeSymbol ? "CS_PAYMENT_AMOUNT_PAID_WITHOUT_SYMBOL" : "CS_PAYMENT_AMOUNT_PAID")}
+              text={paymentData?.totalAmountPaid || (reciept_data?.paymentDetails?.[0]?.totalAmountPaid ? ("₹ " + reciept_data?.paymentDetails?.[0]?.totalAmountPaid) : `₹ 0`)}
+            />
+            <Row
+              rowContainerStyle={rowContainerStyle}
+              last
+              label={t("CS_PAYMENT_AMOUNT_PENDING")}
+              text={paymentData?.totalDue - paymentData?.totalAmountPaid || (reciept_data?.paymentDetails?.[0]?.totalDue && reciept_data?.paymentDetails?.[0]?.totalAmountPaid) ? `₹ ${reciept_data?.paymentDetails?.[0]?.totalDue - reciept_data?.paymentDetails?.[0]?.totalAmountPaid}` : `₹ ${0}`}
+            />
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            {/** TODO : move this key and value into the hook based on business Service */}
+            {(business_service === "PT" || workflw) && !hideBillingPeriod && (
+              <Row
+                rowContainerStyle={rowContainerStyle}
+                last
+                label={t("CS_PAYMENT_BILLING_PERIOD")}
+                text={getBillingPeriod(paymentData?.paymentDetails?.[0]?.bill?.billDetails?.[0])}
+              />
+            )}
 
-        {(business_service === "PT" || workflw) && (
-          <Row
-            rowContainerStyle={rowContainerStyle}
-            last
-            label={t("CS_PAYMENT_AMOUNT_PENDING")}
-            text={paymentData?.totalDue-paymentData?.totalAmountPaid || (reciept_data?.paymentDetails?.[0]?.totalDue && reciept_data?.paymentDetails?.[0]?.totalAmountPaid ) ? `₹ ${reciept_data?.paymentDetails?.[0]?.totalDue - reciept_data?.paymentDetails?.[0]?.totalAmountPaid}` : `₹ ${0}`}
-          />
-        )}
+            {(business_service === "PT" || workflw) && (
+              <Row
+                rowContainerStyle={rowContainerStyle}
+                last
+                label={t("CS_PAYMENT_AMOUNT_PENDING")}
+                text={paymentData?.totalDue-paymentData?.totalAmountPaid || (reciept_data?.paymentDetails?.[0]?.totalDue && reciept_data?.paymentDetails?.[0]?.totalAmountPaid ) ? `₹ ${reciept_data?.paymentDetails?.[0]?.totalDue - reciept_data?.paymentDetails?.[0]?.totalAmountPaid}` : `₹ ${0}`}
+              />
+            )}
 
-        <Row rowContainerStyle={rowContainerStyle} last label={t("CS_PAYMENT_TRANSANCTION_ID")} text={egId} />
-        <Row
-          rowContainerStyle={rowContainerStyle}
-          last
-          label={t(ommitRupeeSymbol ? "CS_PAYMENT_AMOUNT_PAID_WITHOUT_SYMBOL" : "CS_PAYMENT_AMOUNT_PAID")}
-          text={paymentData?.totalAmountPaid ||( reciept_data?.paymentDetails?.[0]?.totalAmountPaid ? ("₹ " +  reciept_data?.paymentDetails?.[0]?.totalAmountPaid) : `₹ 0`) }
-        />
-        {(business_service !== "PT" || workflw) && (
-          <Row
-            rowContainerStyle={rowContainerStyle}
-            last
-            label={t("CS_PAYMENT_TRANSANCTION_DATE")}
-            text={transactionDate && new Date(transactionDate).toLocaleDateString("in")}
-          />
+            <Row rowContainerStyle={rowContainerStyle} last label={t("CS_PAYMENT_TRANSANCTION_ID")} text={egId} />
+            <Row
+              rowContainerStyle={rowContainerStyle}
+              last
+              label={t(ommitRupeeSymbol ? "CS_PAYMENT_AMOUNT_PAID_WITHOUT_SYMBOL" : "CS_PAYMENT_AMOUNT_PAID")}
+              text={paymentData?.totalAmountPaid ||( reciept_data?.paymentDetails?.[0]?.totalAmountPaid ? ("₹ " +  reciept_data?.paymentDetails?.[0]?.totalAmountPaid) : `₹ 0`) }
+            />
+            {(business_service !== "PT" || workflw) && (
+              <Row
+                rowContainerStyle={rowContainerStyle}
+                last
+                label={t("CS_PAYMENT_TRANSANCTION_DATE")}
+                text={transactionDate && new Date(transactionDate).toLocaleDateString("in")}
+              />
+            )}
+          </React.Fragment>
         )}
       </StatusTable>
       <div style={{display:"flex"}}>
@@ -967,6 +1050,11 @@ export const convertEpochToDate = (dateEpoch) => {
       )}
       {business_service == "sv-services" && (
         <Link to={`/digit-ui/citizen`}>
+          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} style={{marginTop:"15px"}} />
+        </Link>
+      )}
+      {(business_service?.includes("WS") || business_service?.includes("SW")) && (
+        <Link to={`/digit-ui/citizen/ws/my-applications`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} style={{marginTop:"15px"}} />
         </Link>
       )}

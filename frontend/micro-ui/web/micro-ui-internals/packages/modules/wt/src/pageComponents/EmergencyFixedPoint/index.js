@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "react-query";
 import { Redirect, Route, Switch, useHistory, useLocation, useRouteMatch } from "react-router-dom";
@@ -20,13 +20,15 @@ const WTEmergencyFixedPointCreate = () => {
   const { data: userDetails } = Digit.Hooks.useUserSearch(tenantId, { uuid: [uuid] }, {}, { enabled: uuid ? true : false });
 
   // Build flat config array
-  let config = [];
-  fixedPointConfig.forEach((obj) => {
-    config = config.concat(obj.body);
-  });
-
-  // Default indexRoute for employee flow
-  config.indexRoute = "fp-info";
+  const config = useMemo(() => {
+    let conf = [];
+    fixedPointConfig.forEach((obj) => {
+      conf = conf.concat(obj.body);
+    });
+    // Default indexRoute for employee flow
+    conf.indexRoute = "fp-info";
+    return conf;
+  }, []);
 
   // Clear params if navigating back to info page
   useEffect(() => {
@@ -45,7 +47,7 @@ const WTEmergencyFixedPointCreate = () => {
   /*                            NAVIGATION                               */
   /* ------------------------------------------------------------------ */
 
-  const goNext = (skipStep, index, isAddMultiple, key) => {
+  const goNext = useCallback((skipStep, index, isAddMultiple, key) => {
     let currentPath = pathname.split("/").pop();
     let isMultiple = false;
     let nextPage;
@@ -79,7 +81,8 @@ const WTEmergencyFixedPointCreate = () => {
       nextPage = isMultiple && nextStep !== "map" ? `${match.path}/${nextStep}/${index}` : `${match.path}/${nextStep}`;
     }
     redirectWithHistory(nextPage);
-  };
+  }, [pathname, config, match.path, history]);
+  const formStepRoutes = ["fp-applicant-details", "fp-address-details", "fp-dispatch-details", "fp-request-details"];
 
   /* ------------------------------------------------------------------ */
   /*                          SUBMIT / ACK                               */
@@ -94,32 +97,98 @@ const WTEmergencyFixedPointCreate = () => {
   /*                         FORM STATE                                  */
   /* ------------------------------------------------------------------ */
 
-  function handleSelect(key, data, skipStep, index, isAddMultiple = false) {
+  const paramsRef = useRef(params);
+  useEffect(() => {
+    paramsRef.current = params;
+  }, [params]);
+
+  const handleSelect = useCallback((key, data, skipStep, index, isAddMultiple = false) => {
+    const currentParams = paramsRef.current;
     if (key === "multiple") {
-      let newParams = { ...params };
+      let newParams = { ...currentParams };
+      let hasChanged = false;
       Object.keys(data).forEach((k) => {
         if (k !== "navigationKey" && k !== "silent") {
-          newParams[k] = { ...newParams[k], ...data[k] };
+          const updatedValue = { ...newParams[k], ...data[k] };
+          let isDifferent = true;
+          try {
+            isDifferent = JSON.stringify(newParams[k]) !== JSON.stringify(updatedValue);
+          } catch (e) {
+            // Fallback for circular references: just compare top-level keys loosely
+            isDifferent = Object.keys(updatedValue).some(key => newParams[k]?.[key] !== updatedValue[key]);
+          }
+          if (isDifferent) {
+            newParams[k] = updatedValue;
+            hasChanged = true;
+          }
         }
       });
-      setParams(newParams);
+      if (hasChanged) {
+        setParams(newParams);
+        paramsRef.current = newParams;
+      }
       if (data.silent) return;
-      // Navigation should be based on the intended current step's key
       const navigationKey = data.navigationKey || Object.keys(data)[0];
       goNext(skipStep, index, isAddMultiple, navigationKey);
       return;
     }
+
     if (key === "owners") {
-      let owners = params.owners || [];
-      owners[index] = data;
-      setParams({ ...params, [key]: [...owners] });
+      let owners = currentParams.owners || [];
+      let isDifferent = true;
+      try {
+        isDifferent = JSON.stringify(owners[index]) !== JSON.stringify(data);
+      } catch (e) {
+        isDifferent = Object.keys(data).some(k => owners[index]?.[k] !== data[k]);
+      }
+      if (isDifferent) {
+        owners[index] = data;
+        const newParams = { ...currentParams, [key]: [...owners] };
+        setParams(newParams);
+        paramsRef.current = newParams;
+      }
     } else if (key === "units") {
-      setParams({ ...params, units: data });
+      let isDifferent = true;
+      try {
+        isDifferent = JSON.stringify(currentParams.units) !== JSON.stringify(data);
+      } catch (e) {
+        isDifferent = Object.keys(data).some(k => currentParams.units?.[k] !== data[k]);
+      }
+      if (isDifferent) {
+        const newParams = { ...currentParams, units: data };
+        setParams(newParams);
+        paramsRef.current = newParams;
+      }
     } else {
-      setParams({ ...params, [key]: { ...params[key], ...data } });
+      const { silent, ...restData } = data;
+      const updatedValue = { ...currentParams[key], ...restData };
+      let isDifferent = true;
+      try {
+        isDifferent = JSON.stringify(currentParams[key]) !== JSON.stringify(updatedValue);
+      } catch (e) {
+        isDifferent = Object.keys(updatedValue).some(k => currentParams[key]?.[k] !== updatedValue[k]);
+      }
+      if (isDifferent) {
+        const newParams = { ...currentParams, [key]: updatedValue };
+        setParams(newParams);
+        paramsRef.current = newParams;
+      }
     }
+    if (data?.silent) return;
     goNext(skipStep, index, isAddMultiple, key);
-  }
+  }, [setParams, goNext]);
+
+  const formStepConfigs = useMemo(() => {
+    return config
+      .filter((routeObj) => formStepRoutes.includes(routeObj.route))
+      .map((routeObj) => ({
+        ...routeObj,
+        Component: typeof routeObj.component === "string"
+          ? Digit.ComponentRegistryService.getComponent(routeObj.component)
+          : routeObj.component,
+        compConfig: { ...routeObj, isCollapsible: true, defaultOpen: true }
+      }));
+  }, [config]);
 
   const onSuccess = () => {
     clearParams();
@@ -130,7 +199,6 @@ const WTEmergencyFixedPointCreate = () => {
   /*                      SCROLL TO SECTION                              */
   /* ------------------------------------------------------------------ */
 
-  const formStepRoutes = ["fp-applicant-details", "fp-address-details", "fp-dispatch-details", "fp-request-details"];
   const isFormStep = formStepRoutes.some((route) => pathname.includes(route));
   const sectionRefs = useRef({});
 
@@ -147,7 +215,7 @@ const WTEmergencyFixedPointCreate = () => {
   /*                      COMPONENT REGISTRY                             */
   /* ------------------------------------------------------------------ */
 
-  const CheckPage     = Digit?.ComponentRegistryService?.getComponent("EmergencyFixedPointCheckPage");
+  const CheckPage = Digit?.ComponentRegistryService?.getComponent("EmergencyFixedPointCheckPage");
   const WTAcknowledgement = Digit?.ComponentRegistryService?.getComponent("WTEmergencyFixedPointAcknowledgement");
 
   /* ------------------------------------------------------------------ */
@@ -157,7 +225,7 @@ const WTEmergencyFixedPointCreate = () => {
   return (
     <React.Fragment>
       <div className="employee-form-section-wrapper">
-        {!pathname.includes("/fp-info") && <VerticalTimeline config={config} showFinalStep={true} />}
+        {/* {!pathname.includes("/fp-info") && <VerticalTimeline config={config} showFinalStep={true} />} */}
         <div className="employee-form-section">
           <Switch>
             {/* Review / Check page */}
@@ -196,30 +264,24 @@ const WTEmergencyFixedPointCreate = () => {
             {/* Single-page scrollable form steps */}
             <Route path={formStepRoutes.map((route) => `${match.path}/${route}`)}>
               <div className="single-page-form-container">
-                {config
-                  .filter((routeObj) => formStepRoutes.includes(routeObj.route))
-                  .map((routeObj, index) => {
-                    const { component, texts, inputs, key, additionaFields } = routeObj;
-                    const Component =
-                      typeof component === "string"
-                        ? Digit.ComponentRegistryService.getComponent(component)
-                        : component;
-                    return (
-                      <div
-                        key={index}
-                        ref={(el) => (sectionRefs.current[routeObj.route] = el)}
-                        className="form-section-unit"
-                      >
-                        <Component
-                          config={{ ...routeObj, isCollapsible: true, defaultOpen: true }}
-                          onSelect={handleSelect}
-                          t={t}
-                          formData={params}
-                          userDetails={userDetails?.user?.[0]}
-                        />
-                      </div>
-                    );
-                  })}
+                {formStepConfigs.map((routeObj, index) => {
+                  const { Component, compConfig } = routeObj;
+                  return (
+                    <div
+                      key={index}
+                      ref={(el) => (sectionRefs.current[routeObj.route] = el)}
+                      className="form-section-unit"
+                    >
+                      <Component
+                        config={compConfig}
+                        onSelect={handleSelect}
+                        t={t}
+                        formData={params}
+                        userDetails={userDetails?.user?.[0]}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </Route>
 

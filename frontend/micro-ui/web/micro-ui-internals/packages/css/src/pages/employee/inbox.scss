@@ -51,7 +51,7 @@
   .links-wrapper {
     @apply py-sm;
     line-height: 24px;
-    font-size: 20px;
+    font-size: 1.25rem;
     align-self: center;
 
     .link {
@@ -127,7 +127,7 @@
 
     .sub-filter-label {
       font-weight: 400;
-      font-size: 16px;
+      font-size: 1rem;
     }
   }
 
@@ -173,7 +173,7 @@
         }
 
         .filter-label {
-          @apply text-heading-m block flex gap-3 items-center;
+          @apply text-heading-m flex gap-3 items-center;
           padding-bottom: 6px;
 
           svg {
@@ -183,7 +183,7 @@
 
         .sub-filter-label {
           font-weight: 400;
-          font-size: 16px;
+          font-size: 1rem;
         }
       }
     }
@@ -216,11 +216,19 @@
   }
 }
 
+.summary-cards-container {
+  display: flex !important;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+
 .hover-button {
   &:hover {
     height: 32px;
     border-radius: 9999999px;
-    border: 2px solid #a82227;
+    border: 2px solid #00497e;
     padding: 0 32px;
     display: flex;
     align-items: center;
@@ -249,7 +257,7 @@
   transition: all 0.2s ease;
 
   &:hover {
-    background-color: #e2e8f0;
+    background-color: #00497e;
     color: #5d6774;
   }
 
@@ -283,8 +291,7 @@
     .search-complaint-container {
       border-radius: 6px;
       width: 100%;
-      margin: auto;
-      @apply flex flex-col items-start mb-md bg-white p-md;
+      @apply flex flex-col items-start bg-white p-md;
 
       .complaint-header {
         display: flex;
@@ -487,13 +494,10 @@
     }
 
     .search-container {
-      width: 874px;
-
       .search-complaint-container {
         border-radius: 6px;
-        width: 100%;
-        margin: auto;
-        @apply flex flex-col items-start mb-md bg-white p-md;
+        width: 100% !important;
+        @apply flex flex-col items-start bg-white p-md;
 
         .complaint-header {
           display: flex;
@@ -590,6 +594,65 @@
       }
     }
   }
+
+  .groupBill-custom {
+    .custom-group-merge-container {
+      display: flex !important;
+      justify-content: space-between !important;
+
+      .header {
+        display: flex;
+        align-items: baseline;
+
+        .logo {
+          margin-right: 1rem;
+
+          svg {
+            path {
+              fill: theme(colors.primary.main);
+            }
+          }
+        }
+
+        .h1 {
+          font-size: 1.5rem;
+          line-height: 28px;
+          font-weight: 400;
+          color: theme(colors.primary.main);
+        }
+      }
+    }
+
+    .inbox-container {
+      .search-container {
+        .search-complaint-container {
+          display: flex;
+          flex-direction: row;
+        }
+
+        .group-complaint-input-container {
+          width: 33% !important;
+          display: flex;
+          flex-direction: column;
+        }
+      }
+    }
+
+    .inbox-action-container {
+      display: flex;
+      flex-direction: row-reverse;
+
+      .clear-search {
+        margin-top: 65px;
+        margin-left: 16px;
+        padding-top: unset !important;
+      }
+
+      .submit-bar-search {
+        margin-top: 55px !important;
+      }
+    }
+  }
 }
 
 .input-fields {
@@ -670,69 +733,11 @@
 
 .employeeTotalLink {
   color: theme(colors.text.secondary);
-  font-size: 16px;
+  font-size: 1rem;
   text-decoration: none;
 }
 
 @screen dt {
-  .groupBill-custom {
-    .custom-group-merge-container {
-      display: flex !important;
-      justify-content: space-between !important;
-
-      .header {
-        display: flex;
-        align-items: baseline;
-
-        .logo {
-          margin-right: 1rem;
-
-          svg {
-            path {
-              fill: theme(colors.primary.main);
-            }
-          }
-        }
-
-        .h1 {
-          font-size: 24px;
-          line-height: 28px;
-          font-weight: 400;
-          color: theme(colors.primary.main);
-        }
-      }
-    }
-
-    .inbox-container {
-      .search-container {
-        .search-complaint-container {
-          display: flex;
-          flex-direction: row;
-        }
-
-        .group-complaint-input-container {
-          width: 33% !important;
-          display: flex;
-          flex-direction: column;
-        }
-      }
-    }
-
-    .inbox-action-container {
-      display: flex;
-      flex-direction: row-reverse;
-
-      .clear-search {
-        margin-top: 65px;
-        margin-left: 16px;
-        padding-top: unset !important;
-      }
-
-      .submit-bar-search {
-        margin-top: 55px !important;
-      }
-    }
-  }
 }
 
 .plumber-details-new-value-wrapper {
@@ -756,13 +761,13 @@
   .row {
     color: #b1b4b6;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 
 .search-tabs-container {
   border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-  margin-bottom: 35px;
+  margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
 
@@ -791,33 +796,38 @@
 .card-with-background {
   background: rgb(250, 250, 250);
   border: 1px solid rgb(214, 213, 212);
+  border-radius: 6px;
 
   .card-head {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 30px;
+    @apply flex justify-between items-center;
+    margin-bottom: 10px;
+    h2 {
+      @apply text-heading-m font-bold;
+    }
   }
 
   h2 {
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 700;
   }
 }
 
-.registryTable {
-  tHead {
-    tr {
-      th {
-        text-align: center;
-      }
-    }
+.col-head-wrapper {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  .col-head {
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    transition: color 0.15s;
+    color: #000000 !important;
   }
-
-  tBody {
-    tr {
-      td {
-        text-align: center;
-      }
-    }
+  .col-head.accentDark {
+    color: #5282e6;
+  }
+  .col-head.textSecondary {
+    color: #475569;
   }
 }

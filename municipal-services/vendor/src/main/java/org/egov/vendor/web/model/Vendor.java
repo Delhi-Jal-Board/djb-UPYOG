@@ -7,6 +7,8 @@ import javax.validation.Valid;
 import javax.validation.constraints.Size;
 
 import org.egov.vendor.driver.web.model.Driver;
+import org.egov.vendor.supervisor.web.model.Supervisor;
+import org.egov.vendor.surveyor.web.model.Surveyor;
 import org.egov.vendor.web.model.fillingpoint.FillingPoint;
 import org.egov.vendor.web.model.location.Address;
 import org.egov.vendor.web.model.user.User;
@@ -78,6 +80,14 @@ public class Vendor {
 	@Valid
 	private List<Driver> drivers = null;
 
+	@JsonProperty("supervisors")
+	@Valid
+	private List<Supervisor> supervisors = null;
+
+	@JsonProperty("surveyors")
+	@Valid
+	private List<Surveyor> surveyors = null;
+
 	@JsonProperty("additionalDetails")
 	private Object additionalDetails = null;
 
@@ -108,9 +118,25 @@ public class Vendor {
 	private String paymentPreference = null;
 	
 	// @JsonProperty("bankDetails")
-    // @Valid
-    // private List<BankDetail> bankDetails = null;
-		
+	// @Valid
+	// private List<BankDetail> bankDetails = null;
+
+	// ── Chunk 2: Zone / Cluster / Contract additions ──────────────────────────
+
+	@JsonProperty("zoneIds")
+	private List<String> zoneIds = null;
+
+	@JsonProperty("clusterIds")
+	private List<String> clusterIds = null;
+
+	@JsonProperty("contractStartDate")
+	private Long contractStartDate = null;
+
+	@JsonProperty("contractEndDate")
+	private Long contractEndDate = null;
+
+	// ─────────────────────────────────────────────────────────────────────────
+
 	/**
 	 * Inactive records will be consider as soft deleted
 	 */
