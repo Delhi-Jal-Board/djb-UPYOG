@@ -21,23 +21,64 @@ const SelectPropertySubtype = ({ config, onSelect, t, userType, formData, isInli
   const [subtype, setSubtype] = useState();
 
   const [subtypeOptions, setSubtypeOptions] = useState([]);
-  const rawPropertyType = formData?.propertyType || property?.propertyDetails?.usageCategory || property?.usageCategory;
-  const propertyType = typeof rawPropertyType === "string" ? rawPropertyType.split(".")[0] : rawPropertyType;
+  const rawPropertyType =
+    formData?.propertyType ||
+    formData?.cpt?.details?.usageCategory ||
+    property?.propertyDetails?.usageCategory ||
+    property?.usageCategory;
+  const propertyType =
+    typeof rawPropertyType === "string" ? rawPropertyType.split(".")[0].toUpperCase() : rawPropertyType;
+  const rawCptSubtype =
+    formData?.cpt?.details?.propertyType ||
+    property?.propertyDetails?.propertyType ||
+    property?.propertyType;
 
   useEffect(() => {
     if (!propertySubtypesDataLoading && propertySubtypesData) {
-      const preFillSubtype = propertySubtypesData?.filter((subType) => subType.code === (formData?.subtype?.code || formData?.subtype))[0];
-      if (
-        (typeof propertyType === "string" && preFillSubtype?.code.split(".")[0] === propertyType) ||
-        preFillSubtype?.code.split(".")[0] === propertyType?.code
-      ) {
+      const targetPropType = propertyType?.code || propertyType;
+      const existingCode = formData?.subtype?.code || formData?.subtype;
+      let preFillSubtype = existingCode
+        ? propertySubtypesData.find((subType) => subType.code === existingCode)
+        : null;
+
+      if (!preFillSubtype && rawCptSubtype && typeof rawCptSubtype === "string") {
+        const normTarget = rawCptSubtype.replace(/[._\s-]/g, "").toLowerCase();
+        const candidates = targetPropType
+          ? propertySubtypesData.filter((item) => item.propertyType === targetPropType)
+          : propertySubtypesData;
+        preFillSubtype =
+          candidates.find((sub) => {
+            const codeTail = (sub.code?.split(".").pop() || "").replace(/[._\s-]/g, "").toLowerCase();
+            const nameNorm = (sub.name || "").replace(/[._\s-]/g, "").toLowerCase();
+            const fullCode = (sub.code || "").replace(/[._\s-]/g, "").toLowerCase();
+            return (
+              sub.code?.toLowerCase() === rawCptSubtype.toLowerCase() ||
+              codeTail === normTarget ||
+              nameNorm === normTarget ||
+              fullCode === `${(targetPropType || "").toLowerCase()}${normTarget}`
+            );
+          }) ||
+          candidates.find((sub) => {
+            const codeTail = (sub.code?.split(".").pop() || "").replace(/[._\s-]/g, "").toLowerCase();
+            const nameNorm = (sub.name || "").replace(/[._\s-]/g, "").toLowerCase();
+            return (
+              (codeTail && (normTarget.includes(codeTail) || codeTail.includes(normTarget))) ||
+              (nameNorm && (normTarget.includes(nameNorm) || nameNorm.includes(normTarget)))
+            );
+          });
+      }
+
+      if (preFillSubtype && (!targetPropType || preFillSubtype.code.split(".")[0] === targetPropType)) {
         setSubtype(preFillSubtype);
+        if (userType === "employee" && formData?.subtype !== preFillSubtype.code) {
+          onSelect(config.key, preFillSubtype.code);
+        }
       } else {
         setSubtype(null);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [propertyType, formData?.subtype, propertySubtypesData]);
+  }, [propertyType, formData?.subtype, rawCptSubtype, propertySubtypesData]);
 
   useEffect(() => {
     console.log("propertyType2222", propertyType);

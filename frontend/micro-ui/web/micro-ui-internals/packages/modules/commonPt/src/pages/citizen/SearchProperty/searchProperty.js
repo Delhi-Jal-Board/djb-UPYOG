@@ -323,6 +323,18 @@ const PropertySearchResults = ({
 
   const handleContinueWithNewApplication = (item) => {
     const prop = item?.propertyDetails || item;
+    const propId = item?.property_id || prop?.propertyId || prop?.id;
+
+    if (window.location.pathname.includes("/fsm/")) {
+      const propTenantId = item?.tenantId || prop?.tenantId || tenantId || "dl.djb";
+      navigate(`/digit-ui/citizen/fsm/new-application/apply?propertyId=${propId || ""}&tenantId=${propTenantId}`, {
+        state: {
+          property: prop,
+          propertyId: propId,
+        },
+      });
+      return;
+    }
 
     const waterDetails = item?.waterConnectionDetails || prop?.waterConnectionDetails || prop?.additionalDetails?.waterConnectionDetails;
 
@@ -332,7 +344,6 @@ const PropertySearchResults = ({
       return;
     }
 
-    const propId = item?.property_id || prop?.propertyId || prop?.id;
     const mobileNo = item?.owner_mobile || prop?.owners?.[0]?.mobileNumber;
 
     const targetUrl = `/digit-ui/citizen/ws/info?hasProperty=YES&propertyId=${propId || ""}`;
@@ -435,14 +446,16 @@ const PropertySearchResults = ({
                       <button
                         type="button"
                         onClick={() => {
+                          const isFsmFlow = window.location.pathname.includes("/fsm/");
                           navigate(
                             {
                               pathname: `/digit-ui/citizen/commonpt/view-property`,
-                              search: `?propertyId=${row.original.property_id}&tenantId=${tenantId}`,
+                              search: `?propertyId=${row.original.property_id}&tenantId=${tenantId}${isFsmFlow ? "&redirectToUrl=/digit-ui/citizen/fsm/new-application/apply" : ""}`,
                             },
                             {
                               state: {
                                 fromSearch: true,
+                                fromFsm: isFsmFlow,
                                 property: row.original.propertyDetails,
                                 waterConnectionDetails:
                                   row.original.waterConnectionDetails ||

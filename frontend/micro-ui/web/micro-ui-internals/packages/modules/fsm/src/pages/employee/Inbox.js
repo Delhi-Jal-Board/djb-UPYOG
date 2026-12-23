@@ -225,7 +225,7 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
             searchParams={searchParams}
             sortParams={sortParams}
             removeParam={removeParam}
-            linkPrefix={`${parentRoute}/${DSO ? "dso-application-details" : "application-details"}/`}
+            linkPrefix={`${parentRoute || "/digit-ui/employee/fsm"}/${DSO ? "dso-application-details" : "application-details"}/`}
           />
         </div>
       );

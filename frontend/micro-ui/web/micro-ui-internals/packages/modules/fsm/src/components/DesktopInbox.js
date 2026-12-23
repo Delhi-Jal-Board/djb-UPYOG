@@ -53,7 +53,7 @@ const DesktopInbox = (props) => {
             return (
               <div>
                 <span className="link">
-                  <Link to={`${props.parentRoute}/${DSO ? "dso-application-details" : "application-details"}/` + row.original["applicationNo"]}>
+                  <Link to={`${props.parentRoute || "/digit-ui/employee/fsm"}/${DSO ? "dso-application-details" : "application-details"}/` + row.original["applicationNo"]}>
                     {row.original["applicationNo"]}
                   </Link>
                 </span>
@@ -237,7 +237,7 @@ const DesktopInbox = (props) => {
               return (
                 <div>
                   <span className="link">
-                    <Link to={`${props.parentRoute}/${DSO ? "dso-application-details" : "application-details"}/` + row.original["applicationNo"]}>
+                    <Link to={`${props.parentRoute || "/digit-ui/employee/fsm"}/${DSO ? "dso-application-details" : "application-details"}/` + row.original["applicationNo"]}>
                       {row.original["applicationNo"]}
                     </Link>
                   </span>

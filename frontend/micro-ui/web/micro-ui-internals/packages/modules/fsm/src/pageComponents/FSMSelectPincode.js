@@ -47,8 +47,8 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
   }, [formData?.address?.pincode, formData?.cpt?.details?.address?.pincode]);
 
   useEffect(() => {
-    if (formData?.address?.locality?.pincode !== pincode && userType === "employee") {
-      setPincode(formData?.address?.locality?.pincode || "");
+    if (formData?.address?.locality?.pincode && formData?.address?.locality?.pincode !== pincode && userType === "employee") {
+      setPincode(formData.address.locality.pincode);
       setPincodeServicability(null);
     }
   }, [formData?.address?.locality]);
@@ -91,8 +91,8 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
   if (userType === "employee") {
     return inputs?.map((input, index) => {
       return (
-        <>
-          <LabelFieldPair key={index}>
+        <Fragment key={index}>
+          <LabelFieldPair>
             <CardLabel className="card-label-smaller">
               {t(input.label)}
               {config.isMandatory ? <span className="check-page-link-button"> * </span> : null}
@@ -106,7 +106,7 @@ const FSMSelectPincode = ({ t, config, onSelect, formData = {}, userType, regist
               {t(pincodeServicability)}
             </CardLabelError>
           )}
-        </>
+        </Fragment>
       );
     });
   }

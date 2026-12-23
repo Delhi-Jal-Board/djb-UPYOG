@@ -60,7 +60,22 @@ export const NewApplication = ({ parentUrl, heading }) => {
           propertyID: {
             propertyID: selectedProperty?.propertyId || location?.state?.propertyId || "",
           },
-          ...(selectedProperty ? { cpt: { details: selectedProperty } } : {}),
+          ...(selectedProperty
+            ? {
+                cpt: { details: selectedProperty },
+                ...(selectedProperty?.address
+                  ? {
+                      address: {
+                        pincode: selectedProperty.address.pincode || selectedProperty.address.pinCode || "",
+                        street: selectedProperty.address.street || selectedProperty.address.streetName || "",
+                        doorNo: selectedProperty.address.doorNo || selectedProperty.address.houseNo || selectedProperty.address.plotNo || "",
+                        landmark: selectedProperty.address.landmark || "",
+                        locality: selectedProperty.address.locality || undefined,
+                      },
+                    }
+                  : {}),
+              }
+            : {}),
         }
       : {}),
     tripData: {

@@ -51,6 +51,14 @@ const FstpAddVehicle = ({ onSelect }) => {
       />
       <div style={{ flex: "1", overflowY: "auto" }}>
         <FormStep config={inputs} onChange={onChange} onSelect={onSubmit} t={t} isDisabled={!vehicleNumber} textInputStyle={{ maxWidth: "540px" }} />
+        <FormStep
+          config={inputs}
+          onChange={onChange}
+          onSelect={onSubmit}
+          t={t}
+          isDisabled={!vehicleNumber}
+          textInputStyle={{ maxWidth: "540px" }}
+        />
       </div>
     </React.Fragment>
   );
