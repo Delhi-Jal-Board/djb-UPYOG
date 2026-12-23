@@ -220,6 +220,11 @@ const CitizenApp = ({ path }) => {
                     element={EmployeeApplicationDetails ? <EmployeeApplicationDetails parentRoute={path} userType="DSO" /> : null}
                   />
 
+                  <Route
+                    path="inbox/dso-application-details/:id"
+                    element={EmployeeApplicationDetails ? <EmployeeApplicationDetails parentRoute={path} userType="DSO" /> : null}
+                  />
+
                   <Route path="registry" element={registryPage(FSMRegistry, "normal")({})} />
 
                   <Route path="registry/vendor-details/:id" element={registryPage(VendorDetails)({})} />

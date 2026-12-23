@@ -7,7 +7,10 @@ import DesktopInbox from "../../components/DesktopInbox";
 import MobileInbox from "../../components/MobileInbox";
 
 const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
-  const tenantId = Digit.ULBService.getCurrentTenantId();
+  const rawTenantId = Digit.ULBService.getCurrentTenantId();
+  const tenantId = rawTenantId?.includes(".")
+    ? rawTenantId
+    : Digit.SessionStorage.get("CITIZEN.COMMON.HOME.CITY")?.code || Digit.ULBService.getCitizenCurrentTenant(true) || "dl.djb";
   const userInfo = Digit.UserService.getUser();
   const userRoles = userInfo?.info?.roles || [];
 
@@ -110,10 +113,8 @@ const Inbox = ({ parentRoute, isSearch = false, isInbox = false }) => {
   };
 
   const handleSort = useCallback((args) => {
-    if (args?.length === 0) return;
-    setSortParams(args);
-    // const [sortBy] = args;
-    // setSortParams({ key: sortBy.id, sortOrder: sortBy.desc ? "DESC" : "ASC" });
+    if (!args || args.length === 0) return;
+    setSortParams((prev) => (JSON.stringify(prev) === JSON.stringify(args) ? prev : args));
   }, []);
 
   const handlePageSizeChange = (e) => {

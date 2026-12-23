@@ -69,8 +69,9 @@ import { getFSMRolePermissions } from "./utils";
 const FSMModule = ({ stateCode, userType, tenants }) => {
   const moduleCode = "FSM";
   const { pathname, search } = useResolvedPath(".");
-  const path = pathname;
-  const url = `${pathname}${search}`;
+  const baseMatch = pathname.match(/^(\/digit-ui\/(citizen|employee)\/fsm)/);
+  const path = baseMatch ? baseMatch[1] : pathname;
+  const url = `${path}${search}`;
 
   const language = Digit.StoreData.getCurrentLanguage();
   const { isLoading } = Digit.Services.useStore({
