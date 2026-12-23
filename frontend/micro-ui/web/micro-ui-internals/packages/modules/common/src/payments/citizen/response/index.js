@@ -35,10 +35,13 @@ const WrapPaymentComponent = (props) => {
   const { eg_pg_txnid: egId, workflow: workflw, propertyId } = Digit.Hooks.useQueryParams();
   const [printing, setPrinting] = useState(false);
   const [allowFetchBill, setallowFetchBill] = useState(false);
-  const { businessService: business_service, consumerCode, tenantId } = useParams();
+  const { businessService: business_service, consumerCode: paramConsumerCode, tenantId: paramTenantId, "*": splat } = useParams();
+  const splatParts = splat ? splat.split("/").filter(Boolean) : [];
+  const tenantId = paramTenantId || (splatParts.length >= 2 ? splatParts[splatParts.length - 1] : undefined);
+  const consumerCode = paramConsumerCode || (splatParts.length >= 2 ? splatParts.slice(0, -1).join("/") : splatParts[0]);
 
   // Memoize payment update parameters to prevent unnecessary re-renders
-  const paymentUpdateParams = useMemo(() => ({ egId }), [egId]);
+  const paymentUpdateParams = useMemo(() => ({ egId, tenantId }), [egId, tenantId]);
 
   // Memoize business service to keep it stable
   const memoizedBusinessService = useMemo(() => business_service, [business_service]);
@@ -46,7 +49,8 @@ const WrapPaymentComponent = (props) => {
   // Memoize payment update options to prevent unnecessary re-renders
   const paymentUpdateOptions = useMemo(
     () => ({
-      retry: false,
+      retry: (failureCount, error) => error?.response?.status === 401 && failureCount < 3,
+      retryDelay: 1000,
       staleTime: Infinity,
       refetchOnWindowFocus: false,
       enabled: !!egId, // Only run hook when egId is present
@@ -147,19 +151,19 @@ const WrapPaymentComponent = (props) => {
         />
         <CardText>{t("CS_PAYMENT_FAILURE_MESSAGE")}</CardText>
         {!business_service?.includes("PT") && !business_service?.includes("TL") ? (
-          <Link to={`/upyog-ui/citizen`}>
+          <Link to={`/digit-ui/citizen`}>
             <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
           </Link>
         ) : (
           <React.Fragment>
-            <Link to={(applicationNo && `/upyog-ui/citizen/payment/my-bills/${business_service}/${applicationNo}`) || "/upyog-ui/citizen"}>
+            <Link to={(applicationNo && `/digit-ui/citizen/payment/my-bills/${business_service}/${applicationNo}`) || "/digit-ui/citizen"}>
               <SubmitBar label={t("CS_PAYMENT_TRY_AGAIN")} />
             </Link>
-            {/* {business_service?.includes("PT") &&<div className="custom-style"><Link to={`/upyog-ui/citizen/feedback?redirectedFrom=${"digit-ui/citizen/payment/success"}&propertyId=${consumerCode? consumerCode : ""}&acknowldgementNumber=${egId ? egId : ""}&tenantId=${tenantId}&creationReason=${business_service?.split(".")?.[1]}`}>
+            {/* {business_service?.includes("PT") &&<div className="custom-style"><Link to={`/digit-ui/citizen/feedback?redirectedFrom=${"digit-ui/citizen/payment/success"}&propertyId=${consumerCode? consumerCode : ""}&acknowldgementNumber=${egId ? egId : ""}&tenantId=${tenantId}&creationReason=${business_service?.split(".")?.[1]}`}>
               <SubmitBar label={t("CS_REVIEW_AND_FEEDBACK")} />
             </Link></div>} */}
             <div className="link" style={isMobile ? { marginTop: "8px", width: "100%", textAlign: "center" } : { marginTop: "8px" }}>
-              <Link to={`/upyog-ui/citizen`}>{t("CORE_COMMON_GO_TO_HOME")}</Link>
+              <Link to={`/digit-ui/citizen`}>{t("CORE_COMMON_GO_TO_HOME")}</Link>
             </div>
           </React.Fragment>
         )}
@@ -1070,7 +1074,7 @@ const WrapPaymentComponent = (props) => {
       {business_service?.includes("PT") && (
         <div className="cmn-index-top-spacing-4">
           <Link
-            to={`/upyog-ui/citizen/feedback?redirectedFrom=${"upyog-ui/citizen/payment/success"}&propertyId=${consumerCode ? consumerCode : ""}&acknowldgementNumber=${egId ? egId : ""}&tenantId=${tenantId}&creationReason=${business_service?.split(".")?.[1]}`}
+            to={`/digit-ui/citizen/feedback?redirectedFrom=${"upyog-ui/citizen/payment/success"}&propertyId=${consumerCode ? consumerCode : ""}&acknowldgementNumber=${egId ? egId : ""}&tenantId=${tenantId}&creationReason=${business_service?.split(".")?.[1]}`}
           >
             <SubmitBar label={t("CS_REVIEW_AND_FEEDBACK")} />
           </Link>
@@ -1205,51 +1209,51 @@ const WrapPaymentComponent = (props) => {
       {!(business_service == "TL") ||
         (!business_service?.includes("PT") && (
           <div className="link" style={isMobile ? { marginTop: "8px", width: "100%", textAlign: "center" } : { marginTop: "8px" }}>
-            <Link to={`/upyog-ui/citizen`}>{t("CORE_COMMON_GO_TO_HOME")}</Link>
+            <Link to={`/digit-ui/citizen`}>{t("CORE_COMMON_GO_TO_HOME")}</Link>
           </div>
         ))}
       {/* {business_service == "TL" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )} */}
       {business_service == "pet-services" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )}
       {business_service == "chb-services" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )}
       {business_service == "adv-services" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )}
       {business_service == "NDC" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )}
       {business_service == "sv-services" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} className="cmn-index-top-spacing-5" />
         </Link>
       )}
       {business_service == "garbage-service" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )}
       {business_service == "FIRENOC" && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} className="cmn-index-top-spacing-5" />
         </Link>
       )}
       {business_service === BUSINESS_SERVICES.EST && (
-        <Link to={`/upyog-ui/citizen`}>
+        <Link to={`/digit-ui/citizen`}>
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       )}

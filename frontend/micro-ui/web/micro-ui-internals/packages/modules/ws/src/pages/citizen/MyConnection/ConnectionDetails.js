@@ -25,7 +25,7 @@ import { Link, useLocation } from "react-router-dom";
 import WSWFApplicationTimeline from "../../../pageComponents/WSWFApplicationTimeline";
 import WSDocument from "../../../pageComponents/WSDocument";
 import getPDFData from "../../../utils/getWSAcknowledgementData";
-import { stringReplaceAll } from "../../../utils";
+import { stringReplaceAll, checkForNA } from "../../../utils";
 import getConnectionDetailsPDF from "../../../utils/getConnectionDetails";
 import WSInfoLabel from "../../../pageComponents/WSInfoLabel";
 
@@ -70,7 +70,7 @@ const ConnectionDetails = () => {
     true,
   );
   state =
-    Object.keys(state)?.length > 0
+    state && Object.keys(state).length > 0
       ? state
       : applicationNobyData?.includes("WS")
         ? connectionData?.WaterConnection?.find((c) => c.applicationStatus === "CONNECTION_ACTIVATED") || connectionData?.WaterConnection?.[0]
@@ -848,7 +848,7 @@ const ConnectionDetails = () => {
             </div>
           ) : (
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "15px", width: "100%", gap: "12px" }}>
-              <SubmitBar label={t("WS_BILL_AMENDMENT_BUTTON")} onSubmit={getBillAmendmentButton} />
+              {/* <SubmitBar label={t("WS_BILL_AMENDMENT_BUTTON")} onSubmit={getBillAmendmentButton} /> */}
               <SubmitBar label={t("WS_DISCONNECTION_BUTTON")} onSubmit={onActionSelect} />
             </div>
           )}

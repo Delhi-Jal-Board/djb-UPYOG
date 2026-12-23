@@ -28,7 +28,7 @@ const CitizenPayment = ({ stateCode, cityCode, moduleCode }) => {
             path={`collect/:businessService/:consumerCode/:tenantId`}
             element={<SelectPaymentType {...commonProps} stateCode={stateCode} basePath={currentPath} />}
           />
-          <Route path={`success/:businessService/:consumerCode/:tenantId`} element={<SuccessfulPayment {...commonProps} />} />
+          <Route path={`success/:businessService/*`} element={<SuccessfulPayment {...commonProps} />} />
           <Route path={`failure`} element={<FailedPayment {...commonProps} />} />
         </Routes>
       </div>

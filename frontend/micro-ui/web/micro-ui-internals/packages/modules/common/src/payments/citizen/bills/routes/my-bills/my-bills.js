@@ -73,7 +73,7 @@ export const BillList = ({ billsList, currentPath, businessService }) => {
           <p className="cmn-my-bills-spacing-2">
             {t("PT_TEXT_NOT_ABLE_TO_FIND_THE_PROPERTY")}
             <span className="link">
-              <Link to="/upyog-ui/citizen/pt/property/citizen-search">{t("PT_COMMON_CLICK_HERE")}</Link>
+              <Link to="/digit-ui/citizen/pt/property/citizen-search">{t("PT_COMMON_CLICK_HERE")}</Link>
             </span>
           </p>
         )}

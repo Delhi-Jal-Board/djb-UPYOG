@@ -81,10 +81,10 @@ export const SuccessfulPayment = (props) => {
   useEffect(() => {
     switch (selectedAction) {
       case "GO_TO_HOME":
-        navigate("/upyog-ui/employee");
+        navigate("/digit-ui/employee");
         break;
       case "ASSIGN_TO_DSO":
-        navigate(`/upyog-ui/employee/fsm/application-details/${consumerCode}`);
+        navigate(`/digit-ui/employee/fsm/application-details/${consumerCode}`);
         break;
       default:
         break;
@@ -933,7 +933,7 @@ export const SuccessfulPayment = (props) => {
         </ActionBar>
       ) : (
         <ActionBar className="cmn-index-flex-row-3">
-          <Link to="/upyog-ui/employee">
+          <Link to="/digit-ui/employee">
             <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
           </Link>
         </ActionBar>
@@ -956,7 +956,7 @@ export const FailedPayment = (props) => {
         <CardText>{t("ES_PAYMENT_FAILED_DETAILS")}</CardText>
       </Card>
       <ActionBar className="cmn-index-flex-row-3">
-        <Link to="/upyog-ui/employee">
+        <Link to="/digit-ui/employee">
           <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} />
         </Link>
       </ActionBar>
