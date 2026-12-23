@@ -340,6 +340,12 @@ const ActionModal = ({
       if (!applicationData?.additionalDetails) {
         applicationData.additionalDetails = {};
       }
+      if (typeof window !== "undefined" && window.daVerificationPayload && typeof window.daVerificationPayload === "object") {
+        applicationData.additionalDetails = {
+          ...applicationData.additionalDetails,
+          ...window.daVerificationPayload,
+        };
+      }
       const currentDues = window.dueVerificationData !== undefined ? window.dueVerificationData : applicationData?.dueVerification;
       if (currentDues !== undefined) {
         applicationData.dueVerification = currentDues;

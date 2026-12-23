@@ -246,8 +246,9 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
     }
     // Otherwise, show whatever is not used
     return allOptions.filter((opt) => !usedAddressTypes.includes(opt.code));
-  }, [usedAddressTypes]);
-  const { data: egovLocationData } = Digit.Hooks.useCommonMDMS("dl.djb", "egov-location", ["TenantBoundary"]);
+  }, [location.state?.usedAddressTypes]);
+  const locationTenantId = "dl.djb";
+  const { data: egovLocationData } = Digit.Hooks.useCommonMDMS(locationTenantId, "egov-location", ["TenantBoundary"]);
 
   const boundaryData = useMemo(() => {
     const tenantBoundary = egovLocationData?.["egov-location"]?.TenantBoundary || [];
@@ -620,6 +621,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
   /* If `config` is undefined and all required address fields are filled, it creates an `addressStep` object
     containing the address details and calls the `onSelect` function with it.
    **/
+    const lastSentValue = React.useRef(null);
   useEffect(() => {
     const isEkyc = config?.doorImage;
     const addressStep = {

@@ -286,37 +286,23 @@ function ApplicationDetailsActionBar({
   return (
     <React.Fragment>
       {!workflowDetails?.isLoading && isMenuBotton && !isSingleButton && !isAction && (
-        <ActionBar style={{ ...ActionBarStyle }}>
-          {displayMenu && (workflowDetails?.data?.actionState?.nextActions || workflowDetails?.data?.nextActions) ? (
-            <Menu
-              localeKeyPrefix={forcedActionPrefix || `WF_EMPLOYEE_${businessService?.toUpperCase()}`}
-              options={actions}
-              optionKey={"action"}
-              t={t}
-              onSelect={onActionSelect}
-              style={MenuStyle}
-            />
-          ) : null}
-          {businessService === "ewst" ? (
-            modified === uuid || modified == null ? (
-              <SubmitBar
-                ref={menuRef}
-                label={t("WF_TAKE_ACTION")}
-                onSubmit={() => setDisplayMenu(!displayMenu)}
-                disabled={isConnectionActivationState ? false : (isSubmitDisabled || !isApprovalChecklistValid)}
-              />
-            ) : (
-              <CardLabel style={{ color: "red", font: "30px", fontWeight: "bold" }}>{`${t("EW_ALERT_ANOTHER_VENDOR")}`}</CardLabel>
-            )
+        <ActionBar style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "flex-end", ...ActionBarStyle }}>
+          {businessService === "ewst" && !(modified === uuid || modified == null) ? (
+            <CardLabel style={{ color: "red", font: "30px", fontWeight: "bold" }}>{`${t("EW_ALERT_ANOTHER_VENDOR")}`}</CardLabel>
           ) : (
-            <SubmitBar
-              ref={menuRef}
-              label={t("WF_TAKE_ACTION")}
-              onSubmit={() => setDisplayMenu(!displayMenu)}
-              disabled={isConnectionActivationState ? false : (isSubmitDisabled || !isApprovalChecklistValid)}
-            />
+            actions?.map((action, index) => {
+              const keyPrefix = forcedActionPrefix || `WF_EMPLOYEE_${businessService?.toUpperCase()}`;
+              const actionLabel = t(action?.forcedName || `${keyPrefix}_${action?.action}`);
+              return (
+                <SubmitBar
+                  key={`${action?.action || "action"}-${index}`}
+                  label={actionLabel}
+                  onSubmit={() => onActionSelect(action)}
+                  disabled={isConnectionActivationState ? false : (isSubmitDisabled || !isApprovalChecklistValid)}
+                />
+              );
+            })
           )}
-          {/* <SubmitBar ref={menuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} /> */}
         </ActionBar>
       )}
       {!workflowDetails?.isLoading && !isMenuBotton && isSingleButton && !isAction && (

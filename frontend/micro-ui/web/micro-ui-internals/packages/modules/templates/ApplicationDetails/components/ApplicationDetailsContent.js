@@ -337,6 +337,29 @@ function ApplicationDetailsContent({
   const isDisconnectionExecuted = applicationData?.applicationStatus === "DISCONNECTION_EXECUTED" && applicationData?.applicationType?.includes("DISCONNECT");
 
   const [docCheckedMap, setDocCheckedMap] = useState({});
+  const [docVerificationMap, setDocVerificationMap] = useState(() => {
+    const saved = applicationData?.additionalDetails?.daDocumentVerification;
+    if (Array.isArray(saved)) {
+      const map = {};
+      saved.forEach((item) => {
+        if (item?.fileStoreId) {
+          map[item.fileStoreId] = {
+            isVerified: item.isVerified,
+            remark: item.remark || "",
+            documentType: item.documentType || "",
+            title: item.title || "",
+          };
+        }
+      });
+      return map;
+    }
+    return {};
+  });
+  const [mutationRecommendationApproved, setMutationRecommendationApproved] = useState(
+    applicationData?.additionalDetails?.mutationRecommendationApproved !== undefined
+      ? applicationData.additionalDetails.mutationRecommendationApproved
+      : null
+  );
 
   const isEmployeeSide = typeof window !== "undefined" && !window.location.href.includes("/citizen");
 
@@ -368,6 +391,16 @@ function ApplicationDetailsContent({
       applicationData?.applicationNo?.includes("SW_AP") ||
       (typeof window !== "undefined" && window.location.href.includes("WS_AP"))
     );
+
+  const isPendingDAStatus =
+    isEmployeeSide &&
+    (currentWorkflowStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+      currentWorkflowStatus === "WF_PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+      workflowDetails?.data?.actionState?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+      workflowDetails?.data?.actionState?.state === "WF_PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+      workflowDetails?.data?.processInstances?.[0]?.state?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION");
+
+  const isMutationWaterConnection = applicationData?.applicationType === "MUTATION_WATER_CONNECTION";
 
   const isDAState =
     currentWorkflowStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
@@ -436,6 +469,14 @@ function ApplicationDetailsContent({
     }));
   };
 
+  const handleDocVerifyChange = (fileStoreId, payload) => {
+    if (!fileStoreId) return;
+    setDocVerificationMap((prev) => ({
+      ...prev,
+      [fileStoreId]: payload,
+    }));
+  };
+
   const allRequiredDocsMap = new Map();
   applicationDetails?.applicationDetails?.forEach((detail) => {
     // 1. Section document rows (DJB Employee ID, RWH, STP)
@@ -477,7 +518,22 @@ function ApplicationDetailsContent({
 
   const allDocumentsVerified =
     allRequiredDocs.length === 0 ||
-    allRequiredDocs.every((doc) => isDocChecked(doc) === true);
+    allRequiredDocs.every((doc) => {
+      if (isPendingDAStatus && !doc?.isDocumentRow) {
+        const entry = docVerificationMap[doc.fileStoreId];
+        if (!entry) return false;
+        if (entry.isVerified === true) return true;
+        if (entry.isVerified === false) return String(entry.remark || "").trim().length > 0;
+        return false;
+      }
+      return isDocChecked(doc) === true;
+    });
+
+  const isMutationDeclarationValid =
+    !isPendingDAStatus ||
+    !isMutationWaterConnection ||
+    mutationRecommendationApproved === true ||
+    mutationRecommendationApproved === false;
 
   const isDocVerifState =
     isNewConn
@@ -491,18 +547,40 @@ function ApplicationDetailsContent({
           "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION",
         ].includes(currentWorkflowStatus);
 
-  const finalVerified = isDocVerifState ? allDocumentsVerified : true;
+  const finalVerified = isDocVerifState ? allDocumentsVerified && isMutationDeclarationValid : true;
 
   if (typeof window !== "undefined" && isEmployeeSide && isDocVerifState) {
     window.isDocumentsVerified = finalVerified;
   }
 
   useEffect(() => {
+    if (isEmployeeSide && isPendingDAStatus) {
+      window.daVerificationPayload = {
+        daDocumentVerification: Object.entries(docVerificationMap).map(([fileStoreId, info]) => ({
+          fileStoreId,
+          documentType: info?.documentType || "",
+          title: info?.title || "",
+          isVerified: info?.isVerified,
+          ...(info?.isVerified === false ? { remark: String(info?.remark || "").trim() } : {}),
+        })),
+        ...(isMutationWaterConnection ? { mutationRecommendationApproved } : {}),
+      };
+    } else if (typeof window !== "undefined") {
+      delete window.daVerificationPayload;
+    }
+    return () => {
+      if (typeof window !== "undefined") {
+        delete window.daVerificationPayload;
+      }
+    };
+  }, [isEmployeeSide, isPendingDAStatus, docVerificationMap, isMutationWaterConnection, mutationRecommendationApproved]);
+
+  useEffect(() => {
     if (isEmployeeSide && isDocVerifState) {
       window.isDocumentsVerified = finalVerified;
       window.dispatchEvent(new CustomEvent("DOCUMENTS_VERIFIED", { detail: finalVerified }));
     }
-  }, [docCheckedMap, finalVerified, isEmployeeSide, isDocVerifState]);
+  }, [docCheckedMap, docVerificationMap, mutationRecommendationApproved, finalVerified, isEmployeeSide, isDocVerifState]);
 
   return (
     <Card className={"employeeCard-override"}>
@@ -844,18 +922,65 @@ function ApplicationDetailsContent({
           )}
           {!isDisconnectionExecuted && detail?.additionalDetails?.documentsWithUrl && <DocumentsPreview documents={detail?.additionalDetails?.documentsWithUrl} />}
           {!isDisconnectionExecuted && detail?.additionalDetails?.documents && index === documentsDetailIndex && (
-            <PropertyDocuments
-              documents={detail?.additionalDetails?.documents}
-              applicationStatus={currentWorkflowStatus}
-              applicationData={applicationData}
-              businessService={businessService}
-              workflowDetails={workflowDetails}
-              docCheckedMap={docCheckedMap}
-              onDocCheck={handleDocCheck}
-              parentHandlesVerification={true}
-            />
+            <React.Fragment>
+              <PropertyDocuments
+                documents={detail?.additionalDetails?.documents}
+                applicationStatus={currentWorkflowStatus}
+                applicationData={applicationData}
+                businessService={businessService}
+                workflowDetails={workflowDetails}
+                docCheckedMap={docCheckedMap}
+                onDocCheck={handleDocCheck}
+                parentHandlesVerification={true}
+                docVerificationMap={docVerificationMap}
+                onDocVerifyChange={handleDocVerifyChange}
+                isPendingDAStatus={isPendingDAStatus}
+              />
+              {isPendingDAStatus && isMutationWaterConnection && (
+                <div
+                  style={{
+                    marginTop: "16px",
+                    padding: "16px",
+                    backgroundColor: "#f8fafc",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "6px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  <div style={{ fontSize: "14px", fontWeight: "600", color: "#0B0C0C" }}>
+                    {t("I hereby agree with and approve the recommendation for mutation.")}
+                    <span style={{ color: "#d32f2f", marginLeft: "4px" }}>*</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#0B0C0C", cursor: "pointer", margin: 0 }}>
+                      <input
+                        type="radio"
+                        name="mutation-recommendation-approval"
+                        checked={mutationRecommendationApproved === true}
+                        onChange={() => setMutationRecommendationApproved(true)}
+                        style={{ width: "16px", height: "16px", accentColor: "#1a67a3", cursor: "pointer" }}
+                      />
+                      {t("CORE_COMMON_YES")}
+                    </label>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#0B0C0C", cursor: "pointer", margin: 0 }}>
+                      <input
+                        type="radio"
+                        name="mutation-recommendation-approval"
+                        checked={mutationRecommendationApproved === false}
+                        onChange={() => setMutationRecommendationApproved(false)}
+                        style={{ width: "16px", height: "16px", accentColor: "#1a67a3", cursor: "pointer" }}
+                      />
+                      {t("CORE_COMMON_NO")}
+                    </label>
+                  </div>
+                </div>
+              )}
+            </React.Fragment>
           )}
-          {!isDisconnectionExecuted && detail?.additionalDetails?.documents &&
+          {!isDisconnectionExecuted &&
+            detail?.additionalDetails?.documents &&
             !applicationData?.applicationType?.includes("MUTATION") &&
             !businessService?.includes("MUTATION") &&
             !(

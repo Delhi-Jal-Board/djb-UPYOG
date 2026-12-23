@@ -188,9 +188,10 @@ const WSZROVerificationDetails = () => {
         </StatusTable>
       </Card>
 
-      <ActionBar>
-        {displayMenu ? <Menu localeKeyPrefix={"WF_ZRO"} options={["VERIFY", "REJECT"]} t={t} onSelect={onActionSelect} /> : null}
-        <SubmitBar label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+      <ActionBar style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "flex-end" }}>
+        {["VERIFY", "REJECT"].map((action) => (
+          <SubmitBar key={action} label={t(`WF_ZRO_${action}`)} onSubmit={() => onActionSelect(action)} />
+        ))}
       </ActionBar>
 
       {showModal && (
