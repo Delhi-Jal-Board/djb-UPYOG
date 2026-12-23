@@ -1,6 +1,7 @@
 package org.egov.waterconnection.web.models;
 
 import java.util.Objects;
+import java.util.Map;
 
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
@@ -106,6 +107,27 @@ public class MeterReading {
 
 	@JsonProperty("tenantId")
 	private String tenantId = null;
+
+	@JsonProperty("billRound")
+	private String billRound = null;
+
+	@JsonProperty("consumerStatus")
+	private String consumerStatus = null;
+
+	@JsonProperty("lat")
+	private Double latitude = null;
+
+	@JsonProperty("lon")
+	private Double longitude = null;
+
+	@JsonProperty("reqNo")
+	private String reqNo = null;
+
+	@JsonProperty("editReason")
+	private String editReason = null;
+
+	@JsonProperty("fileDetails")
+	private Map<String, Object> fileDetails = null;
 
 	public MeterReading id(String id) {
 		this.id = id;
@@ -335,6 +357,25 @@ public class MeterReading {
 		this.tenantId = tenantId;
 	}
 
+	public String getBillRound() { return billRound; }
+	public void setBillRound(String billRound) { this.billRound = billRound; }
+	public String getConsumerStatus() { return consumerStatus; }
+	public void setConsumerStatus(String consumerStatus) { this.consumerStatus = consumerStatus; }
+	@JsonProperty("lat")
+	public Double getLatitude() { return latitude; }
+	@JsonProperty("lat")
+	public void setLatitude(Double latitude) { this.latitude = latitude; }
+	@JsonProperty("lon")
+	public Double getLongitude() { return longitude; }
+	@JsonProperty("lon")
+	public void setLongitude(Double longitude) { this.longitude = longitude; }
+	public String getReqNo() { return reqNo; }
+	public void setReqNo(String reqNo) { this.reqNo = reqNo; }
+	public String getEditReason() { return editReason; }
+	public void setEditReason(String editReason) { this.editReason = editReason; }
+	public Map<String, Object> getFileDetails() { return fileDetails; }
+	public void setFileDetails(Map<String, Object> fileDetails) { this.fileDetails = fileDetails; }
+
 	@Override
 	public boolean equals(java.lang.Object o) {
 		if (this == o) {
@@ -352,13 +393,21 @@ public class MeterReading {
 				&& Objects.equals(this.currentReading, meterReading.currentReading)
 				&& Objects.equals(this.currentReadingDate, meterReading.currentReadingDate)
 				&& Objects.equals(this.consumption, meterReading.consumption)
-				&& Objects.equals(this.tenantId, meterReading.tenantId);
+				&& Objects.equals(this.tenantId, meterReading.tenantId)
+                && Objects.equals(this.billRound, meterReading.billRound)
+                && Objects.equals(this.consumerStatus, meterReading.consumerStatus)
+                && Objects.equals(this.latitude, meterReading.latitude)
+                && Objects.equals(this.longitude, meterReading.longitude)
+                && Objects.equals(this.reqNo, meterReading.reqNo)
+                && Objects.equals(this.editReason, meterReading.editReason)
+                && Objects.equals(this.fileDetails, meterReading.fileDetails);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, billingPeriod, meterStatus, lastReading, lastReadingDate, currentReading,
-				currentReadingDate, tenantId);
+				currentReadingDate, tenantId, billRound, consumerStatus, latitude, longitude,
+                reqNo, editReason, fileDetails);
 	}
 
 	@Override
@@ -375,6 +424,13 @@ public class MeterReading {
 		sb.append("    currentReadingDate: ").append(toIndentedString(currentReadingDate)).append("\n");
 		sb.append("    consumption: ").append(toIndentedString(consumption)).append("\n");
 		sb.append("	   tenantId: ").append(toIndentedString(tenantId)).append("\n");
+        sb.append("    billRound: ").append(toIndentedString(billRound)).append("\n");
+        sb.append("    consumerStatus: ").append(toIndentedString(consumerStatus)).append("\n");
+        sb.append("    latitude: ").append(toIndentedString(latitude)).append("\n");
+        sb.append("    longitude: ").append(toIndentedString(longitude)).append("\n");
+        sb.append("    reqNo: ").append(toIndentedString(reqNo)).append("\n");
+        sb.append("    editReason: ").append(toIndentedString(editReason)).append("\n");
+        sb.append("    fileDetails: ").append(toIndentedString(fileDetails)).append("\n");
 		sb.append("}");
 		return sb.toString();
 	}
