@@ -16,11 +16,9 @@ export const MyBills = ({ stateCode }) => {
     language: Digit.StoreData.getCurrentLanguage(),
   });
 
-  const navigate = Digit.Hooks.useCustomNavigate();
-  const { url } = Digit.Hooks.useModuleBasePath();
   const location = useLocation();
 
-  const { tenantId } = Digit.UserService.getUser()?.info || location?.state || { tenantId: _tenantId } || {};
+  const tenantId = Digit.UserService.getUser()?.info?.tenantId || location?.state?.tenantId || _tenantId;
 
   if (!tenantId && !location?.state?.fromSearchResults) {
     navigate(`/digit-ui/citizen/login`, { replace: true, state: { from: url } });
@@ -28,7 +26,7 @@ export const MyBills = ({ stateCode }) => {
 
   const { isLoading, data } = Digit.Hooks.useFetchCitizenBillsForBuissnessService(
     { businessService },
-    { refetchOnMount: true, enabled: !location?.state?.fromSearchResults },
+    { refetchOnMount: true, enabled: !location?.state?.fromSearchResults }
   );
   const { isLoading: mdmsLoading, data: mdmsBillingData } = Digit.Hooks.useGetPaymentRulesForBusinessServices(tenantId);
 
@@ -36,17 +34,13 @@ export const MyBills = ({ stateCode }) => {
 
   const getPaymentRestrictionDetails = () => {
     const payRestrictiondetails = mdmsBillingData?.MdmsRes?.BillingService?.BusinessService;
-    let updatedBussinessService =
-      (businessService === "WS" || businessService === "SW") && isDisoconnectFlow === "true" ? "DISCONNECT" : businessService;
-    if (payRestrictiondetails?.length)
-      return (
-        payRestrictiondetails.filter((e) => e.code == updatedBussinessService)?.[0] || {
-          isAdvanceAllowed: false,
-          isVoucherCreationEnabled: true,
-          minAmountPayable: 100,
-          partPaymentAllowed: false,
-        }
-      );
+    let updatedBussinessService = ((businessService === "WS" || businessService === "SW") && isDisoconnectFlow === "true") ? "DISCONNECT" : businessService;
+    if (payRestrictiondetails?.length) return payRestrictiondetails.filter((e) => e.code == updatedBussinessService)?.[0]||{
+      isAdvanceAllowed: false,
+      isVoucherCreationEnabled: true,
+      minAmountPayable: 100,
+      partPaymentAllowed: false,
+    };
     else
       return {
         // isAdvanceAllowed: false,

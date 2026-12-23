@@ -9,11 +9,11 @@ import {
   TextInput,
   MobileNumber,
   CheckBox,
-  CitizenConsentForm,
+  CitizenConsentForm
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
-import { useParams, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { stringReplaceAll } from "../bills/routes/bill-details/utils";
 
 const SelectPaymentType = (props) => {
@@ -34,28 +34,35 @@ const SelectPaymentType = (props) => {
   const payersActiveMobileNumber = userInfo?.mobileNumber;
 
   const { t } = useTranslation();
-  const navigate = Digit.Hooks.useCustomNavigate();
+  const navigate = useNavigate();
   const { state, ...location } = useLocation();
   const { consumerCode, businessService, paymentAmt } = useParams();
   const { workflow: wrkflow, tenantId: _tenantId, ConsumerName } = Digit.Hooks.useQueryParams();
   const [bill, setBill] = useState(state?.bill);
   const tenantId = state?.tenantId || _tenantId || Digit.UserService.getUser().info?.tenantId;
-  const isLoggedIn = Digit.UserService.getUser();
+  const isLoggedIn = Digit.UserService.getUser()
 
-  const { data, isLoading } = state?.bill ? { isLoading: false } : Digit.Hooks.useFetchPayment({ tenantId, businessService, consumerCode });
+
+  const { data, isLoading } = state?.bill
+    ? { isLoading: false }
+    : Digit.Hooks.useFetchPayment({
+        tenantId,
+        businessService,
+        consumerCode: wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode,
+      });
 
   let Useruuid = data?.Bill?.[0]?.userId || "";
   let requestCriteria = [
     "/user/_search",
     {},
-    { data: { uuid: [Useruuid] } },
+    {data : {uuid:[Useruuid]}},
     { recordId: Useruuid, plainRequestFields: ["mobileNumber"] },
     {
-      enabled: Useruuid ? true : false,
-      cacheTime: 100,
-    },
-  ];
-  const { isLoading: isUserLoading, data: userData, revalidate } = Digit.Hooks.useCustomAPIHook(...requestCriteria);
+        enabled: Useruuid ? true : false,
+        gcTime: 100,
+      }
+  ]
+  const { isLoading : isUserLoading, data: userData, revalidate } = Digit.Hooks.useCustomAPIHook(...requestCriteria);
 
   const billDetails = bill?.billDetails?.sort((a, b) => b.fromPeriod - a.fromPeriod)?.[0] || [];
   const Arrears =
@@ -72,30 +79,28 @@ const SelectPaymentType = (props) => {
   const [isCheckBox, setIsCheckBox] = useState(false);
   const [isCCFEnabled, setisCCFEnabled] = useState(false);
   const [mdmsConfig, setMdmsConfig] = useState("");
-
-  const { isLoading: citizenConcentFormLoading, data: ccfData } = Digit.Hooks.useCustomMDMS(Digit.ULBService.getStateId(), "common-masters", [
-    { name: "CitizenConsentForm" },
-  ]);
+  
+  const { isLoading: citizenConcentFormLoading, data:ccfData } = Digit.Hooks.useCustomMDMS(Digit.ULBService.getStateId(), "common-masters", [{ name: "CitizenConsentForm" }]);
 
   function setTermsAndPolicyDetails(e) {
-    setIsCheckBox(e.target.checked);
+    setIsCheckBox(e.target.checked)
   }
 
   const checkDisbaled = () => {
     if (isCCFEnabled?.isCitizenConsentFormEnabled && !isLoggedIn?.access_token) {
       const isData = paymentType?.code !== optionSecound?.code ? false : userInfo ? false : !canSubmit;
-      let isEnabled = false;
+      let isEnabled = false
       if (!isData && isCheckBox) isEnabled = false;
       else isEnabled = true;
       return isEnabled;
     } else {
-      return paymentType?.code !== optionSecound?.code ? false : userInfo ? false : !canSubmit;
+      return paymentType?.code !== optionSecound?.code ? false : userInfo ? false : !canSubmit
     }
-  };
+  }
 
-  useEffect(() => {
+  useEffect(()=> {
     if (ccfData?.["common-masters"]?.CitizenConsentForm?.[0]?.isCitizenConsentFormEnabled) {
-      setisCCFEnabled(ccfData?.["common-masters"]?.CitizenConsentForm?.[0]);
+      setisCCFEnabled(ccfData?.["common-masters"]?.CitizenConsentForm?.[0])
     }
   }, [ccfData]);
 
@@ -107,33 +112,39 @@ const SelectPaymentType = (props) => {
     return (
       <span>
         {isCCFEnabled?.checkBoxLabels?.map((data, index) => {
+          const combinedKey = `${data?.linkPrefix}_${data?.link}_LABEL`;
+          const isCombinedLocalized = t(combinedKey) !== combinedKey;
+
+          if (isCombinedLocalized) {
+            return (
+              <span key={index}>
+                <span>
+                  {t(combinedKey)}
+                </span>
+              </span>
+            );
+          }
+
           return (
-            <span>
-              {/* {index == 0 && "CCF"} */}
-              {data?.linkPrefix && <span>{t(`${data?.linkPrefix}_`)}</span>}
+            <span key={index}>
+              {data?.linkPrefix && <span>{t(data?.linkPrefix)} </span>}
               {data?.link && (
-                <span
-                  id={data?.linkId}
-                  onClick={(e) => {
-                    onLinkClick(e);
-                  }}
-                  className="cmn-index-clickable"
-                >
-                  {t(`${data?.link}_`)}
+                <span>
+                  {t(data?.link)}
                 </span>
               )}
-              {data?.linkPostfix && <span>{t(`${data?.linkPostfix}_`)}</span>}
-              {index == isCCFEnabled?.checkBoxLabels?.length - 1 && t("LABEL")}
+              {data?.linkPostfix && <span> {t(data?.linkPostfix)}</span>}
             </span>
           );
         })}
       </span>
     );
   };
+  
 
   useEffect(() => {
     if (!bill && data) {
-      let requiredBill = data?.Bill?.filter((e) => e.consumerCode == consumerCode)[0];
+      let requiredBill = data?.Bill?.filter((e) => e.consumerCode == (wrkflow === "WNS" ? stringReplaceAll(consumerCode, "+", "/") : consumerCode))[0];
       setBill(requiredBill);
     }
   }, [isLoading]);
@@ -152,9 +163,7 @@ const SelectPaymentType = (props) => {
 
   const onChangePayersName = (value) => {
     setPayersName(value);
-    value.length !== 0 && mobileNumberError != "CORE_COMMON_PHONENO_INVALIDMSG" && payersName != "" && payersMobileNumber != ""
-      ? setCanSubmit(true)
-      : setCanSubmit(false);
+    value.length !== 0 && mobileNumberError != "CORE_COMMON_PHONENO_INVALIDMSG" && payersName != "" && payersMobileNumber != "" ? setCanSubmit(true) : setCanSubmit(false);
   };
 
   const onSubmit = () => {
@@ -165,15 +174,8 @@ const SelectPaymentType = (props) => {
         {
           paymentAmount: paymentAmt,
           tenantId: billDetails.tenantId,
-          name: paymentType?.code !== optionSecound?.code && ConsumerName !== "undefined" ? billPayerName : userInfo ? payersActiveName : payersName,
-          mobileNumber:
-            paymentType?.code !== optionSecound?.code
-              ? bill?.mobileNumber?.includes("*")
-                ? userData?.user?.[0]?.mobileNumber
-                : bill?.mobileNumber
-              : userInfo
-                ? payersActiveMobileNumber
-                : payersMobileNumber,
+          name: paymentType?.code !== optionSecound?.code && ConsumerName !== "undefined" ? ConsumerName : userInfo ? payersActiveName : payersName,
+          mobileNumber: paymentType?.code !== optionSecound?.code ? (bill?.mobileNumber?.includes("*") ? userData?.user?.[0]?.mobileNumber : bill?.mobileNumber ) : userInfo ? payersActiveMobileNumber : payersMobileNumber,
         },
       );
     } else {
@@ -181,28 +183,22 @@ const SelectPaymentType = (props) => {
         paymentAmount: paymentAmt,
         tenantId: billDetails.tenantId,
         name: paymentType?.code !== optionSecound?.code ? bill?.payerName : userInfo ? payersActiveName : payersName,
-        mobileNumber:
-          paymentType?.code !== optionSecound?.code
-            ? bill?.mobileNumber?.includes("*")
-              ? userData?.user?.[0]?.mobileNumber
-              : bill?.mobileNumber
-            : userInfo
-              ? payersActiveMobileNumber
-              : payersMobileNumber,
-      });
-    }
+        mobileNumber: paymentType?.code !== optionSecound?.code ? (bill?.mobileNumber?.includes("*") ? userData?.user?.[0]?.mobileNumber : bill?.mobileNumber )  : userInfo ? payersActiveMobileNumber : payersMobileNumber,
+      },
+    });
+  }
   };
 
-  if (isLoading || isUserLoading || citizenConcentFormLoading) {
+   if (isLoading || isUserLoading || citizenConcentFormLoading) {
     return <Loader />;
-  }
+  } 
 
   return (
     <React.Fragment>
-      <BackButton>{t("CS_COMMON_BACK")}</BackButton>
+      {/* <BackButton>{t("CS_COMMON_BACK")}</BackButton> */}
       <form onSubmit={handleSubmit(onSubmit)}>
         {/*  <Header>{t("PAYMENT_CS_HEADER")}</Header> */}
-        <Header>{t("PAYERS_DETAILS_HEADER")}</Header>
+        {/* <Header>{t("PAYERS_DETAILS_HEADER")}</Header> */}
         <Card>
           <span className="card-label-error">{t(mobileNumberError)}</span>
           <RadioButtons
@@ -213,9 +209,9 @@ const SelectPaymentType = (props) => {
             inputStyle={{ marginTop: "11px" }}
             innerStyles={{ display: "flex" }}
           />
-          <div className="cmn-bill-details-wrapper">
+          <div style={{ position: "relative" }}>
             {paymentType?.code !== optionFirst?.code && !userInfo ? (
-              <div className="cmn-bill-details-wrapper">
+              <div style={{ position: "relative" }}>
                 <span>
                   <span>{t("PT_PAYERS_MOBILE_NO")}</span>
                   <MobileNumber
@@ -227,7 +223,7 @@ const SelectPaymentType = (props) => {
                 <span>
                   <span>{t("PT_PAYERS_NAME")}</span>
                   <TextInput
-                    //className="custom-style"
+                    //style={{ width: "40%" }}
 
                     onChange={(e) => onChangePayersName(e.target.value)}
                     value={payersName}
@@ -237,27 +233,26 @@ const SelectPaymentType = (props) => {
             ) : null}
           </div>
 
-          {isCCFEnabled?.isCitizenConsentFormEnabled && !isLoggedIn?.access_token && (
-            <div>
+          {isCCFEnabled?.isCitizenConsentFormEnabled && !isLoggedIn?.access_token && <div>
+            <div style={{ marginTop: "10px" }}>
               <CheckBox
-                className="form-field cmn-index-top-spacing"
+                className="form-field"
                 label={checkLabels()}
-                value={isCheckBox}
+                value={isCheckBox ? "true" : "false"}
                 checked={isCheckBox}
-                styles={{ marginBottom: "30px" }}
                 onChange={setTermsAndPolicyDetails}
               />
-
-              <CitizenConsentForm
-                styles={{}}
-                t={t}
-                isCheckBoxChecked={setTermsAndPolicyDetails}
-                labels={isCCFEnabled?.checkBoxLabels}
-                mdmsConfig={mdmsConfig}
-                setMdmsConfig={setMdmsConfig}
-              />
             </div>
-          )}
+
+            <CitizenConsentForm
+              styles={{}}
+              t={t}
+              isCheckBoxChecked={setTermsAndPolicyDetails}
+              labels={isCCFEnabled?.checkBoxLabels}
+              mdmsConfig={mdmsConfig}
+              setMdmsConfig={setMdmsConfig}
+            />
+          </div>}
 
           <SubmitBar
             label={t("CS_COMMON_NEXT")}

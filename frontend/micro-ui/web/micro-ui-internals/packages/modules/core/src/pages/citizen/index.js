@@ -1,3 +1,4 @@
+import React, { useEffect } from "react";
 import {
   BackButton,
   CitizenHomeCard,
@@ -7,7 +8,6 @@ import {
   CollectionIcon,
   AppContainer,
 } from "@djb25/digit-ui-react-components";
-import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes, useNavigate } from "react-router-dom";
 import ErrorBoundary from "../../components/ErrorBoundaries";
@@ -158,9 +158,11 @@ const Home = ({
         key={index}
         path={`${code.toLowerCase()}/*`}
         element={
-          <AppContainer>
-            <Module stateCode={stateCode} moduleCode={code} userType="citizen" tenants={getTenants(tenants, appTenants)} />
-          </AppContainer>
+          <div className="app-wrapper emtb-page-push">
+            <AppContainer>
+              <Module stateCode={stateCode} moduleCode={code} userType="citizen" tenants={getTenants(tenants, appTenants)} />
+            </AppContainer>
+          </div>
         }
       />
     ) : null;
@@ -234,59 +236,61 @@ const Home = ({
           key={index}
           path={`${code.toLowerCase()}-home`}
           element={
-            <AppContainer>
-              <div className="moduleLinkHomePage">
-                <div style={{ position: "relative" }}>
-                  <img src={stateInfo?.bannerUrl} alt="noimagefound" />
-                  <BackButton className="moduleLinkHomePageBackButton" />
-                  <div className="moduleTitle">
-                    {isMobile ? <h4>{t("MODULE_" + code.toUpperCase())}</h4> : <h1>{t("MODULE_" + code.toUpperCase())}</h1>}
+            <div className="app-wrapper emtb-page-push">
+              <AppContainer>
+                <div className="moduleLinkHomePage">
+                  <div style={{ position: "relative" }}>
+                    <img src={stateInfo?.bannerUrl} alt="noimagefound" />
+                    <BackButton className="moduleLinkHomePageBackButton" />
+                    <div className="moduleTitle">
+                      {isMobile ? <h4>{t("MODULE_" + code.toUpperCase())}</h4> : <h1>{t("MODULE_" + code.toUpperCase())}</h1>}
+                    </div>
                   </div>
-                </div>
-                <div className="moduleLinkHomePageModuleLinks">
-                  {mdmsDataObj?.links?.filter((ele) => ele?.link)?.length > 0 ? (
-                    <CitizenHomeCard
-                      header={t(mdmsDataObj?.header)}
-                      links={mdmsDataObj?.links?.filter((ele) => ele?.link)?.sort((x, y) => x?.orderNumber - y?.orderNumber)}
-                      Icon={() => <span />}
-                      Info={
-                        code === "OBPS"
-                          ? () => (
-                              <CitizenInfoLabel
-                                style={{ margin: "0px", padding: "10px" }}
-                                info={t("CS_FILE_APPLICATION_INFO_LABEL")}
-                                text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
-                              />
-                            )
-                          : null
-                      }
-                      isInfo={code === "OBPS" ? true : false}
-                    />
-                  ) : (
-                    <Links key={index} matchPath={`/digit-ui/citizen/${code.toLowerCase()}`} userType={"citizen"} />
-                  )}
-                </div>
-                {code?.toUpperCase() === "ADS" && (
-                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
-                    {Advertisement.map((ad, index) => (
-                      <AdvertisementModuleCard
-                        key={index}
-                        imageSrc={ad.imageSrc}
-                        poleNo={ad.poleNo}
-                        light={ad.light}
-                        title={ad.title}
-                        location={ad.location}
-                        price={ad.price}
-                        path={`${code.toLowerCase()}/`}
-                        adType={ad.adtype}
-                        faceArea={ad.faceArea}
+                  <div className="moduleLinkHomePageModuleLinks">
+                    {mdmsDataObj?.links?.filter((ele) => ele?.link)?.length > 0 ? (
+                      <CitizenHomeCard
+                        header={t(mdmsDataObj?.header)}
+                        links={mdmsDataObj?.links?.filter((ele) => ele?.link)?.sort((x, y) => x?.orderNumber - y?.orderNumber)}
+                        Icon={() => <span />}
+                        Info={
+                          code === "OBPS"
+                            ? () => (
+                                <CitizenInfoLabel
+                                  style={{ margin: "0px", padding: "10px" }}
+                                  info={t("CS_FILE_APPLICATION_INFO_LABEL")}
+                                  text={t(`BPA_CITIZEN_HOME_STAKEHOLDER_INCLUDES_INFO_LABEL`)}
+                                />
+                              )
+                            : null
+                        }
+                        isInfo={code === "OBPS" ? true : false}
                       />
-                    ))}
+                    ) : (
+                      <Links key={index} matchPath={`/digit-ui/citizen/${code.toLowerCase()}`} userType={"citizen"} />
+                    )}
                   </div>
-                )}
-                <StaticDynamicCard moduleCode={code?.toUpperCase()} />
-              </div>
-            </AppContainer>
+                  {code?.toUpperCase() === "ADS" && (
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
+                      {Advertisement.map((ad, index) => (
+                        <AdvertisementModuleCard
+                          key={index}
+                          imageSrc={ad.imageSrc}
+                          poleNo={ad.poleNo}
+                          light={ad.light}
+                          title={ad.title}
+                          location={ad.location}
+                          price={ad.price}
+                          path={`${code.toLowerCase()}/`}
+                          adType={ad.adtype}
+                          faceArea={ad.faceArea}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <StaticDynamicCard moduleCode={code?.toUpperCase()} />
+                </div>
+              </AppContainer>
+            </div>
           }
         />
         <Route
@@ -409,6 +413,7 @@ const Home = ({
                 <Route path="challan/details" element={<ChallanQRCode />} />
                 <Route path="core/edcr/scrutiny" element={<CreateAnonymousEDCR />} />
                 <Route path="core/edcr/scrutiny/acknowledgement" element={<EDCRAcknowledgement />} />
+
                 {ModuleLevelLinkHomePages}
                 {appRoutes}
               </Routes>
