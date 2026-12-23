@@ -1,16 +1,16 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Card, KeyNote, SubmitBar } from "@djb25/digit-ui-react-components";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 // import { getKeyNotesConfig } from "./keynotesConfig";
 
 const MyBill = ({ bill, currentPath, businessService, getKeyNotesConfig }) => {
   const { t } = useTranslation();
-  const navigate = Digit.Hooks.useCustomNavigate();
+  const navigate = useNavigate();
 
   const onSubmit = () => {
-    navigate(`${currentPath}/${bill.consumerCode}`, { tenantId: bill?.tenantId });
+    navigate(`${currentPath}/${bill.consumerCode}`, { state: { tenantId: bill?.tenantId } });
   };
 
   return (
