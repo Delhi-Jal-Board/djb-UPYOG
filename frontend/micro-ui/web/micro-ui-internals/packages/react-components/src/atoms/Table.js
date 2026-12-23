@@ -525,15 +525,29 @@ const Table = ({
                       const cellProps = getCellProps ? getCellProps(cell) : {};
                       const cellStyleFromProps = cellProps?.style || {};
                       const textAlign = normalizeTextAlign(cellStyleFromProps.textAlign, getColumnAlign(cell.column));
+                      const cellContent = cell.render("Cell");
+                      const isPlainTextCell =
+                        typeof cellContent === "string" ||
+                        typeof cellContent === "number" ||
+                        (React.isValidElement(cellContent) && cellContent.type === React.Fragment);
+                      const shouldTruncate =
+                        !cell.attachment_link &&
+                        !cell.column?.disableTruncate &&
+                        (cell.column?.truncate || (isPlainTextCell && typeof cell.value === "string" && cell.value.length > 35));
+
                       const renderedCell = cell.attachment_link ? (
                         <a
                           href={cell.attachment_link}
                           style={{ color: "#5282e6", textDecoration: "none", fontWeight: 500, borderBottom: `1px solid #bfdbfe` }}
                         >
-                          {cell.render("Cell")}
+                          {cellContent}
                         </a>
+                      ) : shouldTruncate ? (
+                        <span className="table-truncated-cell" title={String(cell.value)}>
+                          {cellContent}
+                        </span>
                       ) : (
-                        cell.render("Cell")
+                        cellContent
                       );
                       const cellElementProps = cell.getCellProps([cellProps]);
                       const { key, ...cellElementRest } = cellElementProps;

@@ -158,6 +158,7 @@ const DataReport = () => {
       Object.entries(fieldNames).map(([field, localizationKey]) => ({
         Header: t(localizationKey),
         accessor: field,
+        ...(field === "fullAddress" || field === "meterLocationAddress" ? { truncate: true } : {}),
       })),
     [t],
   );
