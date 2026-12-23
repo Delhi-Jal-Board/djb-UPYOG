@@ -695,3 +695,13 @@
     }
   }
 }
+
+.table-truncated-cell {
+  display: inline-block;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  vertical-align: bottom;
+}
