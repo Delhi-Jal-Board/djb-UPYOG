@@ -3,7 +3,7 @@ import { MdmsService } from "../../services/elements/MDMS";
 
 const useAssetdetail = (tenantId, moduleCode, type, config = {}) => {
   const useAssetfour = () => {
-    return useQuery({ queryKey: "ASSET_COMMON", queryFn: () => MdmsService.Assetcommondetail(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["ASSET_COMMON"], queryFn: () => MdmsService.Assetcommondetail(tenantId, moduleCode, type), ...config });
   };
 
 

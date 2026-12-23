@@ -4,9 +4,9 @@ import ApplicationUpdateActionsASSET from "../../services/molecules/ASSET/Applic
 
 const useASSETApplicationAction = (tenantId) => {
   
-  return useMutation((applicationData) =>{
+  return useMutation({ mutationFn: (applicationData) =>{
     console.log("applicationData in hook",applicationData);
-    ApplicationUpdateActionsASSET(applicationData, tenantId)} );
+    ApplicationUpdateActionsASSET(applicationData, tenantId)} } );
 };
 
 

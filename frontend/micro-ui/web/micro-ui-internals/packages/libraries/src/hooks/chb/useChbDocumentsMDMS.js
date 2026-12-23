@@ -22,7 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 const useChbDocumentsMDMS = (tenantId, moduleCode, type, config = {}) => {
 
   const useChbDocumentsRequiredScreen = () => {
-    return useQuery({ queryKey: "CHB_DOCUMENT_REQ_SCREEN", queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
+    return useQuery({ queryKey: ["CHB_DOCUMENT_REQ_SCREEN"], queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "Documents"), ...config });
   };
 
   const _default = () => {

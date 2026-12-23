@@ -31,7 +31,7 @@ const useMyPetPayments = ({ tenantId, filters, searchedFrom = "" }, config = {})
   );
   let updatedData = getOwnerForPayments(config?.propertyData, data);
 
-  return { isLoading, error, data, revalidate: () => client.invalidateQueries(["paymentpetSearchList", tenantId, filters]) };
+  return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["paymentpetSearchList", tenantId, filters] }) };
 
 };
 

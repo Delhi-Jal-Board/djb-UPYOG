@@ -6,7 +6,7 @@ import { PTModule, PTLinks, PTComponents, initPTComponents } from "@djb25/digit-
 // import { MCollectModule, MCollectLinks, initMCollectComponents } from "@djb25/digit-ui-module-mcollect";
 import { initDSSComponents } from "@djb25/digit-ui-module-dss";
 import { PaymentModule, PaymentLinks, paymentConfigs } from "@djb25/digit-ui-module-common";
-import { DigitUI } from "@djb25/digit-ui-module-core";
+import { DigitUI, initCoreComponents } from "@djb25/digit-ui-module-core";
 import { initLibraries } from "@djb25/digit-ui-libraries";
 import { HRMSModule, initHRMSComponents } from "@djb25/digit-ui-module-hrms";
 // import { TLModule, TLLinks, initTLComponents } from "@djb25/digit-ui-module-tl";
@@ -144,6 +144,7 @@ window.Digit.ComponentRegistryService.setupRegistry({
   // ...FinanceComponents,
 });
 
+initCoreComponents();
 initPGRComponents();
 initFSMComponents();
 initDSSComponents();

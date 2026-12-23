@@ -16,7 +16,7 @@ const useBillSearch = ({ filters, config = {} }) => {
     ...config,
     enabled: filters?.businesService ? true : false }
   );
-  return { isLoading, error, data, revalidate: () => client.invalidateQueries(["BILL_INBOX", tenantId, filters]) };
+  return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["BILL_INBOX", tenantId, filters] }) };
 };
 
 export default useBillSearch;

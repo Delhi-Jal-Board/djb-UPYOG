@@ -36,7 +36,7 @@ const useInboxData = (searchParams) => {
     fetchInboxData,
     staleTime: Infinity }
   );
-  return { ...result, revalidate: () => client.refetchQueries(["fetchInboxData"]) };
+  return { ...result, revalidate: () => client.refetchQueries({ queryKey: ["fetchInboxData"] }) };
 };
 
 const mapWfBybusinessId = (wfs) => {

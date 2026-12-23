@@ -21,9 +21,9 @@ import { EwService } from "../../services/elements/EW";
  */
 export const useEwCreateAPI = (tenantId, type = true) => {
   if (type) {
-    return useMutation((data) => EwService.create(data, tenantId));
+    return useMutation({ mutationFn: (data) => EwService.create(data, tenantId) });
   } else {
-    return useMutation((data) => EwService.update(data, tenantId));
+    return useMutation({ mutationFn: (data) => EwService.update(data, tenantId) });
   }
 };
 

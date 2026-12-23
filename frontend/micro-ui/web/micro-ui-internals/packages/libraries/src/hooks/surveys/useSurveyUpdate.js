@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 
 const useUpdateSurvey = (filters, config) => {
   console.log("updateSurvey")
-  return useMutation((filters) => Surveys.updateSurvey(filters));
+  return useMutation({ mutationFn: (filters) => Surveys.updateSurvey(filters) });
 };
 
 export default useUpdateSurvey;

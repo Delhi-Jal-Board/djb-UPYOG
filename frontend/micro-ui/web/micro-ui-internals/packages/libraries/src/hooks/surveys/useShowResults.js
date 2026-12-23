@@ -2,7 +2,7 @@ import { Surveys } from "../../services/elements/Surveys";
 import { useMutation } from "@tanstack/react-query";
 
 const useShowResults = (filters, config) => {
-  return useMutation((filters) => Surveys.showResults(filters));
+  return useMutation({ mutationFn: (filters) => Surveys.showResults(filters) });
 };
 
 export default useShowResults;

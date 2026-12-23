@@ -21,7 +21,7 @@ const usePetDocumentSearch = ({ petdetail }, config = {}) => {
   const applicationNumber = petdetail?.propertyId;
   const filesArray = petdetail?.documents?.map((value) => value?.filestoreId);
   const { isLoading, error, data } = useQuery({ queryKey: [`ptDocuments-${applicationNumber}`, filesArray], queryFn: () => Digit.UploadServices.Filefetch(filesArray, tenant) });
-  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries([`ptDocuments-${applicationNumber}`, filesArray]) };
+  return { isLoading, error, data: { pdfFiles: data?.data }, revalidate: () => client.invalidateQueries({ queryKey: [`ptDocuments-${applicationNumber}`, filesArray] }) };
 };
 
 export default usePetDocumentSearch;

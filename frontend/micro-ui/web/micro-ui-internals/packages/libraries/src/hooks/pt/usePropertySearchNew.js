@@ -22,7 +22,7 @@ const usePropertySearchNew = ({ tenantId, filters, auth, searchedFrom = "" }, co
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries(["propertySearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries({ queryKey: ["propertySearchList", tenantId, filters, auth] }) };
 };
 
 export default usePropertySearchNew;

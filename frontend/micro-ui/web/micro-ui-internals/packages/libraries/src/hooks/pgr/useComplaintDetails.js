@@ -71,7 +71,7 @@ const fetchComplaintDetails = async (tenantId, id) => {
 const useComplaintDetails = ({ tenantId, id }) => {
   const queryClient = useQueryClient();
   const { isLoading, error, data } = useQuery({ queryKey: ["complaintDetails", tenantId, id], queryFn: () => fetchComplaintDetails(tenantId, id) });
-  return { isLoading, error, complaintDetails: data, revalidate: () => queryClient.invalidateQueries(["complaintDetails", tenantId, id]) };
+  return { isLoading, error, complaintDetails: data, revalidate: () => queryClient.invalidateQueries({ queryKey: ["complaintDetails", tenantId, id] }) };
 };
 
 export default useComplaintDetails;

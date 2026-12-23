@@ -47,7 +47,7 @@ const useEWSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {}
     error,
     data,
     isSuccess,
-    revalidate: () => client.invalidateQueries(["ewSearchList", tenantId, filters, auth])
+    revalidate: () => client.invalidateQueries({ queryKey: ["ewSearchList", tenantId, filters, auth] })
   };
 };
 

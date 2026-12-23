@@ -15,7 +15,7 @@ const useEmpvendorCommonSearch = ({ tenantId, filters, auth, searchedFrom = "" }
     select: defaultSelect,
     ...config }
   );
-  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries([tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries({ queryKey: [tenantId, filters, auth] }) };
 
 
 };

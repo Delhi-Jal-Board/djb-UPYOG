@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { getDSSDashboardData } from "../../services/molecules/DSS/getDSSDashboardData";
 
 const useDSSDashboard = (stateCode, mdmsType, moduleCode, config) => {
-  return useQueries(getDSSDashboardData(stateCode, mdmsType, moduleCode, config));
+  return useQueries({ queries: getDSSDashboardData(stateCode, mdmsType, moduleCode, config) });
 };
 
 export default useDSSDashboard;

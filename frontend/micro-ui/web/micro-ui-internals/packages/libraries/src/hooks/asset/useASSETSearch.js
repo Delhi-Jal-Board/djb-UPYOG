@@ -18,7 +18,7 @@ const useASSETSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config =
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries(["assetSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries({ queryKey: ["assetSearchList", tenantId, filters, auth] }) };
 };
 
 export default useASSETSearch;

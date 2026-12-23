@@ -4,14 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 
 const useMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
   const useFinancialYears = () => {
-    return useQuery({ queryKey: "PT_FINANCIAL_YEARLS", queryFn: () => MdmsServiceV2.getDataByCriteria(tenantId, payload, moduleCode) });
+    return useQuery({ queryKey: ["PT_FINANCIAL_YEARLS"], queryFn: () => MdmsServiceV2.getDataByCriteria(tenantId, payload, moduleCode) });
   };
   const useCommonFieldsConfig = () => {
-    return useQuery({ queryKey: "COMMON_FIELDS", queryFn: () => MdmsService.getCommonFieldsConfig(tenantId, moduleCode, type, payload) });
+    return useQuery({ queryKey: ["COMMON_FIELDS"], queryFn: () => MdmsService.getCommonFieldsConfig(tenantId, moduleCode, type, payload) });
   };
 
   const usePropertyTaxDocuments = () => {
-    return useQuery({ queryKey: "PT_PROPERTY_TAX_DOCUMENTS", queryFn: () => MdmsServiceV2.getDataByCriteria(tenantId, payload, moduleCode) });
+    return useQuery({ queryKey: ["PT_PROPERTY_TAX_DOCUMENTS"], queryFn: () => MdmsServiceV2.getDataByCriteria(tenantId, payload, moduleCode) });
   };
 
   /*const useGenderDetails = () => {
@@ -29,7 +29,7 @@ const useMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
       return useGenderDetails();*/
 
     default:
-      return useQuery({ queryKey: type, queryFn: () => MdmsServiceV2.getDataByCriteria(tenantId, getGeneralCriteria(tenantId, moduleCode, type), moduleCode), ...config });
+      return useQuery({ queryKey: [type], queryFn: () => MdmsServiceV2.getDataByCriteria(tenantId, getGeneralCriteria(tenantId, moduleCode, type), moduleCode), ...config });
   }
 };
 

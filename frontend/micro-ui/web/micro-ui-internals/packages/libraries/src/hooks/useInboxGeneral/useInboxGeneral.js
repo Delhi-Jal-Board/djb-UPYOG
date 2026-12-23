@@ -188,8 +188,8 @@ const useInboxGeneral = ({
   );
 
   const revalidate = () => {
-    client.refetchQueries(["WORKFLOW_INBOX"]);
-    client.refetchQueries(["SEARCH_INBOX"]);
+    client.refetchQueries({ queryKey: ["WORKFLOW_INBOX"] });
+    client.refetchQueries({ queryKey: ["SEARCH_INBOX"] });
   };
 
   client.setQueryData(`FUNCTION_RESET_INBOX_${businessService}`, { revalidate });

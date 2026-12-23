@@ -18,7 +18,7 @@ import { SVService } from "../../services/elements/SV";
  */
 
 export const useCreateDemand = () => {
-    return useMutation((data) => SVService.update(data));
+    return useMutation({ mutationFn: (data) => SVService.update(data) });
 };
 
 export default useCreateDemand;

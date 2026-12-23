@@ -31,7 +31,7 @@ import ApplicationUpdateActionsCHB from "../../services/molecules/CHB/Applicatio
 
 const useChbApplicationAction = (tenantId) => {
   
-  return useMutation((applicationData) => ApplicationUpdateActionsCHB(applicationData, tenantId));
+  return useMutation({ mutationFn: (applicationData) => ApplicationUpdateActionsCHB(applicationData, tenantId) });
 };
 
 export default useChbApplicationAction;

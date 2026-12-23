@@ -16,7 +16,7 @@ const useTradeLicenseSearch = ({ tenantId, filters, auth }, config = {}) => {
   //     data.Properties[0].owners = data.Properties[0].owners || [];
   //     data.Properties[0].owners = data.Properties[0].owners.filter((owner) => owner.status === "ACTIVE");
   //   }
-  return { isLoading, error, data, revalidate: () => client.invalidateQueries(["tradeSearchList", tenantId, filters]) };
+  return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["tradeSearchList", tenantId, filters] }) };
 };
 
 export default useTradeLicenseSearch;

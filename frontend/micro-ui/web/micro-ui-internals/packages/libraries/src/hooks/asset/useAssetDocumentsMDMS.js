@@ -6,7 +6,7 @@ const useAssetDocumentsMDMS = (tenantId, moduleCode, type, config = {}) => {
 
 
   const useAssetDocumentsRequiredScreen = () => {
-    return useQuery({ queryKey: "AST_DOCUMENT_REQ_SCREEN", queryFn: () => MdmsService.getAssetDocuments(tenantId, moduleCode), ...config });
+    return useQuery({ queryKey: ["AST_DOCUMENT_REQ_SCREEN"], queryFn: () => MdmsService.getAssetDocuments(tenantId, moduleCode), ...config });
   };
 
 

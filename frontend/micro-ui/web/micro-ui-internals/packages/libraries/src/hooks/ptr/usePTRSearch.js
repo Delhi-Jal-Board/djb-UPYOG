@@ -38,7 +38,7 @@ const usePTRSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries(["ptrSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, revalidate: () => client.invalidateQueries({ queryKey: ["ptrSearchList", tenantId, filters, auth] }) };
 };
 
 export default usePTRSearch;

@@ -20,7 +20,7 @@ const useMCollectSearch = ({ tenantId, filters, isMcollectAppChanged }, config =
     () => Digit.MCollectService.search(args), ...
     config }
   );
-  return { isLoading, error, data, revalidate: () => client.invalidateQueries(["propertySearchList", tenantId, filters]) };
+  return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["propertySearchList", tenantId, filters] }) };
 };
 
 export default useMCollectSearch;

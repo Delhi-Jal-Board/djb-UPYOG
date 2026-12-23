@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 const useMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
   const usePaymentGateway = () => {
-    return useQuery({ queryKey: "PAYMENT_GATEWAY", queryFn: () => MdmsServiceV2.getPaymentGateway(tenantId, moduleCode, type),
+    return useQuery({ queryKey: ["PAYMENT_GATEWAY"], queryFn: () => MdmsServiceV2.getPaymentGateway(tenantId, moduleCode, type),
       select: (data) => {
         return data?.[moduleCode]?.[type].filter((e) => e.active).map(({ gateway }) => gateway);
       },
@@ -12,15 +12,15 @@ const useMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
   };
 
   const useReceiptKey = () => {
-    return useQuery({ queryKey: "RECEIPT_KEY", queryFn: () => MdmsServiceV2.getReceiptKey(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["RECEIPT_KEY"], queryFn: () => MdmsServiceV2.getReceiptKey(tenantId, moduleCode, type), ...config });
   };
 
   const useBillsGenieKey = () => {
-    return useQuery({ queryKey: "BILLS_GENIE_KEY", queryFn: () => MdmsServiceV2.getBillsGenieKey(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["BILLS_GENIE_KEY"], queryFn: () => MdmsServiceV2.getBillsGenieKey(tenantId, moduleCode, type), ...config });
   };
 
   const useFSTPPlantInfo = () => {
-    return useQuery({ queryKey: "FSTP_PLANTINFO", queryFn: () => MdmsServiceV2.getFSTPPlantInfo(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["FSTP_PLANTINFO"], queryFn: () => MdmsServiceV2.getFSTPPlantInfo(tenantId, moduleCode, type), ...config });
   };
 
   const _default = () => {

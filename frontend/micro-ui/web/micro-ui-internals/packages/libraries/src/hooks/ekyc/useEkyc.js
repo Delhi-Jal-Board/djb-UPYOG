@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation, keepPreviousData } from "@tanstack/react-query";
 
 // search connection
 export const useSearchConnection = ({ tenantId, details }, config = {}) => {
@@ -15,7 +15,7 @@ export const useSearchConnection = ({ tenantId, details }, config = {}) => {
     isLoading,
     error,
     data,
-    revalidate: () => client.invalidateQueries(["ekycSearchConnection", tenantId, details?.kno, details?.name, details?.fetchType])
+    revalidate: () => client.invalidateQueries({ queryKey: ["ekycSearchConnection", tenantId, details?.kno, details?.name, details?.fetchType] })
   };
 };
 
@@ -65,7 +65,7 @@ export const useEkycSurveyorDashboard = (data, params, config = {}) => {
 };
 
 export const useEkycApplicationReview = (params, config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.application_review(data, params), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_review(data, params), ...config });
 };
 
 export const useEkycSearchReview = (data, params, config = {}) => {
@@ -73,20 +73,20 @@ export const useEkycSearchReview = (data, params, config = {}) => {
 };
 
 export const useEkycApplicationUpdate = (tenantId, config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.application_update(data, tenantId), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_update(data, tenantId), ...config });
 };
 
 export const useEkycApplicationApprove = (tenantId, config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.application_approve(data, tenantId), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_approve(data, tenantId), ...config });
 };
 
 // Migrated Hooks from EKYC Module
 export const useEkycWorkflow = (tenantId, config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.application_approve(data, tenantId), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_approve(data, tenantId), ...config });
 };
 
 export const useEkycUpdate = (tenantId, config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.application_update(data, tenantId), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.application_update(data, tenantId), ...config });
 };
 
 export const useInboxRouting = () => {
@@ -112,15 +112,16 @@ export const useInboxRouting = () => {
 };
 
 export const useEkycAssignmentCreate = (config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.assignment_create(data), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.assignment_create(data), ...config });
 };
 
 export const useEkycAssignmentReassign = (config = {}) => {
-  return useMutation({ mutationFn: (data) => Digit.EkycService.assignment_reassign(data), onMutate: config });
+  return useMutation({ mutationFn: (data) => Digit.EkycService.assignment_reassign(data), ...config });
 };
 
 export const useEkycAssignmentProgress = (params = {}, config = {}) => {
-  const { enabled, keepPreviousData, staleTime, select, onSuccess, onError, ...apiParams } = params || {};
+  const { enabled, keepPreviousData: shouldKeepPreviousData, staleTime, select, onSuccess, onError, ...apiParams } = params || {};
+  const { keepPreviousData: configKeepPreviousData, onSuccess: _onSuccess, onError: _onError, ...restConfig } = config || {};
 
   const effectiveVendorId = apiParams.vendorId || (apiParams.vendorIds && apiParams.vendorIds.length > 0 ? apiParams.vendorIds[0] : undefined);
 
@@ -132,12 +133,10 @@ export const useEkycAssignmentProgress = (params = {}, config = {}) => {
 
   const queryConfig = {
     enabled: shouldEnable,
-    keepPreviousData,
+    placeholderData: shouldKeepPreviousData || configKeepPreviousData ? keepPreviousData : undefined,
     staleTime,
     select,
-    onSuccess,
-    onError,
-    ...config
+    ...restConfig
   };
 
   Object.keys(queryConfig).forEach((key) => queryConfig[key] === undefined && delete queryConfig[key]);

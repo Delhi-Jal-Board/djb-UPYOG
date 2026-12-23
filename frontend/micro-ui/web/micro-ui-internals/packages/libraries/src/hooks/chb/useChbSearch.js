@@ -38,7 +38,7 @@ const useChbSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries(["chbSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries({ queryKey: ["chbSearchList", tenantId, filters, auth] }) };
 };
 
 export default useChbSearch;

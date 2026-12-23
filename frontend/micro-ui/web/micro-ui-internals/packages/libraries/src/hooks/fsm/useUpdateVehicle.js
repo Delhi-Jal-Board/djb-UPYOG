@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FSMService } from "../../services/elements/FSM";
 
 const useUpdateVehicle = (tenantId) => {
-  return useMutation((vendorData) => VehicleUpdateActions(vendorData, tenantId));
+  return useMutation({ mutationFn: (vendorData) => VehicleUpdateActions(vendorData, tenantId) });
 };
 
 const VehicleUpdateActions = async (vendorData, tenantId) => {

@@ -7,7 +7,7 @@ const usePropertyPayment = ({ tenantId, consumerCodes }) => {
     () => Digit.PTService.fetchPaymentDetails({ tenantId, consumerCodes }) }
 
   );
-  return { isLoading, error, data, revalidate: () => client.invalidateQueries(["propertyPaymentList", tenantId, consumerCodes]) };
+  return { isLoading, error, data, revalidate: () => client.invalidateQueries({ queryKey: ["propertyPaymentList", tenantId, consumerCodes] }) };
 };
 
 export default usePropertyPayment;

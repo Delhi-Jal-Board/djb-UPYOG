@@ -3,7 +3,7 @@ import { MdmsService } from "../../services/elements/MDMS";
 
 const useAssetType = (tenantId, moduleCode, type, config = {}) => {
   const useAssetsecond = () => {
-    return useQuery({ queryKey: "ASSET_PARENT_CATEGORY", queryFn: () => MdmsService.AssetTypeParent(tenantId, moduleCode, type), ...config });
+    return useQuery({ queryKey: ["ASSET_PARENT_CATEGORY"], queryFn: () => MdmsService.AssetTypeParent(tenantId, moduleCode, type), ...config });
   };
 
 

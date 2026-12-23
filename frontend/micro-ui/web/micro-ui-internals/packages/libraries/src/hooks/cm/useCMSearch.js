@@ -39,7 +39,7 @@ const useCMSearch = ({ tenantId, filters, auth }, config = {}) => {
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries(["cmSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries({ queryKey: ["cmSearchList", tenantId, filters, auth] }) };
 };
 
 export default useCMSearch;

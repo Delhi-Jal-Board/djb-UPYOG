@@ -24,7 +24,7 @@ const useADSSearch = ({ tenantId, filters, auth, searchedFrom = "" }, config = {
     ...config }
   );
 
-  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries(["adsSearchList", tenantId, filters, auth]) };
+  return { isLoading, error, data, isSuccess, refetch, revalidate: () => client.invalidateQueries({ queryKey: ["adsSearchList", tenantId, filters, auth] }) };
 };
 
 export default useADSSearch;

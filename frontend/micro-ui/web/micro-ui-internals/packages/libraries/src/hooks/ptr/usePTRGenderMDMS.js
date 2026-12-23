@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 
 const usePTRGenderMDMS = (tenantId, moduleCode, type, config = {}) => {
   const usePTRGenders = () => {
-    return useQuery({ queryKey: "PTR_GENDER_DETAILS", queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "GenderType", "PTR_GENDER_", "i18nKey"), ...config });
+    return useQuery({ queryKey: ["PTR_GENDER_DETAILS"], queryFn: () => Digit.Hooks.useSelectedMDMS().getMasterData(tenantId, moduleCode, "GenderType", "PTR_GENDER_", "i18nKey"), ...config });
   };
 
 
