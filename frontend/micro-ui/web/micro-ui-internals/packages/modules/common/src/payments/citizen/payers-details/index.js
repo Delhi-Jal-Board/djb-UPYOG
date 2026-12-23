@@ -167,26 +167,26 @@ const SelectPaymentType = (props) => {
   };
 
   const onSubmit = () => {
+    const resolvedTenantId = billDetails?.tenantId || tenantId;
     if (wrkflow === "WNS") {
       let billPayerName = sessionStorage.getItem("payerName");
       navigate(
-        `/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=WNS&consumerCode=${stringReplaceAll(consumerCode, "+", "/")}`,
+        `/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?workflow=WNS&tenantId=${resolvedTenantId}&consumerCode=${stringReplaceAll(consumerCode, "+", "/")}`,
         {
           paymentAmount: paymentAmt,
-          tenantId: billDetails.tenantId,
+          tenantId: resolvedTenantId,
           name: paymentType?.code !== optionSecound?.code && ConsumerName !== "undefined" ? ConsumerName : userInfo ? payersActiveName : payersName,
           mobileNumber: paymentType?.code !== optionSecound?.code ? (bill?.mobileNumber?.includes("*") ? userData?.user?.[0]?.mobileNumber : bill?.mobileNumber ) : userInfo ? payersActiveMobileNumber : payersMobileNumber,
         },
       );
     } else {
-      navigate(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}`, {
+      navigate(`/digit-ui/citizen/payment/collect/${businessService}/${consumerCode}?tenantId=${resolvedTenantId}`, {
         paymentAmount: paymentAmt,
-        tenantId: billDetails.tenantId,
+        tenantId: resolvedTenantId,
         name: paymentType?.code !== optionSecound?.code ? bill?.payerName : userInfo ? payersActiveName : payersName,
         mobileNumber: paymentType?.code !== optionSecound?.code ? (bill?.mobileNumber?.includes("*") ? userData?.user?.[0]?.mobileNumber : bill?.mobileNumber )  : userInfo ? payersActiveMobileNumber : payersMobileNumber,
-      },
-    });
-  }
+      });
+    }
   };
 
    if (isLoading || isUserLoading || citizenConcentFormLoading) {

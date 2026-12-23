@@ -246,7 +246,7 @@ const BillDetails = ({ paymentRules, businessService }) => {
       });
     } else if (wrkflow === "WNS") {
       navigate(
-        `/digit-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}?workflow=WNS&ConsumerName=${ConsumerName}`,
+        `/digit-ui/citizen/payment/billDetails/${businessService}/${consumerCode}/${paymentAmount}?workflow=WNS&tenantId=${billDetails.tenantId || tenantId}&ConsumerName=${ConsumerName}`,
         {
           state: {
             paymentAmount,

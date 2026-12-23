@@ -41,7 +41,11 @@ export const SelectPaymentType = (props) => {
   const [Time, setTime] = useState(0);
   const { data: menu, isLoading } = Digit.Hooks.useCommonMDMS(stateTenant, "DIGIT-UI", "PaymentGateway");
   const { data: paymentdetails, isLoading: paymentLoading } = Digit.Hooks.useFetchPayment(
-    { tenantId: tenantId, consumerCode: wrkflow === "WNS" ? connectionNo : consumerCode, businessService },
+    {
+      tenantId: tenantId,
+      consumerCode: wrkflow === "WNS" ? connectionNo || stringReplaceAll(decodeURIComponent(consumerCode), "+", "/") : consumerCode,
+      businessService,
+    },
     {}
   );
   if (window.location.href.includes("ISWSCON") || wrkflow === "WNS") consumerCode = decodeURIComponent(consumerCode);
@@ -59,9 +63,10 @@ export const SelectPaymentType = (props) => {
   const billDetails = paymentdetails?.Bill?.length ? paymentdetails?.Bill[0] : {};
 
   const onSubmit = async (d) => {
+    const resolvedTenantId = billDetails?.tenantId || tenantId;
     const filterData = {
       Transaction: {
-        tenantId: billDetails?.tenantId,
+        tenantId: resolvedTenantId,
         txnAmount: paymentAmount || billDetails.totalAmount,
         module: businessService,
         billId: billDetails.id,
@@ -78,14 +83,14 @@ export const SelectPaymentType = (props) => {
           uuid: userInfo?.info?.uuid || billDetails?.payerId,
           name: name || userInfo?.info?.name || billDetails?.payerName,
           mobileNumber: mobileNumber || userInfo?.info?.mobileNumber || billDetails?.mobileNumber,
-          tenantId: billDetails?.tenantId,
+          tenantId: resolvedTenantId,
           emailId: userInfo?.info?.emailId || billDetails?.emailId,
           username: userInfo?.info?.userName || billDetails?.userName,
         },
         // success
         callbackUrl:
           window.location.href.includes("mcollect") || wrkflow === "WNS"
-            ? `${window.location.protocol}//${window.location.host}/digit-ui/citizen/payment/success/${businessService}/${wrkflow === "WNS" ? consumerCode : consumerCode}/${tenantId}?workflow=${wrkflow === "WNS" ? wrkflow : "mcollect"}`
+            ? `${window.location.protocol}//${window.location.host}/digit-ui/citizen/payment/success/${businessService}/${wrkflow === "WNS" ? encodeURIComponent(consumerCode) : consumerCode}/${tenantId}?workflow=${wrkflow === "WNS" ? wrkflow : "mcollect"}`
             : `${window.location.protocol}//${window.location.host}/digit-ui/citizen/payment/success/${businessService}/${wrkflow === "WNS" ? encodeURIComponent(consumerCode) : consumerCode}/${tenantId}?propertyId=${consumerCode}`,
         additionalDetails: {
           isWhatsapp: false,
@@ -94,7 +99,7 @@ export const SelectPaymentType = (props) => {
     };
 
     try {
-      const data = await Digit.PaymentService.createCitizenReciept(billDetails?.tenantId, filterData);
+      const data = await Digit.PaymentService.createCitizenReciept(resolvedTenantId, filterData);
       const redirectUrl = data?.Transaction?.redirectUrl;
       if (d?.paymentType == "AXIS" || d?.paymentType == "NPCI") {
         window.location = redirectUrl;
