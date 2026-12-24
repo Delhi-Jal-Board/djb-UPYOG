@@ -2504,7 +2504,7 @@ const WSApplicationDetails = () => {
                           }
                           return null;
                         })()}
-                        <Row
+                        {/* <Row
                           label={t("WS_SERV_DETAIL_CONN_EXECUTION_DATE")}
                           text={
                             connData?.connectionExecutionDate
@@ -2513,7 +2513,7 @@ const WSApplicationDetails = () => {
                                 ? convertEpochToDate(connData?.additionalDetails?.connectionExecutionDate)
                                 : t("NA")
                           }
-                        />
+                        /> */}
                         {(connData?.comment || connData?.comments || connData?.additionalDetails?.comments) && (
                           <Row
                             label={t("WS_COMMON_COMMENTS")}

@@ -423,6 +423,19 @@ function ApplicationDetailsContent({
 
   const isCheckboxDisabled = !isEmployeeSide || isZROState || isConnectionActivationState;
 
+  const initiallyVerifiedDocsRef = React.useRef({});
+  React.useEffect(() => {
+    applicationDetails?.applicationDetails?.forEach((detail) => {
+      detail?.values?.forEach((val) => {
+        if (val?.fileStoreId && docCheckedMap?.[val.fileStoreId] === undefined) {
+          if (val?.isVerified === true || val?.originalDoc?.isVerified === true) {
+            initiallyVerifiedDocsRef.current[val.fileStoreId] = true;
+          }
+        }
+      });
+    });
+  }, [applicationDetails]);
+
   const defaultChecked = currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" || (!cameFromCitizenAction && isZROState && hasDAVerified);
 
   const handleDocCheck = (fileStoreId, checked) => {
@@ -641,6 +654,8 @@ function ApplicationDetailsContent({
                 detail?.values?.map((value, index) => {
                   if (value?.isDocumentRow && value?.fileStoreId) {
                     const isChecked = isDocChecked(value);
+                    const isDocAlreadyVerified = !!initiallyVerifiedDocsRef.current[value.fileStoreId];
+                    const isRowCheckboxDisabled = isCheckboxDisabled || isDocAlreadyVerified;
                     return (
                       <div key={index}>
                         <Row
@@ -686,11 +701,12 @@ function ApplicationDetailsContent({
                                       width: "18px",
                                       height: "18px",
                                       accentColor: "#1a67a3",
-                                      cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                                      cursor: isRowCheckboxDisabled ? "not-allowed" : "pointer",
                                     }}
-                                    disabled={isCheckboxDisabled}
+                                    disabled={isRowCheckboxDisabled}
                                     checked={isChecked}
                                     onChange={(e) => {
+                                      if (isRowCheckboxDisabled) return;
                                       const checked = e.target.checked;
                                       value.isVerified = checked;
                                       handleDocCheck(value.fileStoreId, checked);

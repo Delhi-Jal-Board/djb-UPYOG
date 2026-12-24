@@ -111,6 +111,27 @@ const getPropertyAddressString = (address, t, formData) => {
     parts.push(String(houseNo).trim());
   }
 
+  // 1b. Floor Number
+  const floorVal =
+    addrObj?.noOfFloors ||
+    addrObj?.numberOfFloors ||
+    addrObj?.floorNo ||
+    cptDetailsAddr?.noOfFloors ||
+    cptDetailsAddr?.numberOfFloors ||
+    cptDetailsAddr?.floorNo ||
+    propAddr?.noOfFloors ||
+    propAddr?.numberOfFloors ||
+    propAddr?.floorNo ||
+    addDetails?.noOfFloors ||
+    addDetails?.numberOfFloors ||
+    formData?.propertyAddress?.noOfFloors ||
+    formData?.propertyAddress?.numberOfFloors ||
+    "";
+  const floorText = typeof floorVal === "object" ? floorVal?.name || floorVal?.code || "" : String(floorVal || "");
+  if (floorText && floorText.trim() && floorText.trim() !== "NA") {
+    parts.push(floorText.trim());
+  }
+
   // 2. Building / Colony Name
   const building =
     addrObj?.buildingName ||
@@ -898,7 +919,7 @@ const ConnectionDetails = (_props) => {
           <CardLabel>{`${t("Water Demand Type")}*`}</CardLabel>
           <Controller
             control={control}
-            name={"waterDemandType"}
+            name=connectionType{"waterDemandType"}
             defaultValue={connectionDetail?.waterDemandType || ""}
             rules={{ required: t("REQUIRED_FIELD") }}
             isMandatory={true}

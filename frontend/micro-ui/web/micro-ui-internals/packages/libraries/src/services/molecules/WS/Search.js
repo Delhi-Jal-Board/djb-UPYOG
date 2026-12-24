@@ -1867,16 +1867,16 @@ export const WSSearch = {
                 title: "WS_INSTALLATION_DATE_LABEL",
                 value: wsDataDetails?.meterInstallationDate ? convertEpochToDate(wsDataDetails?.meterInstallationDate) : t("NA"),
               },
-              {
-                title: "WS_SERV_DETAIL_CONN_EXECUTION_DATE",
-                value: wsDataDetails?.connectionExecutionDate ? convertEpochToDate(wsDataDetails?.connectionExecutionDate) : t("NA"),
-              },
+              // {
+              //   title: "WS_SERV_DETAIL_CONN_EXECUTION_DATE",
+              //   value: wsDataDetails?.connectionExecutionDate ? convertEpochToDate(wsDataDetails?.connectionExecutionDate) : t("NA"),
+              // },
             ]
             : [
-              {
-                title: "WS_SERV_DETAIL_CONN_EXECUTION_DATE",
-                value: wsDataDetails?.connectionExecutionDate ? convertEpochToDate(wsDataDetails?.connectionExecutionDate) : t("NA"),
-              },
+              // {
+              //   title: "WS_SERV_DETAIL_CONN_EXECUTION_DATE",
+              //   value: wsDataDetails?.connectionExecutionDate ? convertEpochToDate(wsDataDetails?.connectionExecutionDate) : t("NA"),
+              // },
             ],
       },
     };
@@ -2319,14 +2319,14 @@ export const WSSearch = {
               },
             ]
           : []),
-        {
-          title: "WS_SERV_DETAIL_CONN_EXECUTION_DATE",
-          value: wsDataDetails?.connectionExecutionDate
-            ? convertEpochToDate(wsDataDetails?.connectionExecutionDate)
-            : (wsDataDetails?.additionalDetails?.connectionExecutionDate
-              ? convertEpochToDate(wsDataDetails?.additionalDetails?.connectionExecutionDate)
-              : t("NA")),
-        },
+        // {
+        //   title: "WS_SERV_DETAIL_CONN_EXECUTION_DATE",
+        //   value: wsDataDetails?.connectionExecutionDate
+        //     ? convertEpochToDate(wsDataDetails?.connectionExecutionDate)
+        //     : (wsDataDetails?.additionalDetails?.connectionExecutionDate
+          //     ? convertEpochToDate(wsDataDetails?.additionalDetails?.connectionExecutionDate)
+          //     : t("NA")),
+        // },
       ];
 
       const activationComment =

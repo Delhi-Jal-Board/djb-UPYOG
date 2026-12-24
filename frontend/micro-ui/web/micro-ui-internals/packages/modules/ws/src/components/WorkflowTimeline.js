@@ -16,6 +16,45 @@ const ClockIcon = () => (
   </svg>
 );
 
+const COMPLETED_STATE_FALLBACKS = {
+  INITIATED: "Application Initiated",
+  PENDING_FOR_PAYMENT: "Payment Done Successfully",
+  PENDING_PAYMENT: "Payment Done Successfully",
+  PENDING_FOR_JE_VERIFICATION: "JE Verification Completed",
+  PENDING_FOR_DOCUMENT_VERIFICATION: "Document Verification Completed",
+  PENDING_FOR_FIELD_INSPECTOR: "Field Inspection Completed",
+  PENDING_FOR_FIELD_INSPECTION: "Field Inspection Completed",
+  PENDING_FOR_APPROVAL: "Approval Completed",
+  PENDING_FOR_METER_INSTALLATION: "Meter Details Submitted",
+  PENDING_FOR_CONNECTION_ACTIVATION: "Connection Activated",
+  PENDING_FOR_DISCONNECTION_EXECUTION: "Disconnection Executed",
+  PENDING_FOR_CITIZEN_ACTION: "Citizen Action Completed",
+  CONNECTION_ACTIVATED: "Connection Activated",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+};
+
+const translateWithFallback = (t, key, fallback) => {
+  if (!key) return fallback;
+  const val = t(key);
+  return val && val !== key ? val : fallback;
+};
+
+const getCompletedLabel = (t, rawCode, prefix = "WF_COMPLETED") => {
+  if (!rawCode) return "";
+  const key = `${prefix}_${rawCode}`;
+  const translated = t(key);
+  if (translated && translated !== key) return translated;
+  if (COMPLETED_STATE_FALLBACKS[rawCode]) return COMPLETED_STATE_FALLBACKS[rawCode];
+  const cleaned = String(rawCode)
+    .replace(/^PENDING_FOR_/, "")
+    .replace(/^PENDING_/, "")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return `${cleaned} Completed`;
+};
+
 const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) => {
   const { t } = useTranslation();
 
@@ -98,14 +137,28 @@ const WorkflowTimeline = ({ workflowDetails, hideTimeline, setHideTimeline }) =>
 
               <div className="timeline-content2">
                 <div className="timeline-header2">
-                  <div className="timeline-title2">{t(`WF_${checkpoint?.state?.state}`)}</div>
+                  <div className="timeline-title2">
+                    {statusClass === "completed2"
+                      ? getCompletedLabel(t, checkpoint?.state?.state, "WF_COMPLETED")
+                      : t(`WF_${checkpoint?.state?.state}`)}
+                  </div>
 
                   <span className="timeline-date2">{convertEpochToDateTime(epochTime)}</span>
                 </div>
 
                 <div className="timeline-body2">
                   <div className={`timeline-status-tag2 status-${statusClass}`}>
-                    {t(checkpoint?.state?.applicationStatus || checkpoint?.state?.state)}
+                    {statusClass === "completed2"
+                      ? translateWithFallback(
+                          t,
+                          `WF_STATUS_COMPLETED_${checkpoint?.state?.applicationStatus || checkpoint?.state?.state}`,
+                          getCompletedLabel(
+                            t,
+                            checkpoint?.state?.applicationStatus || checkpoint?.state?.state,
+                            "WF_COMPLETED"
+                          ).toUpperCase()
+                        )
+                      : t(checkpoint?.state?.applicationStatus || checkpoint?.state?.state)}
                   </div>
 
                   {checkpoint?.comment && <div className="timeline-comment2">{checkpoint.comment}</div>}

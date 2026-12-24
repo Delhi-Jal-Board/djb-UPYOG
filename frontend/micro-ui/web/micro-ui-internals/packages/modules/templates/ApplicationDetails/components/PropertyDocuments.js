@@ -85,6 +85,20 @@ function PropertyDocuments({
 
   const isCheckboxDisabled = window.location.href.includes("citizen") || isZROState || isConnectionActivationState;
 
+  const initiallyVerifiedDocsRef = React.useRef({});
+  useEffect(() => {
+    documents?.forEach((document) => {
+      document?.values?.forEach((val) => {
+        const localState = docCheckedMap ? docCheckedMap[val?.fileStoreId] : checkedMap[val?.fileStoreId];
+        if (val?.fileStoreId && localState === undefined) {
+          if (val?.isVerified === true || val?.originalDoc?.isVerified === true) {
+            initiallyVerifiedDocsRef.current[val.fileStoreId] = true;
+          }
+        }
+      });
+    });
+  }, [documents]);
+
   useEffect(() => {
     if (parentHandlesVerification) return;
     let requiredDocsCount = 0;
@@ -481,6 +495,8 @@ function PropertyDocuments({
                     value?.documentType?.includes("METER_WARRANTY") ||
                     value?.documentType?.includes("METER");
                   const isChecked = checkedMap[value?.fileStoreId] ?? value?.isVerified ?? value?.originalDoc?.isVerified ?? false;
+                  const isDocAlreadyVerified = !!initiallyVerifiedDocsRef.current[value?.fileStoreId];
+                  const isRowCheckboxDisabled = isCheckboxDisabled || isDocAlreadyVerified;
                   return (
                     <React.Fragment>
                       <div
@@ -522,9 +538,9 @@ function PropertyDocuments({
                               width: "18px",
                               height: "18px",
                               accentColor: "#1a67a3",
-                              cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                              cursor: isRowCheckboxDisabled ? "not-allowed" : "pointer",
                             }}
-                            disabled={isCheckboxDisabled}
+                            disabled={isRowCheckboxDisabled}
                             checked={
                               (docCheckedMap ? docCheckedMap[value?.fileStoreId] : checkedMap[value?.fileStoreId]) ??
                               value?.isVerified ??
@@ -532,6 +548,7 @@ function PropertyDocuments({
                               defaultChecked
                             }
                             onChange={(e) => {
+                              if (isRowCheckboxDisabled) return;
                               const checked = e.target.checked;
                               value.isVerified = checked;
                               if (value?.originalDoc) {

@@ -27,6 +27,24 @@ const getAddress = (address, t, property) => {
     parts.push(String(houseNo).trim());
   }
 
+  // 1b. Floor Number
+  const floorVal =
+    addrObj?.noOfFloors ||
+    addrObj?.numberOfFloors ||
+    addrObj?.floorNo ||
+    propAddr?.noOfFloors ||
+    propAddr?.numberOfFloors ||
+    propAddr?.floorNo ||
+    addDetails?.noOfFloors ||
+    addDetails?.numberOfFloors ||
+    property?.noOfFloors ||
+    property?.numberOfFloors ||
+    "";
+  const floorText = typeof floorVal === "object" ? floorVal?.name || floorVal?.code || "" : String(floorVal || "");
+  if (floorText && floorText.trim() && floorText.trim() !== "NA") {
+    parts.push(floorText.trim());
+  }
+
   // 2. Building / Colony Name
   const building =
     addrObj?.buildingName || addrObj?.buildingColonyName || propAddr?.buildingName || propAddr?.buildingColonyName || property?.buildingName || "";

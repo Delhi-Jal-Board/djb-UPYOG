@@ -525,8 +525,8 @@ const WSDocumentsEmployee = ({
             modifiedDocument.required = false;
           }
           if (isOther && modifiedDocument.dropdownData) {
-            // Exclude STP options from Other Documents dropdown
-            modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => !isStpDocType(opt));
+            // Exclude RWH and STP options from Other Documents dropdown (they have dedicated sections)
+            modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => !isStpDocType(opt) && !isRwhDocType(opt));
             if (isTenant) {
               modifiedDocument.dropdownData = modifiedDocument.dropdownData.filter((opt) => {
                 const code = opt.code || "";
@@ -576,6 +576,18 @@ const WSDocumentsEmployee = ({
             />
           );
         })}
+      {isRwhMandatory && (
+        <RainWaterHarvestingDocumentUpload
+          t={t}
+          documents={documents}
+          setDocuments={setDocuments}
+          formData={formData}
+          formSetValue={formSetValue}
+          tenantId={tenantId}
+          isRwhMandatory={isRwhMandatory}
+          hasRwhUploaded={hasRwhUploaded}
+        />
+      )}
       {isStpMandatory && (
         <SewerTreatmentPlantDocumentUpload
           t={t}
@@ -742,8 +754,8 @@ const WSDocumentsEmployee = ({
       <div>
         <Timeline currentStep={3} />
         <FormStep t={t} config={config} onSelect={goNext} onSkip={() => onSelect()} isDisabled={enableSubmit}>
-          {rwhAlertBanner}
-          {stpAlertBanner}
+          {/* {rwhAlertBanner}
+          {stpAlertBanner} */}
           {nocDownloadSection}
           {innerContent}
           {error && <Toast label={error} onClose={() => setError(null)} error isDleteBtn={true} duration={3000} />}
@@ -754,14 +766,397 @@ const WSDocumentsEmployee = ({
 
   return (
     <CollapsibleCardPage title={t("WS_DOCUMENTS")} defaultOpen={true}>
-      {rwhAlertBanner}
-      {stpAlertBanner}
+      {/* {rwhAlertBanner}
+      {stpAlertBanner} */}
       {nocDownloadSection}
       {innerContent}
       {error && <Toast label={error} onClose={() => setError(null)} error isDleteBtn={true} duration={3000} />}
     </CollapsibleCardPage>
   );
 };
+
+function RainWaterHarvestingDocumentUpload({
+  t,
+  documents,
+  setDocuments,
+  tenantId,
+  isRwhMandatory,
+}) {
+  const existingRwhDoc = documents?.find((d) => isRwhDocType(d));
+  const initialFileId = existingRwhDoc?.fileStoreId || null;
+
+  const [file, setFile] = useState(null);
+  const [uploadedFile, setUploadedFile] = useState(initialFileId);
+  const [fileName, setFileName] = useState(existingRwhDoc?.fileName || "");
+  const [documentUid, setDocumentUid] = useState(existingRwhDoc?.documentUid || existingRwhDoc?.documentNumber || "");
+  const [showUnmasked, setShowUnmasked] = useState(false);
+  const [validityDate, setValidityDate] = useState(
+    existingRwhDoc?.validityDate ||
+      existingRwhDoc?.validityUpTo ||
+      existingRwhDoc?.additionalDetails?.validityDate ||
+      ""
+  );
+  const [errorUpload, setErrorUpload] = useState(null);
+  const [showDocModal, setShowDocModal] = useState(false);
+  const [docFileUrl, setDocFileUrl] = useState("");
+  const [docFileType, setDocFileType] = useState("");
+
+  const specs = {
+    maxSize: 1024 * 1024,
+    maxSizeText: "1MB",
+    allowedExtensions: ["pdf", "jpg", "jpeg"],
+    allowedMimeTypes: ["application/pdf", "image/jpeg", "image/jpg"],
+    accept: ".pdf, application/pdf, image/jpeg, .jpg, .jpeg",
+    uiMessage: "Allowed formats: PDF, JPEG | Max file size: 1MB",
+    formatErrorMessage: "Only PDF and JPEG formats are allowed for Rain Water Harvesting Certificate",
+    sizeErrorMessage: "Rain Water Harvesting Certificate size should not exceed 1MB",
+  };
+
+  useEffect(() => {
+    const doc = documents?.find((d) => isRwhDocType(d));
+    if (doc?.fileStoreId && doc.fileStoreId !== uploadedFile) {
+      setUploadedFile(doc.fileStoreId);
+      if (doc.fileName) setFileName(doc.fileName);
+      if (doc.documentUid || doc.documentNumber) setDocumentUid(doc.documentUid || doc.documentNumber);
+      if (doc.validityDate) setValidityDate(doc.validityDate);
+    }
+  }, [documents]);
+
+  useEffect(() => {
+    (async () => {
+      setErrorUpload(null);
+      if (file) {
+        const ext = (file.name || "").split(".").pop().toLowerCase();
+        const isExtAllowed = specs.allowedExtensions.includes(ext);
+        const isMimeAllowed = specs.allowedMimeTypes.includes(file.type);
+
+        if (!isExtAllowed && !isMimeAllowed) {
+          setErrorUpload(specs.formatErrorMessage);
+          setFile(null);
+          return;
+        }
+
+        if (file.size > specs.maxSize) {
+          setErrorUpload(specs.sizeErrorMessage);
+          setFile(null);
+          return;
+        }
+
+        try {
+          setUploadedFile(null);
+          const stateOrTenantId = tenantId?.split(".")[0] || Digit.ULBService.getStateId();
+          const response = await Digit.UploadServices.Filestorage("WS", file, stateOrTenantId);
+          if (response?.data?.files?.length > 0) {
+            const fileId = response?.data?.files[0]?.fileStoreId;
+            const nameOfFile = file?.name || "RWH_Certificate";
+            setUploadedFile(fileId);
+            setFileName(nameOfFile);
+
+            setDocuments((prevDocs) => {
+              const filtered = (prevDocs || []).filter((d) => !isRwhDocType(d));
+              return [
+                ...filtered,
+                {
+                  documentType: "OWNER.OTHERDOCUMENTS.RAIN_WATER_HARVESTING_CERTIFICATE",
+                  fileStoreId: fileId,
+                  fileName: nameOfFile,
+                  documentName: "Rain Water Harvesting Certificate",
+                  documentUid: documentUid,
+                  documentNumber: documentUid,
+                  validityDate: validityDate || undefined,
+                  validityUpTo: validityDate || undefined,
+                  date: validityDate || undefined,
+                  rwhValidityDate: validityDate || undefined,
+                  additionalDetails: {
+                    validityDate: validityDate || undefined,
+                    validityUpTo: validityDate || undefined,
+                    date: validityDate || undefined,
+                    rwhValidityDate: validityDate || undefined,
+                  },
+                  i18nKey: "OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE",
+                  status: "ACTIVE",
+                },
+              ];
+            });
+          } else {
+            setErrorUpload(t("CS_FILE_UPLOAD_ERROR") || "File Upload Error");
+          }
+        } catch (err) {
+          setErrorUpload(t("CS_FILE_UPLOAD_ERROR") || "File Upload Error");
+        }
+      }
+    })();
+  }, [file]);
+
+  const updateRwhDocFields = (newUid, newDate) => {
+    if (uploadedFile) {
+      setDocuments((prevDocs) =>
+        (prevDocs || []).map((d) => {
+          if (isRwhDocType(d)) {
+            return {
+              ...d,
+              documentUid: newUid !== undefined ? newUid : d.documentUid,
+              documentNumber: newUid !== undefined ? newUid : d.documentNumber,
+              validityDate: newDate !== undefined ? newDate : d.validityDate,
+              validityUpTo: newDate !== undefined ? newDate : d.validityUpTo,
+              date: newDate !== undefined ? newDate : d.date,
+              rwhValidityDate: newDate !== undefined ? newDate : d.rwhValidityDate,
+              additionalDetails: {
+                ...(d.additionalDetails || {}),
+                validityDate: newDate !== undefined ? newDate : d.validityDate,
+                validityUpTo: newDate !== undefined ? newDate : d.validityUpTo,
+                date: newDate !== undefined ? newDate : d.date,
+                rwhValidityDate: newDate !== undefined ? newDate : d.rwhValidityDate,
+              },
+            };
+          }
+          return d;
+        })
+      );
+    }
+  };
+
+  const handleDelete = () => {
+    setUploadedFile(null);
+    setFile(null);
+    setFileName("");
+    setErrorUpload(null);
+    const fileInput = document.getElementById("rwh-doc-upload");
+    if (fileInput) fileInput.value = "";
+    setDocuments((prevDocs) => (prevDocs || []).filter((d) => !isRwhDocType(d)));
+  };
+
+  const handleView = async (fileStoreId) => {
+    try {
+      const id = typeof fileStoreId === "object" ? fileStoreId?.fileStoreId : fileStoreId;
+      if (!id) return;
+      const stateOrTenantId = tenantId?.split(".")[0] || Digit.ULBService.getStateId();
+      const res = await Digit.UploadServices.Filefetch([id], stateOrTenantId);
+      const url = res?.data?.fileStoreIds?.[0]?.url;
+      if (url) {
+        setDocFileUrl(url);
+        setDocFileType(url.includes(".pdf") ? "pdf" : "image");
+        setShowDocModal(true);
+      }
+    } catch (e) {}
+  };
+
+  return (
+    <React.Fragment>
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <FieldLabelWithTooltip
+          style={{ margin: 0 }}
+          label={
+            t("WS_RWH_CERTIFICATE_LABEL") && t("WS_RWH_CERTIFICATE_LABEL") !== "WS_RWH_CERTIFICATE_LABEL"
+              ? t("WS_RWH_CERTIFICATE_LABEL")
+              : "Rain Water Harvesting (RWH) Certificate"
+          }
+          isMandatory={isRwhMandatory}
+          infoText={t("WS_RWH_CERTIFICATE_INFO_MSG")}
+        />
+        <div className="field">
+          <TextInput
+            type="text"
+            value={
+              t("OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE") &&
+              t("OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE") !== "OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE"
+                ? t("OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE")
+                : "Rain Water Harvesting Certificate"
+            }
+            disabled={true}
+            style={{ backgroundColor: "#f7f7f7", cursor: "not-allowed", color: "#333", fontWeight: 500 }}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <FieldLabelWithTooltip
+          style={{ margin: 0 }}
+          label={
+            t("WS_RWH_DOCUMENT_NO") && t("WS_RWH_DOCUMENT_NO") !== "WS_RWH_DOCUMENT_NO"
+              ? t("WS_RWH_DOCUMENT_NO")
+              : "RWH Document Number"
+          }
+          isMandatory={isRwhMandatory}
+          infoText={t("WS_RWH_DOC_NO_INFO_MSG")}
+        />
+        <div className="field" style={{ position: "relative" }}>
+          <TextInput
+            type="text"
+            value={showUnmasked ? documentUid : maskDocNumber(documentUid)}
+            onChange={(e) => {
+              const nextUid = resolveUnmaskedInput(e.target.value, documentUid, !showUnmasked);
+              setDocumentUid(nextUid);
+              updateRwhDocFields(nextUid, validityDate);
+            }}
+            placeholder={t("WS_ENTER_IDENTITY_NUMBER")}
+            style={{ paddingRight: documentUid ? "36px" : "12px" }}
+          />
+          {documentUid && (
+            <span
+              onClick={() => setShowUnmasked((prev) => !prev)}
+              title={showUnmasked ? "Hide" : "Show"}
+              style={{
+                position: "absolute",
+                right: "10px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                color: "#505A5F",
+                userSelect: "none",
+              }}
+            >
+              {showUnmasked ? (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              ) : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              )}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <FieldLabelWithTooltip
+          style={{ margin: 0 }}
+          label={
+            t("WS_UPLOAD_RWH_DOCUMENT") && t("WS_UPLOAD_RWH_DOCUMENT") !== "WS_UPLOAD_RWH_DOCUMENT"
+              ? t("WS_UPLOAD_RWH_DOCUMENT")
+              : "Upload RWH Document"
+          }
+          isMandatory={isRwhMandatory}
+          infoText={t("WS_UPLOAD_RWH_DOC_INFO_MSG")}
+        />
+        <div style={{ fontSize: "12px", color: "#555", marginTop: "-2px", marginBottom: "4px" }}>{specs.uiMessage}</div>
+        <div className="field" style={{ display: "flex", gap: "10px", alignItems: "flex-start", width: "100%" }}>
+          <div style={{ flex: 1 }}>
+            <UploadFile
+              id="rwh-doc-upload"
+              onUpload={(e) => {
+                const selected = e?.target?.files?.[0];
+                setErrorUpload(null);
+                if (selected) {
+                  const ext = (selected.name || "").split(".").pop().toLowerCase();
+                  if (!specs.allowedExtensions.includes(ext)) {
+                    setErrorUpload(specs.formatErrorMessage);
+                    if (e?.target) e.target.value = "";
+                    return;
+                  }
+                  if (selected.size > specs.maxSize) {
+                    setErrorUpload(specs.sizeErrorMessage);
+                    if (e?.target) e.target.value = "";
+                    return;
+                  }
+                  setFile(selected);
+                }
+              }}
+              onDelete={handleDelete}
+              message={uploadedFile ? `1 ${t("CS_ACTION_FILEUPLOADED")}` : t("CS_ACTION_NO_FILEUPLOADED")}
+              accept={specs.accept}
+            />
+          </div>
+        </div>
+        {errorUpload && <div style={{ fontSize: "12px", color: "#d32f2f", marginTop: "4px" }}>{errorUpload}</div>}
+        {uploadedFile && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginTop: "8px",
+              padding: "4px 8px",
+              background: "#f7f7f7",
+              borderRadius: "4px",
+            }}
+          >
+            <span style={{ fontSize: "14px", color: "#00497e", fontWeight: "bold" }}>
+              {t("OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE") &&
+              t("OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE") !== "OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE"
+                ? t("OWNER_OTHERDOCUMENTS_RAIN_WATER_HARVESTING_CERTIFICATE")
+                : "Rain Water Harvesting Certificate"}
+              {fileName ? ` - ${fileName}` : ""}
+            </span>
+            {documentUid && <span>{maskDocNumber(documentUid)}</span>}
+            {validityDate && (
+              <span style={{ fontSize: "13px", color: "#333" }}>
+                ({t("WS_VALIDITY_UP_TO")}: {validityDate})
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => handleView(uploadedFile)}
+              title={t("WS_VIEW_DOCUMENT") || "View Document"}
+              style={{ border: "none", background: "transparent", color: "#00497e", cursor: "pointer", padding: 0 }}
+            >
+              <ViewsIcon />
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              title={t("CS_ACTION_DELETE") || "Delete"}
+              style={{ border: "none", background: "transparent", color: "#d32f2f", cursor: "pointer", padding: 0 }}
+            >
+              <RemoveIcon />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <FieldLabelWithTooltip
+          style={{ margin: 0 }}
+          label={t("Validity up to date")}
+          isMandatory={isRwhMandatory}
+          infoText={t("Validity up to date")}
+        />
+        <div className="field" style={{ width: "100%" }}>
+          <DatePicker
+            date={validityDate}
+            min={new Date().toISOString().split("T")[0]}
+            onChange={(date) => {
+              const todayStr = new Date().toISOString().split("T")[0];
+              if (date && date < todayStr) return;
+              setValidityDate(date);
+              updateRwhDocFields(documentUid, date);
+            }}
+            style={{ width: "100%" }}
+          />
+        </div>
+        {uploadedFile && isRwhMandatory && !validityDate && (
+          <div style={{ fontSize: "12px", color: "#d32f2f", marginTop: "-4px" }}>
+            * {t("CORE_COMMON_REQUIRED_ERRMSG") || "This field is required"}
+          </div>
+        )}
+      </div>
+
+      {showDocModal && (
+        <Modal
+          headerBarMain={<h3>{t("WS_VIEW_DOCUMENT")}</h3>}
+          headerBarEnd={<span style={{ cursor: "pointer", fontWeight: "bold", fontSize: "16px" }} onClick={() => setShowDocModal(false)}>✕</span>}
+          actionCancelLabel={null}
+          actionSaveLabel={null}
+          hideSubmit={true}
+        >
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "300px", padding: "10px" }}>
+            {docFileType === "pdf" ? (
+              <iframe src={docFileUrl} title="Document" width="100%" height="500px" style={{ border: "none" }} />
+            ) : (
+              <img src={docFileUrl} alt="Document" style={{ maxWidth: "100%", maxHeight: "500px" }} />
+            )}
+          </div>
+        </Modal>
+      )}
+    </React.Fragment>
+  );
+}
 
 function SewerTreatmentPlantDocumentUpload({ t, documents, setDocuments, formData, formSetValue, tenantId, isStpMandatory, hasStpUploaded }) {
   const existingStpDoc = documents?.find((d) => isStpDocType(d));
@@ -1093,7 +1488,10 @@ function SewerTreatmentPlantDocumentUpload({ t, documents, setDocuments, formDat
         <div className="field" style={{ width: "100%" }}>
           <DatePicker
             date={validityDate}
+            min={new Date().toISOString().split("T")[0]}
             onChange={(date) => {
+              const todayStr = new Date().toISOString().split("T")[0];
+              if (date && date < todayStr) return;
               setValidityDate(date);
               updateStpDocFields(documentUid, date);
             }}
@@ -1400,7 +1798,13 @@ function SelectDocument({
   const fileRef = useRef();
   const pendingId = useRef(Date.now());
   const otherUploadedDocuments = isOther
-    ? documents?.filter((item) => item?.documentType?.includes(doc?.code) && item?.tempId !== pendingId.current) || []
+    ? documents?.filter(
+        (item) =>
+          item?.documentType?.includes(doc?.code) &&
+          item?.tempId !== pendingId.current &&
+          !isRwhDocType(item) &&
+          !isStpDocType(item)
+      ) || []
     : [];
   const filteredDocument = isOther ? null : documents?.filter((item) => item?.documentType?.includes(doc?.code))[0];
   const isApplicantPhoto = doc?.code === "OWNER.APPLICANTPHOTO";
@@ -1418,10 +1822,6 @@ function SelectDocument({
     if (filteredDocument && doc?.dropdownData) {
       const match = doc?.dropdownData?.find((d) => d.code === filteredDocument.documentType);
       if (match) return { ...filteredDocument, ...match };
-    }
-    if (isOther && isRwhMandatory && !hasRwhUploaded && doc?.dropdownData) {
-      const rwhMatch = doc?.dropdownData?.find((d) => isRwhDocType(d));
-      if (rwhMatch) return { ...rwhMatch, i18nKey: rwhMatch.code?.replaceAll(".", "_") };
     }
     if (isApplicantPhoto) {
       return filteredDocument
@@ -1463,9 +1863,9 @@ function SelectDocument({
   const [docNumberError, setDocNumberError] = useState(null);
 
   const isSelectedRwh = isRwhDocType(selectedDocument);
-  const showValidityDate = isOther && (isRwhMandatory || isSelectedRwh);
-  const isRwhDoc = isOther && (isRwhMandatory || isSelectedRwh);
-  const isDocNumberMandatory = isIdentityProof || isOwnershipProof || (isRwhDoc && isRwhMandatory);
+  const showValidityDate = false;
+  const isRwhDoc = isOther && isSelectedRwh;
+  const isDocNumberMandatory = isIdentityProof || isOwnershipProof;
 
   const isOtherDocumentsRemark = Boolean(
     isOther &&
@@ -1661,24 +2061,16 @@ function SelectDocument({
         ];
       }
     } else {
-      // When NOT Tenant, remove "NOC from Owner"
+      // When NOT Tenant, remove "NOC from Owner", RWH, and STP (RWH & STP have dedicated sections)
       dropDownData = dropDownData?.filter((d) => {
         const code = d.code || "";
         const name = d.name || "";
-        return !(code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner"));
+        return (
+          !(code.includes("NOC_FROM_OWNER") || code === "NOC from Owner" || name.includes("NOC from Owner")) &&
+          !isRwhDocType(d) &&
+          !isStpDocType(d)
+        );
       });
-      // Add Rain Water Harvesting Certificate for non-tenants if not present
-      if (dropDownData && !dropDownData.some((d) => isRwhDocType(d))) {
-        dropDownData = [
-          ...dropDownData,
-          {
-            code: "OWNER.OTHERDOCUMENTS.RAINWATER_HARVESTING",
-            i18nKey: "OWNER_OTHERDOCUMENTS_RAINWATER_HARVESTING",
-            name: "Rain Water Harvesting Certificate",
-            active: true,
-          },
-        ];
-      }
     }
   }
 
@@ -1698,14 +2090,6 @@ function SelectDocument({
           setSelectedDocument({});
           setUploadedFile(null);
           setFile(null);
-        } else if (isRwhMandatory && !hasRwhUploaded) {
-          const isCurrentRwh = selectedDocument?.code && isRwhDocType(selectedDocument);
-          if (!isCurrentRwh && dropDownData?.length > 0) {
-            const rwhMatch = dropDownData.find((d) => isRwhDocType(d));
-            if (rwhMatch && (!uploadedFile || !selectedDocument?.code)) {
-              setSelectedDocument({ ...rwhMatch, i18nKey: rwhMatch.code?.replaceAll(".", "_") });
-            }
-          }
         }
       }
     }
@@ -1736,7 +2120,8 @@ function SelectDocument({
     }
   };
 
-  const hasOtherUploaded = isOther && documents?.some((item) => item?.documentType?.includes(doc?.code));
+  const hasOtherUploaded =
+    isOther && documents?.some((item) => item?.documentType?.includes(doc?.code) && !isRwhDocType(item) && !isStpDocType(item));
   const hasInput = !!uploadedFile || !!(documentUid && documentUid.trim());
   const isCompletelyEmpty = !doc?.required ? !hasInput : !uploadedFile && (!documentUid || !documentUid.trim()) && !selectedDocument?.code;
 
@@ -1789,15 +2174,16 @@ function SelectDocument({
       });
     }
 
-    const isRwhRequired = isOther && isRwhMandatory;
-    const isRwhSatisfied = hasRwhUploaded || (uploadedFile && isRwhDocType(selectedDocument) && documentUid && documentUid.trim());
-    const rwhMissing = isRwhRequired && !isRwhSatisfied;
+    const isRwhRequired = false;
+    const isRwhSatisfied = true;
+    const rwhMissing = false;
 
     const isStpRequired = false;
     const isStpSatisfied = true;
     const stpMissing = false;
 
-    const hasOtherUploaded = isOther && documents?.some((item) => item?.documentType?.includes(doc?.code));
+    const hasOtherUploaded =
+    isOther && documents?.some((item) => item?.documentType?.includes(doc?.code) && !isRwhDocType(item) && !isStpDocType(item));
     const isCompletelyEmpty = isApplicantPhoto ? !uploadedFile : !uploadedFile && (!documentUid || !documentUid.trim()) && !selectedDocument?.code;
     const isDocNumberMissing = isDocNumberMandatory && (!documentUid || !documentUid.trim());
     const isDocMissing = doc?.required && !hasOtherUploaded && (!uploadedFile || !selectedDocument?.code);
@@ -1809,6 +2195,9 @@ function SelectDocument({
 
     const effectiveRequired =
       (doc?.required && !hasOtherUploaded) || isPartiallyFilled || (isOther && isRwhMandatory && !hasRwhUploaded) || isDocNumberMandatory;
+      (doc?.required && !hasOtherUploaded) ||
+      isPartiallyFilled ||
+      isDocNumberMandatory;
     const err = validateDocumentNumber(documentUid, selectedDocument?.code, isDocNumberMandatory || effectiveRequired, !!uploadedFile);
 
     const validityMissing = showValidityDate && isRwhMandatory && uploadedFile && !validityDate;
@@ -1929,7 +2318,7 @@ function SelectDocument({
           <FieldLabelWithTooltip
             style={{ margin: 0 }}
             label={t(doc?.i18nKey)}
-            isMandatory={doc?.required || (!isTenant && isOther && isRwhMandatory)}
+            isMandatory={doc?.required}
             infoText={t(`${doc?.i18nKey?.replaceAll(".", "_")}_INFO_MSG`, `Select ${t(doc?.i18nKey)}`)}
           />
           <Dropdown
@@ -1954,7 +2343,7 @@ function SelectDocument({
         </div>
       ) : null}
 
-      {showValidityDate && (
+      {/* {showValidityDate && (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <FieldLabelWithTooltip
             style={{ margin: 0 }}
@@ -1963,7 +2352,16 @@ function SelectDocument({
             infoText={t("Validity up to date")}
           />
           <div className="field" style={{ width: "100%" }}>
-            <DatePicker date={validityDate} onChange={(date) => setValidityDate(date)} style={{ width: "100%" }} />
+            <DatePicker
+              date={validityDate}
+              min={new Date().toISOString().split("T")[0]}
+              onChange={(date) => {
+                const todayStr = new Date().toISOString().split("T")[0];
+                if (date && date < todayStr) return;
+                setValidityDate(date);
+              }}
+              style={{ width: "100%" }}
+            />
           </div>
           {uploadedFile && (isRwhMandatory || isStpMandatory) && !validityDate && (
             <div style={{ fontSize: "12px", color: "#d32f2f", marginTop: "-4px" }}>
@@ -1971,7 +2369,7 @@ function SelectDocument({
             </div>
           )}
         </div>
-      )}
+      )} */}
 
       {doc?.code !== "OWNER.APPLICANTPHOTO" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>

@@ -1,5 +1,5 @@
 import React from "react";
-import { CardSubHeader, RadioButtons, TextArea, InfoBannerIcon } from "@djb25/digit-ui-react-components";
+import { CardSubHeader, RadioButtons, TextArea, TextInput, InfoBannerIcon } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 
 export const parseBool = (val) => {
@@ -603,10 +603,97 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
                     const updated = { ...values, [field.name]: option.code };
                     if (option.code === true) {
                       delete updated[`${field.name}Remarks`];
+                      if (field.name === "bulkConnectionVerification") {
+                        updated.meterSize = updated.meterSize || addDetails?.meterSize || "15 mm";
+                        updated.ferruleSize = updated.ferruleSize || addDetails?.ferruleSize || "8 mm";
+                      }
+                    } else if (field.name === "bulkConnectionVerification") {
+                      delete updated.meterSize;
+                      delete updated.ferruleSize;
                     }
                     onChange && onChange(updated);
                   }}
                 />
+
+                {field.name === "bulkConnectionVerification" && fieldBool === true && (
+                  <div
+                    style={{
+                      marginTop: "10px",
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                      gap: "16px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ marginBottom: "6px", fontSize: "14px", fontWeight: "500", color: "#0B0C0C" }}>
+                        {t("WS_METER_SIZE_LABEL") || "Meter Size"}
+                      </div>
+                      {isQuestionsReadOnly ? (
+                        <div
+                          style={{
+                            padding: "10px 12px",
+                            backgroundColor: "#F3F3F3",
+                            border: "1px solid #D6D5D4",
+                            borderRadius: "4px",
+                            color: "#0B0C0C",
+                            fontSize: "14px",
+                            lineHeight: "1.4",
+                          }}
+                        >
+                          {values?.meterSize !== undefined ? values.meterSize : addDetails?.meterSize || "15 mm"}
+                        </div>
+                      ) : (
+                        <TextInput
+                          name="meterSize"
+                          value={values?.meterSize !== undefined ? values.meterSize : addDetails?.meterSize || "15 mm"}
+                          placeholder={t("WS_ENTER_METER_SIZE") || "Enter Meter Size"}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            onChange &&
+                              onChange({
+                                ...values,
+                                meterSize: val,
+                              });
+                          }}
+                        />
+                      )}
+                    </div>
+                    <div>
+                      <div style={{ marginBottom: "6px", fontSize: "14px", fontWeight: "500", color: "#0B0C0C" }}>
+                        {t("WS_FERRULE_SIZE_LABEL") || "Ferrule Size"}
+                      </div>
+                      {isQuestionsReadOnly ? (
+                        <div
+                          style={{
+                            padding: "10px 12px",
+                            backgroundColor: "#F3F3F3",
+                            border: "1px solid #D6D5D4",
+                            borderRadius: "4px",
+                            color: "#0B0C0C",
+                            fontSize: "14px",
+                            lineHeight: "1.4",
+                          }}
+                        >
+                          {values?.ferruleSize !== undefined ? values.ferruleSize : addDetails?.ferruleSize || "8 mm"}
+                        </div>
+                      ) : (
+                        <TextInput
+                          name="ferruleSize"
+                          value={values?.ferruleSize !== undefined ? values.ferruleSize : addDetails?.ferruleSize || "8 mm"}
+                          placeholder={t("WS_ENTER_FERRULE_SIZE") || "Enter Ferrule Size"}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            onChange &&
+                              onChange({
+                                ...values,
+                                ferruleSize: val,
+                              });
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {isNoSelected && (
                   <div style={{ marginTop: "6px" }}>
