@@ -2376,7 +2376,7 @@ const WSApplicationDetails = () => {
                           : "Activate Connection Details"}
                       </CardHeader>
                       <StatusTable style={{ marginTop: "10px", marginBottom: "30px" }}>
-                        <Row
+                        {/* <Row
                           label={t("WS_SERV_DETAIL_CONN_TYPE")}
                           text={
                             connData?.connectionType
@@ -2387,7 +2387,7 @@ const WSApplicationDetails = () => {
                                 : connData?.connectionType
                               : "Metered"
                           }
-                        />
+                        /> */}
                         {/* <Row
                       label={t("WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY")}
                       text={
