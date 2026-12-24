@@ -110,16 +110,18 @@ const CitizenPayment = ({ stateCode, cityCode, moduleCode }) => {
   return (
     <AppContainer>
       <div className="ground-container employee-app-container form-container">
-        <ModuleHeader
-          leftContent={
-            <React.Fragment>
-              <ArrowLeft className="icon" />
-              {t("CS_COMMON_BACK")}
-            </React.Fragment>
-          }
-          onLeftClick={() => window.history.back()}
-          breadcrumbs={getDynamicBreadcrumbs()}
-        />
+        {!pathname.includes("/success") && (
+          <ModuleHeader
+            leftContent={
+              <React.Fragment>
+                <ArrowLeft className="icon" />
+                {t("CS_COMMON_BACK")}
+              </React.Fragment>
+            }
+            onLeftClick={() => window.history.back()}
+            breadcrumbs={getDynamicBreadcrumbs()}
+          />
+        )}
 
         <div className="employee-form">
           <div className="employee-form-content">
