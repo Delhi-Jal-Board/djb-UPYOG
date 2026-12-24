@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Card, CardHeader, CardLabel, Dropdown, UploadFile, Toast, TextInput, CheckBox } from "@djb25/digit-ui-react-components";
+import { Card, CardHeader, CardLabel, Dropdown, UploadFile, Toast, TextInput } from "@djb25/digit-ui-react-components";
 import UploadFileDigiLocker from "../../../../../../pt/src/utils/UploadFile";
 
 const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
@@ -18,7 +18,6 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
   const [digiLockerUpload, setDigilockerUpload] = useState(false);
   const [isDocumentUidLocked, setIsDocumentUidLocked] = useState(false);
   const [showDocumentNumber, setShowDocumentNumber] = useState(false);
-  const [isDeclarationChecked, setIsDeclarationChecked] = useState(defaultValues?.isDeclarationChecked || false);
 
   const identityOptions = [
     { code: "AADHAAR", i18nKey: "Aadhaar Card" },

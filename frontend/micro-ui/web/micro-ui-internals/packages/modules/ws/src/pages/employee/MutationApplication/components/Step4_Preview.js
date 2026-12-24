@@ -630,7 +630,7 @@ const Step4_Preview = ({
       {/* Declaration */}
       <div
         style={{
-          padding: isMobileView ? "12px" : "16px",
+          padding: isMobileView ? "12px" : "20px",
           backgroundColor: "#fffbeb",
           border: "1px solid #ffeeba",
           borderRadius: "8px",
@@ -638,12 +638,58 @@ const Step4_Preview = ({
           display: "flex",
           flexDirection: "column",
           gap: "12px",
+          fontSize: isMobileView ? "12px" : "13.5px",
+          lineHeight: "1.6",
+          color: "#333",
         }}
       >
+        <div style={{ fontWeight: "bold", fontSize: isMobileView ? "14px" : "15px", color: "#00497e" }}>
+          {t("Declaration & Undertaking")}
+        </div>
+        <p style={{ margin: 0 }}>
+          I/we have applied for ‘Mutation of name’ in Delhi Jal Board records for water/ sewer connection at the aforesaid address, with associated KNO, I /We do hereby solemnly declare and undertake as under:
+        </p>
+        <ol style={{ margin: 0, paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "8px" }}>
+          <li>
+            I/We understand that mutation of name in DJB records is only for identification of the present consumer/user and does not confer or establish any ownership, title or occupancy rights in the property/floor.
+          </li>
+          <li>
+            I am /We are the current legal owner(s)/ occupant(s) of the property/floor on which I/we have applied for mutation of name.
+          </li>
+          <li>
+            I/We declare that there is no dispute regarding the property/floor, and there is no stay from any court of law against using of water/sewer connection.
+          </li>
+          <li>
+            I/We further undertake to pay the applicable mutation fee and water/sewer utility charges as and when demanded by DJB against this connection for which mutation is being requested. In the event of non-payment of charges within due date, DJB shall be at liberty to disconnect the water/sewer services being provided to me/us, in accordance with the applicable rules and regulations.
+          </li>
+          <li>
+            I/We further undertake that, in case of any dispute of the property/floor by any person or agency, I/we absolve DJB of any legal battle in a court of law, as the mutation applied for relates to identification of user of the supply of potable water and not to the ownership of the property.
+          </li>
+          <li>
+            I/We undertake that in case of any objection raised by the previous owner/occupier/user or any other person at any time over mutation of name, if DJB find it necessary on the basis of facts/information provided in the objection or appears to DJB as necessary on its own, DJB may cancel the mutation and revert the previous name in record.
+          </li>
+          <li>
+            I/We have only Notarized GPA in my / our name and do not have complete chain of previous owners/registered sale deed of the same property. I am /we are the legal owner(s)/occupiers of the property. Electricity bill exist in my name and same is uploaded.
+          </li>
+          <li>
+            I/We hereby declare/undertake that all the facts/information filled in the mutation application form and documents uploaded with the application form are correct and true.
+          </li>
+          <li>
+            I am/We are responsible for any false record/information furnished and DJB may withdraw the services in case any information/document found to be false or disputed, besides any other action under the rules.
+          </li>
+        </ol>
         <CheckBox
-          label={t("I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.")}
+          label={t(
+            "I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.",
+          )}
           onChange={(e) => setAgreed(e.target.checked)}
           checked={agreed}
+          style={isMobileView ? { fontSize: "12px" } : undefined}
+        />
+        <CheckBox
+          label={t("If any dues found during verification, I will make a payment for the same.")}
+          onChange={(e) => setAgreedDues(e.target.checked)}
+          checked={agreedDues}
           style={isMobileView ? { fontSize: "12px" } : undefined}
         />
       </div>
