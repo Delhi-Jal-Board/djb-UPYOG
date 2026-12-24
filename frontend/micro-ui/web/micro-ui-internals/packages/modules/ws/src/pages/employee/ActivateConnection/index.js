@@ -353,14 +353,12 @@ const ActivateConnection = () => {
     const meterSize = act?.meterSize?.value || act?.meterSize?.name || act?.meterSize;
     const ferruleSize = act?.ferruleSize?.value || act?.ferruleSize?.name || act?.ferruleSize;
     const meterInstDate = act?.meterInstallationDate;
-    const connExecDate = act?.connectionExecutionDate;
 
     if (!meterMake) return false;
     if (!meterNo || !meterNo.toString().trim()) return false;
     if (!meterSize || !meterSize.toString().trim()) return false;
     if (!ferruleSize || !ferruleSize.toString().trim()) return false;
     if (!meterInstDate) return false;
-    if (!connExecDate) return false;
 
     // 3. Supporting documents check
     const supDocs = formData?.supportingDocuments;
@@ -523,9 +521,7 @@ const ActivateConnection = () => {
       if (actObj?.meterInstallationDate) {
         formData.meterInstallationDate = getConvertedDate(actObj?.meterInstallationDate);
       }
-      formData.connectionExecutionDate = actObj?.connectionExecutionDate
-        ? getConvertedDate(actObj?.connectionExecutionDate)
-        : getConvertedDate(new Date().toISOString().split("T")[0]);
+      formData.connectionExecutionDate = getConvertedDate(new Date().toISOString().split("T")[0]);
 
       formData.additionalDetails.meterMake = meterMakeVal;
       formData.additionalDetails.meterNo = meterNoVal;

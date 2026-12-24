@@ -210,8 +210,11 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
         <div className="field">
           <DatePicker
             date={activationDetails.meterInstallationDate}
+            min={new Date().toISOString().split("T")[0]}
             placeholder={t("WS_METER_INSTALLATION_DATE_PLACEHOLDER")}
             onChange={(date) => {
+              const today = new Date().toISOString().split("T")[0];
+              if (date && date < today) return;
               hasUserEditedRef.current = true;
               setActivationDetails((prev) => ({ ...prev, meterInstallationDate: date }));
             }}
@@ -250,7 +253,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
       </LabelFieldPair>
 
       {/* 7. Connection Date */}
-      <LabelFieldPair>
+      {/* <LabelFieldPair>
         <FieldLabelWithTooltip style={{ margin: 0 }} label={t("WS_CONN_EXEC_DATE")} isMandatory={true} infoText={t("WS_CONN_EXEC_DATE_INFO_MSG")} />
         <div className="field">
           <DatePicker
@@ -262,7 +265,7 @@ const WSActivationDetails = ({ t, config, userType, formData, onSelect }) => {
             }}
           />
         </div>
-      </LabelFieldPair>
+      </LabelFieldPair> */}
     </React.Fragment>
   );
 };

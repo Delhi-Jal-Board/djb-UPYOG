@@ -2210,14 +2210,14 @@ export const WSSearch = {
         wsDataDetails?.additionalDetails?.connectionType === "Metered";
 
       const activationValues = [
-        {
-          title: "WS_SERV_DETAIL_CONN_TYPE",
-          value: wsDataDetails?.connectionType
-            ? t(`WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`) && t(`WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`) !== `WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`
-              ? t(`WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`)
-              : wsDataDetails?.connectionType
-            : "Metered",
-        },
+        // {
+        //   title: "WS_SERV_DETAIL_CONN_TYPE",
+        //   value: wsDataDetails?.connectionType
+        //     ? t(`WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`) && t(`WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`) !== `WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`
+        //       ? t(`WS_CONNECTIONTYPE_${wsDataDetails?.connectionType?.toUpperCase()}`)
+        //       : wsDataDetails?.connectionType
+        //     : "Metered",
+        // },
         // {
         //   title: "WS_ADDN_DETAILS_PLUMBER_PROVIDED_BY",
         //   value: isULBPlumber
