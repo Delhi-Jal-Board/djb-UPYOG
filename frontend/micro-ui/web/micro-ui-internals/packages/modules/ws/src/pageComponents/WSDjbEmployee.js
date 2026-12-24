@@ -60,7 +60,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
     return {
       isDjbEmployee: !!isEmp,
       employeeId: empId || "",
-      dor: dorVal || "",
+      dor: isEmp ? dorVal || null : null,
       designation: desig || "",
       document: doc || "",
     };
@@ -123,7 +123,7 @@ const WSDjbEmployee = ({ config, onSelect, userType, formData, setError, formSta
     if (!isDjbEmployee) {
       localClearErrors();
       setValue("employeeId", "");
-      setValue("dor", "");
+      setValue("dor", null);
       setValue("designation", "");
       setValue("document", "");
       if (clearErrors) clearErrors(configKey);

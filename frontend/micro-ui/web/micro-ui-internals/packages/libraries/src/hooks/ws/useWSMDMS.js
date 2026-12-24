@@ -4,14 +4,14 @@ import { MdmsService } from "../../services/elements/MDMS";
 const useWSMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
   const queryConfig = { staleTime: Infinity, ...config };
   const useDocumentMapping = () => {
-    return useQuery({ queryKey: ['DOCUMENT_MAPPING'], queryFn: () => MdmsService.getDocumentTypes(tenantId, moduleCode, type), ...queryConfig });
-  };
+    return useQuery({ queryKey: Array.isArray('DOCUMENT_MAPPING') ? 'DOCUMENT_MAPPING' : ['DOCUMENT_MAPPING'], queryFn: () => MdmsService.getDocumentTypes(tenantId, moduleCode, type), ...queryConfig });
+  }
   const useTradeTypetoRoleMapping = () => {
-    return useQuery({ queryKey: ['ROLE_DOCUMENT_MAPPING'], queryFn: () => MdmsService.getTradeTypeRoleTypes(tenantId, moduleCode, type), ...queryConfig });
-  };
+    return useQuery({ queryKey: Array.isArray('ROLE_DOCUMENT_MAPPING') ? 'ROLE_DOCUMENT_MAPPING' : ['ROLE_DOCUMENT_MAPPING'], queryFn: () => MdmsService.getTradeTypeRoleTypes(tenantId, moduleCode, type), ...queryConfig });
+  }
   const useTaxHeadMasterMapping = () => {
-    return useQuery({ queryKey: ["TAX_HEAD_MASTER"], queryFn: () => MdmsService.getWSTaxHeadMaster(tenantId, moduleCode, type), ...queryConfig });
-  };
+    return useQuery({ queryKey: Array.isArray("TAX_HEAD_MASTER") ? "TAX_HEAD_MASTER" : ["TAX_HEAD_MASTER"], queryFn: ()=> MdmsService.getWSTaxHeadMaster(tenantId, moduleCode, type), ...queryConfig })
+  }
   const _default = () => {
     return useQuery({ queryKey: [tenantId, moduleCode, type], queryFn: () => MdmsService.getMultipleTypes(tenantId, moduleCode, type), ...config });
   };
@@ -22,10 +22,10 @@ const useWSMDMS = (tenantId, moduleCode, type, config = {}, payload = []) => {
     case "TradeTypetoRoleMapping":
       return useTradeTypetoRoleMapping();
     case "TaxHeadMaster":
-      return useTaxHeadMasterMapping();
+      return useTaxHeadMasterMapping()
     default:
       return _default();
   }
-};
+}
 
-export default useWSMDMS;
+export default useWSMDMS; 

@@ -1204,7 +1204,7 @@ export const convertToWSUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || null : null,
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -1386,7 +1386,7 @@ export const convertToEditWSUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || null : null,
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -1776,7 +1776,7 @@ export const convertToEditSWUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || null : null,
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""
@@ -2153,7 +2153,7 @@ export const convertToSWUpdate = (data) => {
                   ? data?.djbEmployee?.designation || ""
                   : "",
               dor:
-                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || "" : "",
+                String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true ? data?.djbEmployee?.dor || null : null,
               document:
                 String(data?.djbEmployee?.isDjbEmployee) === "true" || data?.djbEmployee?.isDjbEmployee === true
                   ? data?.djbEmployee?.document?.fileStoreId || data?.djbEmployee?.document || ""

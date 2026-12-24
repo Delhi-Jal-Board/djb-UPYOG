@@ -765,7 +765,7 @@ const EditApplication = ({ parentRoute }) => {
             isDjbEmployee: isEmp,
             employeeId: isEmp ? (data?.employeeId ?? "") : "",
             designation: isEmp ? (data?.designation ?? "") : "",
-            dor: isEmp ? (data?.dor ?? "") : "",
+            dor: isEmp ? (data?.dor || null) : null,
             document: isEmp ? data?.document?.fileStoreId || data?.document || "" : "",
           },
           additionalDetails: {
@@ -774,7 +774,7 @@ const EditApplication = ({ parentRoute }) => {
             isDjbEmployee: isEmp,
             employeeId: isEmp ? (data?.employeeId ?? "") : "",
             designation: isEmp ? (data?.designation ?? "") : "",
-            dor: isEmp ? (data?.dor ?? "") : "",
+            dor: isEmp ? (data?.dor || null) : null,
             document: isEmp ? data?.document?.fileStoreId || data?.document || "" : "",
           },
         };

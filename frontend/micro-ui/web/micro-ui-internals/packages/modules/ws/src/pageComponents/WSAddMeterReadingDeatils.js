@@ -28,7 +28,7 @@ const WSAddMeterReadingDeatils = () => {
     limit: 10,
   });
 
-  const { isLoading, data } = Digit.Hooks.ws.useWSMeterAccountSearch({
+  const { isLoading, data, refetch } = Digit.Hooks.ws.useWSMeterAccountSearch({
     tenantId,
     filters,
   });
@@ -41,7 +41,11 @@ const WSAddMeterReadingDeatils = () => {
     if (consumerName?.trim()) newFilters.consumerName = consumerName.trim();
     if (mobileNumber?.trim()) newFilters.mobileNumber = mobileNumber.trim();
     if (category?.code) newFilters.categoryCode = category.code;
-    setFilters(newFilters);
+    if (JSON.stringify(newFilters) === JSON.stringify(filters)) {
+      refetch();
+    } else {
+      setFilters(newFilters);
+    }
   };
 
   const clearSearch = () => {

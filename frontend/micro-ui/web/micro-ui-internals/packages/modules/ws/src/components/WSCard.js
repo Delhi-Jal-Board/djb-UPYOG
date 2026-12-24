@@ -86,16 +86,16 @@ const WSCard = () => {
         link: `/digit-ui/employee/ws/water/inbox`,
         roles: ["WS_CEMP", "WS_ZRO", "EE"],
       },
-      {
-        label: t("WS_BILL_AMENDMENT_INBOX"),
-        link: `/digit-ui/employee/ws/water/bill-amendment/inbox`,
-        roles: ["WS_CEMP", "WS_ZRO", "EE"],
-      },
-      {
-        label: t("WS_BILL_AMENDMENT_APPLICATION_SEARCH"),
-        link: `/digit-ui/employee/ws/water/bill-amendment/search-application`,
-        roles: ["WS_CEMP", "WS_ZRO", "EE"],
-      },
+      // {
+      //   label: t("WS_BILL_AMENDMENT_INBOX"),
+      //   link: `/digit-ui/employee/ws/water/bill-amendment/inbox`,
+      //   roles: ["WS_CEMP", "WS_ZRO", "EE"],
+      // },
+      // {
+      //   label: t("WS_BILL_AMENDMENT_APPLICATION_SEARCH"),
+      //   link: `/digit-ui/employee/ws/water/bill-amendment/search-application`,
+      //   roles: ["WS_CEMP", "WS_ZRO", "EE"],
+      // },
       // {
       //   count: isWSInboxLoading ? "-" : wsData?.totalCount,
       //   label: t("SEWERAGE_INBOX"),

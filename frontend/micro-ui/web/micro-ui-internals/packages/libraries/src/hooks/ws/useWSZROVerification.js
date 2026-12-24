@@ -5,13 +5,9 @@ const useWSZROVerification = ({ tenantId, filters, config = {} }) => {
   const queryClient = useQueryClient();
   const queryKey = ["WS_ZRO_VERIFICATION", tenantId, filters];
 
-  const { isLoading, data, isError, isFetching } = useQuery({ queryKey:
-    queryKey, queryFn:
-    () => WSService.searchZROVerification({ tenantId, ...filters }),
-
-    ...config,
-    select: (data) => config.select ? config.select(data) : data?.cases }
-
+  const { isLoading, data, isError, isFetching } = useQuery(
+    { queryKey: Array.isArray(queryKey) ? queryKey : [queryKey], queryFn: () => WSService.searchZROVerification({ tenantId, ...filters }), ...config,
+      select: (data) => (config.select ? config.select(data) : data?.cases), }
   );
 
   return {
@@ -19,7 +15,7 @@ const useWSZROVerification = ({ tenantId, filters, config = {} }) => {
     isFetching,
     data,
     isError,
-    revalidate: () => queryClient.invalidateQueries({ queryKey })
+    revalidate: () => queryClient.invalidateQueries({ queryKey: Array.isArray(queryKey) ? queryKey : [queryKey] }),
   };
 };
 
