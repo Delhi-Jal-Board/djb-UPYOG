@@ -290,6 +290,22 @@ const ActionModal = ({
                 approvalChecklist?.bulkConnectionVerificationRemarks !== undefined
                   ? approvalChecklist.bulkConnectionVerificationRemarks
                   : applicationData?.additionalDetails?.bulkConnectionVerificationRemarks || "",
+              ...((
+                approvalChecklist?.bulkConnectionVerification !== undefined
+                  ? approvalChecklist.bulkConnectionVerification === true
+                  : applicationData?.additionalDetails?.bulkConnectionVerification === true
+              )
+                ? {
+                    meterSize:
+                      approvalChecklist?.meterSize !== undefined
+                        ? approvalChecklist.meterSize
+                        : applicationData?.additionalDetails?.meterSize || "15 mm",
+                    ferruleSize:
+                      approvalChecklist?.ferruleSize !== undefined
+                        ? approvalChecklist.ferruleSize
+                        : applicationData?.additionalDetails?.ferruleSize || "8 mm",
+                  }
+                : {}),
             }
           : {}),
         CompletelySatisfied: resolvedCompletelySatisfied,
@@ -319,6 +335,8 @@ const ActionModal = ({
     } else if (data?.date) {
       const connectionExecutionDate = cloneDeep(data?.date);
       applicationData.connectionExecutionDate = convertDateToEpochNew(connectionExecutionDate);
+    } else if (action?.action === "ACTIVATE_CONNECTION" && !applicationData?.connectionExecutionDate) {
+      applicationData.connectionExecutionDate = convertDateToEpochNew(new Date().toISOString().split("T")[0]);
     }
     if (
       applicationData?.processInstance?.businessService == "DisconnectWSConnection" ||

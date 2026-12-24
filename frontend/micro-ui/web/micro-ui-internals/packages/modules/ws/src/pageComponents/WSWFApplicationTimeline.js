@@ -46,16 +46,61 @@ const StatusPill = ({ label, isGreen }) => (
   </span>
 );
 
+const COMPLETED_STATE_FALLBACKS = {
+  INITIATED: "Application Initiated",
+  PENDING_FOR_PAYMENT: "Payment Done Successfully",
+  PENDING_PAYMENT: "Payment Done Successfully",
+  PENDING_FOR_JE_VERIFICATION: "JE Verification Completed",
+  PENDING_FOR_DOCUMENT_VERIFICATION: "Document Verification Completed",
+  PENDING_FOR_FIELD_INSPECTOR: "Field Inspection Completed",
+  PENDING_FOR_FIELD_INSPECTION: "Field Inspection Completed",
+  PENDING_FOR_APPROVAL: "Approval Completed",
+  PENDING_FOR_METER_INSTALLATION: "Meter Details Submitted",
+  PENDING_FOR_CONNECTION_ACTIVATION: "Connection Activated",
+  PENDING_FOR_DISCONNECTION_EXECUTION: "Disconnection Executed",
+  PENDING_FOR_CITIZEN_ACTION: "Citizen Action Completed",
+  CONNECTION_ACTIVATED: "Connection Activated",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+};
+
+const translateWithFallback = (t, key, fallback) => {
+  if (!key) return fallback;
+  const val = t(key);
+  return val && val !== key ? val : fallback;
+};
+
+const getCompletedCitizenLabel = (t, rawState) => {
+  if (!rawState) return "NA";
+  const csCompletedKey = `CS_COMPLETED_${rawState}`;
+  const csVal = t(csCompletedKey);
+  if (csVal && csVal !== csCompletedKey) return csVal;
+  const wfCompletedKey = `WF_COMPLETED_${rawState}`;
+  const wfVal = t(wfCompletedKey);
+  if (wfVal && wfVal !== wfCompletedKey) return wfVal;
+  if (COMPLETED_STATE_FALLBACKS[rawState]) return COMPLETED_STATE_FALLBACKS[rawState];
+  const cleaned = String(rawState)
+    .replace(/^PENDING_FOR_/, "")
+    .replace(/^PENDING_/, "")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return `${cleaned} Completed`;
+};
+
 const StepCard = ({ checkpoint, index, isActive, t, getTimelineCaptions }) => {
   const [expanded, setExpanded] = useState(isActive); /* active=open, done=collapsed */
-  const stateLabel = checkpoint.state ? t(`CS_${checkpoint.state}`) : "NA";
-
   const isTerminal =
     checkpoint?.state === "CONNECTION_ACTIVATED" ||
     checkpoint?.applicationStatus === "CONNECTION_ACTIVATED" ||
     checkpoint?.status === "ACTIVE" ||
     checkpoint?.isTerminateState;
   const isGreen = !isActive || isTerminal;
+  const stateLabel = checkpoint.state
+    ? isGreen
+      ? getCompletedCitizenLabel(t, checkpoint.state)
+      : t(`CS_${checkpoint.state}`)
+    : "NA";
 
   const dotColor = !isGreen ? TOKEN.active : TOKEN.done;
   const glowColor = !isGreen ? "0 0 14px rgba(0,195,255,0.5)" : "0 0 10px rgba(0,230,118,0.35)";
@@ -139,7 +184,14 @@ const StepCard = ({ checkpoint, index, isActive, t, getTimelineCaptions }) => {
             )}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-            <StatusPill label={isActive ? "ACTIVE" : "DONE"} isGreen={isGreen} />
+            <StatusPill
+              label={
+                isActive && !isTerminal
+                  ? translateWithFallback(t, "WF_STATUS_ACTIVE", "ACTIVE")
+                  : translateWithFallback(t, "WF_STATUS_DONE", "DONE")
+              }
+              isGreen={isGreen}
+            />
             <span
               style={{
                 color: TOKEN.textMut,

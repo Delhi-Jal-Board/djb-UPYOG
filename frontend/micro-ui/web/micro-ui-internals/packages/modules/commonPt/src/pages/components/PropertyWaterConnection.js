@@ -1393,7 +1393,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                       return true;
                     },
                   },
-                  { onBlur: handleAreaBlur }
+                  { onBlur: handleAreaBlur },
                 )}
                 rules={{ required: t("REQUIRED_FIELD") }}
                 disabled={isPropertyFound}
@@ -1424,7 +1424,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                       return true;
                     },
                   },
-                  { onBlur: handleAreaBlur }
+                  { onBlur: handleAreaBlur },
                 )}
                 rules={{ required: t("REQUIRED_FIELD") }}
                 disabled={isPropertyFound}
@@ -1510,7 +1510,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                       return true;
                     },
                   },
-                  { onChange: handleHeightChange, onBlur: handleHeightBlur }
+                  { onChange: handleHeightChange, onBlur: handleHeightBlur },
                 )}
                 rules={{ required: t("REQUIRED_FIELD") }}
                 disabled={isPropertyFound}
@@ -2077,6 +2077,24 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
             </div>
           </div>
 
+          {isInfraChargesPaid === "YES" && (
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "10px 14px",
+                backgroundColor: "#EEF4FB",
+                borderLeft: "4px solid #0B4B6F",
+                borderRadius: "4px",
+                color: "#0B4B6F",
+                fontSize: "14px",
+                fontWeight: 500,
+              }}
+            >
+              <strong>{t("CS_COMMON_NOTE") && t("CS_COMMON_NOTE") !== "CS_COMMON_NOTE" ? t("CS_COMMON_NOTE") : "Note"}:</strong>{" "}
+              {t("WS_INFRA_CHARGES_DOC_UPLOAD_NOTE")}
+            </div>
+          )}
+
           {isInfraChargesPaid === "NO" && (
             <div style={{ borderTop: "1px solid #e0e0e0", paddingTop: "16px" }}>
               <FieldLabelWithTooltip
@@ -2120,6 +2138,23 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                   style={{ display: "flex", gap: "24px", alignItems: "center", marginBottom: "0px" }}
                 />
               </div>
+              {isPreviousWaterConnectionExist === "YES" && (
+                <div
+                  style={{
+                    marginTop: "12px",
+                    padding: "10px 14px",
+                    backgroundColor: "#EEF4FB",
+                    borderLeft: "4px solid #0B4B6F",
+                    borderRadius: "4px",
+                    color: "#0B4B6F",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                  }}
+                >
+                  <strong>{t("CS_COMMON_NOTE") && t("CS_COMMON_NOTE") !== "CS_COMMON_NOTE" ? t("CS_COMMON_NOTE") : "Note"}:</strong>{" "}
+                  {t("WS_PREVIOUS_WATER_CONNECTION_DOC_UPLOAD_NOTE") && t("WS_PREVIOUS_WATER_CONNECTION_DOC_UPLOAD_NOTE")}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -196,6 +196,22 @@ const WSRainWaterHarvesting = ({ config, onSelect, userType, formData }) => {
           </LabelFieldPair>
         ) : null}
       </div>
+      {formValue?.hasCertificate && formValue?.hasAdequacyCertificate ? (
+        <div
+          style={{
+            marginTop: "12px",
+            padding: "10px 14px",
+            backgroundColor: "#EFF6FF",
+            borderLeft: "4px solid #1D4ED8",
+            borderRadius: "4px",
+            color: "#1E3A8A",
+            fontSize: "14px",
+            fontWeight: 500,
+          }}
+        >
+          {t("WS_RWH_UPLOAD_NOTE")}
+        </div>
+      ) : null}
     </CollapsibleCardPage>
   );
 

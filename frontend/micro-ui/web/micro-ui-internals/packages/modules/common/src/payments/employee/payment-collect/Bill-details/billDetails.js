@@ -583,13 +583,13 @@ const BillDetails = ({ businessService, consumerCode, _amount, onChange }) => {
       {!checkFSM && paymentRules?.partPaymentAllowed && (
         <div style={{ marginTop: "50px" }} className="bill-payment-amount">
           <CardSectionHeader>{t("CS_COMMON_PAYMENT_AMOUNT")}</CardSectionHeader>
-          <RadioButtons
+          {/* <RadioButtons
             style={{ display: "flex" }}
             innerStyles={{ padding: "5px" }}
             selectedOption={paymentType}
             onSelect={setPaymentType}
             options={paymentRules.partPaymentAllowed ? [t("CS_PAYMENT_FULL_AMOUNT"), t("CS_PAYMENT_CUSTOM_AMOUNT")] : [t("CS_PAYMENT_FULL_AMOUNT")]}
-          />
+          /> */}
           <div style={{ position: "relative" }}>
             <span
               className="payment-amount-front"

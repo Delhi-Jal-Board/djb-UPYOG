@@ -662,7 +662,7 @@ export const SuccessfulPayment = (props) => {
 
   return (
     <React.Fragment>
-      <Card>
+      <Card style={{ width: "100%", maxWidth: "100%", height: "auto", minHeight: "unset", boxSizing: "border-box" }}>
         <Banner message={getMessage()} info={t("PAYMENT_LOCALIZATION_RECIEPT_NO")} applicationNumber={receiptNumber} successful={true} />
         <CardText>{getCardText()}</CardText>
         {generatePdfKey ? (
@@ -826,7 +826,7 @@ export const FailedPayment = (props) => {
   const getMessage = () => t("ES_PAYMENT_COLLECTED_ERROR");
   return (
     <React.Fragment>
-      <Card>
+      <Card style={{ width: "100%", maxWidth: "100%", height: "auto", minHeight: "unset", boxSizing: "border-box" }}>
         <Banner message={getMessage()} complaintNumber={consumerCode} successful={false} />
         <CardText>{t("ES_PAYMENT_FAILED_DETAILS")}</CardText>
       </Card>

@@ -600,6 +600,7 @@ const ConsumptionDetails = ({ view }) => {
   const summaryItems = [
     { label: t("WS_CONSUMER_NAME_LABEL"), value: meterAccount?.consumerName || connAddDetails?.ownerName || holder?.name || t("NA") },
     { label: t("WS_CONNECTION_NO_LABEL"), value: meterAccount?.connectionNo || connObj?.connectionNo || applicationNo || t("NA") },
+    { label: "Old Connection Number", value: meterAccount?.oldConnectionNo || connObj?.oldConnectionNo || t("NA") },
     {
       label: t("WS_MOBILE_NUMBER_LABEL"),
       value: meterAccount?.mobileNumber || connAddDetails?.ownerContactNumber || holder?.mobileNumber || t("NA"),
@@ -616,6 +617,7 @@ const ConsumptionDetails = ({ view }) => {
         t("NA"),
     },
     { label: t("WS_ZONE_LABEL"), value: meterAccount?.zoneLocation || connAddDetails?.zone || connAddDetails?.zro || t("NA") },
+    { label: "MRD Key", value: meterAccount?.meterReaderKey || connAddDetails?.meterReaderKey || t("NA") },
     { label: t("WS_STATUS_LABEL"), value: meterAccount?.accountStatus || connObj?.status || t("NA") },
   ];
 

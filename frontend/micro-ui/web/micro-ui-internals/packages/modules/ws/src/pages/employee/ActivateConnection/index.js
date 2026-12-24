@@ -523,9 +523,9 @@ const ActivateConnection = () => {
       if (actObj?.meterInstallationDate) {
         formData.meterInstallationDate = getConvertedDate(actObj?.meterInstallationDate);
       }
-      if (actObj?.connectionExecutionDate) {
-        formData.connectionExecutionDate = getConvertedDate(actObj?.connectionExecutionDate);
-      }
+      formData.connectionExecutionDate = actObj?.connectionExecutionDate
+        ? getConvertedDate(actObj?.connectionExecutionDate)
+        : getConvertedDate(new Date().toISOString().split("T")[0]);
 
       formData.additionalDetails.meterMake = meterMakeVal;
       formData.additionalDetails.meterNo = meterNoVal;

@@ -92,7 +92,7 @@ const WSDeclaration = ({ config, onSelect, userType, formData, setError, formSta
       const points = [...wsServicesMastersData["ws-services-masters"].Declaration];
       points.push({
         code: "WS_SEWERAGE_DISPOSAL_DECLARATION",
-        description: "I declare that sewerage disposal facility is available at the premises and undertake to comply with all applicable DJB rules.",
+        description: "I have declare that sewerage disposal facility is available at the premises and undertake to comply with all applicable DJB rules.",
       });
       setDeclarationPoints(points);
     }

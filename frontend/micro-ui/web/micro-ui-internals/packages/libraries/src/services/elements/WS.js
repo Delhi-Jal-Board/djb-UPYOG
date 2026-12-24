@@ -313,4 +313,15 @@ export const WSService = {
       params: { ...params },
       auth: true,
     }),
+  registerMeterAccount: (details, params = {}) =>
+    Request({
+      url: Urls.ws.meter_account_register,
+      data: details,
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: params,
+      auth: true,
+    }),
 };
