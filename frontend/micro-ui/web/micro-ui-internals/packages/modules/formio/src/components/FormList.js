@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from "react-i18next";
 import { formioAPIFetch } from '../utils/apiConfig';
 import {
@@ -16,7 +16,7 @@ const FormList = () => {
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showToast, setShowToast] = useState(null);
-  const history = useHistory();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchForms = async () => {
@@ -36,16 +36,16 @@ const FormList = () => {
   }, []);
 
   const handleEdit = useCallback((id) => {
-    history.push(`/digit-ui/employee/formio/formio?id=${id}`);
-  }, [history]);
+    navigate(`/digit-ui/employee/formio/formio?id=${id}`);
+  }, [navigate]);
 
   const handleView = useCallback((id) => {
-    history.push(`/digit-ui/employee/formio/formio?id=${id}&view=true`);
-  }, [history]);
+    navigate(`/digit-ui/employee/formio/formio?id=${id}&view=true`);
+  }, [navigate]);
 
   const handleFill = useCallback((id) => {
-    history.push(`/digit-ui/employee/formio/form-fill?id=${id}`);
-  }, [history]);
+    navigate(`/digit-ui/employee/formio/form-fill?id=${id}`);
+  }, [navigate]);
 
   const handleDelete = useCallback(async (id) => {
     if (window.confirm(t("FORMIO_DELETE_CONFIRMATION") || "Are you sure you want to delete this form?")) {

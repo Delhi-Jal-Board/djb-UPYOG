@@ -13,14 +13,20 @@ const SearchFields = ({ register, control, reset, tenantId, t, hideSubmitButton 
     pattern: "[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}|[A-Za-z]{2}-[A-Za-z]{2}-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}",
     title: t("ERR_DEFAULT_INPUT_FIELD_MSG"),
   };
+  const connNoReg = register("connectionNumber");
+  const oldConnNoReg = register("oldConnectionNumber");
+  const propertyIdReg = register("propertyId");
+  const mobileNoReg = register("mobileNumber");
   let validation = {};
   return (
     <Fragment>
       <SearchField>
         <label>{t("WS_MYCONNECTIONS_CONSUMER_NO")}</label>
         <TextInput
-          name="connectionNumber"
-          inputRef={register({})}
+          name={connNoReg.name}
+          inputRef={connNoReg.ref}
+          onChange={connNoReg.onChange}
+          onBlur={connNoReg.onBlur}
           {...(validation = {
             isRequired: false,
             pattern: "^[a-zA-Z0-9/-]*$",
@@ -31,15 +37,33 @@ const SearchFields = ({ register, control, reset, tenantId, t, hideSubmitButton 
       </SearchField>
       <SearchField>
         <label>{t("WS_SEARCH_CONNNECTION_OLD_CONSUMER_LABEL")}</label>
-        <TextInput name="oldConnectionNumber" inputRef={register({})} {...propsForOldConnectionNumberNpropertyId} />
+        <TextInput
+          name={oldConnNoReg.name}
+          inputRef={oldConnNoReg.ref}
+          onChange={oldConnNoReg.onChange}
+          onBlur={oldConnNoReg.onBlur}
+          {...propsForOldConnectionNumberNpropertyId}
+        />
       </SearchField>
       <SearchField>
         <label>{t("WS_PROPERTY_ID_LABEL")}</label>
-        <TextInput name="propertyId" inputRef={register({})} {...propsForOldConnectionNumberNpropertyId} />
+        <TextInput
+          name={propertyIdReg.name}
+          inputRef={propertyIdReg.ref}
+          onChange={propertyIdReg.onChange}
+          onBlur={propertyIdReg.onBlur}
+          {...propsForOldConnectionNumberNpropertyId}
+        />
       </SearchField>
       <SearchField>
         <label>{t("WS_HOME_SEARCH_RESULTS_OWN_MOB_LABEL")}</label>
-        <MobileNumber name="mobileNumber" inputRef={register({})} {...propsForMobileNumber} />
+        <MobileNumber
+          name={mobileNoReg.name}
+          inputRef={mobileNoReg.ref}
+          onChange={(val) => mobileNoReg.onChange({ target: { name: mobileNoReg.name, value: val } })}
+          onBlur={mobileNoReg.onBlur}
+          {...propsForMobileNumber}
+        />
       </SearchField>
       {!hideSubmitButton && (
         <SearchField className="submit">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 // import { useTranslation } from "react-i18next";
-import { Routes, Route } from "react-router-dom";
+import { Link, Routes, Route } from "react-router-dom";
 import { CollectPayment } from "./payment-collect";
 import { SuccessfulPayment, FailedPayment } from "./response";
 import { testForm } from "../../hoc/testForm-config";

@@ -302,4 +302,15 @@ export const WSService = {
       params: params,
       auth: true,
     }),
+  searchMeterAccount: (params) =>
+    Request({
+      url: Urls.ws.meter_account_search,
+      data: { ...params },
+      useCache: false,
+      setTimeParam: false,
+      userService: true,
+      method: "POST",
+      params: { ...params },
+      auth: true,
+    }),
 };

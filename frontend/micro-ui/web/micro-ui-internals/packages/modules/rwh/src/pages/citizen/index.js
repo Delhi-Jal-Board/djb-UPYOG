@@ -1,14 +1,14 @@
 import { AppContainer, PrivateRoute, ModuleHeader, ArrowLeft, HomeIcon } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation, useRouteMatch } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Home from "./Home";
 import RwhCreateformComponent from "../../pageComponents/RwhCreateform";
 
 const CitizenApp = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const { path } = useRouteMatch();
+  const { path } = Digit.Hooks.useModuleBasePath();
 
   sessionStorage.removeItem("revalidateddone");
 
@@ -34,10 +34,24 @@ const CitizenApp = () => {
           breadcrumbs={breadcrumbs}
         />
 
-        <Switch>
-          <PrivateRoute exact path={`${path}`} component={() => <Home />} />
-          <PrivateRoute path={`${path}/create-rwh`} component={() => <RwhCreateformComponent />} />
-        </Switch>
+        <Routes>
+          <Route
+            index
+            element={
+              <PrivateRoute>
+                <Home />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="create-rwh/*"
+            element={
+              <PrivateRoute>
+                <RwhCreateformComponent />
+              </PrivateRoute>
+            }
+          />
+        </Routes>
       </div>
     </AppContainer>
   );

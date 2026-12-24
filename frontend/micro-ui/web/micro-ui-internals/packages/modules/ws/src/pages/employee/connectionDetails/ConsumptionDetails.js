@@ -416,9 +416,14 @@ const ConsumptionDetails = ({ view }) => {
                 required: isWorkingMeter ? true : false,
               },
               customProps: {},
-              defaultValue: Digit.Utils.date.getDate(),
+              defaultValue: "",
               component: (props, customProps) => (
-                <DatePicker onChange={props.onChange} date={props.value} {...customProps} disabled={isWorkingMeter ? false : true} />
+                <DatePicker
+                  onChange={props?.field?.onChange || props?.onChange}
+                  date={props?.field?.value ?? props?.value}
+                  {...customProps}
+                  disabled={isWorkingMeter ? false : true}
+                />
               ),
             },
           },

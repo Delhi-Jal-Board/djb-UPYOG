@@ -1,7 +1,7 @@
 import { PrivateRoute } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Switch, useLocation } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import FormBuilder from "../components/FormBuilder";
 import FormList from "../components/FormList";
 import FormRenderer from "../components/FormRenderer";
@@ -20,12 +20,12 @@ const FormioApp = ({ path, url, userType }) => {
                 </Link>{" "}
                 / <span>{t("ACTION_TEST_FORMIO") || "Form.io"}</span>
             </p>
-            <Switch>
-                <PrivateRoute path={`${path}/formio`} component={FormBuilder} />
-                <PrivateRoute path={`${path}/formlist`} component={FormList} />
-                <PrivateRoute path={`${path}/form-fill`} component={FormRenderer} />
-                <PrivateRoute path={`${path}/config-form`} component={ConfigFormRenderer} />
-            </Switch>
+            <Routes>
+                <Route path="formio/*" element={<PrivateRoute><FormBuilder /></PrivateRoute>} />
+                <Route path="formlist/*" element={<PrivateRoute><FormList /></PrivateRoute>} />
+                <Route path="form-fill/*" element={<PrivateRoute><FormRenderer /></PrivateRoute>} />
+                <Route path="config-form/*" element={<PrivateRoute><ConfigFormRenderer /></PrivateRoute>} />
+            </Routes>
         </div>
     );
 };

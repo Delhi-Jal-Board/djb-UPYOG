@@ -1,5 +1,4 @@
 import React from "react";
-import { useRouteMatch } from "react-router-dom";
 import FormBuilder from "./components/FormBuilder";
 import FormList from "./components/FormList";
 import FormRenderer from "./components/FormRenderer";
@@ -9,7 +8,7 @@ import FormioApp from "./pages";
 import 'formiojs/dist/formio.full.min.css';
 
 export const FormioModule = ({ stateCode, userType, tenants }) => {
-    const { path, url } = useRouteMatch();
+    const { path, url } = Digit.Hooks.useModuleBasePath();
     const moduleCode = "FORMIO";
     const language = Digit.StoreData.getCurrentLanguage();
     const { isLoading, data: store } = Digit.Services.useStore({ stateCode, moduleCode, language });

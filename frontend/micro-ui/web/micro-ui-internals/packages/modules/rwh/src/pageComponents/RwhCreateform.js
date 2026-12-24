@@ -1,14 +1,14 @@
 import { FormComposer, Header, Loader, Toast, VerticalTimeline } from "@djb25/digit-ui-react-components";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useHistory, useRouteMatch, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { newConfig } from "../config/rwhCreateConfig";
 import { RwhCreateFormPayload } from "../Utils/Index";
 import _ from "lodash";
 
 const RwhCreateformComponent = ({ onSelect, value, userType, redirectUrl }) => {
   const { t } = useTranslation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const [showToast, setShowToast] = useState(null);
   const [canSubmit, setCanSubmit] = useState(false);

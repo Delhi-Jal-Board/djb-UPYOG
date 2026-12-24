@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteMatch } from "react-router-dom";
 import { CitizenHomeCard, DocumentIcon } from "@djb25/digit-ui-react-components";
 import RWHCard from "./components/RWHCard";
 import EmployeeApp from "./pages/employee";
@@ -12,7 +11,7 @@ import RwhUploadDocuments from "./pageComponents/RwhUploadDocuments";
 import RwhDeclaration from "./pageComponents/RwhDeclaration";
 import RwhSizeOfPit from "./pageComponents/RwhSizeOfPit";
 export const RWHModule = ({ userType, tenants }) => {
-  const { path, url } = useRouteMatch();
+  const { path, url } = Digit.Hooks.useModuleBasePath();
   const moduleCode = "RWH";
   const language = Digit.StoreData.getCurrentLanguage();
   const { isLoading, data: store } = Digit.Services.useStore({ moduleCode, language });

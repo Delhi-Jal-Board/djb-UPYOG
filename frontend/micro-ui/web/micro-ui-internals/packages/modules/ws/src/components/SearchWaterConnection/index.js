@@ -407,7 +407,11 @@ const SearchWaterConnection = ({ tenantId, onSubmit, data, count, resultOk, busi
                       <MobileNumber
                         name={mobileNumberRegistration.name}
                         inputRef={mobileNumberRegistration.ref}
-                        onChange={mobileNumberRegistration.onChange}
+                        onChange={(val) =>
+                          mobileNumberRegistration.onChange({
+                            target: { name: mobileNumberRegistration.name, value: val },
+                          })
+                        }
                         onBlur={mobileNumberRegistration.onBlur}
                         type="number"
                         maxlength={10}

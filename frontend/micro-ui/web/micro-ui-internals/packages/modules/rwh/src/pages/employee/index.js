@@ -1,7 +1,7 @@
 import { AppContainer, PrivateRoute, ModuleHeader, ArrowLeft, HomeIcon, LayoutWrapper } from "@djb25/digit-ui-react-components";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import RwhCreateformComponent from "../../pageComponents/RwhCreateform";
 
 const EmployeeApp = ({ path }) => {
@@ -37,16 +37,18 @@ const EmployeeApp = ({ path }) => {
 
         <div className="employee-form">
           <div className="employee-form-content">
-            <Switch>
-              <PrivateRoute
-                path={`${path}/create`}
-                component={() => (
-                  <LayoutWrapper layoutClass="action">
-                    <RwhCreateformComponent />
-                  </LayoutWrapper>
-                )}
+            <Routes>
+              <Route
+                path="create/*"
+                element={
+                  <PrivateRoute>
+                    <LayoutWrapper layoutClass="action">
+                      <RwhCreateformComponent />
+                    </LayoutWrapper>
+                  </PrivateRoute>
+                }
               />
-            </Switch>
+            </Routes>
           </div>
         </div>
       </div>
