@@ -16,7 +16,7 @@ import {
   CardText,
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useLocation, useHistory } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
 };
@@ -39,7 +39,7 @@ const CloseBtn = (props) => {
 const WSZROVerificationDetails = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const [displayMenu, setDisplayMenu] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [selectedAction, setSelectedAction] = useState(null);
@@ -53,7 +53,7 @@ const WSZROVerificationDetails = () => {
     let timer;
     if (isSuccess) {
       timer = setTimeout(() => {
-        history.push("/digit-ui/employee/ws/zro-application");
+        navigate("/digit-ui/employee/ws/zro-application");
       }, 10000);
     }
     return () => {
@@ -144,7 +144,7 @@ const WSZROVerificationDetails = () => {
         />
         <CardText>{apiResponse?.message ? apiResponse.message : t("WF_ZRO_SUCCESS_MESSAGE_MAIN")}</CardText>
         <ActionBar>
-          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} onSubmit={() => history.push("/digit-ui/employee/ws/zro-application")} />
+          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} onSubmit={() => navigate("/digit-ui/employee/ws/zro-application")} />
         </ActionBar>
       </Card>
     );

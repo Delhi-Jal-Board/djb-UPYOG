@@ -13,6 +13,7 @@ const Step4_Preview = ({
   authMobileNumber,
 }) => {
   const [agreed, setAgreed] = useState(false);
+  const [agreedDues, setAgreedDues] = useState(false);
   const [showDocumentNumber, setShowDocumentNumber] = useState(false);
   const [fee, setFee] = useState(1350);
   const [taxHeads, setTaxHeads] = useState([]);

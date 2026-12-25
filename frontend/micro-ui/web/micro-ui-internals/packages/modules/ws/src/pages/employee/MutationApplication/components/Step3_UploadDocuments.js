@@ -224,12 +224,12 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
       if (!identityProofFile) newErrors.identityFile = "Please upload your identity proof document";
       if (!mutationDocFile) newErrors.mutationFile = "Please upload the reason-based supporting document";
       if (isBloodRelation && !survivalDocFile) newErrors.survivalFile = "Please upload the Survival Member Certificate";
-      if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
+      // if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
       const docError = validateDocumentNumber(documentNumber, identityProofType);
       if (docError) newErrors.documentNumber = docError;
       setFieldErrors(newErrors);
     }
-  }, [identityProofType, documentNumber, identityProofFile, mutationDocFile, survivalDocFile, isBloodRelation, isDeclarationChecked, hasAttemptedSubmit]);
+  }, [identityProofType, documentNumber, identityProofFile, mutationDocFile, survivalDocFile, isBloodRelation, hasAttemptedSubmit]);
 
   const onProceed = () => {
     setHasAttemptedSubmit(true);
@@ -241,7 +241,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
     if (!identityProofFile) newErrors.identityFile = "Please upload your identity proof document";
     if (!mutationDocFile) newErrors.mutationFile = "Please upload the reason-based supporting document";
     if (isBloodRelation && !survivalDocFile) newErrors.survivalFile = "Please upload the Survival Member Certificate";
-    if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
+    // if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
 
     setFieldErrors(newErrors);
 
@@ -260,7 +260,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
       identityFileName: rawFiles.identity?.name || identityFileName || "Identity_Document",
       saleDeedFileName: rawFiles.mutation?.name || mutationFileName || "Supporting_Document",
       survivalMemberFileName: isBloodRelation ? (rawFiles.survival?.name || survivalFileName || "Survival_Member_Certificate") : "",
-      isDeclarationChecked
+      // isDeclarationChecked
     });
   };
 
@@ -615,20 +615,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
 
       </div>
 
-      {/* Declaration Checkbox */}
-      <div style={{ marginTop: "24px", padding: "16px", backgroundColor: fieldErrors.declaration ? "#fef2f2" : "#f8f9fa", borderRadius: "8px", border: fieldErrors.declaration ? "1px solid #d32f2f" : "1px solid #e9ecef" }}>
-        <CheckBox
-          label="I declare that the documents uploaded by me are genuine, valid, and accurate to the best of my knowledge."
-          onChange={(e) => {
-            if (e.target.checked) {
-              setFieldErrors(prev => ({ ...prev, declaration: null }));
-            }
-          }}
-          checked={isDeclarationChecked}
-          style={isMobileView ? { fontSize: "12px", alignItems: "flex-start" } : { alignItems: "center" }}
-        />
-        {fieldErrors.declaration && <div style={{...errorTextStyle, marginLeft: "28px"}}>{fieldErrors.declaration}</div>}
-      </div>
+
 
 
       <div style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", justifyContent: "space-between", alignItems: isMobileView ? "stretch" : "center", marginTop: isMobileView ? "24px" : "32px", gap: "12px" }}>
