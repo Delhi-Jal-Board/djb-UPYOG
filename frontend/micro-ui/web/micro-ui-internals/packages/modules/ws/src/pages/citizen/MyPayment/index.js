@@ -1,10 +1,10 @@
-import { Header, Loader } from "@djb25/digit-ui-react-components";
-import React from "react";
+import { Loader, Table } from "@djb25/digit-ui-react-components";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import WSPayment from "./WSPayments";
 import WSInfoLabel from "../../../pageComponents/WSInfoLabel";
+import { convertEpochToDate, DownloadReceipt } from "../../../utils/index";
 
-const WSMyPayments = () => {
+const WSMyPayments = ({ onCountChange }) => {
   const { t } = useTranslation();
   const user = Digit.UserService.getUser();
   const tenantId = "dl.djb";
@@ -52,9 +52,11 @@ const WSMyPayments = () => {
     { enabled: userMobileNumber ? true : false },
   );
 
-  if (isLoading || iswsLoading || isswLoading || isSWLoading || isPropertyLoading) {
-    return <Loader />;
-  }
+  const [pageOffset, setPageOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+
+  const isDataLoading = isLoading || iswsLoading || isswLoading || isSWLoading || isPropertyLoading;
+
   const wspayment = (wspayments && wspayments?.Payments) || [];
   const swpayment = (swpayments && swpayments?.Payments) || [];
 
@@ -67,18 +69,135 @@ const WSMyPayments = () => {
     ...ob,
     property: properties?.Properties?.filter((prop) => prop?.propertyId === ob?.details?.propertyId)?.[0],
   }));
+
+  useEffect(() => {
+    if (!isDataLoading && typeof onCountChange === "function") {
+      onCountChange(applicationsList?.length || 0);
+    }
+    return () => {
+      if (typeof onCountChange === "function") {
+        onCountChange(null);
+      }
+    };
+  }, [isDataLoading, applicationsList?.length, onCountChange]);
+
+  const GetCell = (value) => <span className="cell-text">{value}</span>;
+
+  const columns = useMemo(
+    () => [
+      {
+        Header: t("WS_CONSUMER_CODE"),
+        disableSortBy: true,
+        Cell: ({ row }) => GetCell(t(row.original?.paymentDetails?.[0]?.bill?.consumerCode) || t("CS_NA")),
+      },
+      {
+        Header: t("WS_CONSUMER_NAME"),
+        disableSortBy: true,
+        Cell: ({ row }) => {
+          const application = row.original;
+          const name =
+            application?.property?.connectionHolders?.map((owner) => owner?.name).join(", ") ||
+            application?.property?.owners?.map((owner) => owner?.name).join(", ") ||
+            application?.payerName ||
+            t("CS_NA");
+          return GetCell(name);
+        },
+      },
+      {
+        Header: t("WS_SERVICE_NAME_LABEL"),
+        disableSortBy: true,
+        Cell: ({ row }) => GetCell(t(`WS_SERVICE_TYPE_${row.original?.paymentDetails?.[0]?.businessService}`)),
+      },
+      {
+        Header: t("WS_RECEIPT_NO_LABEL"),
+        disableSortBy: true,
+        Cell: ({ row }) => GetCell(t(row.original?.paymentDetails?.[0]?.receiptNumber) || t("CS_NA")),
+      },
+      {
+        Header: t("WS_RECEIPT_DATE_LABEL"),
+        disableSortBy: true,
+        Cell: ({ row }) => GetCell(convertEpochToDate(row.original?.paymentDetails?.[0]?.receiptDate) || t("CS_NA")),
+      },
+      {
+        Header: t("CS_PAYMENT_AMOUNT_DUE_WITHOUT_SYMBOL"),
+        disableSortBy: true,
+        Cell: ({ row }) => {
+          const amount = row.original?.paymentDetails?.[0]?.totalAmountPaid;
+          return GetCell(amount !== undefined && amount !== null ? `₹ ${amount}` : t("CS_NA"));
+        },
+      },
+      {
+        Header: t("WS_PAYMENT_STATUS"),
+        disableSortBy: true,
+        Cell: ({ row }) => GetCell(t(row.original?.paymentStatus) || t("CS_NA")),
+      },
+      {
+        Header: t("WS_DOWNLOAD_RECEIPT"),
+        disableSortBy: true,
+        Cell: ({ row }) => {
+          const application = row.original;
+          return (
+            <button
+              type="button"
+              onClick={() =>
+                DownloadReceipt(
+                  application,
+                  application?.paymentDetails?.[0]?.bill?.consumerCode,
+                  application?.tenantId,
+                  application?.paymentDetails?.[0]?.bill?.consumerCode?.includes("SW") ? "SW" : "WS",
+                )
+              }
+              style={{
+                background: "#0B4B66",
+                color: "#FFFFFF",
+                border: "none",
+                borderRadius: "4px",
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: "600",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {t("WS_DOWNLOAD_RECEIPT")}
+            </button>
+          );
+        },
+      },
+    ],
+    [t],
+  );
+
+  if (isDataLoading) {
+    return <Loader />;
+  }
+
+  const paginatedData = applicationsList.slice(pageOffset, pageOffset + pageSize);
+
   return (
     <React.Fragment>
-      <Header>{`${t("WS_MY_PAYMENTS_HEADER")} ${applicationsList ? `(${applicationsList.length})` : ""}`}</Header>
       <WSInfoLabel t={t} />
       <div>
-        {applicationsList?.length > 0 &&
-          applicationsList.map((application, index) => (
-            <div key={index}>
-              <WSPayment application={application} />
-            </div>
-          ))}
-        {!applicationsList?.length > 0 && <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("PT_NO_APPLICATION_FOUND_MSG")}</p>}
+        {applicationsList?.length > 0 ? (
+          <Table
+            t={t}
+            data={paginatedData}
+            totalRecords={applicationsList.length}
+            columns={columns}
+            onPageSizeChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPageOffset(0);
+            }}
+            currentPage={Math.floor(pageOffset / pageSize)}
+            onNextPage={() => setPageOffset(pageOffset + pageSize)}
+            onPrevPage={() => setPageOffset(Math.max(0, pageOffset - pageSize))}
+            pageSizeLimit={pageSize}
+            disableSort={true}
+            autoSort={false}
+          />
+        ) : (
+          <p style={{ marginLeft: "16px", marginTop: "16px" }}>{t("PT_NO_APPLICATION_FOUND_MSG")}</p>
+        )}
       </div>
     </React.Fragment>
   );
