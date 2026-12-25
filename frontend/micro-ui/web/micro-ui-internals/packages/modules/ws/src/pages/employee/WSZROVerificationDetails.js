@@ -16,7 +16,7 @@ import {
   CardText,
 } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useHistory } from "react-router-dom";
 const Heading = (props) => {
   return <h1 className="heading-m">{props.label}</h1>;
 };
@@ -39,7 +39,7 @@ const CloseBtn = (props) => {
 const WSZROVerificationDetails = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const navigate = useNavigate();
+  const history = useHistory();
   const [displayMenu, setDisplayMenu] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [selectedAction, setSelectedAction] = useState(null);
@@ -47,18 +47,23 @@ const WSZROVerificationDetails = () => {
   const [toast, setToast] = useState(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [apiResponse, setApiResponse] = useState(null);
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   useEffect(() => {
     let timer;
     if (isSuccess) {
       timer = setTimeout(() => {
-        navigate("/digit-ui/employee/ws/zro-application");
+        history.push("/digit-ui/employee/ws/zro-application");
       }, 10000);
     }
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [isSuccess, navigate]);
+  }, [isSuccess, history]);
+
+  const requestActionConfirmation = () => {
+    setShowConfirmation(true);
+  };
 
   const caseDataFromState = location.state?.caseData;
   const searchParams = new URLSearchParams(location.search);
@@ -139,7 +144,7 @@ const WSZROVerificationDetails = () => {
         />
         <CardText>{apiResponse?.message ? apiResponse.message : t("WF_ZRO_SUCCESS_MESSAGE_MAIN")}</CardText>
         <ActionBar>
-          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} onSubmit={() => navigate("/digit-ui/employee/ws/zro-application")} />
+          <SubmitBar label={t("CORE_COMMON_GO_TO_HOME")} onSubmit={() => history.push("/digit-ui/employee/ws/zro-application")} />
         </ActionBar>
       </Card>
     );
@@ -183,9 +188,10 @@ const WSZROVerificationDetails = () => {
         </StatusTable>
       </Card>
 
-      <ActionBar>
-        {displayMenu ? <Menu localeKeyPrefix={"WF_ZRO"} options={["VERIFY", "REJECT"]} t={t} onSelect={onActionSelect} /> : null}
-        <SubmitBar label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} />
+      <ActionBar style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "flex-end" }}>
+        {["VERIFY", "REJECT"].map((action) => (
+          <SubmitBar key={action} label={t(`WF_ZRO_${action}`)} onSubmit={() => onActionSelect(action)} />
+        ))}
       </ActionBar>
 
       {showModal && (
@@ -195,11 +201,29 @@ const WSZROVerificationDetails = () => {
           actionCancelLabel={t("CS_COMMON_CANCEL")}
           actionCancelOnSubmit={closeModal}
           actionSaveLabel={selectedAction === "VERIFY" ? t("WF_ZRO_VERIFY") : t("WF_ZRO_REJECT")}
-          actionSaveOnSubmit={submitAction}
+          actionSaveOnSubmit={requestActionConfirmation}
         >
           <div style={{ marginBottom: "16px" }}>
             <CardLabel>{t("WF_COMMON_COMMENTS")}</CardLabel>
             <TextArea name="comments" value={comments} onChange={(e) => setComments(e.target.value)} />
+          </div>
+        </Modal>
+      )}
+
+      {showConfirmation && (
+        <Modal
+          headerBarMain={<Heading label="Confirmation" />}
+          headerBarEnd={<CloseBtn onClick={() => setShowConfirmation(false)} />}
+          actionCancelLabel={t("CS_COMMON_CANCEL")}
+          actionCancelOnSubmit={() => setShowConfirmation(false)}
+          actionSaveLabel="Yes"
+          actionSaveOnSubmit={() => {
+            setShowConfirmation(false);
+            submitAction();
+          }}
+        >
+          <div style={{ padding: "16px" }}>
+            <p style={{ fontSize: "16px" }}>Are you sure you want to {selectedAction?.toLowerCase() || "this action"} ?</p>
           </div>
         </Modal>
       )}

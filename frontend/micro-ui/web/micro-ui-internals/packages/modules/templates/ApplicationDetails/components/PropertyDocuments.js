@@ -14,6 +14,9 @@ function PropertyDocuments({
   docCheckedMap,
   onDocCheck,
   parentHandlesVerification = false,
+  docVerificationMap,
+  onDocVerifyChange,
+  isPendingDAStatus: propIsPendingDAStatus,
 }) {
   const { t } = useTranslation();
   const [filesArray, setFilesArray] = useState(() => []);
@@ -21,7 +24,19 @@ function PropertyDocuments({
   const [pdfFiles, setPdfFiles] = useState({});
   const [modalFile, setModalFile] = useState(null);
   const [checkedMap, setCheckedMap] = useState({});
+  const [localDocVerifyMap, setLocalDocVerifyMap] = useState({});
   const [unmaskedDocNums, setUnmaskedDocNums] = useState({});
+
+  const isEmployeeSide = typeof window !== "undefined" && !window.location.href.includes("/citizen");
+  const isPendingDAStatus =
+    propIsPendingDAStatus !== undefined
+      ? propIsPendingDAStatus
+      : isEmployeeSide &&
+        (applicationStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+          applicationStatus === "WF_PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+          workflowDetails?.data?.actionState?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+          workflowDetails?.data?.actionState?.state === "WF_PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+          workflowDetails?.data?.processInstances?.[0]?.state?.state === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION");
 
   const isMutation = Boolean(
     applicationData?.applicationType?.includes("MUTATION") ||
@@ -31,18 +46,19 @@ function PropertyDocuments({
     applicationData?.businessService?.toUpperCase()?.includes("MUTATION") ||
     workflowDetails?.data?.processInstances?.[0]?.state?.state?.includes("MUTATION") ||
     workflowDetails?.data?.processInstances?.[0]?.state?.applicationStatus?.includes("MUTATION") ||
-    workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION"),
+    workflowDetails?.data?.timeline?.[0]?.state?.includes("MUTATION")
   );
 
   const isNewConn =
-    !isMutation &&
-    (applicationData?.applicationType?.includes("NEW_") ||
+    !isMutation && (
+      applicationData?.applicationType?.includes("NEW_") ||
       applicationData?.applicationType === "NEW_WATER_CONNECTION" ||
       businessService?.toUpperCase() === "NEWWS1" ||
       applicationData?.businessService?.toUpperCase() === "NEWWS1" ||
       applicationData?.applicationNo?.includes("WS_AP") ||
       applicationData?.applicationNo?.includes("SW_AP") ||
-      (typeof window !== "undefined" && window.location.href.includes("WS_AP")));
+      (typeof window !== "undefined" && window.location.href.includes("WS_AP"))
+    );
 
   const isDAState =
     applicationStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
@@ -71,41 +87,25 @@ function PropertyDocuments({
   const hasDAVerified = hasDAVerifiedInWorkflow(applicationData, workflowDetails);
   const cameFromCitizenAction = checkCameFromCitizenAction(applicationData, workflowDetails);
 
-  const defaultChecked = applicationStatus === "PENDING_FOR_CONNECTION_ACTIVATION" || (!cameFromCitizenAction && isZROState && hasDAVerified);
+  const defaultChecked =
+    applicationStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    (!cameFromCitizenAction && isZROState && hasDAVerified);
 
   const isConnectionActivationState =
     applicationStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
     workflowDetails?.data?.actionState?.state === "PENDING_FOR_CONNECTION_ACTIVATION" ||
-    String(applicationStatus || "")
-      .toUpperCase()
-      .includes("CONNECTION_ACTIVATION") ||
-    String(workflowDetails?.data?.actionState?.state || "")
-      .toUpperCase()
-      .includes("CONNECTION_ACTIVATION");
+    String(applicationStatus || "").toUpperCase().includes("CONNECTION_ACTIVATION") ||
+    String(workflowDetails?.data?.actionState?.state || "").toUpperCase().includes("CONNECTION_ACTIVATION");
 
   const isCheckboxDisabled = window.location.href.includes("citizen") || isZROState || isConnectionActivationState;
-
-  const initiallyVerifiedDocsRef = React.useRef({});
-  useEffect(() => {
-    documents?.forEach((document) => {
-      document?.values?.forEach((val) => {
-        const localState = docCheckedMap ? docCheckedMap[val?.fileStoreId] : checkedMap[val?.fileStoreId];
-        if (val?.fileStoreId && localState === undefined) {
-          if (val?.isVerified === true || val?.originalDoc?.isVerified === true) {
-            initiallyVerifiedDocsRef.current[val.fileStoreId] = true;
-          }
-        }
-      });
-    });
-  }, [documents]);
 
   useEffect(() => {
     if (parentHandlesVerification) return;
     let requiredDocsCount = 0;
     let checkedCount = 0;
 
-    documents?.forEach((document) => {
-      document?.values?.forEach((value) => {
+    documents?.forEach(document => {
+      document?.values?.forEach(value => {
         const isMeter =
           value.title === "WS_METER_PHOTO_UPLOAD_LABEL" ||
           value?.documentType?.includes("METER_PHOTO") ||
@@ -122,11 +122,7 @@ function PropertyDocuments({
           value?.documentType?.includes("HARVEST");
         if (!value.isPhoto && !isMeter && !isSectionDoc) {
           requiredDocsCount++;
-          const isChecked =
-            (docCheckedMap ? docCheckedMap[value?.fileStoreId] : checkedMap[value?.fileStoreId]) ??
-            value?.isVerified ??
-            value?.originalDoc?.isVerified ??
-            defaultChecked;
+          const isChecked = (docCheckedMap ? docCheckedMap[value?.fileStoreId] : checkedMap[value?.fileStoreId]) ?? value?.isVerified ?? value?.originalDoc?.isVerified ?? defaultChecked;
           if (isChecked) {
             checkedCount++;
           }
@@ -135,15 +131,16 @@ function PropertyDocuments({
     });
 
     const allChecked = requiredDocsCount === 0 || checkedCount === requiredDocsCount;
-    const isDocVerifState = isNewConn
-      ? isDAState || (isZROState && hasDAVerified) || (isZROState && cameFromCitizenAction)
-      : !applicationStatus ||
-        applicationStatus === "PENDING_FOR_DOCUMENT_VERIFICATION" ||
-        applicationStatus === "PENDING_APPROVAL_FOR_MUTATION" ||
-        applicationStatus === "PENDING_FOR_ZRO_APPROVAL" ||
-        applicationStatus === "PENDING_FOR_CITIZEN_ACTION" ||
-        applicationStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
-        applicationStatus === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION";
+    const isDocVerifState = 
+      isNewConn
+        ? isDAState || (isZROState && hasDAVerified) || (isZROState && cameFromCitizenAction)
+        : (!applicationStatus || 
+           applicationStatus === "PENDING_FOR_DOCUMENT_VERIFICATION" || 
+           applicationStatus === "PENDING_APPROVAL_FOR_MUTATION" ||
+           applicationStatus === "PENDING_FOR_ZRO_APPROVAL" ||
+           applicationStatus === "PENDING_FOR_CITIZEN_ACTION" ||
+           applicationStatus === "PENDING_FOR_DEALING_ASSISTENCE_VERIFICATION" ||
+           applicationStatus === "PENDING_FOR_DEALING_ASSISTANT_VERIFICATION");
     const finalVerified = isDocVerifState ? allChecked : true;
 
     window.isDocumentsVerified = finalVerified;
@@ -172,8 +169,7 @@ function PropertyDocuments({
 
   const checkLocation =
     window.location.href.includes("employee/tl") || window.location.href.includes("/obps") || window.location.href.includes("employee/ws");
-  const isWSLocation =
-    window.location.href.includes("/ws/") || window.location.href.includes("employee/ws") || window.location.href.includes("citizen/ws");
+  const isWSLocation = window.location.href.includes("/ws/") || window.location.href.includes("employee/ws") || window.location.href.includes("citizen/ws");
   const isStakeholderApplication = window.location.href.includes("stakeholder");
 
   const isJEState =
@@ -188,7 +184,11 @@ function PropertyDocuments({
     String(applicationStatus).toUpperCase().includes("EE_APPROVAL") ||
     String(workflowDetails?.data?.actionState?.state).toUpperCase().includes("EE_APPROVAL");
 
-  const isZROFirstTime = isNewConn && isZROState && !hasDAVerified && !cameFromCitizenAction;
+  const isZROFirstTime =
+    isNewConn &&
+    isZROState &&
+    !hasDAVerified &&
+    !cameFromCitizenAction;
 
   const canVerifyDocuments = !window.location.href.includes("citizen") && !isJEState && !isEEState && !isZROFirstTime;
 
@@ -249,21 +249,7 @@ function PropertyDocuments({
               style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
               title="Download Document"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
             </div>
             <div onClick={() => setModalFile(null)} style={{ cursor: "pointer", display: "flex", alignItems: "center" }}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#000000" width="24px" height="24px">
@@ -363,11 +349,7 @@ function PropertyDocuments({
       typeLabel = "Ownership Proof*";
       numLabel = "Ownership Proof Document Number";
       uploadLabel = "Upload Ownership Proof*";
-    } else if (
-      value.title === "WS_DJB_EMPLOYEE_ID" ||
-      value?.documentType?.includes("DJB_EMPLOYEE") ||
-      value?.documentType?.includes("EMPLOYEE_ID")
-    ) {
+    } else if (value.title === "WS_DJB_EMPLOYEE_ID" || value?.documentType?.includes("DJB_EMPLOYEE") || value?.documentType?.includes("EMPLOYEE_ID")) {
       typeLabel = "";
       numLabel = "";
       uploadLabel = "Upload Employee ID Document*";
@@ -402,68 +384,47 @@ function PropertyDocuments({
     return (
       <div key={index} style={{ marginBottom: "24px" }}>
         <StatusTable>
-          {!isPhoto &&
-            value.title !== "WS_APPLICANT_SIGNATURE" &&
-            value.title !== "WS_DJB_EMPLOYEE_ID" &&
-            !value?.documentType?.includes("DJB_EMPLOYEE") &&
-            !value?.documentType?.includes("EMPLOYEE_ID") && (
-              <React.Fragment>
-                {typeLabel ? <Row label={typeLabel} text={docSubType || t("NA")} /> : null}
-                {numLabel ? (
-                  <Row
-                    label={numLabel}
-                    text={
-                      docUid && docUid !== "NA" ? (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" }}>
-                          <span style={{ whiteSpace: "nowrap" }}>{unmaskedDocNums[index] ? docUid : maskedDocUid}</span>
-                          <span
-                            onClick={() => setUnmaskedDocNums((prev) => ({ ...prev, [index]: !prev[index] }))}
-                            title={unmaskedDocNums[index] ? "Hide" : "Show"}
-                            style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F", flexShrink: 0 }}
-                          >
-                            {unmaskedDocNums[index] ? (
-                              <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                              </svg>
-                            ) : (
-                              <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                                <line x1="1" y1="1" x2="23" y2="23"></line>
-                              </svg>
-                            )}
-                          </span>
+          {!isPhoto && value.title !== "WS_APPLICANT_SIGNATURE" && value.title !== "WS_DJB_EMPLOYEE_ID" && !value?.documentType?.includes("DJB_EMPLOYEE") && !value?.documentType?.includes("EMPLOYEE_ID") && (
+            <React.Fragment>
+              {typeLabel ? <Row label={typeLabel} text={docSubType || t("NA")} /> : null}
+              {numLabel ? (
+                <Row
+                  label={numLabel}
+                  text={
+                    docUid && docUid !== "NA" ? (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", whiteSpace: "nowrap" }}>
+                        <span style={{ whiteSpace: "nowrap" }}>{unmaskedDocNums[index] ? docUid : maskedDocUid}</span>
+                        <span
+                          onClick={() => setUnmaskedDocNums((prev) => ({ ...prev, [index]: !prev[index] }))}
+                          title={unmaskedDocNums[index] ? "Hide" : "Show"}
+                          style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", color: "#505A5F", flexShrink: 0 }}
+                        >
+                          {unmaskedDocNums[index] ? (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                              <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                          ) : (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                              <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                          )}
                         </span>
-                      ) : (
-                        t("NA")
-                      )
-                    }
-                  />
-                ) : null}
-              </React.Fragment>
-            )}
+                      </span>
+                    ) : (
+                      t("NA")
+                    )
+                  }
+                />
+              ) : null}
+            </React.Fragment>
+          )}
           <Row
             label={uploadLabel}
             text={
-              <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", width: "100%" }}>
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 16px" }}>
                 {isPhoto ? (
                   fileUrl ? (
                     <div style={{ position: "relative" }}>
@@ -495,8 +456,6 @@ function PropertyDocuments({
                     value?.documentType?.includes("METER_WARRANTY") ||
                     value?.documentType?.includes("METER");
                   const isChecked = checkedMap[value?.fileStoreId] ?? value?.isVerified ?? value?.originalDoc?.isVerified ?? false;
-                  const isDocAlreadyVerified = !!initiallyVerifiedDocsRef.current[value?.fileStoreId];
-                  const isRowCheckboxDisabled = isCheckboxDisabled || isDocAlreadyVerified;
                   return (
                     <React.Fragment>
                       <div
@@ -509,26 +468,104 @@ function PropertyDocuments({
                         style={{
                           cursor: "pointer",
                           display: "flex",
-                          alignItems: "center",
+                          alignItems: "center"
                         }}
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                          <polyline points="7 10 12 15 17 10"></polyline>
-                          <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                       </div>
-                      {canVerifyDocuments && (
+                      {canVerifyDocuments && isPendingDAStatus ? (
+                        (() => {
+                          const activeVerifyMap = docVerificationMap || localDocVerifyMap;
+                          const docEntry = activeVerifyMap[value?.fileStoreId] || {};
+                          const isVerifiedVal = docEntry.isVerified;
+                          const remarkVal = docEntry.remark || "";
+
+                          const updateDocVerify = (nextVerified, nextRemark) => {
+                            value.isVerified = nextVerified === true;
+                            if (value?.originalDoc) {
+                              value.originalDoc.isVerified = nextVerified === true;
+                            }
+                            if (onDocVerifyChange && value?.fileStoreId) {
+                              onDocVerifyChange(value.fileStoreId, {
+                                isVerified: nextVerified,
+                                remark: nextRemark,
+                                documentType: value?.documentType || "",
+                                title: value?.title || "",
+                              });
+                            } else if (value?.fileStoreId) {
+                              setLocalDocVerifyMap((prev) => ({
+                                ...prev,
+                                [value.fileStoreId]: {
+                                  isVerified: nextVerified,
+                                  remark: nextRemark,
+                                  documentType: value?.documentType || "",
+                                  title: value?.title || "",
+                                },
+                              }));
+                            }
+                            if (onDocCheck && value?.fileStoreId) {
+                              onDocCheck(value.fileStoreId, nextVerified === true);
+                            }
+                          };
+
+                          return (
+                            <React.Fragment>
+                              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px" }}>
+                                <span style={{ fontSize: "14px", color: "#0B0C0C", fontWeight: "500" }}>
+                                  {t("The documents submitted by the consumer have been duly verified and matched.")}
+                                  <span style={{ color: "#d32f2f", marginLeft: "4px" }}>*</span>
+                                </span>
+                                <div style={{ display: "inline-flex", alignItems: "center", gap: "16px", flexShrink: 0 }}>
+                                  <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#0B0C0C", cursor: isCheckboxDisabled ? "not-allowed" : "pointer", margin: 0 }}>
+                                    <input
+                                      type="radio"
+                                      name={`doc-verify-${value?.fileStoreId}`}
+                                      disabled={isCheckboxDisabled}
+                                      checked={isVerifiedVal === true}
+                                      onChange={() => updateDocVerify(true, "")}
+                                      style={{ width: "16px", height: "16px", accentColor: "#1a67a3", cursor: isCheckboxDisabled ? "not-allowed" : "pointer", margin: 0 }}
+                                    />
+                                    {t("CORE_COMMON_YES")}
+                                  </label>
+                                  <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#0B0C0C", cursor: isCheckboxDisabled ? "not-allowed" : "pointer", margin: 0 }}>
+                                    <input
+                                      type="radio"
+                                      name={`doc-verify-${value?.fileStoreId}`}
+                                      disabled={isCheckboxDisabled}
+                                      checked={isVerifiedVal === false}
+                                      onChange={() => updateDocVerify(false, remarkVal)}
+                                      style={{ width: "16px", height: "16px", accentColor: "#1a67a3", cursor: isCheckboxDisabled ? "not-allowed" : "pointer", margin: 0 }}
+                                    />
+                                    {t("CORE_COMMON_NO")}
+                                  </label>
+                                </div>
+                              </div>
+                              {isVerifiedVal === false && (
+                                <div style={{ display: "flex", flexDirection: "column", gap: "4px", width: "100%", maxWidth: "420px", flexBasis: "100%" }}>
+                                  <label style={{ fontSize: "13px", fontWeight: "600", color: "#0B0C0C" }}>
+                                    {t("Remark")} <span style={{ color: "#d32f2f" }}>*</span>
+                                  </label>
+                                  <input
+                                    type="text"
+                                    disabled={isCheckboxDisabled}
+                                    value={remarkVal}
+                                    placeholder={t("Enter remark for mismatch / unverified document")}
+                                    onChange={(e) => updateDocVerify(false, e.target.value)}
+                                    style={{
+                                      padding: "8px 10px",
+                                      fontSize: "13px",
+                                      border: remarkVal.trim() ? "1px solid #cbd5e1" : "1px solid #d32f2f",
+                                      borderRadius: "4px",
+                                      outline: "none",
+                                      width: "100%",
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </React.Fragment>
+                          );
+                        })()
+                      ) : canVerifyDocuments ? (
                         <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#0B0C0C", margin: 0 }}>
                           <input
                             key={`chk-${value?.fileStoreId}`}
@@ -538,17 +575,18 @@ function PropertyDocuments({
                               width: "18px",
                               height: "18px",
                               accentColor: "#1a67a3",
-                              cursor: isRowCheckboxDisabled ? "not-allowed" : "pointer",
+                              cursor: isCheckboxDisabled ? "not-allowed" : "pointer"
                             }}
-                            disabled={isRowCheckboxDisabled}
+                            disabled={isCheckboxDisabled}
                             checked={
-                              (docCheckedMap ? docCheckedMap[value?.fileStoreId] : checkedMap[value?.fileStoreId]) ??
+                              (docCheckedMap
+                                ? docCheckedMap[value?.fileStoreId]
+                                : checkedMap[value?.fileStoreId]) ??
                               value?.isVerified ??
                               value?.originalDoc?.isVerified ??
                               defaultChecked
                             }
                             onChange={(e) => {
-                              if (isRowCheckboxDisabled) return;
                               const checked = e.target.checked;
                               value.isVerified = checked;
                               if (value?.originalDoc) {
@@ -563,10 +601,11 @@ function PropertyDocuments({
                           />
                           {t("I have reviewed and verified the uploaded document.")}
                         </label>
-                      )}
+                      ) : null}
                     </React.Fragment>
                   );
                 })()}
+                </div>
               </div>
             }
           />
@@ -610,49 +649,49 @@ function PropertyDocuments({
                       })
                       .map((value, idx) => renderDocumentRow(value, idx))
                   : !window.location.href.includes("citizen") && (
-                      <div>
-                        <p>{t("BPA_NO_DOCUMENTS_UPLOADED_LABEL")}</p>
-                      </div>
-                    )}
+                    <div>
+                      <p>{t("BPA_NO_DOCUMENTS_UPLOADED_LABEL")}</p>
+                    </div>
+                  )}
               </div>
             ) : (
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-start" }}>
                 {document?.values && document?.values.length > 0
                   ? document?.values?.map((value, index) => (
-                      <a
-                        target="_"
-                        href={pdfFiles[value.fileStoreId]?.split(",")[0]}
-                        style={{ minWidth: "80px", marginRight: "10px", maxWidth: "100px", height: "auto" }}
-                        key={index}
-                      >
-                        <div style={{ display: "flex", justifyContent: "center" }}>
-                          <PDFSvg />
-                        </div>
-                        <p
-                          style={
-                            checkLocation
-                              ? { marginTop: "8px", fontWeight: "bold", fontSize: "16px", lineHeight: "19px", color: "#505A5F", textAlign: "center" }
-                              : { marginTop: "8px", fontWeight: "bold" }
-                          }
-                        >
-                          {t(value?.title)}
-                        </p>
-                        {isSendBackFlow ? (
-                          value?.documentType?.includes("NOC") ? (
-                            <p style={{ textAlign: "center" }}>{t(value?.documentType.split(".")[1])}</p>
-                          ) : (
-                            <p style={{ textAlign: "center" }}>{t(value?.documentType)}</p>
-                          )
-                        ) : (
-                          ""
-                        )}
-                      </a>
-                    ))
-                  : !window.location.href.includes("citizen") && (
-                      <div>
-                        <p>{t("BPA_NO_DOCUMENTS_UPLOADED_LABEL")}</p>
+                    <a
+                      target="_"
+                      href={pdfFiles[value.fileStoreId]?.split(",")[0]}
+                      style={{ minWidth: "80px", marginRight: "10px", maxWidth: "100px", height: "auto" }}
+                      key={index}
+                    >
+                      <div style={{ display: "flex", justifyContent: "center" }}>
+                        <PDFSvg />
                       </div>
-                    )}
+                      <p
+                        style={
+                          checkLocation
+                            ? { marginTop: "8px", fontWeight: "bold", fontSize: "16px", lineHeight: "19px", color: "#505A5F", textAlign: "center" }
+                            : { marginTop: "8px", fontWeight: "bold" }
+                        }
+                      >
+                        {t(value?.title)}
+                      </p>
+                      {isSendBackFlow ? (
+                        value?.documentType?.includes("NOC") ? (
+                          <p style={{ textAlign: "center" }}>{t(value?.documentType.split(".")[1])}</p>
+                        ) : (
+                          <p style={{ textAlign: "center" }}>{t(value?.documentType)}</p>
+                        )
+                      ) : (
+                        ""
+                      )}
+                    </a>
+                  ))
+                  : !window.location.href.includes("citizen") && (
+                    <div>
+                      <p>{t("BPA_NO_DOCUMENTS_UPLOADED_LABEL")}</p>
+                    </div>
+                  )}
               </div>
             )}
           </React.Fragment>
@@ -668,31 +707,31 @@ function PropertyDocuments({
             <div>
               {document?.values && document?.values.length > 0
                 ? document?.values?.map((value, index) => (
-                    <a
-                      target="_"
-                      href={pdfFiles[value.fileStoreId]?.split(",")[0]}
-                      style={{ minWidth: svgStyles?.minWidth ? svgStyles?.minWidth : "160px", marginRight: "20px" }}
-                      key={index}
-                    >
-                      <div style={{ maxWidth: "940px", padding: "8px", borderRadius: "4px", border: "1px solid #D6D5D4", background: "#FAFAFA" }}>
-                        <p style={{ marginTop: "8px", fontWeight: "bold", marginBottom: "10px" }}>{t(value?.title)}</p>
-                        {value?.docInfo ? (
-                          <div style={{ fontSize: "12px", color: "#505A5F", fontWeight: 400, lineHeight: "15px", marginBottom: "10px" }}>{`${t(
-                            value?.docInfo,
-                          )}`}</div>
-                        ) : null}
-                        <PDFSvg />
-                        <p style={{ marginTop: "8px", fontSize: "16px", lineHeight: "19px", color: "#505A5F", fontWeight: "400" }}>{`${t(
-                          value?.title,
-                        )}`}</p>
-                      </div>
-                    </a>
-                  ))
-                : !window.location.href.includes("citizen") && (
-                    <div>
-                      <p>{t("BPA_NO_DOCUMENTS_UPLOADED_LABEL")}</p>
+                  <a
+                    target="_"
+                    href={pdfFiles[value.fileStoreId]?.split(",")[0]}
+                    style={{ minWidth: svgStyles?.minWidth ? svgStyles?.minWidth : "160px", marginRight: "20px" }}
+                    key={index}
+                  >
+                    <div style={{ maxWidth: "940px", padding: "8px", borderRadius: "4px", border: "1px solid #D6D5D4", background: "#FAFAFA" }}>
+                      <p style={{ marginTop: "8px", fontWeight: "bold", marginBottom: "10px" }}>{t(value?.title)}</p>
+                      {value?.docInfo ? (
+                        <div style={{ fontSize: "12px", color: "#505A5F", fontWeight: 400, lineHeight: "15px", marginBottom: "10px" }}>{`${t(
+                          value?.docInfo
+                        )}`}</div>
+                      ) : null}
+                      <PDFSvg />
+                      <p style={{ marginTop: "8px", fontSize: "16px", lineHeight: "19px", color: "#505A5F", fontWeight: "400" }}>{`${t(
+                        value?.title
+                      )}`}</p>
                     </div>
-                  )}
+                  </a>
+                ))
+                : !window.location.href.includes("citizen") && (
+                  <div>
+                    <p>{t("BPA_NO_DOCUMENTS_UPLOADED_LABEL")}</p>
+                  </div>
+                )}
             </div>
           </React.Fragment>
         ))}
