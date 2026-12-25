@@ -1079,7 +1079,9 @@ const App = ({ path }) => {
                 path="field-inspection"
                 element={
                   <PrivateRoute>
-                    <WSFieldInspection />
+                    <LayoutWrapper layoutClass="action">
+                      <WSFieldInspection />
+                    </LayoutWrapper>
                   </PrivateRoute>
                 }
               />

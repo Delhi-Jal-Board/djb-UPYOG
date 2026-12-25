@@ -29,6 +29,8 @@ const App = ({ path }) => {
     return goBacktoFromProperty;
   };
 
+  const [myPaymentsCount, setMyPaymentsCount] = useState(null);
+  const [myBillsCount, setMyBillsCount] = useState(null);
   const user = window.Digit.UserService.getUser();
   const tenantId = "dl.djb";
   const userMobileNumber = user?.info?.userName?.match(/^[0-9]{10}$/) ? user?.info?.userName : user?.info?.mobileNumber;
@@ -127,12 +129,12 @@ const App = ({ path }) => {
     },
     {
       path: "/digit-ui/citizen/ws/my-bills",
-      label: t("CS_WS_MY_BILLS"),
+      label: `${t("CS_WS_MY_BILLS")}${myBillsCount !== null ? ` (${myBillsCount})` : ""}`,
       show: location.pathname.includes("/my-bills"),
     },
     {
       path: "/digit-ui/citizen/ws/my-payments",
-      label: t("CS_WS_MY_PAYMENTS"),
+      label: `${t("CS_WS_MY_PAYMENTS")}${myPaymentsCount !== null ? ` (${myPaymentsCount})` : ""}`,
       show: location.pathname.includes("/my-payments"),
     },
     {
@@ -313,7 +315,7 @@ const App = ({ path }) => {
                   path="my-bills/*"
                   element={
                     <PrivateRoute>
-                      <WNSMyBillsComponent />
+                      <WNSMyBillsComponent onCountChange={setMyBillsCount} />
                     </PrivateRoute>
                   }
                 />
@@ -323,7 +325,7 @@ const App = ({ path }) => {
                   path="my-payments/*"
                   element={
                     <PrivateRoute>
-                      <WSMyPayments />
+                      <WSMyPayments onCountChange={setMyPaymentsCount} />
                     </PrivateRoute>
                   }
                 />

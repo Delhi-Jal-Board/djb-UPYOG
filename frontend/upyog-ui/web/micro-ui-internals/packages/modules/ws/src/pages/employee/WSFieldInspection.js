@@ -1464,7 +1464,7 @@ const WSFieldInspection = () => {
           <CardSubHeader>{t("WS_SEARCH_KNO_SECTION")}</CardSubHeader>
           <div style={{ maxWidth: "600px", marginTop: "12px" }}>
             <LabelFieldPair>
-              <CardLabel style={{ fontWeight: "600", width: "120px" }}>{`${t("WS_KNO_LABEL")} *`}</CardLabel>
+              <CardLabel style={{ fontWeight: "600"}}>{`${t("WS_KNO_LABEL")} *`}</CardLabel>
               <div className="field" style={{ display: "flex", gap: "12px", width: "100%" }}>
                 <TextInput
                   name="searchKno"
