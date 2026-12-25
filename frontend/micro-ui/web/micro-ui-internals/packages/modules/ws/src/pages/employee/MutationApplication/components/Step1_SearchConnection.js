@@ -275,9 +275,9 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
             const isEmployee = window.location.href.includes("/employee");
             const payPath = isEmployee
               ? `/digit-ui/employee/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}/${duesInfo.tenantId}?tenantId=${duesInfo.tenantId}&ISWSCON`
-              : `/digit-ui/citizen/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}/${duesInfo.tenantId}?consumerCode=${encodeURIComponent(duesInfo.connectionNo)}&tenantId=${duesInfo.tenantId}&workflow=WNS`;
+              : `/digit-ui/citizen/payment/collect/${duesInfo.businessService}/${encodeURIComponent(duesInfo.connectionNo)}?consumerCode=${encodeURIComponent(duesInfo.connectionNo)}&tenantId=${duesInfo.tenantId}&workflow=WNS`;
             setShowDuesModal(false);
-            navigate(payPath);
+            navigate(payPath, { state: { tenantId: duesInfo.tenantId } });
           }}
           popupStyles={isMobileView ? { width: "720px" } : {}}
           style={

@@ -160,6 +160,18 @@ const CitizenPayment = ({ stateCode, cityCode, moduleCode }) => {
               />
 
               <Route
+                path="collect/:businessService/:consumerCode/:tenantId"
+                element={
+                  <PrivateRoute>
+                    <SelectPaymentType
+                      {...commonProps}
+                      basePath={currentPath}
+                    />
+                  </PrivateRoute>
+                }
+              />
+
+              <Route
                 path="success/:businessService/:consumerCode/:tenantId"
                 element={
                   <PrivateRoute>
