@@ -324,4 +324,19 @@ export const WSService = {
       params: params,
       auth: true,
     }),
+  validateRmsKno: async (kNumber) => {
+    const cleanKNo = encodeURIComponent(String(kNumber || "").trim());
+    const response = await fetch(`${Urls.ws.rms_validate_kno}/${cleanKNo}`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+    if (!response.ok) {
+      const err = new Error(`RMS validation failed with status ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return response.json();
+  },
 };
