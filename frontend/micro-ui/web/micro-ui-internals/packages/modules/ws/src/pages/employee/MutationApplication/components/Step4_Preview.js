@@ -13,7 +13,6 @@ const Step4_Preview = ({
   authMobileNumber,
 }) => {
   const [agreed, setAgreed] = useState(false);
-  const [agreedDues, setAgreedDues] = useState(false);
   const [showDocumentNumber, setShowDocumentNumber] = useState(false);
   const [fee, setFee] = useState(1350);
   const [taxHeads, setTaxHeads] = useState([]);
@@ -644,13 +643,17 @@ const Step4_Preview = ({
           color: "#333",
         }}
       >
-        <div style={{ fontWeight: "bold", fontSize: isMobileView ? "14px" : "15px", color: "#00497e" }}>
-          {t("Declaration & Undertaking")}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", fontWeight: "bold", fontSize: isMobileView ? "14px" : "15px", color: "#00497e" }}>
+          <CheckBox
+            onChange={(e) => setAgreed(e.target.checked)}
+            checked={agreed}
+          />
+          <span>{t("Declaration & Undertaking")}</span>
         </div>
-        <p style={{ margin: 0 }}>
+        <p style={{ marginLeft: "24px" }}>
           I/we have applied for ‘Mutation of name’ in Delhi Jal Board records for water/ sewer connection at the aforesaid address, with associated KNO, I /We do hereby solemnly declare and undertake as under:
         </p>
-        <ol style={{ margin: 0, paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "8px" }}>
+        <ol style={{ margin: 0, paddingLeft: "36px", listStyleType: "decimal", display: "flex", flexDirection: "column", gap: "8px" }}>
           <li>
             I/We understand that mutation of name in DJB records is only for identification of the present consumer/user and does not confer or establish any ownership, title or occupancy rights in the property/floor.
           </li>
@@ -679,20 +682,6 @@ const Step4_Preview = ({
             I am/We are responsible for any false record/information furnished and DJB may withdraw the services in case any information/document found to be false or disputed, besides any other action under the rules.
           </li>
         </ol>
-        <CheckBox
-          label={t(
-            "I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.",
-          )}
-          onChange={(e) => setAgreed(e.target.checked)}
-          checked={agreed}
-          style={isMobileView ? { fontSize: "12px" } : undefined}
-        />
-        <CheckBox
-          label={t("If any dues found during verification, I will make a payment for the same.")}
-          onChange={(e) => setAgreedDues(e.target.checked)}
-          checked={agreedDues}
-          style={isMobileView ? { fontSize: "12px" } : undefined}
-        />
       </div>
 
       {/* Action Bar - responsive stacked on mobile */}

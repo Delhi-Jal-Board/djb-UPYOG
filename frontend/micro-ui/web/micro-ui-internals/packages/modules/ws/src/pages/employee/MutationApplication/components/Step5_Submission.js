@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Card, Toast } from "@djb25/digit-ui-react-components";
 import { useNavigate } from "react-router-dom";
 
-const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, isOtpVerified, t }) => {
+const Step5_Submission = ({ applicationNumber, connectionNumber, serviceType, tenantId, formData, isOtpVerified, t }) => {
+  const resolvedConnectionNo = connectionNumber || formData?.connectionNo || formData?.kNumber || "";
   const navigate = useNavigate();
   const [showToast, setShowToast] = useState(null);
   const [isPaymentRedirecting, setIsPaymentRedirecting] = useState(false);
@@ -201,11 +202,16 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
                 gap: "8px",
               }}
             >
-              <span>✅</span> {t("Your mutation application has been submitted successfully to the respective Zonal Officer!")}
+              <span>✅</span> {t("Your mutation application has been created successfully, kindly make payment!")}
             </h2>
             <div style={{ color: "#555", marginTop: "4px", fontSize: isMobileView ? "13px" : "14px", wordBreak: "break-all" }}>
               {t("Your SRN Reference No. is:")} <strong style={{ color: "#00497e" }}>{applicationNumber}</strong>
             </div>
+            {resolvedConnectionNo && (
+              <div style={{ color: "#555", marginTop: "4px", fontSize: isMobileView ? "13px" : "14px", wordBreak: "break-all" }}>
+                {t("Connection No./K.No:")} <strong style={{ color: "#00497e" }}>{resolvedConnectionNo}</strong>
+              </div>
+            )}
           </div>
           <div style={{ alignSelf: isMobileView ? "flex-start" : undefined }}>
             <span
@@ -220,7 +226,7 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
                 border: "1px solid #ffeeba",
               }}
             >
-              {t("Pending for Zonal Officer approval")}
+              {t("Pending for payment")}
             </span>
           </div>
         </div>
@@ -238,40 +244,6 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
           boxShadow: "0 2px 8px rgba(0, 73, 126, 0.08)",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: "12px",
-            marginBottom: "14px",
-          }}
-        >
-          <div>
-            <h3 style={{ fontSize: isMobileView ? "15px" : "17px", fontWeight: "bold", color: "#00497e", margin: "0 0 4px" }}>
-              {t("Mutation Application Fee & Payment")}
-            </h3>
-            <p style={{ fontSize: isMobileView ? "12px" : "13px", color: "#666", margin: 0, lineHeight: "1.4" }}>
-              {t("You can make the fee payment for this application now to expedite the verification process, or pay later from My Applications.")}
-            </p>
-          </div>
-          {billAmount !== null && (
-            <span
-              style={{
-                padding: "4px 10px",
-                backgroundColor: billAmount > 0 ? "#fff3cd" : "#e8f5e9",
-                color: billAmount > 0 ? "#856404" : "#2e7d32",
-                borderRadius: "14px",
-                fontSize: "12px",
-                fontWeight: "bold",
-                border: billAmount > 0 ? "1px solid #ffeeba" : "1px solid #c8e6c9",
-              }}
-            >
-              {billAmount > 0 ? t("Payment Pending") : t("No Dues")}
-            </span>
-          )}
-        </div>
 
         {/* Bill Amount Display */}
         {/* <div
@@ -337,24 +309,6 @@ const Step5_Submission = ({ applicationNumber, serviceType, tenantId, formData, 
           >
             <span>💳</span>
             {isPaymentRedirecting ? t("Redirecting to payment...") : t("Make Payment")}
-          </button>
-
-          <button
-            type="button"
-            onClick={goHome}
-            style={{
-              padding: isMobileView ? "12px 20px" : "12px 24px",
-              backgroundColor: "#f0f2f5",
-              color: "#00497e",
-              border: "1px solid #d0d5dd",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontWeight: "bold",
-              fontSize: "14px",
-              width: isMobileView ? "100%" : "auto",
-            }}
-          >
-            {t("Go to Home")}
           </button>
         </div>
       </div>

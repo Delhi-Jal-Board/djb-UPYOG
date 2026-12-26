@@ -712,6 +712,7 @@ const MutationApplication = () => {
                   <Step5_Submission
                     t={t}
                     applicationNumber={generatedAppNo}
+                    connectionNumber={authKNumber || applicationDetails?.applicationData?.connectionNo || formData?.connectionNo || formData?.kNumber || ""}
                     serviceType={resolvedServiceType}
                     tenantId={tenantId}
                     formData={formData}
