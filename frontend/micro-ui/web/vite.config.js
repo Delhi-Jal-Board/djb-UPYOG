@@ -215,7 +215,7 @@ export default defineConfig(({ mode }) => {
       const { name, main } = JSON.parse(fs.readFileSync(pkgJsonPath, "utf-8"));
       if (!name) return;
 
-      const packageName = pkgDir.split("/").pop();
+      const packageName = path.basename(pkgDir);
       if (!activeWorkspaces.has(packageName)) return;
 
       const entry = main ? path.join(pkgDir, main) : path.join(pkgDir, "src", "index.js");
@@ -261,25 +261,6 @@ export default defineConfig(({ mode }) => {
   });
   proxy["/pb-egov-assets"] = { target: assetsTarget, changeOrigin: true };
   proxy["/pg-egov-assets"] = { target: assetsTarget, changeOrigin: true };
-
-  // Legacy DJB RMS proxy (injects authorization header server-side from .env.local; never bundled to client)
-  const rmsTarget = env.DJB_RMS_API_TARGET || "https://djb.gov.in";
-  const rmsAuthToken = env.DJB_RMS_AUTH_TOKEN || "";
-  proxy["/DJBRMSApp"] = {
-    target: rmsTarget,
-    changeOrigin: true,
-    secure: true,
-    configure: (proxyServer) => {
-      proxyServer.on("proxyReq", (proxyReq) => {
-        if (rmsAuthToken) {
-          proxyReq.setHeader("authorization", rmsAuthToken);
-        }
-      });
-    },
-  };
-
-  // Strip server-only secrets so they are never inlined into the browser bundle
-  const { DJB_RMS_AUTH_TOKEN: _rmsSecret, ...clientEnv } = env;
 
   const cssSrcRoot = path.resolve(__dirname, "micro-ui-internals/packages/css/src");
   const virtualCssSuffix = ".postcss-scss.css";
@@ -412,7 +393,7 @@ export default defineConfig(({ mode }) => {
 
     define: {
       "process.env": JSON.stringify({
-        ...clientEnv,
+        ...env,
         NODE_ENV: mode,
       }),
     },

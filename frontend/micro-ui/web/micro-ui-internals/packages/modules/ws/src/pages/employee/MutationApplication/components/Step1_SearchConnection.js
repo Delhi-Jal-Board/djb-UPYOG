@@ -51,13 +51,16 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
   const handlePaymentRedirect = () => {
     if (!duesInfo) return;
 
-    if (duesInfo.source === "RMS" && RMS_PAYMENT_URL) {
-      const targetUrl = RMS_PAYMENT_URL.includes("{kNumber}")
-        ? RMS_PAYMENT_URL.replace("{kNumber}", encodeURIComponent(duesInfo.connectionNo))
-        : RMS_PAYMENT_URL;
-      setShowDuesModal(false);
-      window.location.href = targetUrl;
-      return;
+    if (duesInfo.source === "RMS") {
+      const basePaymentUrl = duesInfo.paymentRedirectUrl || RMS_PAYMENT_URL;
+      if (basePaymentUrl) {
+        const targetUrl = basePaymentUrl.includes("{kNumber}")
+          ? basePaymentUrl.replace("{kNumber}", encodeURIComponent(duesInfo.connectionNo))
+          : basePaymentUrl;
+        setShowDuesModal(false);
+        window.location.href = targetUrl;
+        return;
+      }
     }
 
     const isEmployee = window.location.href.includes("/employee");
@@ -125,57 +128,63 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         if (connection) detectedServiceType = "SEWERAGE";
       }
 
-      // 2. Fallback to legacy DJB RMS API if connection is not found in UPYOG DB
+      // 2. Fallback to backend DJB RMS wrapper API (/ws-services/wc/rms/kno/_validate) if not found in UPYOG DB
       if (!connection) {
-        setLoadingLabel("Vailidating KNO...");
+        setLoadingLabel("Validating KNO...");
         let rmsRes = null;
         try {
-          rmsRes = await Digit.WSService.validateRmsKno(trimmedKNo);
+          rmsRes = await Digit.WSService.validateRmsKno(trimmedKNo, tenantId);
         } catch (rmsErr) {
           console.error("RMS ValidateKNO error:", rmsErr);
           setIsLoading(false);
+          const backendMsg = rmsErr?.response?.data?.Errors?.[0]?.message;
+          const status = rmsErr?.response?.status || rmsErr?.status;
           const msg =
-            rmsErr?.status === 401 || rmsErr?.status === 403
-              ? "RMS authentication failed. Please check RMS authorization token configuration."
-              : rmsErr?.status
-                ? `Unable to verify connection from RMS (HTTP ${rmsErr.status}). Please try again later.`
-                : "Unable to verify connection from RMS right now. Please try again later.";
+            backendMsg ||
+            (status === 401 || status === 403
+              ? "Authentication failed while validating K Number. Please login again."
+              : status
+                ? `Unable to verify connection from RMS (HTTP ${status}). Please try again later.`
+                : "Unable to verify connection from RMS right now. Please try again later.");
           setShowToast({ key: "error", message: msg });
           return;
         }
 
-        const knoFlag = String(rmsRes?.KNOFlag || "").trim().toUpperCase();
-        const nonPaymentFlag = String(rmsRes?.kNoFlagForNonPayment || "").trim().toUpperCase();
-        const isValidRmsKno = String(rmsRes?.statusCode) === "200" && knoFlag === "VALID";
-        if (!isValidRmsKno) {
+        const rmsStatus = String(rmsRes?.rmsStatus || "").trim().toUpperCase();
+        const knoFlag = String(rmsRes?.knoFlag || rmsRes?.KNOFlag || "").trim().toUpperCase();
+        const nonPaymentFlag = String(rmsRes?.nonPaymentFlag || rmsRes?.kNoFlagForNonPayment || "").trim().toUpperCase();
+        const isValidRmsKno = rmsRes?.validKno === true || knoFlag === "VALID";
+        const resolvedKNo = String(rmsRes?.oldKno || trimmedKNo).trim();
+
+        if (!isValidRmsKno || rmsStatus === "INVALID_KNO") {
           setIsLoading(false);
-          setShowToast({ key: "error", message: "Active connection not found for the given K Number" });
+          setShowToast({ key: "error", message: rmsRes?.message || "Active connection not found for the given K Number" });
           return;
         }
 
-        if (nonPaymentFlag === "INVALIDFORNONPAYMENT") {
+        if (rmsStatus === "PENDING_DUE" || rmsRes?.hasPendingDue === true || nonPaymentFlag === "INVALIDFORNONPAYMENT") {
           setIsLoading(false);
           setDuesInfo({
             source: "RMS",
             status: "DUES_PENDING",
-            connectionNo: String(rmsRes?.oldKno || trimmedKNo).trim(),
+            connectionNo: resolvedKNo,
             tenantId,
             businessService: "WS",
             amount: null,
+            paymentRedirectUrl: rmsRes?.paymentRedirectUrl || RMS_PAYMENT_URL,
             message: RMS_DUE_BLOCK_MESSAGE,
           });
           setShowDuesModal(true);
           return;
         }
 
-        if (nonPaymentFlag === "VALIDFORNONPAYMENT") {
-          const validKNo = String(rmsRes?.oldKno || trimmedKNo).trim();
-          // TODO: Wire backend attempted-KNO logging API here once endpoint is finalized (only for VALIDFORNONPAYMENT).
+        if (rmsStatus === "VALID_NO_DUE" || nonPaymentFlag === "VALIDFORNONPAYMENT") {
+          // Valid no-due legacy RMS KNO is persisted server-side by /ws-services/wc/rms/kno/_validate.
           setIsLoading(false);
           setDuesInfo({
             source: "RMS",
             status: "NO_DUES_WAIT_24H",
-            connectionNo: validKNo,
+            connectionNo: resolvedKNo,
             tenantId,
             businessService: "WS",
             amount: null,
@@ -188,7 +197,7 @@ const Step1_SearchConnection = ({ t, defaultKNumber, onNext, isEditFlow }) => {
         setIsLoading(false);
         setShowToast({
           key: "error",
-          message: "Unable to determine payment due status for this K Number. Please try again later.",
+          message: rmsRes?.message || "Unable to determine payment due status for this K Number. Please try again later.",
         });
         return;
       }
