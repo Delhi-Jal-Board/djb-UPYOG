@@ -80,19 +80,9 @@ const headerConfig = {
     },
     {
       label: "LOGIN",
-      type: "dropdown",
-      children: [
-        {
-          label: "Consumer Login",
-          // Redirect to the citizen portal dashboard (accessible to guests/unauthenticated users)
-          link: `/${contextPath}/citizen`,
-        },
-        {
-          label: "Employee Login",
-          // Direct to employee login form — avoids Keycloak check-sso redirect loop
-          link: `/${contextPath}/employee/user/login`,
-        },
-      ],
+      link: `/${contextPath}/employee/user/login`,
+      type: "button",
+      reload: true,
     },
     {
       label: "REGISTER",

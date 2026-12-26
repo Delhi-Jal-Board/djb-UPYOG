@@ -16,8 +16,6 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
   /* =========================
      🔹 States
   ========================= */
-  const [loginDropdownOpen, setLoginDropdownOpen] = useState(false);
-
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const displayLogo = logoUrl || branding.logo;
@@ -46,17 +44,6 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
   }, []);
 
 
-
-  /* =========================
-     🔹 Close menus on outside click
-  ========================= */
-  useEffect(() => {
-    const close = () => {
-      setLoginDropdownOpen(false);
-    };
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, []);
 
   return (
     <React.Fragment>
@@ -324,45 +311,8 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
 
         <nav className={`upyog-nav ${mobileMenuOpen ? "mobile-open" : ""}`}>
           {navbar.map((item, index) => {
-            if (item.type === "dropdown") {
-              return (
-                <div
-                  key={index}
-                  className="header-login-dropdown"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <button
-                    className="header-login-btn"
-                    onClick={() => setLoginDropdownOpen(!loginDropdownOpen)}
-                  >
-                    {t(item.label)}
-                  </button>
-
-                  {loginDropdownOpen && (
-                    <div className="login-dropdown-menu">
-                      {item.children?.map((child, idx) => (
-                        <a
-                          key={idx}
-                          href={child.link}
-                          className="dropdown-item"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setLoginDropdownOpen(false);
-                            setMobileMenuOpen(false);
-                            navigate(child.link);
-                          }}
-                        >
-                          {t(child.label)}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            }
-
             /* =========================
-               🔹 REGISTER BUTTON
+               🔹 ACTION BUTTONS (LOGIN / REGISTER)
             ========================= */
             if (item.type === "button") {
               return (
@@ -372,7 +322,7 @@ const HeaderBar = ({ logoUrl, stateInfo }) => {
                   className="header-login-btn"
                   onClick={(e) => {
                     setMobileMenuOpen(false);
-                    if (item.link) {
+                    if (item.link && !item.reload) {
                       e.preventDefault();
                       navigate(item.link);
                     }
