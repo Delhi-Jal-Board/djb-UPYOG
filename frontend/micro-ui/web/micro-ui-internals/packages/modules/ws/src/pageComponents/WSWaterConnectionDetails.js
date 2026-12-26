@@ -109,6 +109,18 @@ const WSWaterConnectionDetails = ({ t, config, userType, onSelect, formData }) =
                 formData?.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
                 formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
                 null,
+              categoryTypeSelectionFollowUpQuestion:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+                null,
+              categoryTypeSelectionFollowUpAnswer:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+                null,
+              categoryTypeSelectionFollowUpQuestionCode:
+                formData?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+                formData?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+                null,
             },
             tenantId: formData?.cpt?.details?.tenantId,
             processInstance: {

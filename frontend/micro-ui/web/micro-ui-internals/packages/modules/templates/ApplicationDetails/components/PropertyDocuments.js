@@ -344,15 +344,15 @@ function PropertyDocuments({
     if (value.title === "WS_IDENTITY_PROOF") {
       typeLabel = "Identity Proof*";
       numLabel = "Identity Proof Document Number";
-      uploadLabel = "Upload Identity Proof Document*";
+      uploadLabel = "Uploaded Identity Proof Document*";
     } else if (value.title === "WS_OWNERSHIP_PROOF") {
       typeLabel = "Ownership Proof*";
       numLabel = "Ownership Proof Document Number";
-      uploadLabel = "Upload Ownership Proof*";
+      uploadLabel = "Uploaded Ownership Proof*";
     } else if (value.title === "WS_DJB_EMPLOYEE_ID" || value?.documentType?.includes("DJB_EMPLOYEE") || value?.documentType?.includes("EMPLOYEE_ID")) {
       typeLabel = "";
       numLabel = "";
-      uploadLabel = "Upload Employee ID Document*";
+      uploadLabel = "Uploaded Employee ID Document*";
     } else if (value.title === "WS_INFRA_RECEIPT_DOC_TYPE" || value?.documentType === "INFRA_CHARGES_RECEIPT") {
       typeLabel = `${t("WS_INFRA_RECEIPT_DOC_TYPE")}*`;
       numLabel = t("WS_INFRA_RECEIPT_DOC_NO");
@@ -364,21 +364,21 @@ function PropertyDocuments({
     } else if (value.title === "WS_OTHER_DOCUMENTS") {
       typeLabel = "Other Documents*";
       numLabel = "Other Document Number";
-      uploadLabel = "Upload Other Documents*";
+      uploadLabel = "Uploaded Other Documents*";
     } else if (value.title === "WS_APPLICANT_PHOTO") {
-      uploadLabel = "Upload Applicant Photo*";
+      uploadLabel = "Uploaded Applicant Photo*";
     } else if (value.title === "WS_METER_PHOTO_UPLOAD_LABEL" || value?.documentType?.includes("METER_PHOTO")) {
-      uploadLabel = "Upload Meter Photo*";
+      uploadLabel = "Uploaded Meter Photo*";
     } else if (value.title === "WS_METER_WARRANTY_REPORT_INVOICE_LABEL" || value?.documentType?.includes("METER_WARRANTY")) {
       typeLabel = "Meter Warranty Card, Testing Report, Invoice*";
       numLabel = "";
-      uploadLabel = "Upload Document*";
+      uploadLabel = "Uploaded Document*";
     } else if (value.title === "WS_APPLICANT_SIGNATURE") {
-      uploadLabel = "Upload Signature*";
+      uploadLabel = "Uploaded Signature*";
     } else {
       typeLabel = (value?.categoryLabel || "Document") + "*";
       numLabel = "Document Number";
-      uploadLabel = "Upload Document*";
+      uploadLabel = "Uploaded Document*";
     }
 
     return (
@@ -473,11 +473,17 @@ function PropertyDocuments({
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                       </div>
-                      {canVerifyDocuments && isPendingDAStatus ? (
+                      {canVerifyDocuments ? (
                         (() => {
                           const activeVerifyMap = docVerificationMap || localDocVerifyMap;
                           const docEntry = activeVerifyMap[value?.fileStoreId] || {};
-                          const isVerifiedVal = docEntry.isVerified;
+                          const fallbackChecked =
+                            (docCheckedMap ? docCheckedMap[value?.fileStoreId] : checkedMap[value?.fileStoreId]) ??
+                            value?.isVerified ??
+                            value?.originalDoc?.isVerified ??
+                            defaultChecked;
+                          const isVerifiedVal =
+                            docEntry.isVerified !== undefined ? docEntry.isVerified : fallbackChecked ? true : undefined;
                           const remarkVal = docEntry.remark || "";
 
                           const updateDocVerify = (nextVerified, nextRemark) => {
@@ -565,42 +571,6 @@ function PropertyDocuments({
                             </React.Fragment>
                           );
                         })()
-                      ) : canVerifyDocuments ? (
-                        <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#0B0C0C", margin: 0 }}>
-                          <input
-                            key={`chk-${value?.fileStoreId}`}
-                            type="checkbox"
-                            className="verify-doc-checkbox"
-                            style={{
-                              width: "18px",
-                              height: "18px",
-                              accentColor: "#1a67a3",
-                              cursor: isCheckboxDisabled ? "not-allowed" : "pointer"
-                            }}
-                            disabled={isCheckboxDisabled}
-                            checked={
-                              (docCheckedMap
-                                ? docCheckedMap[value?.fileStoreId]
-                                : checkedMap[value?.fileStoreId]) ??
-                              value?.isVerified ??
-                              value?.originalDoc?.isVerified ??
-                              defaultChecked
-                            }
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              value.isVerified = checked;
-                              if (value?.originalDoc) {
-                                value.originalDoc.isVerified = checked;
-                              }
-                              if (onDocCheck && value?.fileStoreId) {
-                                onDocCheck(value.fileStoreId, checked);
-                              } else if (value?.fileStoreId) {
-                                setCheckedMap((prev) => ({ ...prev, [value.fileStoreId]: checked }));
-                              }
-                            }}
-                          />
-                          {t("I have reviewed and verified the uploaded document.")}
-                        </label>
                       ) : null}
                     </React.Fragment>
                   );
@@ -628,7 +598,7 @@ function PropertyDocuments({
                     : { marginTop: "32px", marginBottom: "8px", color: "#505A5F", fontSize: "24px" }
                 }
               >
-                {t(document?.title)}
+                {document?.title === "WS_COMMON_DOCS" ? t("Uploaded Documents") : t(document?.title)}
               </CardSubHeader>
             ) : null}
 

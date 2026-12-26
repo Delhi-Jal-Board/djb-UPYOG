@@ -2132,7 +2132,7 @@ const WSApplicationDetails = () => {
                           />
                           {rwhDoc?.fileStoreId && (
                             <Row
-                              label={t("Upload Document*")}
+                              label={t("Uploaded Document*")}
                               text={
                                 <span
                                   style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
@@ -2280,7 +2280,7 @@ const WSApplicationDetails = () => {
                           />
                           {stpDoc?.fileStoreId && (
                             <Row
-                              label={t("Upload Document*")}
+                              label={t("Uploaded Document*")}
                               text={
                                 <span
                                   style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}

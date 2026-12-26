@@ -2034,7 +2034,7 @@ export const WSSearch = {
         });
         if (rwhDoc?.fileStoreId) {
           rwhValues.push({
-            title: "Upload Document*",
+            title: "Uploaded Document*",
             value: "View",
             fileStoreId: rwhDoc.fileStoreId,
             isDocumentRow: true,
@@ -2116,7 +2116,7 @@ export const WSSearch = {
         });
         if (stpDoc?.fileStoreId) {
           stpValues.push({
-            title: "Upload Document*",
+            title: "Uploaded Document*",
             value: "View",
             fileStoreId: stpDoc.fileStoreId,
             isDocumentRow: true,

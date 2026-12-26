@@ -90,20 +90,11 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
   const stateId = Digit.ULBService.getStateId();
   const tenantId = Digit.ULBService.getCurrentTenantId();
 
-  const { data: Menu } = Digit.Hooks.pt.useGenderMDMS(stateId, "common-masters", "GenderType");
-
-  let menu = [];
-  Menu &&
-    Menu.map((genderDetails) => {
-      menu.push({ i18nKey: `PT_COMMON_GENDER_${genderDetails.code}`, code: `${genderDetails.code}`, value: `${genderDetails.code}` });
-    });
-  if (!menu || menu.length === 0) {
-    menu = [
-      { i18nKey: "PT_COMMON_GENDER_MALE", code: "MALE", value: "MALE" },
-      { i18nKey: "PT_COMMON_GENDER_FEMALE", code: "FEMALE", value: "FEMALE" },
-      { i18nKey: "PT_COMMON_GENDER_TRANSGENDER", code: "TRANSGENDER", value: "TRANSGENDER" },
-    ];
-  }
+  const menu = [
+    { i18nKey: "Male", name: "Male", code: "MALE", value: "MALE" },
+    { i18nKey: "Female", name: "Female", code: "FEMALE", value: "FEMALE" },
+    { i18nKey: "Transgender / Other", name: "Transgender / Other", code: "TRANSGENDER", value: "TRANSGENDER" },
+  ];
 
   // const { data: dropdownData } = Digit.Hooks.tl.useTradeLicenseMDMS(stateId, "common-masters", "TLOwnerTypeWithSubtypes", { userType });
 
@@ -481,7 +472,7 @@ const PropertyOwnerDetails = ({ t, config, onSelect, userType, formData, formSta
                           name={"gender" + index}
                           options={menu}
                           selectedOption={value}
-                          optionKey="code"
+                          optionKey="name"
                           onSelect={(value) => {
                             onChange(value);
                             updateState("gender", index, value);

@@ -415,6 +415,18 @@ export const convertToPropertyLightWeight = (data = {}) => {
           data.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
           data.useDetails?.categoryTypeSelectionQuestionCode ||
           null,
+        categoryTypeSelectionFollowUpQuestion:
+          data.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+          data.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+          null,
+        categoryTypeSelectionFollowUpAnswer:
+          data.waterConnection?.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+          data.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+          null,
+        categoryTypeSelectionFollowUpQuestionCode:
+          data.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          data.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          null,
         isMixedOccupancy:
           data.waterConnection?.useDetails?.isMixedOccupancy ||
           data.useDetails?.isMixedOccupancy ||
@@ -596,6 +608,18 @@ export const convertToUpdatePropertyLightWeight = (data = {}) => {
         categoryTypeSelectionQuestionCode:
           data.waterConnection?.useDetails?.categoryTypeSelectionQuestionCode ||
           data.useDetails?.categoryTypeSelectionQuestionCode ||
+          null,
+        categoryTypeSelectionFollowUpQuestion:
+          data.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+          data.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+          null,
+        categoryTypeSelectionFollowUpAnswer:
+          data.waterConnection?.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+          data.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+          null,
+        categoryTypeSelectionFollowUpQuestionCode:
+          data.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          data.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
           null,
         isMixedOccupancy:
           data.waterConnection?.useDetails?.isMixedOccupancy ||
