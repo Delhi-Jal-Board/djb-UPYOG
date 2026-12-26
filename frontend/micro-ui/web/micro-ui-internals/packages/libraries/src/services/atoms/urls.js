@@ -216,7 +216,7 @@ const Urls = {
     site_inspection_submit: "/ws-services/wc/site-inspection/_submit",
     meter_account_search: "/ws-calculator/meterAccount/_search",
     meter_account_register: "/ws-calculator/meterAccount/_register",
-    rms_validate_kno: "/DJBRMSApp/rest/Services/Mutation/ValidateKNO",
+    rms_validate_kno: "/ws-services/wc/rms/kno/_validate",
   },
 
   asset: {
