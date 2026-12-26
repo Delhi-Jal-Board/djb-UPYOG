@@ -604,7 +604,7 @@ export const FormComposer = (props) => {
           )}
           {!props.submitInForm && props.label && (
             <div className="formcomposer-section-button">
-              <SubmitBar label={t(props.label)} submit="submit" disabled={isDisabled} />
+              <SubmitBar label={t(props.label)} style={{ ...props?.buttonStyle }} submit="submit" disabled={isDisabled} />
               {props.onSkip && props.showSkip && <LinkButton style={props?.skipStyle} label={t(`CS_SKIP_CONTINUE`)} onClick={props.onSkip} />}
             </div>
           )}
@@ -628,7 +628,7 @@ export const FormComposer = (props) => {
           {!props.submitInForm && props.label && (
             <div className="formcomposer-section-button">
               <ActionBar>
-                <SubmitBar label={t(props.label)} submit="submit" disabled={isDisabled} />
+                <SubmitBar label={t(props.label)} style={{ ...props?.buttonStyle }} submit="submit" disabled={isDisabled} />
                 {props.onSkip && props.showSkip && <LinkButton style={props?.skipStyle} label={t(`CS_SKIP_CONTINUE`)} onClick={props.onSkip} />}
               </ActionBar>
             </div>

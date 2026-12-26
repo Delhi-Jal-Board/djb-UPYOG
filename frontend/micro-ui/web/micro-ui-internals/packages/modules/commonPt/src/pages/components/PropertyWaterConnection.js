@@ -52,6 +52,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
         servantQuarterArea: "",
         questions: [],
         categoryTypeSelectionAnswer: null,
+        categoryTypeSelectionFollowUpAnswer: null,
         isMixedOccupancy: formData?.[config.key]?.useDetails?.isMixedOccupancy || null,
         mixedOccupancyDetails: formData?.[config.key]?.useDetails?.mixedOccupancyDetails || [],
         isInfraChargesPaid: formData?.[config.key]?.useDetails?.isInfraChargesPaid || null,
@@ -474,7 +475,9 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
   const handleCategoryChange = (selectedCategory) => {
     setRuleAnswer(null);
+    setFollowUpAnswer(null);
     setValue("useDetails.categoryTypeSelectionAnswer", null);
+    setValue("useDetails.categoryTypeSelectionFollowUpAnswer", null);
     setValue("useDetails.propertyCategory", selectedCategory, { shouldValidate: true, shouldDirty: true });
     if (clearErrors) clearErrors("useDetails.propertyCategory");
     if (formClearErrors) formClearErrors("useDetails.propertyCategory");
@@ -631,15 +634,28 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     return formData?.[config?.key]?.useDetails?.categoryTypeSelectionAnswer || formData?.[config?.key]?.categoryTypeSelectionAnswer || null;
   });
 
-  const handleCategoryTypeRuleSelect = (option) => {
-    const ansCode = String(option?.code || option?.name || option || "").toUpperCase();
-    setRuleAnswer(ansCode);
-    setValue("useDetails.categoryTypeSelectionAnswer", ansCode, { shouldDirty: true });
+  const [followUpAnswer, setFollowUpAnswer] = useState(() => {
+    return (
+      formData?.[config?.key]?.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+      formData?.[config?.key]?.categoryTypeSelectionFollowUpAnswer ||
+      null
+    );
+  });
 
-    const matchedRule = categoryTypeRule?.rules?.find((r) => String(r.answer || "").toUpperCase() === ansCode);
+  const activeFollowUpRule = useMemo(() => {
+    if (!categoryTypeRule || !ruleAnswer) return null;
+    const matchedRule = categoryTypeRule.rules?.find(
+      (r) => String(r.answer || "").trim().toUpperCase() === String(ruleAnswer).trim().toUpperCase(),
+    );
+    return matchedRule?.followUpRule || null;
+  }, [categoryTypeRule, ruleAnswer]);
 
-    const targetCategoryTypeName = matchedRule?.categoryType;
-    if (targetCategoryTypeName) {
+  const applyTargetCategoryType = React.useCallback(
+    (targetCategoryTypeName) => {
+      if (!targetCategoryTypeName) {
+        setValue("useDetails.categoryType", null, { shouldValidate: false, shouldDirty: true });
+        return;
+      }
       const normTarget = normalizeCode(targetCategoryTypeName);
       const targetCat = categoryTypeList.find((c) => normalizeCode(c.code) === normTarget || normalizeCode(c.name) === normTarget) || {
         code: normTarget === "DOMESTIC" ? "DOMESTIC" : normTarget === "NONDOMESTIC" ? "NON_DOMESTIC" : targetCategoryTypeName,
@@ -650,7 +666,61 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
       setValue("useDetails.categoryType", targetCat, { shouldValidate: true, shouldDirty: true });
       if (clearErrors) clearErrors("useDetails.categoryType");
       if (formClearErrors) formClearErrors("useDetails.categoryType");
+    },
+    [categoryTypeList, setValue, clearErrors, formClearErrors, t],
+  );
+
+  const matchFollowUpRule = (followUpRule, rawAnswer) => {
+    if (!followUpRule?.rules || rawAnswer === null || rawAnswer === undefined) return null;
+    const trimmed = String(rawAnswer).trim();
+    if (!trimmed) return null;
+
+    const exactMatch = followUpRule.rules.find((r) => String(r.answer || "").trim().toUpperCase() === trimmed.toUpperCase());
+    if (exactMatch) return exactMatch;
+
+    const numericVal = Number(trimmed);
+    if (!Number.isNaN(numericVal) && Number.isFinite(numericVal) && numericVal >= 0) {
+      const targetCode = numericVal < 5 ? "LESS_THAN_5" : "5_AND_MORE";
+      return followUpRule.rules.find((r) => String(r.answer || "").trim().toUpperCase() === targetCode) || null;
     }
+    return null;
+  };
+
+  const handleCategoryTypeRuleSelect = (option) => {
+    const ansCode = String(option?.code || option?.name || option || "")
+      .trim()
+      .toUpperCase();
+    setRuleAnswer(ansCode);
+    setValue("useDetails.categoryTypeSelectionAnswer", ansCode, { shouldDirty: true });
+
+    const matchedRule = categoryTypeRule?.rules?.find((r) => String(r.answer || "").trim().toUpperCase() === ansCode);
+    if (matchedRule?.followUpRule) {
+      const currentFollowUp = followUpAnswer || formData?.[config?.key]?.useDetails?.categoryTypeSelectionFollowUpAnswer;
+      const followUpMatch = matchFollowUpRule(matchedRule.followUpRule, currentFollowUp);
+      if (followUpMatch?.categoryType) {
+        applyTargetCategoryType(followUpMatch.categoryType);
+      } else {
+        setFollowUpAnswer(null);
+        setValue("useDetails.categoryTypeSelectionFollowUpAnswer", null, { shouldDirty: true });
+        applyTargetCategoryType(null);
+      }
+      return;
+    }
+
+    setFollowUpAnswer(null);
+    setValue("useDetails.categoryTypeSelectionFollowUpAnswer", null, { shouldDirty: true });
+    applyTargetCategoryType(matchedRule?.categoryType || null);
+  };
+
+  const handleFollowUpTextChange = (e) => {
+    const rawVal = e?.target?.value ?? "";
+    const sanitized = rawVal.replace(/[^\d]/g, "");
+    const nextVal = sanitized || null;
+    setFollowUpAnswer(nextVal);
+    setValue("useDetails.categoryTypeSelectionFollowUpAnswer", nextVal, { shouldDirty: true });
+
+    const matchedRule = matchFollowUpRule(activeFollowUpRule, nextVal);
+    applyTargetCategoryType(matchedRule?.categoryType || null);
   };
 
   const autoFillFromPropertyType = React.useCallback(
@@ -668,25 +738,21 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
 
       if (hasCategoryTypeRule) {
         // Commercial case with categoryTypeSelectionRule:
-        // Category type is determined by the rule's question and answer
+        // Category type is determined by the rule's question and answer (and optional followUpRule)
         const currentAns = ruleAnswer || formData?.[config?.key]?.useDetails?.categoryTypeSelectionAnswer;
         if (currentAns) {
           const matchedRule = matched.categoryTypeSelectionRule?.rules?.find(
-            (r) => String(r.answer || "").toUpperCase() === String(currentAns).toUpperCase(),
+            (r) => String(r.answer || "").trim().toUpperCase() === String(currentAns).trim().toUpperCase(),
           );
-          if (matchedRule?.categoryType) {
-            const normTarget = normalizeCode(matchedRule.categoryType);
-            const targetCat = categoryTypeList.find((c) => normalizeCode(c.code) === normTarget || normalizeCode(c.name) === normTarget) || {
-              code: normTarget === "DOMESTIC" ? "DOMESTIC" : normTarget === "NONDOMESTIC" ? "NON_DOMESTIC" : matchedRule.categoryType,
-              name: matchedRule.categoryType,
-              i18nKey: t && t(`WS_CATEGORY_${normTarget}`) !== `WS_CATEGORY_${normTarget}` ? `WS_CATEGORY_${normTarget}` : matchedRule.categoryType,
-            };
-            setValue("useDetails.categoryType", targetCat, { shouldValidate: true, shouldDirty: true });
-            if (clearErrors) clearErrors("useDetails.categoryType");
-            if (formClearErrors) formClearErrors("useDetails.categoryType");
+          if (matchedRule?.followUpRule) {
+            const currentFollowUp = followUpAnswer || formData?.[config?.key]?.useDetails?.categoryTypeSelectionFollowUpAnswer;
+            const followUpMatch = matchFollowUpRule(matchedRule.followUpRule, currentFollowUp);
+            applyTargetCategoryType(followUpMatch?.categoryType || null);
+          } else {
+            applyTargetCategoryType(matchedRule?.categoryType || null);
           }
         } else {
-          setValue("useDetails.categoryType", null, { shouldValidate: false, shouldDirty: true });
+          applyTargetCategoryType(null);
         }
       } else if (matched?.categoryType) {
         let rawCats = matched.categoryType;
@@ -775,6 +841,8 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
       t,
       isCommercialCategory,
       ruleAnswer,
+      followUpAnswer,
+      applyTargetCategoryType,
       formData,
       config,
     ],
@@ -786,6 +854,7 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     if (!watchPropertyType?.code) {
       prevPropertyTypeCode.current = null;
       setRuleAnswer(null);
+      setFollowUpAnswer(null);
       return;
     }
 
@@ -793,7 +862,9 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     if (isNewType) {
       if (prevPropertyTypeCode.current !== null) {
         setRuleAnswer(null);
+        setFollowUpAnswer(null);
         setValue("useDetails.categoryTypeSelectionAnswer", null);
+        setValue("useDetails.categoryTypeSelectionFollowUpAnswer", null);
       }
       prevPropertyTypeCode.current = watchPropertyType.code;
       if (formClearErrors) formClearErrors("useDetails.propertyType");
@@ -868,9 +939,26 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
       } else {
         list.push(ruleQObj);
       }
+
+      if (activeFollowUpRule && followUpAnswer) {
+        const fqText = activeFollowUpRule.question || "";
+        const existingFIdx = list.findIndex(
+          (q) => (activeFollowUpRule.questionCode && q.questionCode === activeFollowUpRule.questionCode) || q.question === fqText,
+        );
+        const followUpQObj = {
+          question: fqText,
+          questionCode: activeFollowUpRule.questionCode,
+          answer: followUpAnswer,
+        };
+        if (existingFIdx >= 0) {
+          list[existingFIdx] = followUpQObj;
+        } else {
+          list.push(followUpQObj);
+        }
+      }
     }
     return list;
-  }, [questionAnswers, categoryTypeRule, ruleAnswer]);
+  }, [questionAnswers, categoryTypeRule, ruleAnswer, activeFollowUpRule, followUpAnswer]);
 
   const prevQuestionsRef = React.useRef(null);
   useEffect(() => {
@@ -907,6 +995,9 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
         categoryTypeSelectionQuestion: categoryTypeRule?.question || null,
         categoryTypeSelectionAnswer: ruleAnswer || null,
         categoryTypeSelectionQuestionCode: categoryTypeRule?.questionCode || null,
+        categoryTypeSelectionFollowUpQuestion: activeFollowUpRule?.question || null,
+        categoryTypeSelectionFollowUpAnswer: activeFollowUpRule ? followUpAnswer || null : null,
+        categoryTypeSelectionFollowUpQuestionCode: activeFollowUpRule?.questionCode || null,
         isMixedOccupancy: effectiveIsMixedOcc,
         mixedOccupancyDetails: effectiveIsMixedOcc === "YES" ? effectiveMixedDetails : [],
         isInfraChargesPaid,
@@ -926,6 +1017,8 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     allQuestionsPayload,
     categoryTypeRule,
     ruleAnswer,
+    activeFollowUpRule,
+    followUpAnswer,
     isMixedOcc,
     mixedOccRows,
     mixedForm,
@@ -1024,6 +1117,31 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
     if (Array.isArray(savedQAs) && savedQAs.length > 0) {
       setQuestionAnswers(savedQAs);
       setValue("useDetails.questions", savedQAs);
+    }
+
+    const activeRule = propTypeMatch?.categoryTypeSelectionRule || null;
+    const savedRuleAns =
+      additionalDetails.categoryTypeSelectionAnswer ||
+      (activeRule?.questionCode && Array.isArray(savedQAs)
+        ? savedQAs.find((q) => normalizeCode(q.questionCode) === normalizeCode(activeRule.questionCode))?.answer
+        : null);
+    if (savedRuleAns) {
+      const normalizedAns = String(savedRuleAns).trim().toUpperCase();
+      setRuleAnswer(normalizedAns);
+      setValue("useDetails.categoryTypeSelectionAnswer", normalizedAns);
+
+      const matchedRule = activeRule?.rules?.find((r) => String(r.answer || "").trim().toUpperCase() === normalizedAns);
+      const followUpRule = matchedRule?.followUpRule || null;
+      const savedFollowUpAns =
+        additionalDetails.categoryTypeSelectionFollowUpAnswer ||
+        (followUpRule?.questionCode && Array.isArray(savedQAs)
+          ? savedQAs.find((q) => normalizeCode(q.questionCode) === normalizeCode(followUpRule.questionCode))?.answer
+          : null);
+      if (savedFollowUpAns) {
+        const normalizedFollowUp = String(savedFollowUpAns).trim().toUpperCase();
+        setFollowUpAnswer(normalizedFollowUp);
+        setValue("useDetails.categoryTypeSelectionFollowUpAnswer", normalizedFollowUp);
+      }
     }
 
     const savedIsMixed = additionalDetails.isMixedOccupancy || details?.isMixedOccupancy || null;
@@ -1238,6 +1356,29 @@ const PropertyWaterConnection = ({ t, config, onSelect, formData, formState, set
                   onSelect={handleCategoryTypeRuleSelect}
                   disabled={isPropertyFound}
                   style={{ display: "flex", gap: "24px", alignItems: "center", marginBottom: "0px" }}
+                />
+              </div>
+            </LabelFieldPair>
+          )}
+
+          {categoryTypeRule && activeFollowUpRule && (
+            <LabelFieldPair key="categoryTypeSelectionFollowUpRule">
+              <FieldLabelWithTooltip
+                label={
+                  activeFollowUpRule.question?.toLowerCase().startsWith("question")
+                    ? activeFollowUpRule.question
+                    : `Question : ${activeFollowUpRule.question}`
+                }
+                isMandatory={true}
+                infoText={t("WS_CATEGORY_TYPE_QUESTION_INFO_MSG")}
+              />
+              <div className="form-field">
+                <TextInput
+                  name="useDetails.categoryTypeSelectionFollowUpAnswer"
+                  value={followUpAnswer !== null && followUpAnswer !== undefined ? String(followUpAnswer) : ""}
+                  disabled={isPropertyFound}
+                  placeholder={`Enter ${activeFollowUpRule.question || "Answer"}`}
+                  onChange={handleFollowUpTextChange}
                 />
               </div>
             </LabelFieldPair>

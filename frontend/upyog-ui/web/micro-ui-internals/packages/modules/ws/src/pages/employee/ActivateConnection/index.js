@@ -105,7 +105,7 @@ const ActivateConnection = () => {
               ? "WF_EMPLOYEE_NEWWS1_ENTER_METER_DETAILS"
               : t("ENTER_METER_DETAILS") && t("ENTER_METER_DETAILS") !== "ENTER_METER_DETAILS"
                 ? "ENTER_METER_DETAILS"
-                : "Enter Meter Details"
+                : "Enter your meter details that has been Installed"
             : "WF_EMPLOYEE_NEWSW1_ACTIVATE_CONNECTION";
 
         return [
@@ -803,7 +803,7 @@ const ActivateConnection = () => {
         const val = t(k);
         if (val && val !== k) return val;
       }
-      return "Enter Meter Details";
+      return "Enter your meter details that has been Installed";
     }
     return t("WF_EMPLOYEE_NEWSW1_ACTIVATE_CONNECTION") || "Activate Connection";
   };

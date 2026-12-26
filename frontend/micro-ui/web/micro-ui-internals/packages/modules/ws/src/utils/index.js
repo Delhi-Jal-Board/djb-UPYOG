@@ -1032,6 +1032,24 @@ export const updatePayloadOfWS = async (data, type) => {
         data?.additionalDetails?.categoryTypeSelectionQuestionCode ||
         data?.property?.additionalDetails?.categoryTypeSelectionQuestionCode ||
         null,
+      categoryTypeSelectionFollowUpQuestion:
+        useDetailsObject?.categoryTypeSelectionFollowUpQuestion ||
+        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+        data?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+        data?.property?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+        null,
+      categoryTypeSelectionFollowUpAnswer:
+        useDetailsObject?.categoryTypeSelectionFollowUpAnswer ||
+        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+        data?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+        data?.property?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+        null,
+      categoryTypeSelectionFollowUpQuestionCode:
+        useDetailsObject?.categoryTypeSelectionFollowUpQuestionCode ||
+        data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+        data?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+        data?.property?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+        null,
     },
   };
   /* use customiseCreateFormData hook to make some chnages to the water object */
@@ -1182,6 +1200,27 @@ export const convertToWSUpdate = (data) => {
           data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
           waterResult?.additionalDetails?.categoryTypeSelectionQuestionCode ||
           data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+          null,
+        categoryTypeSelectionFollowUpQuestion:
+          data?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+          data?.categoryTypeSelectionFollowUpQuestion ||
+          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+          waterResult?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+          data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+          null,
+        categoryTypeSelectionFollowUpAnswer:
+          data?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+          data?.categoryTypeSelectionFollowUpAnswer ||
+          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+          waterResult?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+          data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+          null,
+        categoryTypeSelectionFollowUpQuestionCode:
+          data?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          data?.categoryTypeSelectionFollowUpQuestionCode ||
+          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          waterResult?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          data?.WaterConnectionResult?.WaterConnection?.[0]?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
           null,
         ...(signatureFileStoreId
           ? {
@@ -2131,6 +2170,24 @@ export const convertToSWUpdate = (data) => {
           data?.categoryTypeSelectionQuestionCode ||
           data?.cpt?.details?.additionalDetails?.categoryTypeSelectionQuestionCode ||
           data?.SewerageConnectionResult?.SewerageConnections?.[0]?.additionalDetails?.categoryTypeSelectionQuestionCode ||
+          null,
+        categoryTypeSelectionFollowUpQuestion:
+          data?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestion ||
+          data?.categoryTypeSelectionFollowUpQuestion ||
+          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+          data?.SewerageConnectionResult?.SewerageConnections?.[0]?.additionalDetails?.categoryTypeSelectionFollowUpQuestion ||
+          null,
+        categoryTypeSelectionFollowUpAnswer:
+          data?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpAnswer ||
+          data?.categoryTypeSelectionFollowUpAnswer ||
+          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+          data?.SewerageConnectionResult?.SewerageConnections?.[0]?.additionalDetails?.categoryTypeSelectionFollowUpAnswer ||
+          null,
+        categoryTypeSelectionFollowUpQuestionCode:
+          data?.waterConnection?.useDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          data?.categoryTypeSelectionFollowUpQuestionCode ||
+          data?.cpt?.details?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
+          data?.SewerageConnectionResult?.SewerageConnections?.[0]?.additionalDetails?.categoryTypeSelectionFollowUpQuestionCode ||
           null,
         ...(signatureFileStoreId
           ? {

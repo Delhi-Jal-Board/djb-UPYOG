@@ -513,17 +513,21 @@ function ApplicationDetailsContent({
 
   const isDocChecked = (doc) => {
     if (docCheckedMap[doc.fileStoreId] !== undefined) return docCheckedMap[doc.fileStoreId];
+    if (docVerificationMap[doc.fileStoreId]?.isVerified !== undefined) {
+      return docVerificationMap[doc.fileStoreId].isVerified === true;
+    }
     return doc?.isVerified ?? doc?.originalDoc?.isVerified ?? defaultChecked;
   };
 
   const allDocumentsVerified =
     allRequiredDocs.length === 0 ||
     allRequiredDocs.every((doc) => {
-      if (isPendingDAStatus && !doc?.isDocumentRow) {
-        const entry = docVerificationMap[doc.fileStoreId];
-        if (!entry) return false;
+      const entry = docVerificationMap[doc.fileStoreId];
+      if (entry && entry.isVerified !== undefined) {
         if (entry.isVerified === true) return true;
         if (entry.isVerified === false) return String(entry.remark || "").trim().length > 0;
+      }
+      if (isPendingDAStatus && !doc?.isDocumentRow) {
         return false;
       }
       return isDocChecked(doc) === true;
@@ -705,7 +709,7 @@ function ApplicationDetailsContent({
                           key={t(value.title)}
                           label={t(value.title)}
                           text={
-                            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
                               <div
                                 onClick={() => openFilePDF(value.fileStoreId)}
                                 style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
@@ -720,29 +724,111 @@ function ApplicationDetailsContent({
                               >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                               </div>
-                              {canVerifyDocuments && (
-                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#0B0C0C", margin: 0 }}>
-                                  <input
-                                    key={`chk-sec-${value.fileStoreId}`}
-                                    type="checkbox"
-                                    className="verify-doc-checkbox"
-                                    style={{
-                                      width: "18px",
-                                      height: "18px",
-                                      accentColor: "#1a67a3",
-                                      cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
-                                    }}
-                                    disabled={isCheckboxDisabled}
-                                    checked={isChecked}
-                                    onChange={(e) => {
-                                      const checked = e.target.checked;
-                                      value.isVerified = checked;
-                                      handleDocCheck(value.fileStoreId, checked);
-                                    }}
-                                  />
-                                  {t("Check Verified")}
-                                </label>
-                              )}
+                              {canVerifyDocuments &&
+                                (() => {
+                                  const docEntry = docVerificationMap[value.fileStoreId] || {};
+                                  const isVerifiedVal = docEntry.isVerified !== undefined ? docEntry.isVerified : isChecked ? true : undefined;
+                                  const remarkVal = docEntry.remark || "";
+
+                                  const updateDocVerify = (nextVerified, nextRemark) => {
+                                    value.isVerified = nextVerified === true;
+                                    handleDocVerifyChange(value.fileStoreId, {
+                                      isVerified: nextVerified,
+                                      remark: nextRemark,
+                                      documentType: value?.documentType || "",
+                                      title: value?.title || "",
+                                    });
+                                    handleDocCheck(value.fileStoreId, nextVerified === true);
+                                  };
+
+                                  return (
+                                    <React.Fragment>
+                                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 16px" }}>
+                                        <span style={{ fontSize: "14px", color: "#0B0C0C", fontWeight: "500" }}>
+                                          {t("The documents submitted by the consumer have been duly verified and matched.")}
+                                          <span style={{ color: "#d32f2f", marginLeft: "4px" }}>*</span>
+                                        </span>
+                                        <div style={{ display: "inline-flex", alignItems: "center", gap: "16px", flexShrink: 0 }}>
+                                          <label
+                                            style={{
+                                              display: "inline-flex",
+                                              alignItems: "center",
+                                              gap: "6px",
+                                              fontSize: "14px",
+                                              color: "#0B0C0C",
+                                              cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                                              margin: 0,
+                                            }}
+                                          >
+                                            <input
+                                              type="radio"
+                                              name={`doc-verify-sec-${value.fileStoreId}`}
+                                              disabled={isCheckboxDisabled}
+                                              checked={isVerifiedVal === true}
+                                              onChange={() => updateDocVerify(true, "")}
+                                              style={{
+                                                width: "16px",
+                                                height: "16px",
+                                                accentColor: "#1a67a3",
+                                                cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                                                margin: 0,
+                                              }}
+                                            />
+                                            {t("CORE_COMMON_YES")}
+                                          </label>
+                                          <label
+                                            style={{
+                                              display: "inline-flex",
+                                              alignItems: "center",
+                                              gap: "6px",
+                                              fontSize: "14px",
+                                              color: "#0B0C0C",
+                                              cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                                              margin: 0,
+                                            }}
+                                          >
+                                            <input
+                                              type="radio"
+                                              name={`doc-verify-sec-${value.fileStoreId}`}
+                                              disabled={isCheckboxDisabled}
+                                              checked={isVerifiedVal === false}
+                                              onChange={() => updateDocVerify(false, remarkVal)}
+                                              style={{
+                                                width: "16px",
+                                                height: "16px",
+                                                accentColor: "#1a67a3",
+                                                cursor: isCheckboxDisabled ? "not-allowed" : "pointer",
+                                                margin: 0,
+                                              }}
+                                            />
+                                            {t("CORE_COMMON_NO")}
+                                          </label>
+                                        </div>
+                                      </div>
+                                      {isVerifiedVal === false && (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "4px", width: "100%", maxWidth: "420px", flexBasis: "100%" }}>
+                                          <label style={{ fontSize: "13px", fontWeight: "600", color: "#0B0C0C" }}>
+                                            {t("Remark")} <span style={{ color: "#d32f2f" }}>*</span>
+                                          </label>
+                                          <input
+                                            type="text"
+                                            disabled={isCheckboxDisabled}
+                                            value={remarkVal}
+                                            placeholder={t("Enter remark for mismatch / unverified document")}
+                                            onChange={(e) => updateDocVerify(false, e.target.value)}
+                                            style={{
+                                              padding: "8px 10px",
+                                              border: "1px solid #d6d6d6",
+                                              borderRadius: "4px",
+                                              fontSize: "14px",
+                                              width: "100%",
+                                            }}
+                                          />
+                                        </div>
+                                      )}
+                                    </React.Fragment>
+                                  );
+                                })()}
                             </div>
                           }
                           className="border-none"

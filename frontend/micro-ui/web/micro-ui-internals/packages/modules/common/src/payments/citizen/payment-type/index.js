@@ -38,9 +38,15 @@ export const SelectPaymentType = (props) => {
   const propertyId = state?.propertyId;
   const kc = window.keycloak;
   const stateTenant = Digit.ULBService.getStateId();
-  const { control, handleSubmit } = useForm();
+  const { control, handleSubmit, setValue, getValues } = useForm();
   const [Time, setTime] = useState(0);
   const { data: menu, isLoading } = Digit.Hooks.useCommonMDMS(stateTenant, "DIGIT-UI", "PaymentGateway");
+
+  useEffect(() => {
+    if (menu?.length > 0 && !getValues("paymentType")) {
+      setValue("paymentType", menu[0], { shouldValidate: true });
+    }
+  }, [menu, setValue, getValues]);
   const { data: paymentdetails, isLoading: paymentLoading } = Digit.Hooks.useFetchPayment(
     {
       tenantId: tenantId,
@@ -244,12 +250,12 @@ export const SelectPaymentType = (props) => {
             </CardSectionHeader>
           </div>
           <CardLabel>{t("PAYMENT_CS_SELECT_METHOD")}</CardLabel>
-          {menu?.length && (
+          {menu?.length > 0 && (
             <Controller
               name="paymentType"
               defaultValue={menu[0]}
               control={control}
-              render={(props) => <RadioButtons selectedOption={props.value} options={menu} onSelect={props.onChange} />}
+              render={({ field }) => <RadioButtons selectedOption={field.value} options={menu} onSelect={field.onChange} />}
             />
           )}
           {!showToast && (

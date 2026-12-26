@@ -417,7 +417,7 @@ const CheckPage = ({ onSubmit, value }) => {
               <Row label={t("Document Number")} text={maskDocNumber(docUid)} />
               {doc?.fileStoreId && (
                 <Row
-                  label={t("Upload Document*")}
+                  label={t("Uploaded Document*")}
                   text={
                     <span
                       style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
@@ -491,7 +491,7 @@ const CheckPage = ({ onSubmit, value }) => {
               <Row label={t("Document Number")} text={maskDocNumber(docUid)} />
               {doc?.fileStoreId && (
                 <Row
-                  label={t("Upload Document*")}
+                  label={t("Uploaded Document*")}
                   text={
                     <span
                       style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}

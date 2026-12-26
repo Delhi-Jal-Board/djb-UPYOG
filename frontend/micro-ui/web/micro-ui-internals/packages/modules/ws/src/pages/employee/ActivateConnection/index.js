@@ -101,11 +101,7 @@ const ActivateConnection = () => {
             state?.action === "ENTER_METER_DETAILS" ||
             initialAppData?.applicationStatus?.includes("PENDING_FOR_METER_INSTALLATION") ||
             applicationDetails?.applicationData?.applicationStatus?.includes("PENDING_FOR_METER_INSTALLATION"))
-            ? t("WF_EMPLOYEE_NEWWS1_ENTER_METER_DETAILS") && t("WF_EMPLOYEE_NEWWS1_ENTER_METER_DETAILS") !== "WF_EMPLOYEE_NEWWS1_ENTER_METER_DETAILS"
-              ? "WF_EMPLOYEE_NEWWS1_ENTER_METER_DETAILS"
-              : t("ENTER_METER_DETAILS") && t("ENTER_METER_DETAILS") !== "ENTER_METER_DETAILS"
-                ? "ENTER_METER_DETAILS"
-                : "Enter Meter Details"
+            ? "Enter your meter details that has been Installed"
             : "WF_EMPLOYEE_NEWSW1_ACTIVATE_CONNECTION";
 
         return [
@@ -787,19 +783,7 @@ const ActivateConnection = () => {
           : "Activate Connection";
     }
     if (isPendingMeter) {
-      const keys = [
-        "WF_EMPLOYEE_NEWWS1_ENTER_METER_DETAILS",
-        "WF_NEWWS1_ENTER_METER_DETAILS",
-        "WF_CS_ENTER_METER_DETAILS",
-        "CS_ENTER_METER_DETAILS",
-        "WS_ENTER_METER_DETAILS",
-        "ENTER_METER_DETAILS",
-      ];
-      for (const k of keys) {
-        const val = t(k);
-        if (val && val !== k) return val;
-      }
-      return "Enter Meter Details";
+      return "Enter your meter details that has been Installed";
     }
     return t("WF_EMPLOYEE_NEWSW1_ACTIVATE_CONNECTION") || "Activate Connection";
   };
@@ -824,6 +808,14 @@ const ActivateConnection = () => {
           defaultValues={defaultValues}
           onSubmit={onSubmit}
           label={getActionLabel()}
+          buttonStyle={{
+            width: "auto",
+            minWidth: "240px",
+            height: "auto",
+            minHeight: "40px",
+            padding: "0px 5px",
+            whiteSpace: "nowrap",
+          }}
           onFormValueChange={onFormValueChange}
           isDisabled={!canSubmit}
           noBreakLine={true}

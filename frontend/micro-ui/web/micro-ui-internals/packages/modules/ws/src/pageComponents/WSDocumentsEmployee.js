@@ -2332,14 +2332,6 @@ function SelectDocument({
             t={t}
             placeholder={t("PT_MUTATION_SELECT_DOC_LABEL")}
           />
-          {!isTenant && isOther && isRwhMandatory && !hasRwhUploaded && !(uploadedFile && isRwhDocType(selectedDocument)) && (
-            <div style={{ fontSize: "12px", color: "#d32f2f", marginTop: "4px" }}>
-              *{" "}
-              {t("WS_RWH_CERTIFICATE_MANDATORY_MSG") && t("WS_RWH_CERTIFICATE_MANDATORY_MSG") !== "WS_RWH_CERTIFICATE_MANDATORY_MSG"
-                ? t("WS_RWH_CERTIFICATE_MANDATORY_MSG")
-                : "Please upload the Rainwater Harvesting Certificate to proceed."}
-            </div>
-          )}
         </div>
       ) : null}
 

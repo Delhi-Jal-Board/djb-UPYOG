@@ -154,7 +154,7 @@ const FitterSandbox = ({ t, action, applicationData, submitAction, closeModal })
             </svg>
           </div>
           <div>
-            <h2 style={{ fontSize: "16px", fontWeight: "700", color: "#3b1c1c", margin: 0, textTransform: "uppercase" }}>ENTER METER DETAILS</h2>
+            <h2 style={{ fontSize: "16px", fontWeight: "700", color: "#3b1c1c", margin: 0, textTransform: "uppercase" }}>Enter your meter details that has been Installed</h2>
             {/* <p style={{ fontSize: "14px", color: "#6e5e5e", margin: "4px 0 0 0" }}>
               Simulate the physical field actions of Delhi Jal Board fitter {applicationData?.additionalDetails?.ownerName || "Amit Kumar"}.
             </p> */}

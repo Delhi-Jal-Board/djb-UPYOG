@@ -510,7 +510,7 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
                         />
                         {(rwhDoc?.fileStoreId || rwhDoc?.documentUid) && (
                           <Row
-                            label={t("Upload Document*")}
+                            label={t("Uploaded Document*")}
                             text={
                               <span
                                 style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
@@ -599,7 +599,7 @@ const CheckPage = ({ data, onSubmit, onEdit }) => {
                         />
                         {(stpDoc?.fileStoreId || stpDoc?.documentUid) && (
                           <Row
-                            label={t("Upload Document*")}
+                            label={t("Uploaded Document*")}
                             text={
                               <span
                                 style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: "#f47738" }}
