@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CheckBox, TextInput, Toast, Loader } from "@djb25/digit-ui-react-components";
+import { Card, TextInput, Toast, Loader } from "@djb25/digit-ui-react-components";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import * as func from "../../../../utils";
@@ -84,7 +84,6 @@ const VerificationModeSelection = ({
 
   // Verification states
   const [selectedOption, setSelectedOption] = useState(null); // null | "OTP" | "WITHOUT_OTP"
-  const [agreed, setAgreed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showToast, setShowToast] = useState(null);
 
@@ -472,7 +471,7 @@ const VerificationModeSelection = ({
   const isAllOtpVerified = isExistingOtpVerified && isNewOtpVerified;
   const isOtpComplete = selectedOption === "OTP" && isAllOtpVerified;
   const isWithoutOtp = selectedOption === "WITHOUT_OTP" && isNewOtpVerified;
-  const canSubmit = agreed && !isSubmitting && (isOtpComplete || isWithoutOtp);
+  const canSubmit = !isSubmitting && (isOtpComplete || isWithoutOtp);
 
   const handleProceed = async () => {
     if (!canSubmit || !activeConnection?.id) return;
@@ -1482,24 +1481,6 @@ const VerificationModeSelection = ({
             </span>
           </div>
         )}
-      </div>
-
-      {/* Declaration */}
-      <div
-        style={{
-          marginBottom: "20px",
-          padding: isMobileView ? "12px" : "16px",
-          backgroundColor: "#f8f9fa",
-          borderRadius: "6px",
-          border: "1px solid #e0e0e0",
-        }}
-      >
-        <CheckBox
-          label={t("I hereby declare that the details provided above and documents uploaded are true and correct to the best of my knowledge.")}
-          onChange={(e) => setAgreed(e.target.checked)}
-          checked={agreed}
-          style={isMobileView ? { fontSize: "12px" } : undefined}
-        />
       </div>
 
       {/* Action Bar */}
