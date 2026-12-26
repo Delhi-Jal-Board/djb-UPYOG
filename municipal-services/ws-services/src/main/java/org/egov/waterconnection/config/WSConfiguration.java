@@ -331,4 +331,29 @@ public class WSConfiguration {
     @Value("${egov.hrms.search.endpoint}")
     private String hrmsSearchEndpoint;
 
+    // DJB RMS KNO validation config (mutation due check)
+    @Value("${djb.rms.kno.validate.enabled:true}")
+    private boolean rmsKnoValidateEnabled;
+
+    @Value("${djb.rms.kno.validate.url:https://djb.gov.in/DJBRMSApp/rest/Services/Mutation/ValidateKNO}")
+    private String rmsKnoValidateUrl;
+
+    @Value("${djb.rms.kno.validate.http.method:GET}")
+    private String rmsKnoValidateHttpMethod;
+
+    @Value("${djb.rms.kno.validate.auth.token:}")
+    private String rmsKnoValidateAuthToken;
+
+    @Value("${djb.rms.pay.online.url:https://djb.gov.in/DJBRMSPortal/portal/payOnline.html}")
+    private String rmsPayOnlineUrl;
+
+    @Value("${djb.rms.connect.timeout.ms:5000}")
+    private int rmsConnectTimeoutMs;
+
+    @Value("${djb.rms.read.timeout.ms:10000}")
+    private int rmsReadTimeoutMs;
+
+    @Value("${djb.rms.kno.validation.regex:^[0-9]{10}$}")
+    private String rmsKnoValidationRegex;
+
 }
