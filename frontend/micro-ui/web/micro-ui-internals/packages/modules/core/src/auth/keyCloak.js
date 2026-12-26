@@ -40,9 +40,11 @@ export const initKeycloak = async () => {
     // redirectUri: window.location.origin,
   });
 
+  const isLoginPage = path.includes("/digit-ui/employee/user/login");
+
   try {
     await _kc.init({
-      onLoad: "check-sso",
+      onLoad: isLoginPage ? "login-required" : "check-sso",
       pkceMethod: "S256",
       checkLoginIframe: false,
       redirectUri: window.location.origin + "/digit-ui/citizen/home",
