@@ -2,7 +2,7 @@ import Keycloak from "keycloak-js";
 
 let _kc;
 
-const NO_KEYCLOAK_PATHS = ["/digit-ui/home"];
+const NO_KEYCLOAK_PATHS = ["/digit-ui/home", "/digit-ui/citizen/register"];
 
 const requiresNoKeycloak = (path) => {
   return NO_KEYCLOAK_PATHS.some((p) => {

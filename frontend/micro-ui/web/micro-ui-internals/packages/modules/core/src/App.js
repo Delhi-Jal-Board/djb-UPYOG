@@ -18,6 +18,7 @@ import About from "./pages/LandingPage/About";
 import ContactUs from "./pages/LandingPage/ContactUs";
 import PrivacyPolicy from "./pages/LandingPage/PrivacyPolicy";
 import UserGuide from "./pages/LandingPage/UserGuide";
+import Register from "./pages/citizen/Login/Register";
 
 import useInitializeUser from "./hooks/useInitializeUser";
 
@@ -342,6 +343,12 @@ export const DigitApp = ({
         <Route
           path="/digit-ui/citizen/training"
           element={<UserGuide {...commonProps} />}
+        />
+
+        {/* Citizen public registration */}
+        <Route
+          path="/digit-ui/citizen/register/*"
+          element={<Register stateCode={stateCode} />}
         />
 
         {/* Citizen application */}

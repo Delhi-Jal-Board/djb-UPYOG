@@ -183,17 +183,20 @@ const Register = ({ stateCode }) => {
     <div className="Citizen_register registration-page-container">
       <div className="registration-card">
         <Routes>
-          <Route path={path}>
-            <RegistrationFlow
-              t={t}
-              handleMobileNumberSelect={handleMobileNumberSelect}
-              handleOtpSelect={handleOtpSelect}
-              handleNameSelect={handleNameSelect}
-              handleResendOtp={handleResendOtp}
-              params={params}
-              stateCode={stateCode}
-            />
-          </Route>
+          <Route
+            path="*"
+            element={
+              <RegistrationFlow
+                t={t}
+                handleMobileNumberSelect={handleMobileNumberSelect}
+                handleOtpSelect={handleOtpSelect}
+                handleNameSelect={handleNameSelect}
+                handleResendOtp={handleResendOtp}
+                params={params}
+                stateCode={stateCode}
+              />
+            }
+          />
         </Routes>
       </div>
       {showToast && <Toast label={showToast.label} error={showToast.error} onClose={closeToast} />}
