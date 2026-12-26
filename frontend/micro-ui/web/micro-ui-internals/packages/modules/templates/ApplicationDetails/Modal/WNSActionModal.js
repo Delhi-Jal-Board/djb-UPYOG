@@ -65,7 +65,7 @@ const ActionModal = ({
       roles: action?.assigneeRoles?.map?.((e) => ({ code: e })),
       isActive: true,
     },
-    { enabled: !action?.isTerminateState },
+    { enabled: !action?.isTerminateState }
   );
 
   const [config, setConfig] = useState({});
@@ -84,7 +84,8 @@ const ActionModal = ({
     businessService?.includes("MUTATION") ||
     applicationData?.applicationNo?.includes("MUT");
 
-  const isReasonRequiredAction = action?.action?.includes("SEND_BACK") || action?.action?.includes("REJECT");
+  const isReasonRequiredAction =
+    action?.action?.includes("SEND_BACK") || action?.action?.includes("REJECT");
 
   const isMobile = window.Digit.Utils.browser.isMobile();
   const isEmployee = window.location.href.includes("/employee");
@@ -195,7 +196,7 @@ const ActionModal = ({
     applicationData = {
       ...applicationData,
       action: action?.action,
-      oldApplication: isMutationApp ? action?.action === "REJECT" : false,
+      oldApplication: isMutationApp ? (action?.action === "REJECT") : false,
       comment: commentValue,
       assignee: !selectedApprover?.uuid ? [] : [selectedApprover?.uuid],
       assignes: !selectedApprover?.uuid ? [] : [{ uuid: selectedApprover?.uuid }],
@@ -230,12 +231,15 @@ const ActionModal = ({
       const resolvedCompletelySatisfied = isDirect
         ? true
         : isSendBack
-          ? false
-          : approvalChecklist?.isFullySatisfied !== undefined
-            ? approvalChecklist.isFullySatisfied
-            : applicationData?.additionalDetails?.CompletelySatisfied;
+        ? false
+        : approvalChecklist?.isFullySatisfied !== undefined
+        ? approvalChecklist.isFullySatisfied
+        : applicationData?.additionalDetails?.CompletelySatisfied;
 
-      const satisfactionRemark = approvalChecklist?.notCompletelySatisfiedRemarks || approvalChecklist?.completelySatisfiedRemarks || "";
+      const satisfactionRemark =
+        approvalChecklist?.notCompletelySatisfiedRemarks ||
+        approvalChecklist?.completelySatisfiedRemarks ||
+        "";
 
       const remarksPayload = {};
       Object.keys(approvalChecklist || {}).forEach((key) => {
@@ -276,8 +280,8 @@ const ActionModal = ({
                 approvalChecklist?.rainWaterHarvesting !== undefined
                   ? approvalChecklist.rainWaterHarvesting === true
                   : applicationData?.additionalDetails?.rainWaterHarvesting !== undefined
-                    ? applicationData?.additionalDetails?.rainWaterHarvesting
-                    : undefined,
+                  ? applicationData?.additionalDetails?.rainWaterHarvesting
+                  : undefined,
               rainWaterHarvestingRemarks:
                 approvalChecklist?.rainWaterHarvestingRemarks !== undefined
                   ? approvalChecklist.rainWaterHarvestingRemarks
@@ -290,22 +294,6 @@ const ActionModal = ({
                 approvalChecklist?.bulkConnectionVerificationRemarks !== undefined
                   ? approvalChecklist.bulkConnectionVerificationRemarks
                   : applicationData?.additionalDetails?.bulkConnectionVerificationRemarks || "",
-              ...((
-                approvalChecklist?.bulkConnectionVerification !== undefined
-                  ? approvalChecklist.bulkConnectionVerification === true
-                  : applicationData?.additionalDetails?.bulkConnectionVerification === true
-              )
-                ? {
-                    meterSize:
-                      approvalChecklist?.meterSize !== undefined
-                        ? approvalChecklist.meterSize
-                        : applicationData?.additionalDetails?.meterSize || "15 mm",
-                    ferruleSize:
-                      approvalChecklist?.ferruleSize !== undefined
-                        ? approvalChecklist.ferruleSize
-                        : applicationData?.additionalDetails?.ferruleSize || "8 mm",
-                  }
-                : {}),
             }
           : {}),
         CompletelySatisfied: resolvedCompletelySatisfied,
@@ -335,8 +323,6 @@ const ActionModal = ({
     } else if (data?.date) {
       const connectionExecutionDate = cloneDeep(data?.date);
       applicationData.connectionExecutionDate = convertDateToEpochNew(connectionExecutionDate);
-    } else if (action?.action === "ACTIVATE_CONNECTION" && !applicationData?.connectionExecutionDate) {
-      applicationData.connectionExecutionDate = convertDateToEpochNew(new Date().toISOString().split("T")[0]);
     }
     if (
       applicationData?.processInstance?.businessService == "DisconnectWSConnection" ||
@@ -354,12 +340,20 @@ const ActionModal = ({
       if (!applicationData?.additionalDetails) {
         applicationData.additionalDetails = {};
       }
+      if (typeof window !== "undefined" && window.daVerificationPayload && typeof window.daVerificationPayload === "object") {
+        applicationData.additionalDetails = {
+          ...applicationData.additionalDetails,
+          ...window.daVerificationPayload,
+        };
+      }
       const currentDues = window.dueVerificationData !== undefined ? window.dueVerificationData : applicationData?.dueVerification;
       if (currentDues !== undefined) {
         applicationData.dueVerification = currentDues;
         applicationData.additionalDetails.dueVerification = currentDues;
-        applicationData.additionalDetails.hasDueVerification = Array.isArray(currentDues) && currentDues.length > 0;
-        applicationData.additionalDetails.isDueVerificationRemoved = Array.isArray(currentDues) && currentDues.length === 0;
+        applicationData.additionalDetails.hasDueVerification =
+          Array.isArray(currentDues) && currentDues.length > 0;
+        applicationData.additionalDetails.isDueVerificationRemoved =
+          Array.isArray(currentDues) && currentDues.length === 0;
       }
       const adhocRebateData = sessionStorage.getItem("Digit.ADHOC_ADD_REBATE_DATA");
       const parsedAdhocRebateData = adhocRebateData ? JSON.parse(adhocRebateData) : "";
@@ -400,7 +394,7 @@ const ActionModal = ({
             setUploadedFile,
             businessService,
             error,
-          }),
+          })
         );
       }
     } else {
@@ -423,7 +417,7 @@ const ActionModal = ({
             otherReasonText,
             setOtherReasonText,
             applicationData,
-          }),
+          })
         );
       }
     }

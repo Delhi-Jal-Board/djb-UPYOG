@@ -112,11 +112,7 @@ function ApplicationDetailsActionBar({
       return true;
     }
 
-    if (
-      (actName === "FORWARD" || actName === "VERIFY_AND_FORWARD" || actName === "APPROVE") &&
-      !actName.includes("JE") &&
-      !actName.includes("CITIZEN")
-    ) {
+    if ((actName === "FORWARD" || actName === "VERIFY_AND_FORWARD" || actName === "APPROVE") && !actName.includes("JE") && !actName.includes("CITIZEN")) {
       return true;
     }
 
@@ -127,7 +123,11 @@ function ApplicationDetailsActionBar({
     const targetState = getActionTargetState(act);
     const actName = (act?.action || "").toUpperCase();
 
-    if (targetState.includes("JE_VERIF") || targetState === "PENDING_FOR_JE_VERIFICATION" || targetState === "WF_PENDING_FOR_JE_VERIFICATION") {
+    if (
+      targetState.includes("JE_VERIF") ||
+      targetState === "PENDING_FOR_JE_VERIFICATION" ||
+      targetState === "WF_PENDING_FOR_JE_VERIFICATION"
+    ) {
       return true;
     }
 
@@ -145,15 +145,16 @@ function ApplicationDetailsActionBar({
   const hasDirectSendBack = actions?.some((e) => e.action === "SEND_BACK_TO_CITIZEN_DIRECT");
   const hasRegularSendBack = actions?.some((e) => e.action === "SEND_BACK_TO_CITIZEN");
 
-  const completelySatisfied = isMutationOrReconnection
-    ? undefined
-    : approvalChecklist?.isFullySatisfied !== undefined
+  const completelySatisfied =
+    isMutationOrReconnection
+      ? undefined
+      : approvalChecklist?.isFullySatisfied !== undefined
       ? approvalChecklist?.isFullySatisfied
       : showApprovalChecklist
-        ? undefined
-        : applicationDetails?.applicationData?.additionalDetails?.CompletelySatisfied !== undefined
-          ? applicationDetails?.applicationData?.additionalDetails?.CompletelySatisfied
-          : applicationData?.additionalDetails?.CompletelySatisfied;
+      ? undefined
+      : applicationDetails?.applicationData?.additionalDetails?.CompletelySatisfied !== undefined
+      ? applicationDetails?.applicationData?.additionalDetails?.CompletelySatisfied
+      : applicationData?.additionalDetails?.CompletelySatisfied;
 
   if (isWSNewConn && hasDirectSendBack && hasRegularSendBack && completelySatisfied !== undefined) {
     if (completelySatisfied === true) {
@@ -175,12 +176,15 @@ function ApplicationDetailsActionBar({
     applicationData?.applicationStatus ||
     applicationData?.status;
   const isConnectionActivationState =
-    currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" || String(currentWorkflowStatus).includes("CONNECTION_ACTIVATION");
+    currentWorkflowStatus === "PENDING_FOR_CONNECTION_ACTIVATION" ||
+    String(currentWorkflowStatus).includes("CONNECTION_ACTIVATION");
 
   const currentState = getWSCurrentState(applicationData, workflowDetails);
   const normState = typeof currentState === "string" ? currentState.trim().toUpperCase() : "";
 
-  const isFirstEEApproval = normState === "PENDING_FOR_EE_APPROVAL" && !hasJEVerifiedInWorkflow(applicationData, workflowDetails);
+  const isFirstEEApproval =
+    normState === "PENDING_FOR_EE_APPROVAL" &&
+    !hasJEVerifiedInWorkflow(applicationData, workflowDetails);
 
   const isJEVerification = normState === "PENDING_FOR_JE_VERIFICATION";
 
@@ -237,9 +241,7 @@ function ApplicationDetailsActionBar({
       }
     }
     if (action?.action === "SEND_BACK_TO_CITIZEN" && !action.forcedName) {
-      const primaryKey = forcedActionPrefix
-        ? `${forcedActionPrefix}_SEND_BACK_TO_CITIZEN`
-        : `WF_EMPLOYEE_${businessService?.toUpperCase()}_SEND_BACK_TO_CITIZEN`;
+      const primaryKey = forcedActionPrefix ? `${forcedActionPrefix}_SEND_BACK_TO_CITIZEN` : `WF_EMPLOYEE_${businessService?.toUpperCase()}_SEND_BACK_TO_CITIZEN`;
       const translatedPrimary = t(primaryKey);
       if (translatedPrimary && translatedPrimary !== primaryKey) {
         action.forcedName = primaryKey;
@@ -284,37 +286,23 @@ function ApplicationDetailsActionBar({
   return (
     <React.Fragment>
       {!workflowDetails?.isLoading && isMenuBotton && !isSingleButton && !isAction && (
-        <ActionBar style={{ ...ActionBarStyle }}>
-          {displayMenu && (workflowDetails?.data?.actionState?.nextActions || workflowDetails?.data?.nextActions) ? (
-            <Menu
-              localeKeyPrefix={forcedActionPrefix || `WF_EMPLOYEE_${businessService?.toUpperCase()}`}
-              options={actions}
-              optionKey={"action"}
-              t={t}
-              onSelect={onActionSelect}
-              style={MenuStyle}
-            />
-          ) : null}
-          {businessService === "ewst" ? (
-            modified === uuid || modified == null ? (
-              <SubmitBar
-                ref={menuRef}
-                label={t("WF_TAKE_ACTION")}
-                onSubmit={() => setDisplayMenu(!displayMenu)}
-                disabled={isConnectionActivationState ? false : isSubmitDisabled || !isApprovalChecklistValid}
-              />
-            ) : (
-              <CardLabel style={{ color: "red", font: "30px", fontWeight: "bold" }}>{`${t("EW_ALERT_ANOTHER_VENDOR")}`}</CardLabel>
-            )
+        <ActionBar style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "flex-end", ...ActionBarStyle }}>
+          {businessService === "ewst" && !(modified === uuid || modified == null) ? (
+            <CardLabel style={{ color: "red", font: "30px", fontWeight: "bold" }}>{`${t("EW_ALERT_ANOTHER_VENDOR")}`}</CardLabel>
           ) : (
-            <SubmitBar
-              ref={menuRef}
-              label={t("WF_TAKE_ACTION")}
-              onSubmit={() => setDisplayMenu(!displayMenu)}
-              disabled={isConnectionActivationState ? false : isSubmitDisabled || !isApprovalChecklistValid}
-            />
+            actions?.map((action, index) => {
+              const keyPrefix = forcedActionPrefix || `WF_EMPLOYEE_${businessService?.toUpperCase()}`;
+              const actionLabel = t(action?.forcedName || `${keyPrefix}_${action?.action}`);
+              return (
+                <SubmitBar
+                  key={`${action?.action || "action"}-${index}`}
+                  label={actionLabel}
+                  onSubmit={() => onActionSelect(action)}
+                  disabled={isConnectionActivationState ? false : (isSubmitDisabled || !isApprovalChecklistValid)}
+                />
+              );
+            })
           )}
-          {/* <SubmitBar ref={menuRef} label={t("WF_TAKE_ACTION")} onSubmit={() => setDisplayMenu(!displayMenu)} /> */}
         </ActionBar>
       )}
       {!workflowDetails?.isLoading && !isMenuBotton && isSingleButton && !isAction && (

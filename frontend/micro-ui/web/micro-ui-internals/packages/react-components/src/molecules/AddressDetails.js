@@ -8,7 +8,6 @@ import FormStep from "./FormStep";
 import { useLocation } from "react-router-dom";
 import CardLabelError from "../atoms/CardLabelError";
 import Modal from "../hoc/Modal";
-import Button from "../atoms/Button";
 import LabelFieldPair from "../atoms/LabelFieldPair";
 import CardLabel from "../atoms/CardLabel";
 import { InfoBannerIcon } from "../atoms/svgindex";
@@ -62,8 +61,8 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
       }
     }
     return [...options].sort((a, b) => {
-      const labelA = a?.name || a?.code || "";
-      const labelB = b?.name || b?.code || "";
+      const labelA = a?.code || a?.name || "";
+      const labelB = b?.code || b?.name || "";
       return String(labelA).localeCompare(String(labelB), undefined, { numeric: true, sensitivity: "base" });
     });
   }, [props.floorOptions, ptServicesMastersData]);
@@ -108,11 +107,11 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
   );
   const [addressLine1, setAddressLine1] = useState(
     formData?.addressLine1 ||
-      formData?.subLocality ||
-      formData?.address?.addressLine1 ||
-      formData?.address?.subLocality ||
-      formData?.infodetails?.existingDataSet?.address?.addressline1 ||
-      ""
+    formData?.subLocality ||
+    formData?.address?.addressLine1 ||
+    formData?.address?.subLocality ||
+    formData?.infodetails?.existingDataSet?.address?.addressline1 ||
+    ""
   );
   const [addressLine2, setAddressLine2] = useState(
     formData?.addressLine2 || formData?.address?.addressLine2 || formData?.infodetails?.existingDataSet?.address?.addressline2 || ""
@@ -123,16 +122,16 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
   const [addressType, setAddressType] = useState(
     convertToObject(formData?.addressType) || formData?.address?.addressType || formData?.infodetails?.existingDataSet?.address?.addressType
       ? allOptions.find(
-          (a) =>
-            a.code ===
-            (formData?.addressType?.code ||
-              formData?.addressType ||
-              formData?.address?.addressType ||
-              formData?.infodetails?.existingDataSet?.address?.addressType)
-        ) ||
-          convertToObject(formData?.addressType) ||
-          formData?.address?.addressType ||
-          formData?.infodetails?.existingDataSet?.address?.addressType
+        (a) =>
+          a.code ===
+          (formData?.addressType?.code ||
+            formData?.addressType ||
+            formData?.address?.addressType ||
+            formData?.infodetails?.existingDataSet?.address?.addressType)
+      ) ||
+      convertToObject(formData?.addressType) ||
+      formData?.address?.addressType ||
+      formData?.infodetails?.existingDataSet?.address?.addressType
       : allOptions.find((a) => a.code === "PERMANENT")
   );
   const [showPincodeSuggestions, setShowPincodeSuggestions] = useState(false);
@@ -248,7 +247,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
     // Otherwise, show whatever is not used
     return allOptions.filter((opt) => !usedAddressTypes.includes(opt.code));
   }, [location.state?.usedAddressTypes]);
-  const locationTenantId = city?.code || tenantId;
+  const locationTenantId = "dl.djb";
   const { data: egovLocationData } = Digit.Hooks.useCommonMDMS(locationTenantId, "egov-location", ["TenantBoundary"]);
 
   const boundaryData = useMemo(() => {
@@ -525,48 +524,19 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
     if (formData?.address) {
       const addressData = formData.address;
 
-      // Skip processing if this data originated from our own silent update
-      // to prevent an infinite setState loop between the two useEffects
-      if (addressData.silent) return;
-
-      const addressStr =
-        JSON.stringify(addressData) +
-        "_" +
-        (structuredLocalityData?.length || 0) +
-        "_" +
-        (allCities?.length || 0) +
-        "_" +
-        (_mappedZROLocation?.length || 0);
-      if (addressUpdateRef.current === addressStr) return;
-      addressUpdateRef.current = addressStr;
-
       const cityObj =
         allCities?.find((c) => c.code === addressData.cityCode || c.code === addressData.city || c.name === addressData.city) || addressData.city;
       if (cityObj && JSON.stringify(cityObj) !== JSON.stringify(city)) setCity(cityObj);
 
-      const newPincode = addressData.pincode?.toString().split(".")[0] || "";
-      if (newPincode !== pincode) setPincode(newPincode);
-
-      if ((addressData.houseNo || "") !== houseNo) setHouseNo(addressData.houseNo || "");
-      if ((addressData.streetName || "") !== streetName) setstreetName(addressData.streetName || "");
-      if ((addressData.landmark || "") !== landmark) setLandmark(addressData.landmark || "");
-
-      const newAddr1 = addressData.addressLine1 || addressData.subLocality || "";
-      if (newAddr1 !== addressLine1) setAddressLine1(newAddr1);
-
-      if ((addressData.addressLine2 || "") !== addressLine2) setAddressLine2(addressData.addressLine2 || "");
-      if ((addressData.latitude || "") !== latitude) setLatitude(addressData.latitude || "");
-      if ((addressData.longitude || "") !== longitude) setLongitude(addressData.longitude || "");
-      const zroCodeStr = addressData.zro?.code || addressData.zro || addressData.zroLocation || "";
-      const zroObj = _mappedZROLocation?.find((z) => z.code === zroCodeStr || z.name === zroCodeStr) || addressData.zro || "";
-      if (JSON.stringify(zroObj) !== JSON.stringify(zro)) setZro(zroObj);
-      if ((addressData.subLocality || "") !== subLocality) setSubLocality(addressData.subLocality || "");
-      if ((addressData.wardRemark || "") !== wardRemark) setWardRemark(addressData.wardRemark || "");
-      if ((addressData.actualAssembly || "") !== actualAssembly) setActualAssembly(addressData.actualAssembly || "");
-      if ((addressData.actualZone || "") !== actualZone) setActualZone(addressData.actualZone || "");
-      if ((addressData.actualWard || "") !== actualWard) setActualWard(addressData.actualWard || "");
-      if ((addressData.colonyMcdCategory || "") !== colonyMcdCategory) setColonyMcdCategory(addressData.colonyMcdCategory || "");
-
+      setPincode(addressData.pincode?.toString().split(".")[0] || "");
+      setHouseNo(addressData.houseNo || "");
+      setstreetName(addressData.streetName || "");
+      setLandmark(addressData.landmark || "");
+      setAddressLine1(addressData.addressLine1 || addressData.subLocality || "");
+      setAddressLine2(addressData.addressLine2 || "");
+      setLatitude(addressData.latitude || "");
+      setLongitude(addressData.longitude || "");
+      setZro(addressData.zro || "");
       if (addressData.doorImageId) {
         if (addressData.doorImage !== doorImage) setDoorImage(addressData.doorImage);
         if (addressData.doorImageId !== doorImageId) setDoorImageId(addressData.doorImageId);
@@ -579,14 +549,9 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
       if (JSON.stringify(targetLocality) !== JSON.stringify(locality)) setLocality(targetLocality);
 
       // Derive Zone/Block/Assembly from Locality if missing
-      const newZone = addressData.zone || localityObj?.zone || "";
-      if (newZone !== zone) setZone(newZone);
-
-      const newBlock = addressData.block || localityObj?.ward || "";
-      if (newBlock !== block) setBlock(newBlock);
-
-      const newAssembly = addressData.assembly || localityObj?.assembly || "";
-      if (newAssembly !== assembly) setAssembly(newAssembly);
+      setZone(addressData.zone || localityObj?.zone || "");
+      setBlock(addressData.block || localityObj?.ward || "");
+      setAssembly(addressData.assembly || localityObj?.assembly || "");
 
       const typeObj = allOptions.find((a) => a.code === addressData.addressType);
       if (typeObj && JSON.stringify(typeObj) !== JSON.stringify(addressType)) setAddressType(typeObj);
@@ -656,9 +621,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
   /* If `config` is undefined and all required address fields are filled, it creates an `addressStep` object
     containing the address details and calls the `onSelect` function with it.
    **/
-
-  // This one
-  const lastSentValue = React.useRef(null);
+    const lastSentValue = React.useRef(null);
   useEffect(() => {
     const isEkyc = config?.doorImage;
     const addressStep = {
@@ -792,7 +755,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      alert("Geolocation not supported");
+      // alert("Geolocation not supported");
       return;
     }
 
@@ -806,7 +769,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
       },
       (error) => {
         console.error(error);
-        alert("Unable to fetch location");
+        // alert("Unable to fetch location");
       }
     );
   };
@@ -829,6 +792,29 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
     }
   }, [pincode, structuredLocalityData]);
 
+  const clearAddressFieldsOnPincodeChange = () => {
+    setLocality(null);
+    setSubLocality("");
+    setColonyMcdCategory("");
+    setstreetName("");
+    setHouseNo("");
+    setNoOfFloors("");
+    setTotalNoOfFloors("");
+    setAddressLine1("");
+    setAddressLine2("");
+    setLandmark("");
+    setLatitude("");
+    setLongitude("");
+    setAssembly("");
+    setZone("");
+    setBlock("");
+    setZro("");
+    setWardRemark("");
+    setActualAssembly("");
+    setActualZone("");
+    setActualWard("");
+  };
+
   return (
     <React.Fragment>
       <FormStep
@@ -837,8 +823,8 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
         t={t}
         isDisabled={
           config?.doorImage
-            ? !houseNo || !locality || !pincode || !streetName || !doorImageId || !landmark
-            : !houseNo || !city || !locality || !pincode || !landmark || (showZRO && !zro) || (showNoOfFloors ? (!noOfFloors || !totalNoOfFloors) : false)
+            ? !houseNo || !locality || !pincode || !addressLine1 || !streetName || !doorImageId
+            : !houseNo || !city || !locality || !pincode || !addressLine1 || !streetName || !addressLine2 || (showZRO && !zro)
         }
         className="no-box-shadow flex-box flex-box-col flex-gap-3 p-top-0"
       >
@@ -953,12 +939,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
               onChange={(e) => {
                 const newPin = e.target.value.replace(/\D/g, "").slice(0, 6);
                 if (newPin !== pincode) {
-                  setLocality(null);
-                  setAssembly("");
-                  setZone("");
-                  setBlock("");
-                  setAddressLine1("");
-                  // setAddressLine2("");
+                  clearAddressFieldsOnPincodeChange();
                 }
                 setPincode(newPin);
                 setShowPincodeSuggestions(true);
@@ -995,6 +976,9 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                       className="cp profile-dropdown--item"
                       style={{ padding: "10px", borderBottom: "1px solid #eee", cursor: "pointer" }}
                       onClick={() => {
+                        if (p.code !== pincode) {
+                          clearAddressFieldsOnPincodeChange();
+                        }
                         setPincode(p.code);
                         setShowPincodeSuggestions(false);
                       }}
@@ -1069,13 +1053,14 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
               isRequired: true,
               pattern: "^[a-zA-Z0-9 ,\\-]+$",
               type: "text",
-              title: t("SUB_LOCALITY_ERROR_MESSAGE"),
+              // title: t("SUB_LOCALITY_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
         <LabelFieldPair>
           <FieldLabelWithTooltip
             label={t("COMMON_COLONY_MCD_CATEGORY")}
+            isMandatory={true}
             infoText={t("WS_COLONY_CATEGORY_INFO_MSG")}
           />
           <Dropdown
@@ -1111,7 +1096,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             validation={{
               pattern: "^[a-zA-Z0-9 ,\\-]+$",
               type: "text",
-              title: t("STREET_NAME_ERROR_MESSAGE"),
+              // title: t("STREET_NAME_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
@@ -1129,17 +1114,17 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             name="houseNo"
             value={houseNo}
             style={{ width: "100%" }}
-            placeholder={t("Address entry example like- D-7/200") || "Address entry example like- D-7/200"}
+            placeholder={t("Address entry example like- D-7/200")}
             onChange={(e) => {
               setHouseNo(e.target.value);
             }}
             disabled={disable}
             ValidationRequired={true}
             validation={{
-              isRequired: true,
+              isRequired: false,
               pattern: "^[a-zA-Z0-9 ,\\-/]+$",
               type: "text",
-              title: t("HOUSE_NO_ERROR_MESSAGE"),
+              // title: t("HOUSE_NO_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
@@ -1153,7 +1138,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             <div className="form-field" style={{ width: "100%" }}>
               <Dropdown
                 option={floorOptions}
-                optionKey="name"
+                optionKey="code"
                 selected={selectedFloor}
                 select={(val) => setNoOfFloors(val)}
                 t={t}
@@ -1185,10 +1170,10 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
               disabled={disable}
               ValidationRequired={true}
               validation={{
-                isRequired: true,
+                isRequired: false,
                 pattern: "^[0-9]+$",
                 type: "text",
-                title: t("WS_TOTAL_FLOORS_ERROR_MESSAGE") || "Please enter valid number of floors",
+                // title: t("WS_TOTAL_FLOORS_ERROR_MESSAGE") || "Please enter valid number of floors",
               }}
               maxlength={2}
               maxLength={2}
@@ -1281,10 +1266,10 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             disabled={disable}
             ValidationRequired={true}
             validation={{
-              isRequired: true,
+              isRequired: false,
               pattern: "^[a-zA-Z0-9 ,\\.\\-\\/]+$",
               type: "text",
-              title: t("LANDMARK_ERROR_MESSAGE"),
+              // title: t("LANDMARK_ERROR_MESSAGE"),
             }}
           />
         </LabelFieldPair>
@@ -1311,7 +1296,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                 required: false,
                 pattern: "^-?[0-9]+(?:\\.[0-9]+)?$",
                 type: "number",
-                title: t("SV_ADDRESS_PINCODE_INVALID"),
+                // title: t("SV_ADDRESS_PINCODE_INVALID"),
               }}
               step="any"
               className="form-field"
@@ -1342,7 +1327,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                 required: false,
                 pattern: "^-?[0-9]+(?:\\.[0-9]+)?$",
                 type: "number",
-                title: t("SV_ADDRESS_PINCODE_INVALID"),
+                // title: t("SV_ADDRESS_PINCODE_INVALID"),
               }}
               step="any"
               className="form-field"
@@ -1420,17 +1405,29 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
             <div>
               {!disable && (
                 <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                  <Button
-                    label={t("MAP ACTUAL LOCATION") || "Map Actual Location"}
-                    onButtonClick={() => {
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
                       setTempAssembly(actualAssembly);
                       setTempZone(actualZone);
                       setTempWard(actualWard);
                       setShowModal(true);
                     }}
-                    type="button"
-                  />
-                  <FieldLabelWithTooltip
+                    style={{
+                      color: "#000000",
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                      fontWeight: "600",
+                    }}
+                  >
+                    {
+                      t("WS_MAP_ACTUAL_LOCATION_INFO_MSG") && t("WS_MAP_ACTUAL_LOCATION_INFO_MSG") !== "WS_MAP_ACTUAL_LOCATION_INFO_MSG"
+                        ? t("WS_MAP_ACTUAL_LOCATION_INFO_MSG")
+                        : "Click to update actual Assembly, Ward, and Zone if they differ from the auto-filled location."
+                    }
+                  </a>
+                  {/* <FieldLabelWithTooltip
                     label=""
                     style={{ margin: 0, width: "auto", gap: 0 }}
                     infoText={
@@ -1438,7 +1435,7 @@ const AddressDetails = ({ t, config, onSelect, formData, isEdit, userDetails, di
                         ? t("WS_MAP_ACTUAL_LOCATION_INFO_MSG")
                         : "Click to update actual Assembly, Ward, and Zone if they differ from the auto-filled location."
                     }
-                  />
+                  /> */}
                 </div>
               )}
               {Boolean(

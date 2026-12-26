@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { Card, CardHeader, CardLabel, Dropdown, UploadFile, Toast, TextInput, CheckBox } from "@djb25/digit-ui-react-components";
+import { Card, CardHeader, CardLabel, Dropdown, UploadFile, Toast, TextInput } from "@djb25/digit-ui-react-components";
 import UploadFileDigiLocker from "../../../../../../pt/src/utils/UploadFile";
 
 const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
   const [identityProofType, setIdentityProofType] = useState(defaultValues?.identityProofType || null);
   const [documentNumber, setDocumentNumber] = useState(defaultValues?.documentNumber || "");
-
+  
   const [identityProofFile, setIdentityProofFile] = useState(defaultValues?.identityProofDocumentId || null);
   const [mutationDocFile, setMutationDocFile] = useState(defaultValues?.saleDeedDocumentId || null);
-
-  const [rawFiles, setRawFiles] = useState({ identity: null, mutation: null });
+  const [survivalDocFile, setSurvivalDocFile] = useState(defaultValues?.survivalMemberDocumentId || null);
+  
+  const [rawFiles, setRawFiles] = useState({ identity: null, mutation: null, survival: null });
   const [isUploading, setIsUploading] = useState(false);
   const [showToast, setShowToast] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -17,7 +18,6 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
   const [digiLockerUpload, setDigilockerUpload] = useState(false);
   const [isDocumentUidLocked, setIsDocumentUidLocked] = useState(false);
   const [showDocumentNumber, setShowDocumentNumber] = useState(false);
-  const [isDeclarationChecked, setIsDeclarationChecked] = useState(defaultValues?.isDeclarationChecked || false);
 
   const identityOptions = [
     { code: "AADHAAR", i18nKey: "Aadhaar Card" },
@@ -27,20 +27,20 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
   ];
 
   const getReasonDocLabel = (reasonCode) => {
-    switch (reasonCode) {
-      case "SALE_PURCHASE":
-        return "Upload Purchase of Property Document";
-      case "DEVOLUTION_INHERITANCE":
-        return "Upload Inheritance Document";
-      case "OTHER":
-        return "Upload Other (Devolution, Gift Deed, Will registration, etc.)";
-      default:
-        return "Upload Supporting Document";
+    switch(reasonCode) {
+      case "SALE_PURCHASE": return "Upload Purchase of Property Document";
+      case "DEVOLUTION_INHERITANCE": return "Upload Inheritance Document";
+      case "WILL": return "Upload Will Document";
+      case "OTHER": return "Upload Other (Devolution, Gift Deed, Will registration, etc.)";
+      default: return "Upload Supporting Document";
     }
   };
 
   const reasonCode = defaultValues?.reasonForNameChange?.code || defaultValues?.reasonForNameChange;
   const reasonDocLabel = getReasonDocLabel(reasonCode);
+  const isDeathCertReason = reasonCode === "DEVOLUTION_INHERITANCE" || reasonCode === "WILL";
+  const relationCode = defaultValues?.relationshipWithExistingConsumer?.code || defaultValues?.relationshipWithExistingConsumer;
+  const isBloodRelation = relationCode === "BLOOD_RELATION";
 
   // Document number format validation
   const validateDocumentNumber = (value, docType) => {
@@ -98,11 +98,15 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
         const fileStoreId = response.data.files[0].fileStoreId;
         if (type === "identity") {
           setIdentityProofFile(fileStoreId);
-          setFieldErrors((prev) => ({ ...prev, identityFile: null }));
+          setFieldErrors(prev => ({ ...prev, identityFile: null }));
         }
         if (type === "mutation") {
           setMutationDocFile(fileStoreId);
-          setFieldErrors((prev) => ({ ...prev, mutationFile: null }));
+          setFieldErrors(prev => ({ ...prev, mutationFile: null }));
+        }
+        if (type === "survival") {
+          setSurvivalDocFile(fileStoreId);
+          setFieldErrors(prev => ({ ...prev, survivalFile: null }));
         }
         setShowToast({ key: "success", message: "Document uploaded successfully!" });
       }
@@ -129,22 +133,28 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
     if (rawFiles.mutation) handleFileUpload(rawFiles.mutation, "mutation");
   }, [rawFiles.mutation]);
 
+  useEffect(() => {
+    if (rawFiles.survival) handleFileUpload(rawFiles.survival, "survival");
+  }, [rawFiles.survival]);
+
   const [identityFileName, setIdentityFileName] = useState("");
   const [mutationFileName, setMutationFileName] = useState("");
+  const [survivalFileName, setSurvivalFileName] = useState("");
   const [identityFileUrl, setIdentityFileUrl] = useState("");
   const [mutationFileUrl, setMutationFileUrl] = useState("");
+  const [survivalFileUrl, setSurvivalFileUrl] = useState("");
 
   useEffect(() => {
     const fetchFileDetails = async () => {
       const tenantId = window.Digit.ULBService.getStateId();
-
+      
       if (identityProofFile && !rawFiles.identity) {
         try {
           const res = await window.Digit.UploadServices.Filefetch([identityProofFile], tenantId);
           if (res?.data?.[identityProofFile]) {
             const url = res.data[identityProofFile].split(",")[0];
             setIdentityFileUrl(url);
-
+            
             // Extract a readable filename from the URL, or default
             let fileName = "Identity_Document";
             try {
@@ -166,7 +176,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
           if (res?.data?.[mutationDocFile]) {
             const url = res.data[mutationDocFile].split(",")[0];
             setMutationFileUrl(url);
-
+            
             let fileName = "Supporting_Document";
             try {
               const decoded = decodeURIComponent(url);
@@ -180,10 +190,31 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
           console.error("Error fetching mutation doc", e);
         }
       }
-    };
 
+      if (survivalDocFile && !rawFiles.survival) {
+        try {
+          const res = await window.Digit.UploadServices.Filefetch([survivalDocFile], tenantId);
+          if (res?.data?.[survivalDocFile]) {
+            const url = res.data[survivalDocFile].split(",")[0];
+            setSurvivalFileUrl(url);
+
+            let fileName = "Survival_Member_Certificate";
+            try {
+              const decoded = decodeURIComponent(url);
+              const urlParts = decoded.split("?")[0].split("/");
+              fileName = urlParts[urlParts.length - 1];
+              if (fileName.includes("-")) fileName = fileName.split("-").slice(1).join("-");
+            } catch (e) {}
+            setSurvivalFileName(fileName);
+          }
+        } catch (e) {
+          console.error("Error fetching survival doc", e);
+        }
+      }
+    };
+    
     fetchFileDetails();
-  }, [identityProofFile, mutationDocFile, rawFiles]);
+  }, [identityProofFile, mutationDocFile, survivalDocFile, rawFiles]);
 
   // Re-validate on every change if user has already attempted submit
   useEffect(() => {
@@ -192,12 +223,13 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
       if (!identityProofType) newErrors.identityType = "Please select a document type";
       if (!identityProofFile) newErrors.identityFile = "Please upload your identity proof document";
       if (!mutationDocFile) newErrors.mutationFile = "Please upload the reason-based supporting document";
-      if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
+      if (isBloodRelation && !survivalDocFile) newErrors.survivalFile = "Please upload the Survival Member Certificate";
+      // if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
       const docError = validateDocumentNumber(documentNumber, identityProofType);
       if (docError) newErrors.documentNumber = docError;
       setFieldErrors(newErrors);
     }
-  }, [identityProofType, documentNumber, identityProofFile, mutationDocFile, isDeclarationChecked, hasAttemptedSubmit]);
+  }, [identityProofType, documentNumber, identityProofFile, mutationDocFile, survivalDocFile, isBloodRelation, hasAttemptedSubmit]);
 
   const onProceed = () => {
     setHasAttemptedSubmit(true);
@@ -208,7 +240,8 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
     if (docError) newErrors.documentNumber = docError;
     if (!identityProofFile) newErrors.identityFile = "Please upload your identity proof document";
     if (!mutationDocFile) newErrors.mutationFile = "Please upload the reason-based supporting document";
-    if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
+    if (isBloodRelation && !survivalDocFile) newErrors.survivalFile = "Please upload the Survival Member Certificate";
+    // if (!isDeclarationChecked) newErrors.declaration = "You must accept the declaration before proceeding";
 
     setFieldErrors(newErrors);
 
@@ -217,15 +250,17 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
       setShowToast({ key: "warning", message: `Please fix ${errorCount} issue${errorCount > 1 ? "s" : ""} before proceeding.` });
       return;
     }
-
+    
     onNext({
       identityProofType,
       documentNumber: documentNumber.trim(),
       identityProofDocumentId: identityProofFile,
       saleDeedDocumentId: mutationDocFile,
+      survivalMemberDocumentId: isBloodRelation ? survivalDocFile : null,
       identityFileName: rawFiles.identity?.name || identityFileName || "Identity_Document",
       saleDeedFileName: rawFiles.mutation?.name || mutationFileName || "Supporting_Document",
-      isDeclarationChecked,
+      survivalMemberFileName: isBloodRelation ? (rawFiles.survival?.name || survivalFileName || "Survival_Member_Certificate") : "",
+      // isDeclarationChecked
     });
   };
 
@@ -236,7 +271,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
     backgroundColor: hasError ? "#fef2f2" : hasFile ? "#f0fff4" : "#f4f9fc",
     textAlign: "center",
     marginTop: "8px",
-    transition: "all 0.2s ease",
+    transition: "all 0.2s ease"
   });
 
   const isMobileView = window.innerWidth < 768;
@@ -252,25 +287,11 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
         <span style={{ fontSize: isMobileView ? "20px" : "24px", marginRight: "8px" }}></span>
         <h2 style={{ fontSize: isMobileView ? "16px" : "20px", fontWeight: "700", margin: 0 }}>3. Upload Verification Documents</h2>
       </div>
-      <p style={{ color: "#666", marginBottom: "20px", fontSize: isMobileView ? "12px" : undefined }}>
-        Please upload legible scanned copies or photos (PDF, PNG, JPEG - Max 5MB).
-      </p>
+      <p style={{ color: "#666", marginBottom: "20px", fontSize: isMobileView ? "12px" : undefined }}>Please upload legible scanned copies or photos (PDF, PNG, JPEG - Max 5MB).</p>
 
       {/* Validation summary */}
       {hasAttemptedSubmit && errorCount > 0 && (
-        <div
-          style={{
-            padding: isMobileView ? "10px 12px" : "12px 16px",
-            backgroundColor: "#fdecea",
-            color: "#611a15",
-            borderRadius: "8px",
-            border: "1px solid #f5c6cb",
-            marginBottom: "16px",
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "8px",
-          }}
-        >
+        <div style={{ padding: isMobileView ? "10px 12px" : "12px 16px", backgroundColor: "#fdecea", color: "#611a15", borderRadius: "8px", border: "1px solid #f5c6cb", marginBottom: "16px", display: "flex", alignItems: "flex-start", gap: "8px" }}>
           <span style={{ fontSize: "16px", flexShrink: 0 }}>⚠️</span>
           <span style={{ fontWeight: "500", fontSize: isMobileView ? "12px" : "14px" }}>
             {errorCount} required item{errorCount > 1 ? "s" : ""} still need{errorCount === 1 ? "s" : ""} your attention before proceeding.
@@ -279,6 +300,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: "24px", width: "100%" }}>
+        
         {/* Row 1: Identity Proof */}
         <div
           style={{
@@ -306,21 +328,19 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
             }}
           >
             <div>
-              <CardLabel style={{ fontWeight: "bold" }}>
-                {t("Document Type")} {mandatoryIndicator}
-              </CardLabel>
+              <CardLabel style={{ fontWeight: "bold" }}>{t("Document Type")} {mandatoryIndicator}</CardLabel>
               <Dropdown
                 selected={identityProofType}
                 option={identityOptions}
-                select={(val) => {
+                select={(val) => { 
                   if (val.code !== identityProofType?.code) {
                     setIdentityProofFile(null);
-                    setRawFiles((prev) => ({ ...prev, identity: null }));
+                    setRawFiles(prev => ({ ...prev, identity: null }));
                     setDocumentNumber("");
                     setIsDocumentUidLocked(false);
                   }
-                  setIdentityProofType(val);
-                  setFieldErrors((prev) => ({ ...prev, identityType: null, documentNumber: null }));
+                  setIdentityProofType(val); 
+                  setFieldErrors(prev => ({ ...prev, identityType: null, documentNumber: null })); 
                 }}
                 optionKey="i18nKey"
                 t={t}
@@ -331,73 +351,62 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
             </div>
 
             <div>
-              <CardLabel style={{ fontWeight: "bold" }}>
-                {t("Document Number")} {mandatoryIndicator}
-              </CardLabel>
+              <CardLabel style={{ fontWeight: "bold" }}>{t("Document Number")} {mandatoryIndicator}</CardLabel>
               <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <TextInput
+                <TextInput 
                   type="text"
-                  value={documentNumber}
+                  value={documentNumber} 
                   maxLength={
                     identityProofType?.code === "AADHAAR"
                       ? 12
                       : identityProofType?.code === "PAN"
-                        ? 10
-                        : identityProofType?.code === "VOTER_ID"
-                          ? 10
-                          : identityProofType?.code === "DRIVING_LICENSE"
-                            ? 15
-                            : undefined
+                      ? 10
+                      : identityProofType?.code === "VOTER_ID"
+                      ? 10
+                      : identityProofType?.code === "DRIVING_LICENSE"
+                      ? 15
+                      : undefined
                   }
-                  onChange={(e) => {
+                  onChange={(e) => { 
                     if (!isDocumentUidLocked) {
                       let val = e.target.value;
                       if (identityProofType?.code === "AADHAAR") {
                         val = val.replace(/\D/g, "").slice(0, 12);
                       } else if (identityProofType?.code === "PAN") {
-                        val = val
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9]/g, "")
-                          .slice(0, 10);
+                        val = val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
                       } else if (identityProofType?.code === "VOTER_ID") {
-                        val = val
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9]/g, "")
-                          .slice(0, 10);
+                        val = val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
                       } else if (identityProofType?.code === "DRIVING_LICENSE") {
-                        val = val
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9]/g, "")
-                          .slice(0, 15);
+                        val = val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15);
                       }
-                      setDocumentNumber(val);
+                      setDocumentNumber(val); 
                       const err = validateDocumentNumber(val, identityProofType);
-                      setFieldErrors((prev) => ({ ...prev, documentNumber: err }));
+                      setFieldErrors(prev => ({ ...prev, documentNumber: err })); 
                     }
                   }}
                   onBlur={() => {
                     const err = validateDocumentNumber(documentNumber, identityProofType);
-                    setFieldErrors((prev) => ({ ...prev, documentNumber: err }));
+                    setFieldErrors(prev => ({ ...prev, documentNumber: err }));
                   }}
                   placeholder={
                     identityProofType?.code === "AADHAAR"
                       ? "Enter 12-digit Aadhaar number"
                       : identityProofType?.code === "PAN"
-                        ? "Enter PAN (e.g. ABCDE1234F)"
-                        : identityProofType?.code === "VOTER_ID"
-                          ? "Enter Voter ID (e.g. ABC1234567)"
-                          : identityProofType?.code === "DRIVING_LICENSE"
-                            ? "Enter Driving License (e.g. MH1420110012345)"
-                            : "Enter Document Number"
-                  }
+                      ? "Enter PAN (e.g. ABCDE1234F)"
+                      : identityProofType?.code === "VOTER_ID"
+                      ? "Enter Voter ID (e.g. ABC1234567)"
+                      : identityProofType?.code === "DRIVING_LICENSE"
+                      ? "Enter Driving License (e.g. MH1420110012345)"
+                      : "Enter Document Number"
+                  } 
                   disabled={isDocumentUidLocked}
-                  style={{
-                    marginBottom: "0",
+                  style={{ 
+                    marginBottom: "0", 
                     WebkitTextSecurity: showDocumentNumber ? "none" : "disc",
                     width: "100%",
                     paddingRight: "40px",
                     ...(fieldErrors.documentNumber ? { border: "1px solid #d32f2f" } : {}),
-                    ...(isDocumentUidLocked ? { backgroundColor: "#f0f0f0", cursor: "not-allowed", color: "#555" } : {}),
+                    ...(isDocumentUidLocked ? { backgroundColor: "#f0f0f0", cursor: "not-allowed", color: "#555" } : {})
                   }}
                 />
                 <button
@@ -419,30 +428,12 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
                   }}
                 >
                   {showDocumentNumber ? (
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                       <line x1="1" y1="1" x2="23" y2="23" />
                     </svg>
                   ) : (
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
@@ -451,9 +442,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
               </div>
               {fieldErrors.documentNumber && <div style={errorTextStyle}>{fieldErrors.documentNumber}</div>}
               {identityProofType?.code === "AADHAAR" && !fieldErrors.documentNumber && (
-                <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>
-                  Format: 12-digit numeric (e.g. 123456789012)
-                </span>
+                <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>Format: 12-digit numeric (e.g. 123456789012)</span>
               )}
               {identityProofType?.code === "PAN" && !fieldErrors.documentNumber && (
                 <span style={{ fontSize: "11px", color: "#999", marginTop: "4px", display: "block" }}>Format: ABCDE1234F</span>
@@ -468,57 +457,49 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
           </div>
 
           <div>
-            <CardLabel style={{ fontWeight: "bold", marginBottom: "8px" }}>
-              {t("Upload Scanned File")} {mandatoryIndicator}
-            </CardLabel>
+            <CardLabel style={{ fontWeight: "bold", marginBottom: "8px" }}>{t("Upload Scanned File")} {mandatoryIndicator}</CardLabel>
             <div style={uploadBoxStyle(!!fieldErrors.identityFile, !!identityProofFile)}>
               {digiLockerUpload ? (
                 <UploadFileDigiLocker
                   id="identity-upload"
                   onUpload={(e, newFile) => {
                     if (newFile) {
-                      setRawFiles((prev) => ({ ...prev, identity: newFile }));
+                      setRawFiles(prev => ({ ...prev, identity: newFile }));
                     } else {
-                      setRawFiles((prev) => ({ ...prev, identity: e.target.files[0] }));
+                      setRawFiles(prev => ({ ...prev, identity: e.target.files[0] }));
                     }
                   }}
-                  onDelete={() => {
-                    setIdentityProofFile(null);
-                    setRawFiles((prev) => ({ ...prev, identity: null }));
-                    setDocumentNumber("");
+                  onDelete={() => { 
+                    setIdentityProofFile(null); 
+                    setRawFiles(prev => ({ ...prev, identity: null })); 
+                    setDocumentNumber(""); 
                     setIsDocumentUidLocked(false);
                   }}
                   message={identityProofFile ? `Uploaded` : `Click to Choose File`}
                   accept="image/*, .pdf, .png, .jpeg, .jpg"
                   uploadedFiles={identityProofFile && !rawFiles.identity ? [["Document", { fileStoreId: identityProofFile }]] : undefined}
-                  removeTargetedFile={() => {
-                    setIdentityProofFile(null);
-                    setRawFiles((prev) => ({ ...prev, identity: null }));
-                    setDocumentNumber("");
+                  removeTargetedFile={() => { 
+                    setIdentityProofFile(null); 
+                    setRawFiles(prev => ({ ...prev, identity: null })); 
+                    setDocumentNumber(""); 
                     setIsDocumentUidLocked(false);
                   }}
                   documentType={identityProofType?.code}
                   onDocumentNumber={(num) => {
                     setDocumentNumber(num);
                     setIsDocumentUidLocked(true);
-                    setFieldErrors((prev) => ({ ...prev, documentNumber: null }));
+                    setFieldErrors(prev => ({ ...prev, documentNumber: null }));
                   }}
                 />
               ) : (
                 <UploadFile
                   id="identity-upload"
-                  onUpload={(e) => setRawFiles((prev) => ({ ...prev, identity: e.target.files[0] }))}
-                  onDelete={() => {
-                    setIdentityProofFile(null);
-                    setRawFiles((prev) => ({ ...prev, identity: null }));
-                  }}
+                  onUpload={(e) => setRawFiles(prev => ({ ...prev, identity: e.target.files[0] }))}
+                  onDelete={() => { setIdentityProofFile(null); setRawFiles(prev => ({ ...prev, identity: null })); }}
                   message={identityProofFile ? `Uploaded` : `Click to Choose File`}
                   accept="image/*, .pdf, .png, .jpeg, .jpg"
                   uploadedFiles={identityProofFile && !rawFiles.identity ? [["Document", { fileStoreId: identityProofFile }]] : undefined}
-                  removeTargetedFile={() => {
-                    setIdentityProofFile(null);
-                    setRawFiles((prev) => ({ ...prev, identity: null }));
-                  }}
+                  removeTargetedFile={() => { setIdentityProofFile(null); setRawFiles(prev => ({ ...prev, identity: null })); }}
                 />
               )}
             </div>
@@ -526,12 +507,7 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
             {identityProofFile && <div style={successTextStyle}>✓ Document uploaded successfully</div>}
             {identityProofFile && identityFileUrl && !rawFiles.identity && (
               <div style={{ marginTop: "8px" }}>
-                <a
-                  href={identityFileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ color: "#f47738", textDecoration: "underline", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                >
+                <a href={identityFileUrl} target="_blank" rel="noreferrer" style={{ color: "#f47738", textDecoration: "underline", fontSize: "14px", display: "inline-flex", alignItems: "center" }}>
                   <span style={{ marginRight: "4px" }}></span> View {identityFileName}
                 </a>
               </div>
@@ -558,143 +534,118 @@ const Step3_UploadDocuments = ({ t, onNext, onBack, defaultValues }) => {
 
           <div style={{ marginBottom: "16px" }}>
             <CardLabel style={{ fontWeight: "bold" }}>{t("Document Requirement")}</CardLabel>
-            <div
-              style={{
-                padding: "10px 14px",
-                backgroundColor: "#e9ecef",
-                borderRadius: "4px",
-                color: "#495057",
-                fontSize: "14px",
-                minHeight: "42px",
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
+            <div style={{ padding: "10px 14px", backgroundColor: "#e9ecef", borderRadius: "4px", color: "#495057", fontSize: "14px", minHeight: "42px", display: "flex", alignItems: "center" }}>
               {reasonDocLabel}
             </div>
+            {isDeathCertReason && (
+              <div style={{ marginTop: "8px", padding: "8px 12px", backgroundColor: "#fff8e1", border: "1px solid #ffe082", borderRadius: "4px", color: "#795548", fontSize: "13px", fontWeight: "500" }}>
+                {t("Note: Only the Death Certificate needs to be uploaded as the supporting document.")}
+              </div>
+            )}
           </div>
 
           <div>
-            <CardLabel style={{ fontWeight: "bold", marginBottom: "8px" }}>
-              {t("Upload Scanned File")} {mandatoryIndicator}
-            </CardLabel>
+            <CardLabel style={{ fontWeight: "bold", marginBottom: "8px" }}>{t("Upload Scanned File")} {mandatoryIndicator}</CardLabel>
             <div style={uploadBoxStyle(!!fieldErrors.mutationFile, !!mutationDocFile)}>
               <UploadFile
                 id="mutation-upload"
-                onUpload={(e) => setRawFiles((prev) => ({ ...prev, mutation: e.target.files[0] }))}
-                onDelete={() => {
-                  setMutationDocFile(null);
-                  setRawFiles((prev) => ({ ...prev, mutation: null }));
-                }}
+                onUpload={(e) => setRawFiles(prev => ({ ...prev, mutation: e.target.files[0] }))}
+                onDelete={() => { setMutationDocFile(null); setRawFiles(prev => ({ ...prev, mutation: null })); }}
                 message={mutationDocFile ? `Uploaded` : `Click to Upload`}
                 accept="image/*, .pdf, .png, .jpeg, .jpg"
                 uploadedFiles={mutationDocFile && !rawFiles.mutation ? [["Document", { fileStoreId: mutationDocFile }]] : undefined}
-                removeTargetedFile={() => {
-                  setMutationDocFile(null);
-                  setRawFiles((prev) => ({ ...prev, mutation: null }));
-                }}
+                removeTargetedFile={() => { setMutationDocFile(null); setRawFiles(prev => ({ ...prev, mutation: null })); }}
               />
             </div>
             {fieldErrors.mutationFile && <div style={errorTextStyle}>{fieldErrors.mutationFile}</div>}
             {mutationDocFile && <div style={successTextStyle}>✓ Document uploaded successfully</div>}
             {mutationDocFile && mutationFileUrl && !rawFiles.mutation && (
               <div style={{ marginTop: "8px" }}>
-                <a
-                  href={mutationFileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ color: "#f47738", textDecoration: "underline", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                >
+                <a href={mutationFileUrl} target="_blank" rel="noreferrer" style={{ color: "#f47738", textDecoration: "underline", fontSize: "14px", display: "inline-flex", alignItems: "center" }}>
                   <span style={{ marginRight: "4px" }}></span> View {mutationFileName}
                 </a>
               </div>
             )}
           </div>
         </div>
+
+        {/* Row 3: Survival Member Certificate (Only when Blood Relation is selected) */}
+        {isBloodRelation && (
+          <div
+            style={{
+              border: "1px solid #e0e0e0",
+              borderRadius: "8px",
+              padding: isMobileView ? "14px" : "20px",
+              backgroundColor: "#ffffff",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
+              <h3 style={{ fontSize: isMobileView ? "14px" : "16px", fontWeight: "bold", color: "#00497e", margin: 0 }}>
+                3. {t("Survival Member Certificate")} {mandatoryIndicator}
+              </h3>
+              {survivalDocFile && <span style={successTextStyle}>✓ {t("Uploaded")}</span>}
+            </div>
+
+            <div>
+              <CardLabel style={{ fontWeight: "bold", marginBottom: "8px" }}>{t("Upload Scanned File")} {mandatoryIndicator}</CardLabel>
+              <div style={uploadBoxStyle(!!fieldErrors.survivalFile, !!survivalDocFile)}>
+                <UploadFile
+                  id="survival-upload"
+                  onUpload={(e) => setRawFiles(prev => ({ ...prev, survival: e.target.files[0] }))}
+                  onDelete={() => { setSurvivalDocFile(null); setRawFiles(prev => ({ ...prev, survival: null })); }}
+                  message={survivalDocFile ? `Uploaded` : `Click to Upload`}
+                  accept="image/*, .pdf, .png, .jpeg, .jpg"
+                  uploadedFiles={survivalDocFile && !rawFiles.survival ? [["Document", { fileStoreId: survivalDocFile }]] : undefined}
+                  removeTargetedFile={() => { setSurvivalDocFile(null); setRawFiles(prev => ({ ...prev, survival: null })); }}
+                />
+              </div>
+              {fieldErrors.survivalFile && <div style={errorTextStyle}>{fieldErrors.survivalFile}</div>}
+              {survivalDocFile && <div style={successTextStyle}>✓ Survival Member Certificate uploaded successfully</div>}
+              {survivalDocFile && survivalFileUrl && !rawFiles.survival && (
+                <div style={{ marginTop: "8px" }}>
+                  <a href={survivalFileUrl} target="_blank" rel="noreferrer" style={{ color: "#f47738", textDecoration: "underline", fontSize: "14px", display: "inline-flex", alignItems: "center" }}>
+                    <span style={{ marginRight: "4px" }}></span> View {survivalFileName}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
       </div>
 
-      {/* Declaration Checkbox */}
-      <div
-        style={{
-          marginTop: "24px",
-          padding: "16px",
-          backgroundColor: fieldErrors.declaration ? "#fef2f2" : "#f8f9fa",
-          borderRadius: "8px",
-          border: fieldErrors.declaration ? "1px solid #d32f2f" : "1px solid #e9ecef",
-        }}
-      >
-        <CheckBox
-          label="I declare that the documents uploaded by me are genuine, valid, and accurate to the best of my knowledge."
-          onChange={(e) => {
-            setIsDeclarationChecked(e.target.checked);
-            if (e.target.checked) {
-              setFieldErrors((prev) => ({ ...prev, declaration: null }));
-            }
-          }}
-          checked={isDeclarationChecked}
-          style={isMobileView ? { fontSize: "12px", alignItems: "flex-start" } : { alignItems: "center" }}
-        />
-        {fieldErrors.declaration && <div style={{ ...errorTextStyle, marginLeft: "28px" }}>{fieldErrors.declaration}</div>}
-      </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: isMobileView ? "column" : "row",
-          justifyContent: "space-between",
-          alignItems: isMobileView ? "stretch" : "center",
-          marginTop: isMobileView ? "24px" : "32px",
-          gap: "12px",
-        }}
-      >
+
+
+      <div style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", justifyContent: "space-between", alignItems: isMobileView ? "stretch" : "center", marginTop: isMobileView ? "24px" : "32px", gap: "12px" }}>
         {!isMobileView && (
-          <button
-            type="button"
-            onClick={onBack}
+          <button 
+            type="button" 
+            onClick={onBack} 
             style={{ padding: "10px 20px", backgroundColor: "#e0e0e0", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold" }}
           >
             ← Back
           </button>
         )}
-
-        <div
-          style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", alignItems: isMobileView ? "stretch" : "center", gap: "12px" }}
-        >
+        
+        <div style={{ display: "flex", flexDirection: isMobileView ? "column" : "row", alignItems: isMobileView ? "stretch" : "center", gap: "12px" }}>
           <span style={{ fontSize: "12px", color: "#999", textAlign: isMobileView ? "center" : undefined }}>All documents are mandatory</span>
-          <button
-            type="button"
+          <button 
+            type="button" 
             onClick={onProceed}
             disabled={isUploading}
-            style={{
-              padding: isMobileView ? "14px 20px" : "10px 20px",
-              backgroundColor: isUploading ? "#ccc" : "#00497e",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: isUploading ? "not-allowed" : "pointer",
-              fontWeight: "bold",
-              width: isMobileView ? "100%" : "auto",
-              fontSize: isMobileView ? "14px" : undefined,
-            }}
+            style={{ padding: isMobileView ? "14px 20px" : "10px 20px", backgroundColor: isUploading ? "#ccc" : "#00497e", color: "white", border: "none", borderRadius: "4px", cursor: isUploading ? "not-allowed" : "pointer", fontWeight: "bold", width: isMobileView ? "100%" : "auto", fontSize: isMobileView ? "14px" : undefined }}
           >
             {isUploading ? "Uploading..." : "Proceed to Preview →"}
           </button>
         </div>
 
         {isMobileView && (
-          <button
-            type="button"
-            onClick={onBack}
-            style={{
-              padding: "12px 20px",
-              backgroundColor: "#e0e0e0",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontWeight: "bold",
-              width: "100%",
-              fontSize: "14px",
-            }}
+          <button 
+            type="button" 
+            onClick={onBack} 
+            style={{ padding: "12px 20px", backgroundColor: "#e0e0e0", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: "bold", width: "100%", fontSize: "14px" }}
           >
             ← Back
           </button>

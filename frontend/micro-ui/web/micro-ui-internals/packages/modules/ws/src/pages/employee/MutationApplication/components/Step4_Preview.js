@@ -1,7 +1,17 @@
 import React, { useState, useEffect, Fragment } from "react";
 import { Card, CheckBox, ActionBar, SubmitBar, Toast } from "@djb25/digit-ui-react-components";
 
-const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceType, onBack, onSubmit, isLoading, isEditFlow, authMobileNumber }) => {
+const Step4_Preview = ({
+  t,
+  formData = {},
+  applicationDetails,
+  resolvedServiceType,
+  onBack,
+  onSubmit,
+  isLoading,
+  isEditFlow,
+  authMobileNumber,
+}) => {
   const [agreed, setAgreed] = useState(false);
   const [agreedDues, setAgreedDues] = useState(false);
   const [showDocumentNumber, setShowDocumentNumber] = useState(false);
@@ -31,10 +41,7 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
 
   const getMaskedName = (name) => {
     if (!name) return "NA";
-    return name
-      .split("")
-      .map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char))
-      .join("");
+    return name.split("").map((char, index) => (index % 2 === 1 && char !== " " ? "*" : char)).join("");
   };
 
   const getMaskedPhone = (phone) => {
@@ -64,21 +71,18 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
   const tenantId = appData?.tenantId || Digit.ULBService.getCurrentTenantId();
   const { data: propertyData } = Digit.Hooks.pt.usePropertySearch(
     { filters: { propertyIds: propertyId }, tenantId },
-    { filters: { propertyIds: propertyId }, tenantId, enabled: !!propertyId && propertyId !== "NA" },
+    { filters: { propertyIds: propertyId }, tenantId, enabled: !!propertyId && propertyId !== "NA" }
   );
 
   const propertyAddress = propertyData?.Properties?.[0]?.address || appData?.property?.address || {};
-  const oldAddress =
-    [
-      propertyAddress?.houseNo || propertyAddress?.doorNo,
-      propertyAddress?.buildingName,
-      propertyAddress?.street,
-      propertyAddress?.locality?.name,
-      propertyAddress?.city,
-      propertyAddress?.pincode,
-    ]
-      .filter(Boolean)
-      .join(", ") || "NA";
+  const oldAddress = [
+    propertyAddress?.houseNo || propertyAddress?.doorNo,
+    propertyAddress?.buildingName,
+    propertyAddress?.street,
+    propertyAddress?.locality?.name,
+    propertyAddress?.city,
+    propertyAddress?.pincode,
+  ].filter(Boolean).join(", ") || "NA";
 
   const {
     proposedNewConsumerName,
@@ -88,6 +92,8 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
     documentNumber,
     identityProofDocumentId,
     saleDeedDocumentId,
+    survivalMemberDocumentId,
+    survivalMemberFileName,
   } = formData;
 
   const getRelationshipName = (code) => {
@@ -98,7 +104,7 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
 
   const getReasonName = (code) => {
     if (code?.code) return code.i18nKey;
-    const map = { SALE_PURCHASE: t("Purchase of Property"), DEVOLUTION_INHERITANCE: t("Inheritance"), OTHER: t("Devolution/Other") };
+    const map = { SALE_PURCHASE: t("Purchase of Property"), DEVOLUTION_INHERITANCE: t("Inheritance"), WILL: t("Will"), OTHER: t("Devolution/Other") };
     return map[code] || code;
   };
 
@@ -294,7 +300,8 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
     };
   }, [formData, appData, propertyData, resolvedServiceType, tenantId]);
 
-  const canSubmit = agreed && agreedDues && !isLoading;
+
+  const canSubmit = agreed && !isLoading;
 
   const handleSubmit = () => {
     if (!canSubmit) return;
@@ -322,7 +329,9 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
   return (
     <Card style={{ marginBottom: "20px", padding: isMobileView ? "12px" : undefined }}>
       <div style={{ display: "flex", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "8px" }}>
-        <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>{t("4. Application Preview & Final Declaration")}</h2>
+        <h2 style={{ fontSize: isMobileView ? "15px" : "18px", fontWeight: "700", margin: 0 }}>
+          {t("4. Application Preview & Final Declaration")}
+        </h2>
       </div>
 
       {/* Property & Connection Summary */}
@@ -409,7 +418,7 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
             <div>
               <div style={labelStyle}>{t("Document Number")}</div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={valueStyle}>{showDocumentNumber ? documentNumber || "NA" : getMaskedDocNumber(documentNumber)}</div>
+                <div style={valueStyle}>{showDocumentNumber ? (documentNumber || "NA") : getMaskedDocNumber(documentNumber)}</div>
                 {documentNumber && documentNumber !== "NA" && (
                   <button
                     type="button"
@@ -428,30 +437,12 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
                     }}
                   >
                     {showDocumentNumber ? (
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                         <line x1="1" y1="1" x2="23" y2="23" />
                       </svg>
                     ) : (
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
@@ -534,6 +525,54 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
               </div>
             </div>
           </div>
+
+          {/* Document 3: Survival Member Certificate (when Blood Relation is selected) */}
+          {(relationshipWithExistingConsumer?.code || relationshipWithExistingConsumer) === "BLOOD_RELATION" && (
+            <div
+              style={{
+                padding: "12px 14px",
+                backgroundColor: "#f9fbfd",
+                borderRadius: "6px",
+                border: "1px solid #e1effa",
+                display: "grid",
+                gridTemplateColumns: isMobileView ? "1fr" : "1fr 2.5fr",
+                gap: isMobileView ? "8px" : "16px",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={labelStyle}>{t("Additional Document Type")}</div>
+                <div style={valueStyle}>{t("Survival Member Certificate")}</div>
+              </div>
+
+              <div>
+                <div style={labelStyle}>{t("Uploaded File")}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: isMobileView ? "12px" : "13px", fontWeight: "600", color: "#333", wordBreak: "break-all" }}>
+                    {survivalMemberFileName || t("Survival Member Certificate")}
+                  </span>
+                  {survivalMemberDocumentId && (
+                    <button
+                      type="button"
+                      onClick={() => viewDocument(survivalMemberDocumentId)}
+                      style={{
+                        color: "#00497e",
+                        background: "none",
+                        border: "none",
+                        textDecoration: "underline",
+                        cursor: "pointer",
+                        fontSize: isMobileView ? "12px" : "13px",
+                        fontWeight: "bold",
+                        padding: 0,
+                      }}
+                    >
+                      {t("View")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -580,15 +619,19 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
             marginTop: "4px",
           }}
         >
-          <div style={{ fontSize: isMobileView ? "14px" : "16px", fontWeight: "bold", color: "#333" }}>{t("Grand total")}</div>
-          <div style={{ ...valueStyle, color: "#28a745", fontSize: isMobileView ? "18px" : "20px" }}>₹ {Number(fee ?? 0).toFixed(2)}</div>
+          <div style={{ fontSize: isMobileView ? "14px" : "16px", fontWeight: "bold", color: "#333" }}>
+            {t("Grand total")}
+          </div>
+          <div style={{ ...valueStyle, color: "#28a745", fontSize: isMobileView ? "18px" : "20px" }}>
+            ₹ {Number(fee ?? 0).toFixed(2)}
+          </div>
         </div>
       </div>
 
       {/* Declaration */}
       <div
         style={{
-          padding: isMobileView ? "12px" : "16px",
+          padding: isMobileView ? "12px" : "20px",
           backgroundColor: "#fffbeb",
           border: "1px solid #ffeeba",
           borderRadius: "8px",
@@ -596,8 +639,46 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
           display: "flex",
           flexDirection: "column",
           gap: "12px",
+          fontSize: isMobileView ? "12px" : "13.5px",
+          lineHeight: "1.6",
+          color: "#333",
         }}
       >
+        <div style={{ fontWeight: "bold", fontSize: isMobileView ? "14px" : "15px", color: "#00497e" }}>
+          {t("Declaration & Undertaking")}
+        </div>
+        <p style={{ margin: 0 }}>
+          I/we have applied for ‘Mutation of name’ in Delhi Jal Board records for water/ sewer connection at the aforesaid address, with associated KNO, I /We do hereby solemnly declare and undertake as under:
+        </p>
+        <ol style={{ margin: 0, paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "8px" }}>
+          <li>
+            I/We understand that mutation of name in DJB records is only for identification of the present consumer/user and does not confer or establish any ownership, title or occupancy rights in the property/floor.
+          </li>
+          <li>
+            I am /We are the current legal owner(s)/ occupant(s) of the property/floor on which I/we have applied for mutation of name.
+          </li>
+          <li>
+            I/We declare that there is no dispute regarding the property/floor, and there is no stay from any court of law against using of water/sewer connection.
+          </li>
+          <li>
+            I/We further undertake to pay the applicable mutation fee and water/sewer utility charges as and when demanded by DJB against this connection for which mutation is being requested. In the event of non-payment of charges within due date, DJB shall be at liberty to disconnect the water/sewer services being provided to me/us, in accordance with the applicable rules and regulations.
+          </li>
+          <li>
+            I/We further undertake that, in case of any dispute of the property/floor by any person or agency, I/we absolve DJB of any legal battle in a court of law, as the mutation applied for relates to identification of user of the supply of potable water and not to the ownership of the property.
+          </li>
+          <li>
+            I/We undertake that in case of any objection raised by the previous owner/occupier/user or any other person at any time over mutation of name, if DJB find it necessary on the basis of facts/information provided in the objection or appears to DJB as necessary on its own, DJB may cancel the mutation and revert the previous name in record.
+          </li>
+          <li>
+            I/We have only Notarized GPA in my / our name and do not have complete chain of previous owners/registered sale deed of the same property. I am /we are the legal owner(s)/occupiers of the property. Electricity bill exist in my name and same is uploaded.
+          </li>
+          <li>
+            I/We hereby declare/undertake that all the facts/information filled in the mutation application form and documents uploaded with the application form are correct and true.
+          </li>
+          <li>
+            I am/We are responsible for any false record/information furnished and DJB may withdraw the services in case any information/document found to be false or disputed, besides any other action under the rules.
+          </li>
+        </ol>
         <CheckBox
           label={t(
             "I want to go ahead with submitting this application. I confirm that the details and information provided by me are true and correct to the best of my knowledge.",
@@ -670,7 +751,11 @@ const Step4_Preview = ({ t, formData = {}, applicationDetails, resolvedServiceTy
           >
             ← {t("Edit Information")}
           </button>
-          <SubmitBar label={isLoading ? t("Submitting...") : t("Proceed")} onSubmit={handleSubmit} disabled={!canSubmit} />
+          <SubmitBar
+            label={isLoading ? t("Submitting...") : t("Proceed")}
+            onSubmit={handleSubmit}
+            disabled={!canSubmit}
+          />
         </ActionBar>
       )}
 
