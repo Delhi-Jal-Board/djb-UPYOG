@@ -348,7 +348,7 @@ export const getWSApprovalChecklistFields = (applicationData) => {
     },
     {
       name: "rainWaterHarvesting",
-      label: "I hereby confirm the provision/status of a rainwater harvesting facility at the premises.",
+      label: "I hereby confirm the availability of a functional Rainwater Harvesting Structure at the premises.",
       isMandatory: false,
     },
     {
@@ -466,6 +466,9 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
   // Show note above Approval Checklist during first time PENDING_FOR_EE_APPROVAL
   const showFirstTimeEENote = isNewConn && normState === "PENDING_FOR_EE_APPROVAL" && !jeVerified;
 
+  // Show note above Approval Checklist during PENDING_FOR_EE_APPROVAL after JE verification
+  const showJEVerifiedEENote = isNewConn && normState === "PENDING_FOR_EE_APPROVAL" && jeVerified;
+
   const piWithChecklist = workflowDetails?.data?.processInstances?.find(
     (pi) =>
       pi?.additionalDetails?.waterPipelineFacility !== undefined ||
@@ -544,9 +547,34 @@ const WSApprovalChecklist = ({ applicationData, workflowDetails, showApprovalChe
         </div>
       )}
 
+      {showJEVerifiedEENote && (
+        <div
+          style={{
+            marginTop: "24px",
+            marginBottom: "16px",
+            padding: "12px 16px",
+            backgroundColor: "#E8F1FA",
+            borderLeft: "4px solid #005A9C",
+            borderRadius: "4px",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            color: "#0B0C0C",
+            fontSize: "16px",
+            lineHeight: "1.4",
+          }}
+        >
+          <InfoBannerIcon fill="#005A9C" style={{ minWidth: "20px", width: "20px", height: "20px" }} />
+          <span>
+            <strong style={{ color: "#005A9C" }}>{t("CS_COMMON_NOTE", "Note")}:</strong>{" "}
+            {t("WS_JE_VERIFIED_CHECKLIST_NOTE")}
+          </span>
+        </div>
+      )}
+
       <div
         style={{
-          marginTop: showFirstTimeEENote ? "0px" : "24px",
+          marginTop: showFirstTimeEENote || showJEVerifiedEENote ? "0px" : "24px",
           padding: "16px",
           border: "1px solid #D6D5D4",
           borderRadius: "4px",

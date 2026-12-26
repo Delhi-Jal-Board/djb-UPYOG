@@ -348,7 +348,7 @@ export const getWSApprovalChecklistFields = (applicationData) => {
     },
     {
       name: "rainWaterHarvesting",
-      label: "I hereby confirm the provision/status of a rainwater harvesting facility at the premises.",
+      label: "I hereby confirm the availability of a functional Rainwater Harvesting Structure at the premises.",
       isMandatory: false,
     },
     {
